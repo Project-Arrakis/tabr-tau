@@ -328,20 +328,32 @@ func (o *Ops) customizationLibrary(pawn int64) (map[string]bool, bool) {
 // game takes out an unlock it believes the account does not own (seen in game: a plain dye pack stayed, a store cosmetic was removed when the save was
 // loaded). So a set or "all" skips the entitlement-controlled cosmetics (MTX_ items and ones that need a DLC) and says how many; one cosmetic by id is
 // unlocked whatever it needs, with a warning, in case the account does own it.
+//
+// args ids: a list of cosmetic item ids, unlocked in the one edit whatever they need, as one id is (#1303: the Not owned list's "Unlock all listed"). The page
+// asks for it after a question that says the game may remove the entitlement ones when it loads the save. No warning field is sent for a list; the answer
+// carries cosmetics (how many of the listed ones were added) and entitlement (how many of those need an account entitlement) for the page to word its message.
+// It is the same write as one id, through the same Mutate, so the gate, the journal entry and the discard are the same; only the selection differs.
 func (o *Ops) UnlockCustomizations(a Args) (any, error) {
 	group, item := a.Str("group"), a.Str("id")
-	if group == "" && item == "" {
+	want, err := unlockIDList(a)
+	if err != nil {
+		return nil, err
+	}
+	if want != nil && (group != "" || item != "") {
+		return nil, apierr.New(apierr.ErrBadArgument, "give a list of cosmetics, or one set, or one cosmetic")
+	}
+	if group == "" && item == "" && want == nil {
 		return nil, errors.New("choose a set or a cosmetic")
 	}
 	p, err := o.player()
 	if err != nil {
 		return nil, err
 	}
-	var added, skippedEnt int
+	var added, skippedEnt, listed, listedEnt int
 	var already bool
 	var warning string
 	if _, err := o.S.Mutate("unlock customizations", func(m *save.Mut) error {
-		added, skippedEnt, already, warning = 0, 0, false, ""
+		added, skippedEnt, listed, listedEnt, already, warning = 0, 0, 0, 0, false, ""
 		t, err := m.Query(`select json_type(properties,'`+customizationIDs+`') t from actors where id=?`, p.Pawn)
 		if err != nil {
 			return err
@@ -360,32 +372,45 @@ func (o *Ops) UnlockCustomizations(a Args) (any, error) {
 			}
 		}
 		matched := false
+		found := map[string]bool{}
 		var todo []string
 		seen := map[string]bool{}
 		for _, r := range o.customizationRows(map[string]bool{}, nil) {
 			sel := r.ID == item
-			if item == "" {
+			if want != nil {
+				sel = want[r.ID]
+			} else if item == "" {
 				sel = (group == "all" && r.GroupID != otherCustomizations) || r.GroupID == group
 			}
 			if !sel {
 				continue
 			}
 			matched = true
+			found[r.ID] = true
 			if r.Entitlement {
-				if item == "" { // a set or all: the game would remove these again
+				if item == "" && want == nil { // a set or all: the game would remove these again
 					skippedEnt++
 					continue
 				}
-				warning = "This cosmetic needs an account entitlement. If your account does not own it the game removes the unlock when it loads the save."
+				if want == nil {
+					warning = "This cosmetic needs an account entitlement. If your account does not own it the game removes the unlock when it loads the save."
+				}
 			}
+			before := len(todo)
 			for _, c := range catalog.Unlocks(r.ID) {
 				if !lib[c] && !seen[c] {
 					seen[c] = true
 					todo = append(todo, c)
 				}
 			}
+			if want != nil && len(todo) > before {
+				listed++
+				if r.Entitlement {
+					listedEnt++
+				}
+			}
 		}
-		if !matched {
+		if !matched || (want != nil && len(found) != len(want)) {
 			return apierr.New(apierr.ErrBadArgument, "unknown set or cosmetic")
 		}
 		if len(todo) == 0 {
@@ -395,6 +420,9 @@ func (o *Ops) UnlockCustomizations(a Args) (any, error) {
 		label := group
 		if item != "" {
 			label = item
+		}
+		if want != nil {
+			label = fmt.Sprintf("%d listed", len(want))
 		}
 		m.Desc = fmt.Sprintf("unlock %d customizations (%s)", len(todo), label)
 		for _, c := range todo {
@@ -423,6 +451,36 @@ func (o *Ops) UnlockCustomizations(a Args) (any, error) {
 	}
 	if warning != "" && added > 0 {
 		out["warning"] = warning
+	}
+	if want != nil {
+		out["cosmetics"] = listed
+		out["entitlement"] = listedEnt
+	}
+	return out, nil
+}
+
+// maxUnlockIDs bounds the list a request may carry: the catalog holds a few hundred cosmetics, so a longer list is not one the page made.
+const maxUnlockIDs = 1000
+
+// unlockIDList reads args ids: nil when the request has none, otherwise the set of listed cosmetic ids. A list that is not strings of the shape of a
+// template id, is empty, or is longer than maxUnlockIDs is refused before anything is read from the save; whether each id is a known cosmetic is checked
+// against the catalog inside the edit, and one unknown id refuses the whole request.
+func unlockIDList(a Args) (map[string]bool, error) {
+	raw, present := a["ids"]
+	if !present || raw == nil {
+		return nil, nil
+	}
+	list, ok := raw.([]any)
+	if !ok || len(list) == 0 || len(list) > maxUnlockIDs {
+		return nil, apierr.Newf(apierr.ErrBadArgument, "ids must be a list of 1 to %d cosmetic ids", maxUnlockIDs)
+	}
+	out := make(map[string]bool, len(list))
+	for _, v := range list {
+		id, ok := v.(string)
+		if !ok || !templateRe.MatchString(id) {
+			return nil, apierr.New(apierr.ErrBadArgument, "ids must be a list of cosmetic ids")
+		}
+		out[id] = true
 	}
 	return out, nil
 }
