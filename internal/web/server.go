@@ -1612,8 +1612,7 @@ var afterDirtyCheck func()
 // outcomeOfFlush words what the flush of an edit request came to: "written" for a flush that wrote everything, "queued" for one that left edits waiting, and nothing for the empty
 // Flush (its At is zero: nothing was pending when it ran). An empty Flush shows only that nothing was pending, not what happened to the edit the request saw pending a moment
 // before: another request may have written it (a repeat of a request that is still being written is answered from memory and makes no edit of its own), or a discard or a
-// reload may have dropped it. Reading it as "queued" told a person that a vehicle already in the file was waiting (#826). With no outcome the page falls back to its last status poll (#1279), which
-// is at most a few seconds old.
+// reload may have dropped it. Reading it as "queued" told a person that a vehicle already in the file was waiting (#826). With no outcome the page reads the status again before it words its message (#1279).
 func outcomeOfFlush(f save.Flush) string {
 	switch {
 	case f.At.IsZero():

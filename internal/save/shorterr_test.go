@@ -70,6 +70,9 @@ func TestShortErrCutsMoreFormsOfPaths(t *testing.T) {
 	}{
 		{"after =", "file=/srv/Some User/AppData/a.json busy", []string{"a.json", "busy"}},
 		{"after a comma", "files a.tmp,/srv/Some User/AppData/b.json busy", []string{"a.tmp", "b.json"}},
+		{"after a semicolon", "files a.tmp;/srv/Some User/AppData/b.json busy", []string{"a.tmp", "b.json"}},
+		{"colon before a space is not a folder", "open /srv/Some User/AppData/a.json: input/output error", []string{"a.json", "input/output error"}},
+		{"a URL after the path", "open /srv/Some User/AppData/a.json, see https://example.com/a/b", []string{"a.json", "https://example.com/a/b"}},
 		{"colon in a folder name", "open /srv/AppData:old/Some User/a.json: busy", []string{"a.json", "busy"}},
 		{"verbatim network, forward slashes", "open //nas/share/Some User/AppData/a.json: busy", []string{"a.json"}},
 	} {
@@ -79,6 +82,14 @@ func TestShortErrCutsMoreFormsOfPaths(t *testing.T) {
 	rel := filepath.Join("Some User", "AppData", "a.json")
 	shortErrCheck(t, "relative path error", &os.PathError{Op: "open", Path: rel, Err: errors.New("busy")}, "open", "a.json", "busy")
 	shortErrCheck(t, "wrapped relative path error", fmt.Errorf("outer: %w", &os.PathError{Op: "open", Path: rel, Err: errors.New("busy")}), "outer", "a.json", "busy")
+	// An absolute path is cut by its form, not replaced: a longer path that starts with it (a name with a suffix) must not keep its folders.
+	for _, c := range []struct{ name, old, nw string }{
+		{"drive", `C:\Profiles\Some User\AppData\a.json`, `C:\Profiles\Some User\AppData\a.json.d\srv\z.json`},
+		{"unix", "/srv/Some User/AppData/a.json", "/srv/Some User/AppData/a.json.d/nas/z.json"},
+	} {
+		shortErrCheck(t, c.name+" link error with a longer path", &os.LinkError{Op: "rename", Old: c.old, New: c.nw, Err: errors.New("denied")}, "a.json", "z.json", "denied")
+		shortErrCheck(t, c.name+" wrapped link error with a longer path", fmt.Errorf("outer: %w", &os.LinkError{Op: "rename", Old: c.old, New: c.nw, Err: errors.New("denied")}), "outer", "a.json", "z.json")
+	}
 	shortErrCheck(t, "relative link error", &os.LinkError{Op: "rename", Old: filepath.Join("Some User", "a.tmp"), New: filepath.Join("srv", "b.json"), Err: errors.New("denied")}, "a.tmp", "b.json", "denied")
 }
 

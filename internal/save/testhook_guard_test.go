@@ -15,7 +15,7 @@ func TestTestHooksAreNotCalledByProductionCode(t *testing.T) {
 	allowed := map[string]bool{
 		filepath.Join("internal", "save", "testhook.go"):            true, // defines them
 		filepath.Join("internal", "testsave", "testsave.go"):        true, // the shared fixture package, imported by tests only
-		filepath.Join("internal", "ops", "vehicle_spawn.go"):        true, // defines SpawnCheckReadFailsForTests
+		filepath.Join("internal", "ops", "testhook.go"):             true, // defines SpawnCheckReadFailsForTests
 		filepath.Join("internal", "save", "testhook_guard_test.go"): true,
 	}
 	hooks := []string{"NoGameRunningForTests(", "ActiveSessionForTests(", "GameAtMenuForTests(", "GameAtMenuOnAClockForTests(", "GameJustLeftWorldForTests(", "UntrustedLocationForTests(", "CommitForTests(", "FailedGameCheckForTests(", "DeadlinesForTests(", "RealOwnSaveCheckForTests(", "LogDescForTests(", "SpawnCheckReadFailsForTests("}

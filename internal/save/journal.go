@@ -399,13 +399,13 @@ const journalWriteTries = 4
 //
 // A folder name may hold a space (the name of an account does), so a folder is any text up to a separator, with one exception: a space followed by the start of another path (a space and a
 // separator) ends the text, because that is where the second path of a rename or a link begins, and the first one's file name must stay. The folder part of each path goes; both file names
-// stay. A Unix path or a network path with forward slashes must start at the beginning of the text or after a blank, a quote, a bracket or one of = , ; (a name=path pair), and have a name straight after its first
+// stay. A Unix path or a network path with forward slashes must start at the beginning of the text or after a blank, a quote, a bracket or one of = , ; (a name=path pair), a colon in a folder name is part of it only when a name character follows it (so "a.json: input/output error" stays), and have a name straight after its first
 // slash, so a URL (the slashes follow a colon) and prose with a slash between blanks are left as they are.
 var (
 	winSeg    = `(?:[^\\/:*?"<>|\r\n ]| [^\\/:*?"<>|\r\n ])+[\\/]`
 	driveDirs = regexp.MustCompile(`(^|[^A-Za-z0-9])(?:\\\\[?.]\\)?[A-Za-z]:[\\/](?:` + winSeg + `)*`)
 	uncDirs   = regexp.MustCompile(`\\\\(?:[?.]\\UNC\\)?[^\\/:*?"<>|\r\n ]+\\(?:` + winSeg + `)+`)
-	unixDirs  = regexp.MustCompile(`(^|[\s"'(=,;\[{<])/{1,2}(?:(?:[^/\s"'\r\n]| [^/\s"'\r\n])+/)+`)
+	unixDirs  = regexp.MustCompile(`(^|[\s"'(=,;])/{1,2}(?:(?:[^/\s:"'\r\n]|:[^/\s"'\r\n]| [^/\s:"'\r\n])+/)+`)
 )
 
 // A text that cannot be cut by its form is cut by what the error knows: the path of a path error or of a link error is replaced by its file name wherever it stands in the text, so a relative path
@@ -428,7 +428,8 @@ func pathErrPaths(err error) []string {
 func shortErr(err error) string {
 	s := err.Error()
 	for _, p := range pathErrPaths(err) {
-		if base := filepath.Base(p); p != "" && base != p && base != "." && base != string(filepath.Separator) {
+		// only a relative path: an absolute one is cut by its form below, and replacing it first would leave the folders of a longer path that starts with it (a name with a suffix, say)
+		if base := filepath.Base(p); p != "" && !filepath.IsAbs(p) && !strings.HasPrefix(p, "/") && !strings.HasPrefix(p, `\`) && base != p && base != "." && base != string(filepath.Separator) {
 			s = strings.ReplaceAll(s, p, base)
 		}
 	}

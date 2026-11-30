@@ -16,7 +16,7 @@ import (
 // write landed: the game saved after it, and a crash between the file replace and the removal of the journal looks like a crash before the replace (#1256). The reason then says that the
 // changes may already be in the file instead of telling the person to make them again, and an older journal of a version with notes hands over the notes of the edits that write held (as
 // notes that may have been handed over before: Note.Again, which a sink applies only where applying twice is safe), because a raise that does not know what was paid can pay it twice.
-// A journal of a newer version gets the same words and no notes, also when its Writing is the file on disk (its meaning there is not known to this build). A journal whose write cannot have landed (the file is still the one it was based on) still says to make them again.
+// The edits made after that write (WritingOps says how many it held) cannot be in the file, so the reason says to make those again and only the others may already be in it (#1280; not for a journal of a newer version, whose count this build does not know). A journal of a newer version gets the same words and no notes, also when its Writing is the file on disk (its meaning there is not known to this build). A journal whose write cannot have landed (the file is still the one it was based on) still says to make them again.
 func (s *Save) otherVersionJournal(j journalFile) *Restored {
 	held := j.Ops
 	disk := hex.EncodeToString(s.diskHash[:])
@@ -46,7 +46,12 @@ func (s *Save) otherVersionJournal(j journalFile) *Restored {
 			}
 			s.deliverRecNotes(written)
 		}
-		if list != "" {
+		n := j.WritingOps
+		if j.Version <= journalVersion && n > 0 && n < len(j.Ops) {
+			// the edits made after that write cannot be in the file (they were queued once it began): only the edits it held may be (#1280)
+			why += "; it held: " + descsOf(j.Ops[:n]) + ". They may already be in the file"
+			why += ". It also held, made after that write: " + descsOf(j.Ops[n:]) + ". Make them again"
+		} else if list != "" {
 			why += "; it held: " + list + ". They may already be in the file"
 		}
 		return s.skipJournal(why)

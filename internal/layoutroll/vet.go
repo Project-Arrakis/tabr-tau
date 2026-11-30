@@ -13,6 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Project-Arrakis/tabr-tau/internal/save"
 	"github.com/Project-Arrakis/tabr-tau/kit/durable"
 )
 
@@ -502,7 +503,7 @@ func VetSet(o Options, n int) (Result, error) {
 	// the two locks, in the roll's order and both before Game.ini is read (#1209). The save lock: the editor or another roll holding the save refuses the run; only the lock is taken, the
 	// save is not opened.
 	if o.SavePath != "" {
-		release, err := lockSave(lockedSavePath(o.SavePath))
+		release, err := lockSave(save.ResolveSavePath(o.SavePath)) // --save may name the folder: the lock is on game.db in it, the file the editor opens (#1296)
 		if err != nil {
 			return r, fmt.Errorf("not changed: %s", lockRefusal(err))
 		}

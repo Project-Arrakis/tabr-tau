@@ -2,6 +2,7 @@ package ops
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -459,5 +460,19 @@ func TestARepeatIsAnsweredWhileItsVehicleIsThereAndWrittenOnlyWhenTheReadFindsIt
 	}
 	if seen, order := ledgerEntries(o.S); seen != 1 || order != 1 {
 		t.Fatalf("the entry was replaced, not doubled: %d answers, %d in the order", seen, order)
+	}
+}
+
+// The sentence of an unread check names what the read said, never a folder of the machine (#797): a path error as the cause keeps its file name only, and the cause stays inside the error.
+func TestTheUnreadCheckSentenceHoldsNoFolder(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Some User", "AppData")
+	cause := &os.PathError{Op: "open", Path: filepath.Join(dir, "work.db"), Err: errors.New("the file is locked")}
+	err := errSpawnCheckUnread(cause)
+	msg := err.Error()
+	if strings.Contains(msg, "Some User") || strings.Contains(msg, "AppData") || strings.Contains(msg, filepath.Dir(dir)) {
+		t.Fatalf("a folder is in the sentence: %q", msg)
+	}
+	if !strings.Contains(msg, "work.db") || !strings.Contains(msg, "the file is locked") || !errors.Is(err, apierr.ErrReadFailed) || !errors.Is(err, cause.Err) {
+		t.Fatalf("the sentence names the file and the reason, the kind and the cause are kept: %q", msg)
 	}
 }

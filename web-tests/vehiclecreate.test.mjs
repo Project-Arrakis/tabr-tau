@@ -429,7 +429,7 @@ const STORAGE_ROWS = [
 test('a part the server refuses is put back, the old preview stays and the reason is said with the box; nothing is written', async () => {
   // one row for every filled slot, as the server answers (#741): the put-back after a refusal rebuilds the draft's parts from these rows
   const withStorage = ANSWER({ dryRun: true, rows: { vehicle_modules: STORAGE_ROWS } });
-  const post = { '/api/vehicles/spawn-preview': withStorage, '/api/vehicles/spawn': ANSWER({ outcome: 'written' }) };
+  const post = { '/api/vehicles/spawn-preview': withStorage };
   const ui = await boot({ get: GET, post });
   await openForm(ui);
   await change(ui, '[data-vcslot="UtilitySlot1"]', 'BuggyInventory_6');

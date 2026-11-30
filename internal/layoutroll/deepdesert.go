@@ -168,14 +168,6 @@ func warnStateAfterWrite(o Options, r *Result, rec *checkRecord, err error) {
 	r.say("%s", rec.stateWarn)
 }
 
-// lockedSavePath is the file whose lock a real run takes: the save file itself, as the editor opens it (a folder is the game.db in it).
-func lockedSavePath(p string) string {
-	if st, err := os.Stat(p); err == nil && st.IsDir() {
-		return filepath.Join(p, "game.db")
-	}
-	return p
-}
-
 // lockRefusal is the message of a run that could not take the lock of the save (#1201): another layout roll holds it, or the editor has the save open, or (#1209) the lock file cannot be made.
 func lockRefusal(err error) string {
 	if errors.Is(err, save.ErrNoLock) {

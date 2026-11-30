@@ -85,7 +85,7 @@ func Roll(o Options) (Result, error) {
 	// the run has ended, so two runs never interleave their notes and their writes of layout-roll.json: a second run is refused here, at once, and changes nothing. A dry run takes no lock:
 	// it writes nothing (no save, no state file, no Game.ini), so it cannot spoil another run, and it must keep working while the editor has the save open; it says so.
 	if !o.DryRun && o.SavePath != "" {
-		release, err := lockSave(lockedSavePath(o.SavePath))
+		release, err := lockSave(save.ResolveSavePath(o.SavePath)) // --save may name the folder: the lock is on game.db in it, the file the editor opens (#1296)
 		if err != nil {
 			// The state file is NOT touched (that is the point of the lock), so the refusal is made visible in an append-only log beside it (layout-roll.log): a scheduled run has no
 			// window and no console, and the task shows only its exit code, which is non-zero (the error below).
