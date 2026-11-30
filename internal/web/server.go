@@ -519,7 +519,7 @@ func (s *Server) postMax(path string, max int64, fn func(a ops.Args) (any, error
 	s.postMaxAfter(path, max, fn, nil)
 }
 
-// postMaxAfter is postMax for a route whose answer is worded after the write: after gets the answer and the outcome ("written" or "queued", empty when nothing was changed) and
+// postMaxAfter is postMax for a route whose answer is worded after the write: after gets the answer and the outcome ("written" or "queued"; empty when nothing was changed, and when the edits that were pending had gone by the flush: outcomeOfFlush) and
 // gives back the answer to send.
 func (s *Server) postMaxAfter(path string, max int64, fn func(a ops.Args) (any, error), after func(v any, outcome string) any) {
 	s.mux.HandleFunc("POST "+path, func(w http.ResponseWriter, r *http.Request) {
@@ -531,12 +531,11 @@ func (s *Server) postMaxAfter(path string, max int64, fn func(a ops.Args) (any, 
 		v, err := fn(a)
 		outcome := ""
 		if err == nil && s.Save.Dirty() {
-			// An edit is written to the game's file as it is made, or queued when the file cannot be written; the answer says which.
-			if f := s.Save.Flush(); f.Saved && f.Queued == 0 {
-				outcome = outcomeWritten
-			} else {
-				outcome = outcomeQueued
+			if afterDirtyCheck != nil {
+				afterDirtyCheck()
 			}
+			// An edit is written to the game's file as it is made, or queued when the file cannot be written; the answer says which.
+			outcome = outcomeOfFlush(s.Save.Flush())
 		}
 		if err == nil {
 			v = withOutcome(v, outcome)
@@ -1541,4 +1540,22 @@ func moveReserveBoxesBody(a ops.Args) ([]string, error) {
 	_, l1 := a["box1"]
 	_, l2 := a["box2"]
 	return boxNameList([]any{v}, given, l1 || l2)
+}
+
+// afterDirtyCheck is called by a test between the check for pending edits and the flush of an edit request, where another request can write or discard them.
+var afterDirtyCheck func()
+
+// outcomeOfFlush words what the flush of an edit request came to: "written" for a flush that wrote everything, "queued" for one that left edits waiting, and nothing for the empty
+// Flush (its At is zero: nothing was pending when it ran). An empty Flush shows only that nothing was pending, not what happened to the edit the request saw pending a moment
+// before: another request may have written it (a repeat of a request that is still being written is answered from memory and makes no edit of its own), or a discard or a
+// reload may have dropped it. Reading it as "queued" told a person that a vehicle already in the file was waiting (#826). With no outcome the page falls back to its last status poll (#1279), which
+// is at most a few seconds old.
+func outcomeOfFlush(f save.Flush) string {
+	switch {
+	case f.At.IsZero():
+		return ""
+	case f.Saved && f.Queued == 0:
+		return outcomeWritten
+	}
+	return outcomeQueued
 }
