@@ -1503,6 +1503,507 @@
       "harkonnen"
     ]
   },
+  "hubMarkerIcons": {
+    "note": "Marker pictures for the Arrakeen and Harko Village maps of the Saved map (#1314), one per marker type of the game's own marker table (DT_Base_FullscreenMapMarkers, the m_IconTexture of each row; gameName is the row's display name). Every picture here is Dune: Awakening game artwork (a glyph or medallion of the game's own interface) that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/livemap_marker_art_test.go).",
+    "runtimeRoot": "internal/web/static/maps/icons/",
+    "format": "lossless WebP with alpha, the badge drawn once at four times the size and scaled down; 80 x 80 for places and the exit, 100 x 100 for vendors, services, House and faction pictures (the sizes of the console icons next to them)",
+    "files": [
+      {
+        "file": "landsraadvendor.webp",
+        "markerTypes": [
+          "LandsraadVendor"
+        ],
+        "bytes": 5304,
+        "sha256": "27509569fb8a9f23542f5a570b6a383cdaae050e2c2cc0609180f08d721c44b8",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconMapCharacterLandsraad_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Landsraad Vendor",
+        "source": "the game's own interface texture T_UI_IconMapCharacterLandsraad_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "barkeepvendor.webp",
+        "markerTypes": [
+          "BarkeepVendor"
+        ],
+        "bytes": 5436,
+        "sha256": "f29dec222f7cde7f6c5928a523a59083735d5f51a0b552bf55ba32f5339e1013",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconMapVendorBarkeeper_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Barkeep",
+        "source": "the game's own interface texture T_UI_IconMapVendorBarkeeper_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "weaponsvendor.webp",
+        "markerTypes": [
+          "WeaponsVendor"
+        ],
+        "bytes": 6780,
+        "sha256": "f1f133bb8b4471a2d9116c7ce2c878d55f79cd0361a4a90c978aa5f0115f17b5",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconMapVendorWeapons_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Weapons Merchant",
+        "source": "the game's own interface texture T_UI_IconMapVendorWeapons_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "vehiclevendor.webp",
+        "markerTypes": [
+          "VehicleVendor"
+        ],
+        "bytes": 5960,
+        "sha256": "ea2bd2108dacd623f3a82d6ff06e75e7f3e1e85996ae3f7e98e9a76b89852d63",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconPickupVehicle_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/PickupNotifications",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Vehicle Vendor",
+        "source": "the game's own interface texture T_UI_IconPickupVehicle_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "survivalvendor.webp",
+        "markerTypes": [
+          "SurvivalVendor"
+        ],
+        "bytes": 6392,
+        "sha256": "d6cec2f1327e5d3fdc12a41e7d0b00fa136afe2f82c4c5ef9d57d7cbb62afa3e",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconPickupWater_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/PickupNotifications",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Water Seller",
+        "source": "the game's own interface texture T_UI_IconPickupWater_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "structurevendor.webp",
+        "markerTypes": [
+          "StructureVendor"
+        ],
+        "bytes": 5368,
+        "sha256": "945dd47f08797afd3b087e1e174b14db6f49ef14d429f9b73b9401b82adde8a7",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconPickupBlueprint_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/PickupNotifications",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Base Vendor",
+        "source": "the game's own interface texture T_UI_IconPickupBlueprint_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "spicevendor.webp",
+        "markerTypes": [
+          "SpiceVendor"
+        ],
+        "bytes": 6014,
+        "sha256": "054084ea0ce4fc4cbc25636b821be638140f64e8de5033e8f2d00ed3ef37f57c",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconPickupSpice_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/PickupNotifications",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Spice Merchant",
+        "source": "the game's own interface texture T_UI_IconPickupSpice_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "resourcevendor.webp",
+        "markerTypes": [
+          "ResourceVendor"
+        ],
+        "bytes": 5672,
+        "sha256": "6415d0fa8129627de28ec0f712a893d9fe44e7e4a02e2bd8a1d1ae9387a990b5",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconPickupPlant_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/PickupNotifications",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Scrap Trader",
+        "source": "the game's own interface texture T_UI_IconPickupPlant_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "bank.webp",
+        "markerTypes": [
+          "Bank"
+        ],
+        "bytes": 6438,
+        "sha256": "b138bbae60215c099c8b6ac379c051a69eba8c8dbc305bd775e4795fcd797fa2",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconPickupSolari_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/PickupNotifications",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Guild Bank",
+        "source": "the game's own interface texture T_UI_IconPickupSolari_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "arrakeenrecustomization.webp",
+        "markerTypes": [
+          "ArrakeenRecustomization",
+          "HarkoRecustomization"
+        ],
+        "bytes": 6616,
+        "sha256": "dcb41e83c87f387167a0af7321a655c3cc7d0c43834594fdceaa87ad56c067ce",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconMapVendorRe-Customization_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#7fb8ff",
+        "gameName": "Shaffat's Clinic",
+        "source": "the game's own interface texture T_UI_IconMapVendorRe-Customization_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #7fb8ff ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "imperialconsulate.webp",
+        "markerTypes": [
+          "ImperialConsulate"
+        ],
+        "bytes": 7976,
+        "sha256": "ab2f50e17cbd77eb5d43919b5afb234d0de4c919cf9f521c0ba34e6896c7bd8f",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityImperialConsulate_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Imperial Consulate",
+        "source": "the game's own interface texture T_UI_IconMapCityImperialConsulate_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "choamexchange.webp",
+        "markerTypes": [
+          "CHOAMExchange"
+        ],
+        "bytes": 8212,
+        "sha256": "7bffd31f6820a45bab1d248485d1465d31c8d2d1f74f87a63c43d008c004681e",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityChoamExchange_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "CHOAM Exchange",
+        "source": "the game's own interface texture T_UI_IconMapCityChoamExchange_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "hannivars.webp",
+        "markerTypes": [
+          "Hannivars"
+        ],
+        "bytes": 7578,
+        "sha256": "9a5297cb1775618226e534f6c8ed4453910b9b438f37184e06a1bc8c0dbb1b25",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityHannivars_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Hannivar's",
+        "source": "the game's own interface texture T_UI_IconMapCityHannivars_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "thewarrens.webp",
+        "markerTypes": [
+          "TheWarrens"
+        ],
+        "bytes": 8180,
+        "sha256": "077c2cac905ca0a01784a3ec551e5f76bba8a7e979e2c01f3eeaf6e9d3d0cd7c",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityTheWarrens_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "The Warrens",
+        "source": "the game's own interface texture T_UI_IconMapCityTheWarrens_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "salusanbull.webp",
+        "markerTypes": [
+          "SalusanBull"
+        ],
+        "bytes": 7674,
+        "sha256": "2ac85e3a9861b79975d0d19f064efd0734f2dc69edd39f28d67e47f9c85b3db4",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCitySalsanBull_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "The Salusan Bull",
+        "source": "the game's own interface texture T_UI_IconMapCitySalsanBull_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "duncansdojo.webp",
+        "markerTypes": [
+          "DuncansDojo"
+        ],
+        "bytes": 7706,
+        "sha256": "b30e686f06f1ee7d6977a7b7ea80c5492a5b9840005f9ce904aa92d1202719b1",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityDuncansDojo_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Duncan's Dojo",
+        "source": "the game's own interface texture T_UI_IconMapCityDuncansDojo_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "centralplaza.webp",
+        "markerTypes": [
+          "CentralPlaza"
+        ],
+        "bytes": 7370,
+        "sha256": "7b8ee5dbc8d61c059616fc2125fc5df937b83433da548b6903df1a183e86dc6d",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityCentralPlaza_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Central Plaza",
+        "source": "the game's own interface texture T_UI_IconMapCityCentralPlaza_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "residencycourtyard.webp",
+        "markerTypes": [
+          "ResidencyCourtyard"
+        ],
+        "bytes": 7464,
+        "sha256": "93e1fe96222af6a88d9fe5dc36f3b4d55aaad09e12e421c89fe1e81e94540414",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityResidencyApproach_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Residency Approach",
+        "source": "the game's own interface texture T_UI_IconMapCityResidencyApproach_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "discoverable.webp",
+        "markerTypes": [
+          "Discoverable"
+        ],
+        "bytes": 4442,
+        "sha256": "c3b1bb49d7a3c49d3aaf00443c31be5c8b2a3d0088d44fc789979e094c3fc569",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapLocationCity_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Discoverable",
+        "source": "the game's own interface texture T_UI_IconMapLocationCity_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "thebaronseye.webp",
+        "markerTypes": [
+          "TheBaronsEye"
+        ],
+        "bytes": 8226,
+        "sha256": "a9961fd90db839a521ad9210c39a22db7b8d756fe9a61d2518cc46526a85f13c",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityTheBaronsEye_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "The Baron's Eye",
+        "source": "the game's own interface texture T_UI_IconMapCityTheBaronsEye_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "spirekeep.webp",
+        "markerTypes": [
+          "SpireKeep"
+        ],
+        "bytes": 7170,
+        "sha256": "68980d0266eebcdcbf68eac76e14d106f80ed624ed628f1f67e395771f57efbe",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCitySpireKeep_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Spire Keep",
+        "source": "the game's own interface texture T_UI_IconMapCitySpireKeep_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "newcourtway.webp",
+        "markerTypes": [
+          "NewCourtWay"
+        ],
+        "bytes": 6910,
+        "sha256": "9edb93e42ec5f4ea93ba64bdeee659b194d0f5c9770027b8f8b0dfa6c231fbbb",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityNewCourtWay_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "New Court Way",
+        "source": "the game's own interface texture T_UI_IconMapCityNewCourtWay_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "neocarthagoutskirts.webp",
+        "markerTypes": [
+          "NeoCarthagOutskirts"
+        ],
+        "bytes": 7128,
+        "sha256": "ccc4f01dce15e49668b074ac1db6560dc436bcd7e4cd4a860349ad4f76eabf55",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityNeoCarthargOutskirts_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Neo-Carthag Outskirts",
+        "source": "the game's own interface texture T_UI_IconMapCityNeoCarthargOutskirts_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "beastsbend.webp",
+        "markerTypes": [
+          "BeastsBend"
+        ],
+        "bytes": 7868,
+        "sha256": "0b756000330b5943ce29166403a5413f2b78e51f8e3b3c81aec6cdd868f12580",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapCityBeastsBend_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "gameName": "Beast's Bend",
+        "source": "the game's own interface texture T_UI_IconMapCityBeastsBend_D (a round grey medallion with alpha), read from the installed game's files; drawn large on a round dark disc with a thin #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "levelexit.webp",
+        "markerTypes": [
+          "LevelExit"
+        ],
+        "bytes": 5042,
+        "sha256": "75902f2e99258c7dd10a86c4adffe7daba9eb9c8c6179445df50c00bf2c88284",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapMarkerLandingPLatform_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#8fd68f",
+        "gameName": "Exit",
+        "source": "the game's own interface texture T_UI_IconMapMarkerLandingPLatform_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #8fd68f ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "atreidesvendor.webp",
+        "markerTypes": [
+          "AtreidesVendor"
+        ],
+        "bytes": 5840,
+        "sha256": "ec5e0c22be5b450873689f43693385f862cec8abda64e6a0192eaf919748745b",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsFactionsArtreides_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions",
+        "badgeRing": "#5fbf7f",
+        "gameName": "Atreides Vendor",
+        "source": "the game's own interface texture T_UI_IconsFactionsArtreides_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #5fbf7f ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "harkonnenvendor.webp",
+        "markerTypes": [
+          "HarkonnenVendor"
+        ],
+        "bytes": 4910,
+        "sha256": "c83e6437de2bf810cd4f16d5368be2a566aa93b2be0f40a5d83a947e046972a4",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsFactionsHarkonnen_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions",
+        "badgeRing": "#e05050",
+        "gameName": "Harkonnen Vendor",
+        "source": "the game's own interface texture T_UI_IconsFactionsHarkonnen_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #e05050 ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "houserepresentativewallach.webp",
+        "markerTypes": [
+          "HouseRepresentativeWallach"
+        ],
+        "bytes": 6394,
+        "sha256": "eb75a135b45ef661f8a531a4bfed067b1706927f066812f92d456ee86a8d9b3e",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsLandsraadFactionHouseWallach_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions/LandsraadHouses",
+        "badgeRing": "#ffb3de",
+        "gameName": "House Representative",
+        "source": "the game's own interface texture T_UI_IconsLandsraadFactionHouseWallach_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #ffb3de ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "houserepresentativevarota.webp",
+        "markerTypes": [
+          "HouseRepresentativeVarota"
+        ],
+        "bytes": 6102,
+        "sha256": "1514c8f632981c279d3dc0379a0219b14d4f800267013176b5541df2df6942bd",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsLandsraadFactionHouseVarota_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions/LandsraadHouses",
+        "badgeRing": "#ffb3de",
+        "gameName": "House Representative",
+        "source": "the game's own interface texture T_UI_IconsLandsraadFactionHouseVarota_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #ffb3de ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "houserepresentativemutelli.webp",
+        "markerTypes": [
+          "HouseRepresentativeMutelli"
+        ],
+        "bytes": 6158,
+        "sha256": "257491532a83eccde71cb1f5957619ec7c8baf6fea15ed856d989a13c0ad6ca1",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsLandsraadFactionHouseMutelli_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions/LandsraadHouses",
+        "badgeRing": "#ffb3de",
+        "gameName": "House Representative",
+        "source": "the game's own interface texture T_UI_IconsLandsraadFactionHouseMutelli_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #ffb3de ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "houserepresentativespinette.webp",
+        "markerTypes": [
+          "HouseRepresentativeSpinette"
+        ],
+        "bytes": 5398,
+        "sha256": "9219e573afd5f4df8c2880db17a6b9b7474b7b19078c967fcbb38f4f1a72d376",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsLandsraadFactionHouseSpinette_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions/LandsraadHouses",
+        "badgeRing": "#ffb3de",
+        "gameName": "House Representative",
+        "source": "the game's own interface texture T_UI_IconsLandsraadFactionHouseSpinette_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #ffb3de ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "houserepresentativealexin.webp",
+        "markerTypes": [
+          "HouseRepresentativeAlexin"
+        ],
+        "bytes": 6034,
+        "sha256": "54626c65adddf29d6504ccc6dd4874e4e9fe8f40c23324580fc12b58bec5caf1",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsLandsraadFactionHouseAlexin_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions/LandsraadHouses",
+        "badgeRing": "#ffb3de",
+        "gameName": "House Representative",
+        "source": "the game's own interface texture T_UI_IconsLandsraadFactionHouseAlexin_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #ffb3de ring made for this project, then encoded as lossless WebP"
+      }
+    ],
+    "alreadyPictured": [
+      {
+        "markerType": "TaxiService",
+        "file": "taxiservice.webp",
+        "reason": "the console icon already in the folder; the game's row names T_UI_IconMapVendorTaxi_D"
+      }
+    ],
+    "withoutGamePicture": [
+      {
+        "markerType": "NoIcon",
+        "reason": "the game's own placeholder type: its table row has no texture and the game draws nothing for it; the editor hides it by default (#1313)"
+      }
+    ]
+  },
   "mapArt": {
     "note": "The map pictures of the Saved map (internal/web/static/maps/, served from this program's own address, listed in docs/art-notice.md). Every picture there is listed here with its size and hash, and the tests compare this list with the embedded files byte for byte (internal/web/livemap_maps_test.go). A map that has no picture (Image empty in internal/ops/livemap.go) is listed under withoutPicture: the Saved map draws its frame as a plain outline; every map has one now, so the list is empty. The two console pictures are Dune: Awakening game artwork; the two hub pictures are map tiles of the gaming.tools companion app (docs/art-notice.md says which is which). A picture is added only with its source, size and hash here and its terms in the notice.",
     "runtimeRoot": "internal/web/static/maps/",
