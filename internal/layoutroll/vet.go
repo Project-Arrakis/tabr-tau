@@ -600,7 +600,7 @@ func vetNextSteps(r *Result, n int) {
 	r.say("Next:")
 	r.say("  1. Start the game and load in (the game was closed, so it reads Game.ini now).")
 	r.say("  2. With the shield on, read the Sandworm Threat on a rock island and again inside a lab. It should be 0%% in both.")
-	r.say("  3. Check that the trainer's rock matches the ground you stand on.")
+	r.say("  3. Check that the ground under your character is rock.")
 	r.say("  4. Record what you saw: `tabr-tau layout-roll vet %d pass`, or `tabr-tau layout-roll vet %d fail <what you saw>`.", n, n)
 	r.say("A random roll picks layout %d only after it is recorded as a pass. This command did not open or change the save, and it does not look for a base, a vehicle or your character in the Deep Desert: they stand on different terrain on another layout (a roll checks for them).", n)
 }

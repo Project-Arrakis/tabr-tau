@@ -65,7 +65,7 @@ func TestVetSetChangesOnlyTheNumberAfterABackupAndNeverTouchesTheSave(t *testing
 		t.Fatalf("backups %v", bk)
 	}
 	// plain words: what to do next
-	mustContain(t, lines(r), "Changed Game.ini from layout 11 to layout 8", "Sandworm Threat", "shield on", "rock island", "inside a lab", "0%", "trainer's rock matches the ground", "vet 8 pass", "vet 8 fail", "did not open or change the save")
+	mustContain(t, lines(r), "Changed Game.ini from layout 11 to layout 8", "Sandworm Threat", "shield on", "rock island", "inside a lab", "0%", "the ground under your character is rock", "vet 8 pass", "vet 8 fail", "did not open or change the save")
 	// no state file, no vetted file, no results file; the save is the same bytes
 	if len(e.settingsFiles()) != 0 {
 		t.Fatalf("vet wrote in the settings folder: %v", e.settingsFiles())

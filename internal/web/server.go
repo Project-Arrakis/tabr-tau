@@ -801,7 +801,7 @@ func (s *Server) routes() {
 	})
 	s.post("/api/bases/clear-sand-all", func(ops.Args) (any, error) { return o.ClearSand() })
 	// Back up and remove one base the way the game's own base backup does (#1127). The preview reads and changes nothing (it is the edit, rolled back); the write is the ordinary
-	// edit (written after a backup, or queued while a game process exists) and must be sent the fingerprint the preview gave.
+	// edit (written after a backup at the main menu, or queued while a world is loaded or the game may still hold the save) and must be sent the fingerprint the preview gave.
 	s.get("/api/bases/remove-preview", func(r *http.Request) (any, error) { return o.PreviewBaseRemoval(int64(qint(r, "base", 0))) })
 	s.post("/api/bases/remove", func(a ops.Args) (any, error) {
 		id, err := a.Int("base_id")
@@ -811,7 +811,7 @@ func (s *Server) routes() {
 		return o.BackUpAndRemoveBase(id, a.Str("fingerprint"))
 	})
 	// Recycle one standing base and return everything to the character's Reserve (#1176). The preview reads and changes nothing (it is the edit, rolled back); the write is the
-	// ordinary edit (written after a backup, or queued while a game process exists) and must be sent the fingerprint the preview gave.
+	// ordinary edit (written after a backup at the main menu, or queued while a world is loaded or the game may still hold the save) and must be sent the fingerprint the preview gave.
 	// solido=1 (a Solido of the base is made first, in the same edit, #1187) is part of the question: the write must be sent the same choice with the fingerprint.
 	s.get("/api/bases/recycle-preview", func(r *http.Request) (any, error) {
 		return o.PreviewBaseRecycleWith(int64(qint(r, "base", 0)), ops.RecycleOptions{Solido: r.URL.Query().Get("solido") == "1"})
@@ -824,7 +824,7 @@ func (s *Server) routes() {
 		return o.RecycleBaseWith(id, a.Str("fingerprint"), ops.RecycleOptions{Solido: a.Bool("solido", false)})
 	})
 	// Move the Reserve into the storage boxes (#1191, #1214). The preview reads and changes nothing (it is the edit, rolled back); the write is the ordinary edit (written after a backup, or
-	// queued while a game process exists) and must be sent the fingerprint the preview gave. Without "boxes" the boxes are the Developer storage containers the person named DD-1, DD-2 ...
+	// queued while a world is loaded or the game may still hold the save) and must be sent the fingerprint the preview gave. Without "boxes" the boxes are the Developer storage containers the person named DD-1, DD-2 ...
 	// DD-6 in the game, as many as run in a row from DD-1 (ops.ReserveBoxScan); "boxes" is an explicit comma list of up to six names. move-reserve-boxes says what the scan finds (read only).
 	s.get("/api/bases/move-reserve-boxes", func(r *http.Request) (any, error) { return o.DetectReserveBoxes() })
 	s.get("/api/bases/move-reserve-preview", func(r *http.Request) (any, error) {
