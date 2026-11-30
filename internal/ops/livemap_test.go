@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"strings"
 	"strconv"
 	"testing"
 
@@ -44,7 +45,7 @@ func TestLiveMapShowsTheSavesOwnThingsOnTheirMap(t *testing.T) {
 	if ch["x"].(float64) != 100 || ch["y"].(float64) != 200 || ch["name"] != "Tester" {
 		t.Fatalf("character: %v", ch)
 	}
-	if v := m["vehicles"].([]map[string]any); len(v) != 1 || v[0]["id"].(int64) != 201 || v[0]["name"] != "BP_Sandbike" {
+	if v := m["vehicles"].([]map[string]any); len(v) != 1 || v[0]["id"].(int64) != 201 || v[0]["name"] != "Sandbike" {
 		t.Fatalf("only the player's own vehicle is on the map: %v", v)
 	}
 	if b := m["bases"].([]map[string]any); len(b) != 1 || b[0]["x"].(float64) != 5000 {
@@ -165,6 +166,40 @@ func TestLiveMapDrawsTheCharacterFromTheBodyWhenTheControllerGivesNoPlace(t *tes
 		}
 		if ch := r.(map[string]any)["character"]; ch != nil {
 			t.Errorf("%s: the character is only on the map the body is on: %v", name, ch)
+		}
+	}
+}
+
+// A vehicle on the map and in its region table is shown by the name the rest of the editor uses ("Light ornithopter"), never by its blueprint name (#1305). A blueprint
+// the vehicle catalog does not know is shown in words, not raw.
+func TestLiveMapNamesVehiclesLikeTheRestOfTheEditor(t *testing.T) {
+	o := &Ops{S: testsave.PlayerWithSQL(t, mapWorld+`
+insert into actors(id,class,map,location_x,location_y,location_z) values
+  (211,'/Game/X/BP_LightOrnithopter_Choam.BP_LightOrnithopter_Choam_C','HaggaBasin',1,1,0),
+  (212,'/Game/X/BP_Sandbike_CHOAM.BP_Sandbike_CHOAM_C','HaggaBasin',2,2,0),
+  (213,'/Game/X/BP_ContainerVehicle.BP_ContainerVehicle_C','HaggaBasin',3,3,0),
+  (214,'/Game/X/BP_TransportOrnithopter_CHOAM.BP_TransportOrnithopter_CHOAM_C','HaggaBasin',4,4,0);
+insert into permission_actor(actor_id,actor_name,actor_type,access_level,is_child) values (211,'None',2,3,0),(212,'None',2,3,0),(213,'None',2,3,0),(214,'None',2,3,0);
+insert into permission_actor_rank(permission_actor_id,player_id,rank) values (211,1,1),(212,1,1),(213,1,1),(214,1,1);
+insert into vehicles(id) values (211),(212),(213),(214);`)}
+	r, err := o.LiveMap("HaggaBasin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vs := r.(map[string]any)["vehicles"].([]map[string]any)
+	if len(vs) < 5 {
+		t.Fatalf("five own vehicles on the map: %v", vs)
+	}
+	for _, v := range vs {
+		n, _ := v["name"].(string)
+		if n == "" || strings.Contains(n, "BP_") || strings.Contains(n, "_") {
+			t.Errorf("vehicle %v is shown by a blueprint name: %q", v["id"], n)
+		}
+	}
+	want := map[int64]string{201: "Sandbike", 211: vehicleKindName("BP_LightOrnithopter_Choam_C"), 214: "Carrier ornithopter", 213: "Container vehicle"}
+	for _, v := range vs {
+		if w, ok := want[v["id"].(int64)]; ok && v["name"] != w {
+			t.Errorf("vehicle %v is %q, want %q", v["id"], v["name"], w)
 		}
 	}
 }
