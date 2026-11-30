@@ -84,6 +84,8 @@ type journalFile struct {
 type Conflict struct {
 	Desc string `json:"desc"`
 	Why  string `json:"why"`
+	// SaysWhatToDo says that Why already tells the person what to do (which edits may already be in the file and which to make again): the page then does not add its own "Make it again." (#1300).
+	SaysWhatToDo bool `json:"saysWhatToDo,omitempty"`
 }
 
 // Restored says what became of the edits found in the journal when it was read.

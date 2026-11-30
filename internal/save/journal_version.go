@@ -50,16 +50,25 @@ func (s *Save) otherVersionJournal(j journalFile) *Restored {
 		if j.Version <= journalVersion && n > 0 && n < len(j.Ops) {
 			// the edits made after that write cannot be in the file (they were queued once it began): only the edits it held may be (#1280)
 			why += "; it held: " + descsOf(j.Ops[:n]) + ". They may already be in the file"
-			why += ". It also held, made after that write: " + descsOf(j.Ops[n:]) + ". Make them again"
+			why += ". It also held, made after the editor began writing: " + descsOf(j.Ops[n:]) + ". Make them again"
 		} else if list != "" {
 			why += "; it held: " + list + ". They may already be in the file"
 		}
-		return s.skipJournal(why)
+		return saysWhatToDo(s.skipJournal(why), list != "")
 	}
 	if list != "" {
 		why += "; it held: " + list + ". Make them again"
 	}
-	return s.skipJournal(why)
+	return saysWhatToDo(s.skipJournal(why), list != "")
+}
+
+// saysWhatToDo marks the notice of a set-aside journal whose reason carries its own instruction (which edits may already be in the file, which to make again), so the page does not add
+// its fixed "Make it again." after it (#1300): that would tell the person to redo the edits that may already be in the file. Set by the reason being built, never by matching its words.
+func saysWhatToDo(r *Restored, says bool) *Restored {
+	if says && r != nil && len(r.Conflicts) == 1 {
+		r.Conflicts[0].SaysWhatToDo = true
+	}
+	return r
 }
 
 // descsOf lists the descriptions of queued edits for a notice: the first five, then how many more.

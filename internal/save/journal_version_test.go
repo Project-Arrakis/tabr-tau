@@ -2,6 +2,7 @@ package save
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -99,6 +100,41 @@ func TestAnOldJournalIsSetAsideWhenItsWriteDidNotLandOrEditsFollowedIt(t *testin
 		if m, _ := filepath.Glob(jp + ".skipped*"); len(m) == 0 {
 			t.Fatalf("%s: the journal is kept aside, not deleted", name)
 		}
+		// #1300: the reason lists what to check or make again, so the page adds no instruction of its own after it
+		if !r.Conflicts[0].SaysWhatToDo {
+			t.Fatalf("%s: the notice must say that its reason carries its own instruction", name)
+		}
+	}
+}
+
+// #1300: the field reaches the page as saysWhatToDo, and a notice whose reason carries no instruction of its own leaves it off (the page then adds "Make it again.").
+func TestSaysWhatToDoIsSerialisedOnlyWhenSet(t *testing.T) {
+	on, err := json.Marshal(Conflict{Desc: "a", Why: "b", SaysWhatToDo: true})
+	if err != nil || !strings.Contains(string(on), `"saysWhatToDo":true`) {
+		t.Fatalf("set: %s %v", on, err)
+	}
+	off, err := json.Marshal(Conflict{Desc: "a", Why: "b"})
+	if err != nil || strings.Contains(string(off), "saysWhatToDo") {
+		t.Fatalf("unset: %s %v", off, err)
+	}
+}
+
+// An older journal with no edits to list has nothing to say about what to do: the page's own sentence stays.
+func TestAnOtherVersionJournalWithNothingToListLeavesTheFixedSentence(t *testing.T) {
+	p := makeSave(t, journalDDL)
+	dir := t.TempDir()
+	jp := filepath.Join(dir, "pending.json")
+	body := fmt.Sprintf(`{"version":1,"path":"%s","ops":[]}`, strings.ReplaceAll(p, `\`, `\\`))
+	if err := os.WriteFile(jp, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := openJournaled(t, p, dir)
+	r, err := s.RestoreJournal()
+	if err != nil || r == nil || len(r.Conflicts) != 1 {
+		t.Fatalf("set aside with the notice: %+v %v", r, err)
+	}
+	if r.Conflicts[0].SaysWhatToDo || strings.Contains(r.Conflicts[0].Why, "Make them again") {
+		t.Fatalf("nothing was listed, so the reason carries no instruction: %+v", r.Conflicts[0])
 	}
 }
 
