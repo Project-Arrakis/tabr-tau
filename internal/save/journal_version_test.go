@@ -14,9 +14,15 @@ import (
 // The journal is of an older or a newer version here; ops carry a statement that would change the row if it were replayed, so a replay shows.
 func oldJournal(t *testing.T, p, dir string, version int, writing string, writingOps int) string {
 	t.Helper()
+	return oldJournalBased(t, p, dir, version, "", writing, writingOps)
+}
+
+// oldJournalBased is oldJournal with the hash of the file its edits were based on (empty: not known).
+func oldJournalBased(t *testing.T, p, dir string, version int, base, writing string, writingOps int) string {
+	t.Helper()
 	jp := filepath.Join(dir, "pending.json")
 	ops := `[{"desc":"landsraad Kenola: your contribution 1300 -> 6000","rows":1,"stmts":[{"q":"update jt set name='from the old build' where a=1"}]},{"desc":"landsraad Vernius: reopened","rows":1,"stmts":[{"q":"update jt set name='from the old build' where a=2"}]}]`
-	body := fmt.Sprintf(`{"version":%d,"path":"%s","baseHash":"","ops":%s,"writing":"%s","writingOps":%d}`, version, strings.ReplaceAll(p, `\`, `\\`), ops, writing, writingOps)
+	body := fmt.Sprintf(`{"version":%d,"path":"%s","baseHash":"%s","ops":%s,"writing":"%s","writingOps":%d}`, version, strings.ReplaceAll(p, `\`, `\\`), base, ops, writing, writingOps)
 	if err := os.WriteFile(jp, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -53,25 +59,36 @@ func TestAnOldJournalIsSetAsideWhenItsWriteDidNotLandOrEditsFollowedIt(t *testin
 	p := makeSave(t, journalDDL)
 	probe := openJournaled(t, p, t.TempDir())
 	onDisk := hex.EncodeToString(probe.diskHash[:])
+	other := strings.Repeat("0", 64)
 	for name, c := range map[string]struct {
 		version    int
+		base       string
 		writing    string
 		writingOps int
+		say        string
 	}{
-		"another file was written":               {1, strings.Repeat("0", 64), 0},
-		"no write recorded":                      {1, "", 0},
-		"an edit was made after that write":      {1, onDisk, 1},
-		"a journal of a newer build is not ours": {journalVersion + 1, onDisk, 0},
+		"the file is still the one the write was based on": {1, onDisk, other, 0, "Make them again"},
+		"no write recorded":                      {1, "", "", 0, "Make them again"},
+		"an edit was made after that write":      {1, "", onDisk, 1, "Make them again"},
+		"a journal of a newer build is not ours": {journalVersion + 1, onDisk, onDisk, 0, "Make them again"},
+		// #1256: the write may have landed and the game saved since: not told to make them again as if they were not in the file
+		"the file changed since a write that was begun":    {1, other, other, 0, "They may already be in the file"},
+		"no base known and another file than the write":    {1, "", other, 0, "They may already be in the file"},
+		"a journal of a newer build whose write landed":    {journalVersion + 1, other, onDisk, 0, "They may already be in the file"},
+		"a journal of a newer build, the game saved since": {journalVersion + 1, other, other, 0, "They may already be in the file"},
 	} {
 		dir := t.TempDir()
-		jp := oldJournal(t, p, dir, c.version, c.writing, c.writingOps)
+		jp := oldJournalBased(t, p, dir, c.version, c.base, c.writing, c.writingOps)
 		s := openJournaled(t, p, dir)
 		r, err := s.RestoreJournal()
 		if err != nil || r == nil || len(r.Conflicts) != 1 || !strings.Contains(r.Conflicts[0].Why, "different version of the editor") {
 			t.Fatalf("%s: the journal must be set aside with the notice: %+v %v", name, r, err)
 		}
-		// the reason lists what the journal held, so the person knows what to make again
-		for _, w := range []string{"landsraad Kenola: your contribution 1300 -> 6000", "landsraad Vernius: reopened", "Make them again"} {
+		if c.say == "Make them again" && strings.Contains(r.Conflicts[0].Why, "may already be in the file") || c.say != "Make them again" && strings.Contains(r.Conflicts[0].Why, "Make them again") {
+			t.Fatalf("%s: the reason says the wrong thing about the file: %s", name, r.Conflicts[0].Why)
+		}
+		// the reason lists what the journal held, so the person knows what to check or make again
+		for _, w := range []string{"landsraad Kenola: your contribution 1300 -> 6000", "landsraad Vernius: reopened", c.say} {
 			if !strings.Contains(r.Conflicts[0].Why, w) {
 				t.Fatalf("%s: the reason does not say %q: %s", name, w, r.Conflicts[0].Why)
 			}
@@ -180,7 +197,7 @@ func TestAJournalOfVersion2IsSetAsideNotReplayed(t *testing.T) {
 }
 
 // A version 2 journal can hold notes (the Landsraad board's record of what it paid). Edits of it that are in the file hand their notes over, whether the journal is then dropped, set
-// aside because edits followed the write, or found marked incomplete. The notes of edits that are not in the file are never handed over.
+// aside because edits followed the write, or found marked incomplete. The notes of edits that cannot be in the file are never handed over.
 func TestTheNotesOfAVersion2JournalOfAWrittenQueueAreHandedOver(t *testing.T) {
 	p := makeSave(t, journalDDL)
 	probe := openJournaled(t, p, t.TempDir())
@@ -197,8 +214,8 @@ func TestTheNotesOfAVersion2JournalOfAWrittenQueueAreHandedOver(t *testing.T) {
 	}{
 		"every edit written":            {onDisk, 0, false, []int{1, 2}, false},
 		"an edit made after that write": {onDisk, 1, false, []int{1}, true},
-		"another file was written":      {strings.Repeat("0", 64), 0, false, nil, true},
-		"marked incomplete, written":    {onDisk, 0, true, []int{1, 2}, false},
+		// a write that may have landed with the game saved since is TestTheNotesOfAJournalWhoseWriteMayHaveLandedAreHandedOverAndTheNoticeSaysSo (#1256)
+		"marked incomplete, written": {onDisk, 0, true, []int{1, 2}, false},
 	} {
 		dir := t.TempDir()
 		jp := filepath.Join(dir, "pending.json")
@@ -237,6 +254,72 @@ func TestTheNotesOfAVersion2JournalOfAWrittenQueueAreHandedOver(t *testing.T) {
 		}
 		if _, err := os.Stat(jp); err == nil {
 			t.Fatalf("%s: the journal is still in place", name)
+		}
+	}
+}
+
+// #1256: a journal that began a write and finds the file changed since (the game saved after the crash) cannot tell whether that write landed. Its notes (the record of what the
+// Landsraad board paid) are handed over for the edits that write held, as notes that may be a repeat, so a raise is not paid a second time; the reason says the changes may already be in the
+// file. A write that cannot have landed (the file is still the one it was based on), a journal of a version that has no notes, a journal of a newer version and a journal of another save hand over nothing.
+func TestTheNotesOfAJournalWhoseWriteMayHaveLandedAreHandedOverAndTheNoticeSaysSo(t *testing.T) {
+	p := makeSave(t, journalDDL)
+	probe := openJournaled(t, p, t.TempDir())
+	onDisk := hex.EncodeToString(probe.diskHash[:])
+	other := strings.Repeat("0", 64)
+	edit := func(v int) string {
+		return fmt.Sprintf(`{"desc":"edit %d","rows":1,"stmts":[{"q":"update jt set name='from the old build' where a=1"}],"notes":[{"kind":"x","data":{"v":%d}}]}`, v, v)
+	}
+	for name, c := range map[string]struct {
+		version    int
+		path       string
+		base       string
+		writing    string
+		writingOps int
+		want       []int
+		unsure     bool
+	}{
+		"the game saved after the write":                   {2, p, other, other, 0, []int{1, 2}, true},
+		"no base known":                                    {2, p, "", other, 0, []int{1, 2}, true},
+		"only the edits that write held":                   {2, p, other, other, 1, []int{1}, true},
+		"the file is still the one the write was based on": {2, p, onDisk, other, 0, nil, false},
+		"no write was begun":                               {2, p, other, "", 0, nil, false},
+		"a version without notes":                          {1, p, other, other, 0, nil, true},
+		"a newer version":                                  {journalVersion + 1, p, other, other, 0, nil, true},
+		"another save":                                     {2, filepath.Join(t.TempDir(), "other", "game.db"), other, other, 0, nil, false},
+	} {
+		dir := t.TempDir()
+		jp := filepath.Join(dir, "pending.json")
+		body := fmt.Sprintf(`{"version":%d,"path":"%s","baseHash":"%s","ops":[%s,%s],"writing":"%s","writingOps":%d}`, c.version, strings.ReplaceAll(c.path, `\`, `\\`), c.base, edit(1), edit(2), c.writing, c.writingOps)
+		if err := os.WriteFile(jp, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		s := openJournaled(t, p, dir)
+		var k sunk
+		s.SetNoteSink(k.sink)
+		r, err := s.RestoreJournal()
+		if err != nil || r == nil || len(r.Conflicts) != 1 || s.Dirty() {
+			t.Fatalf("%s: set aside with the notice: %+v %v dirty=%v", name, r, err, s.Dirty())
+		}
+		if got := values(t, k.got); fmt.Sprint(got) != fmt.Sprint(c.want) {
+			t.Fatalf("%s: notes %v, want %v", name, got, c.want)
+		}
+		for _, n := range k.got {
+			if !n.Again {
+				t.Fatalf("%s: a note that may be a repeat is marked as one", name)
+			}
+		}
+		why := r.Conflicts[0].Why
+		if !strings.Contains(why, "edit 1") || !strings.Contains(why, "edit 2") {
+			t.Fatalf("%s: the reason lists what the journal held: %s", name, why)
+		}
+		if c.unsure != strings.Contains(why, "They may already be in the file") || c.unsure == strings.Contains(why, "Make them again") {
+			t.Fatalf("%s: the reason: %s", name, why)
+		}
+		if m, _ := filepath.Glob(jp + ".skipped*"); len(m) == 0 {
+			t.Fatalf("%s: the journal is kept aside, not deleted", name)
+		}
+		if after, _ := s.One(`select name from jt where a=1`); after["name"] == "from the old build" {
+			t.Fatalf("%s: the journal was replayed", name)
 		}
 	}
 }

@@ -219,3 +219,55 @@ func TestEditRequestsAskForALongerWriteWindowThanTheServersDefault(t *testing.T)
 		t.Fatal("a read keeps the server's timeout")
 	}
 }
+
+// #826: the empty Flush (nothing was pending when it ran) only shows that nothing was pending. It is not a queue, so it says no outcome, and the page asks the editor what is waiting.
+func TestOutcomeOfFlushReadsAnEmptyFlushAsNoOutcome(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		f    save.Flush
+		want string
+	}{
+		{"empty: nothing was pending", save.Flush{}, ""},
+		{"written", save.Flush{At: time.Now(), Saved: true}, outcomeWritten},
+		{"written, with a warning after it", save.Flush{At: time.Now(), Saved: true, Warning: "the file could not be read back"}, outcomeWritten},
+		{"waiting for the gate", save.Flush{At: time.Now(), Queued: 1, Why: "the game is open"}, outcomeQueued},
+		{"waiting with no reason given", save.Flush{At: time.Now(), Queued: 2}, outcomeQueued},
+		{"written, but edits are still waiting", save.Flush{At: time.Now(), Saved: true, Queued: 1}, outcomeQueued},
+		{"not written and nothing counted as waiting", save.Flush{At: time.Now()}, outcomeQueued}, // as before: this is not the empty Flush
+	} {
+		if got := outcomeOfFlush(c.f); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// The handler itself: the edit is pending when the request looks, and another request writes it, or a discard takes it, before the request's own flush. A request that makes no edit of
+// its own (a repeat answered from memory) must not say "queued" for it. Where the edit is still waiting at the flush the answer still says "queued".
+func TestARouteWhoseEditWasTakenOutOfTheQueueBeforeItsFlushSaysNoOutcome(t *testing.T) {
+	defer func() { afterDirtyCheck = nil }()
+	for _, c := range []struct {
+		name    string
+		between func(s *Server)
+		want    any
+	}{
+		{"written by another request", func(s *Server) { s.Save.Flush() }, nil},
+		{"discarded by another request", func(s *Server) { _, _ = s.Save.DiscardReport() }, nil},
+		{"still waiting", func(s *Server) {}, "queued"},
+	} {
+		restore := func() {}
+		if c.want == "queued" {
+			restore = save.ActiveSessionForTests() // the game holds the file: nothing is written
+		}
+		s := New(testsave.Player(t), config.Dir{Path: t.TempDir()})
+		if _, err := s.Ops.AddSolari(map[string]any{"amount": 250.0}); err != nil { // the edit the other request made
+			t.Fatal(err)
+		}
+		afterDirtyCheck = func() { c.between(s) }
+		w := postEdit(t, s, "/api/save/restored/dismiss", `{}`) // a request that makes no edit of its own
+		afterDirtyCheck = nil
+		restore()
+		if m := decodeBody(t, w); w.Code != 200 || m["outcome"] != c.want {
+			t.Fatalf("%s: %d %s", c.name, w.Code, w.Body.String())
+		}
+	}
+}
