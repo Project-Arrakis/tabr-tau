@@ -54,21 +54,224 @@ func TestBuiltInDigestsAreWellFormed(t *testing.T) {
 		}
 		seen[d] = true
 	}
-	if len(New("").digests) != len(reservedDigests) {
+	if len(mustNew(t, "", "").digests) != len(reservedDigests) {
 		t.Error("New with no extra digests must hold the built-in list only")
+	}
+}
+
+func mustNew(t *testing.T, extra, key string) *Checker {
+	t.Helper()
+	c, err := New(extra, key)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+// A made-up key of its own for the tests; it is not a secret of the repository.
+const testKey = "test-only-key-0123456789abcdef-0123456789"
+
+func keyedEntry(t *testing.T, key string, words ...string) string {
+	t.Helper()
+	d, err := KeyedDigest(key, words...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestKeyedDigestIsFoundUnderTheKey(t *testing.T) {
+	list := keyedEntry(t, testKey, fixtureWord) + "\n" + keyedEntry(t, testKey, "two", "parts")
+	c := mustNew(t, list, testKey)
+	if h := c.Check("a " + fixtureWord + " b"); len(h) != 1 || h[0].Kind != KindReserved {
+		t.Errorf("hits = %+v, want the keyed word found", h)
+	}
+	for _, s := range []string{"Two  Parts", "two-parts", "two_parts", "two\nparts"} {
+		if len(c.Check(s)) == 0 {
+			t.Errorf("%q: a keyed phrase must be found however it is written, as a plain one is", s)
+		}
+	}
+	if len(c.Check("nothing to see")) != 0 {
+		t.Error("a clean text must stay clean")
+	}
+}
+
+// The point of the keyed form: the plain digest of the word, which is all a guesser can compute, is not the entry, and the entry is not stored as a plain one.
+func TestKeyedEntryDoesNotEqualThePlainDigest(t *testing.T) {
+	k := keyedEntry(t, testKey, fixtureWord)
+	if strings.TrimPrefix(k, "hmac:") == Digest(fixtureWord) {
+		t.Fatal("the keyed digest of a word equals its plain digest: the key is not used")
+	}
+	if len(mustNew(t, k, testKey).digests) != len(reservedDigests) {
+		t.Error("a keyed entry must not be stored as a plain one")
+	}
+	// the other direction: a plain entry still works when a key is set, and is not read as keyed
+	c := mustNew(t, Digest(fixtureWord), testKey)
+	if len(c.Check(fixtureWord)) == 0 {
+		t.Error("a plain entry must still match when a key is set")
+	}
+}
+
+func TestAnotherKeyFindsNothing(t *testing.T) {
+	k := keyedEntry(t, testKey, fixtureWord)
+	c := mustNew(t, k, "another-key-0123456789abcdef-0123456789")
+	if len(c.Check(fixtureWord)) != 0 {
+		t.Error("an entry made under one key must not match under another")
+	}
+}
+
+// Fail safe: a list that holds a keyed entry and has no key is an error, never a check that quietly has fewer entries.
+func TestKeyedEntryWithoutAKeyIsAnError(t *testing.T) {
+	k := keyedEntry(t, testKey, fixtureWord)
+	for _, key := range []string{"", "short"} {
+		c, err := New(k, key)
+		if err == nil || c != nil {
+			t.Errorf("key %q: New = (%v, %v), want an error and no checker", key, c, err)
+		}
+	}
+	if _, err := New(k, ""); err != ErrKeyMissing {
+		t.Errorf("err = %v, want ErrKeyMissing", err)
+	}
+	// a key with no keyed entry is fine, and so is a list of plain entries with no key
+	if _, err := New(Digest(fixtureWord), testKey); err != nil {
+		t.Errorf("key and a plain list: %v", err)
+	}
+	if _, err := New(Digest(fixtureWord), ""); err != nil {
+		t.Errorf("no key and a plain list: %v", err)
+	}
+	// a set key that is too short is refused even with no keyed entry, so a typo of the secret is seen at once
+	if _, err := New("", "short"); err == nil {
+		t.Error("a set key shorter than the minimum must be refused")
+	}
+}
+
+func TestMalformedKeyedEntryIsAnError(t *testing.T) {
+	for _, bad := range []string{"hmac:", "hmac:abc", "hmac:" + strings.Repeat("z", 64), "hmac:" + strings.Repeat("a", 63), "HMAC:" + strings.Repeat("a", 65)} {
+		if _, err := New(bad, testKey); err == nil {
+			t.Errorf("%q: a malformed keyed entry must be an error, not skipped", bad)
+		}
+	}
+	// the prefix is read in any case, like the hex
+	if _, err := New(strings.ToUpper(keyedEntry(t, testKey, fixtureWord)), testKey); err != nil {
+		t.Errorf("an upper-case keyed entry: %v", err)
+	}
+}
+
+// A near miss of the keyed form is an error, never a skipped entry: it could be a keyed entry that the typo would otherwise turn into no check at all.
+func TestNearMissOfAKeyedEntryIsAnError(t *testing.T) {
+	h := strings.Repeat("ab", 32)
+	for _, bad := range []string{
+		`"hmac:` + h + `"`, `'hmac:` + h + `'`, "hmac :" + h, "hmac=" + h, "hmac: " + h, "\ufeffhmac:" + h, "\u200bhmac:" + h, "hmac:" + h + "x",
+		"hmac-" + h, "HmAc;" + h, "sha256:hmac:" + h, "hmac:" + h[:63],
+	} {
+		c, err := New(bad, testKey)
+		if err == nil || c != nil {
+			t.Errorf("a near miss of a keyed entry (%d bytes) was accepted: (%v, %v)", len(bad), c, err)
+			continue
+		}
+		if strings.Contains(err.Error(), h) {
+			t.Errorf("the error repeats the entry: %v", err)
+		}
+	}
+	// plain entries are not made strict here: junk that does not mention hmac is still ignored, as before
+	if _, err := New("not-a-digest "+strings.Repeat("a", 63), ""); err != nil {
+		t.Errorf("a plain entry that is not 64 hex characters is ignored, not an error: %v", err)
+	}
+	// the exact form, upper case and padded by white space, is accepted
+	if _, err := New("  \nHMAC:"+strings.ToUpper(h)+"\t", testKey); err != nil {
+		t.Errorf("the exact keyed form was refused: %v", err)
+	}
+}
+
+// Known answer: the keyed digest of "alpha beta" under this made-up key, computed outside this package (Python's hmac with SHA-256, key as the HMAC key and
+// the lower-cased words as the message), so a swap of key and message or any change of the construction fails.
+func TestKeyedDigestKnownAnswer(t *testing.T) {
+	const key = "known-answer-key-0123456789abcdef-0123"
+	const want = "hmac:8a11a45cc6033cca8d88b5247530cd735aa7dd37e8cb5587e454bb493cbb1f6e"
+	got, err := KeyedDigest(key, "Alpha", "beta")
+	if err != nil || got != want {
+		t.Fatalf("KeyedDigest = %q, %v; want %q", got, err, want)
+	}
+	c := mustNew(t, want, key)
+	if len(c.Check("an Alpha  Beta here")) == 0 {
+		t.Error("the known-answer entry did not match its words")
+	}
+}
+
+func TestKeyLengthBoundary(t *testing.T) {
+	k31, k32 := strings.Repeat("k", 31), strings.Repeat("k", 32)
+	if _, err := KeyedDigest(k31, "w"); err == nil {
+		t.Error("KeyedDigest: a 31-character key was accepted")
+	}
+	if _, err := KeyedDigest(k32, "w"); err != nil {
+		t.Errorf("KeyedDigest: a 32-character key was refused: %v", err)
+	}
+	if _, err := New("", k31); err == nil {
+		t.Error("New: a 31-character key was accepted")
+	}
+	if _, err := New("", k32); err != nil {
+		t.Errorf("New: a 32-character key was refused: %v", err)
+	}
+}
+
+// Both entry points trim the key, so a secret pasted with a newline or spaces gives the same digests everywhere and a caller cannot diverge.
+func TestKeyIsTrimmedInNewAndKeyedDigest(t *testing.T) {
+	padded := " \n" + testKey + "\r\n\t"
+	a, errA := KeyedDigest(padded, fixtureWord)
+	b, errB := KeyedDigest(testKey, fixtureWord)
+	if errA != nil || errB != nil || a != b {
+		t.Fatalf("padded key gives %q (%v), plain key %q (%v)", a, errA, b, errB)
+	}
+	if len(mustNew(t, b, padded).Check(fixtureWord)) == 0 {
+		t.Error("New with a padded key did not match an entry made with the plain key")
+	}
+	// a key that is only white space is no key
+	if _, err := New(b, "  \n "); err != ErrKeyMissing {
+		t.Errorf("a white-space key: err = %v, want ErrKeyMissing", err)
+	}
+	// 31 characters plus padding is still short
+	if _, err := KeyedDigest(" "+strings.Repeat("k", 31)+" ", "w"); err == nil {
+		t.Error("padding counted towards the key length")
+	}
+}
+
+func TestKeyedDigestNeedsALongKey(t *testing.T) {
+	if _, err := KeyedDigest("short", "word"); err == nil {
+		t.Error("a short key must be refused")
+	}
+	a, _ := KeyedDigest(testKey, "Two", "Parts")
+	b, _ := KeyedDigest(testKey, "two parts")
+	if a != b || len(a) != len("hmac:")+64 {
+		t.Errorf("keyed digests of the same words differ or are malformed: %q %q", a, b)
+	}
+}
+
+// Both digest variables travel together: a workflow that hands the list to the check hands the key too, so a keyed entry is never given without it.
+func TestWorkflowsPassTheKeyWhereTheyPassTheList(t *testing.T) {
+	files, _ := filepath.Glob(filepath.Join("..", "..", ".github", "workflows", "public-text*.yml"))
+	if len(files) < 3 {
+		t.Fatalf("expected the public-text workflows, found %v", files)
+	}
+	for _, f := range files {
+		s := readWorkflow(t, filepath.Base(f))
+		list := strings.Count(s, "PUBLIC_TEXT_EXTRA_DIGESTS: ${{ secrets.PUBLIC_TEXT_EXTRA_DIGESTS }}")
+		key := strings.Count(s, "PUBLIC_TEXT_DIGEST_KEY: ${{ secrets.PUBLIC_TEXT_DIGEST_KEY }}")
+		if list == 0 || list != key {
+			t.Errorf("%s passes the digest list %d time(s) and the key %d time(s); they go together", filepath.Base(f), list, key)
+		}
 	}
 }
 
 func TestExtraDigestsComeFromTheEnvironmentValue(t *testing.T) {
 	extra := Digest(fixtureWord)
-	c := New(" " + strings.ToUpper(extra) + ";not-a-digest,\n" + Digest("a", "b") + "\r\n")
+	c := mustNew(t, " "+strings.ToUpper(extra)+";not-a-digest,\n"+Digest("a", "b")+"\r\n", "")
 	if len(c.Check("x "+fixtureWord)) == 0 || len(c.Check("a b")) == 0 {
 		t.Error("an extra digest (any case, any separator) must be honoured")
 	}
 	if len(c.digests) != len(reservedDigests)+2 {
 		t.Errorf("held %d digests, want the built-in ones and exactly two extra", len(c.digests))
 	}
-	if len(New("").Check(fixtureWord)) != 0 {
+	if len(mustNew(t, "", "").Check(fixtureWord)) != 0 {
 		t.Error("without the extra list the fixture word is not reserved")
 	}
 }
@@ -179,9 +382,12 @@ func scanText(path string, b []byte) (text string, isText bool, err error) {
 // whatever its extension (CODEOWNERS and LICENSE have none), so a new kind of file is covered without a change here.
 func TestNoReservedWordIsInThePublicRepository(t *testing.T) {
 	root := filepath.Join("..", "..")
-	c := New(os.Getenv("PUBLIC_TEXT_EXTRA_DIGESTS"))
+	c, err := New(os.Getenv("PUBLIC_TEXT_EXTRA_DIGESTS"), strings.TrimSpace(os.Getenv("PUBLIC_TEXT_DIGEST_KEY")))
+	if err != nil {
+		t.Fatal(err) // a list with a keyed entry and no key must fail this test, never shrink it
+	}
 	checked := 0
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -536,6 +742,7 @@ func TestTheFileScanFailsForATextFileItCannotReadAndSkipsBinary(t *testing.T) {
 func TestPublicTextWorkflowsInterpolateOnlyNumbersIdsAndShas(t *testing.T) {
 	allowed := map[string]bool{
 		"secrets.PUBLIC_TEXT_EXTRA_DIGESTS":  true,
+		"secrets.PUBLIC_TEXT_DIGEST_KEY":     true,
 		"github.event.pull_request.number":   true,
 		"github.event.pull_request.base.sha": true,
 		"github.event.pull_request.head.sha": true,
