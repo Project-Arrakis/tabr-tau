@@ -56,6 +56,9 @@ test('a status that cannot be read leaves the older one, and the edit is still r
   const GET = { '/api/save/state': { ...fixtureState(), ...WAITING } };
   const ui = await boot({ get: GET, post: { '/api/bases/clear-sand-all': { pieces: 3 } } });
   GET['/api/save/state'] = { __fail: 'offline' };
+  const reads = stateReads(ui);
   const t = await press(ui, 'sandAll');
   assert.ok(t.includes('Cleared 3 pieces in the whole save'), t);
+  assert.ok(stateReads(ui) > reads, 'the status was asked for and could not be read');
+  assert.ok(t.includes('queued'), 'the older status (a world is loaded, edits wait) stays: ' + t);
 });
