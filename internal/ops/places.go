@@ -270,6 +270,28 @@ func vehicleKindName(class any) string {
 	return b.String()
 }
 
+// vehicleKindKey is the short key of a kind of vehicle that the Live map picks its picture by: "sandbike", "buggy", "lightornithopter", "mediumornithopter", "transportornithopter",
+// "sandcrawler" or "containervehicle" (the vehicle catalog's class keys in lower case, the ornithopters as the map's pictures name them), or "assaultornithopter" or "treadwheel"
+// for a blueprint the catalog does not list. It is "" for a class it knows nothing of, and never a blueprint name (#1318).
+func vehicleKindKey(class any) string {
+	short := shortClass(class)
+	for _, k := range vehicles.ClassKeys() {
+		if c, ok := vehicles.ClassFor(k); ok && strings.EqualFold(strings.TrimSuffix(c.PropsKey, "_C"), short) {
+			if rest, ok := strings.CutPrefix(k, "Ornithopter"); ok {
+				return strings.ToLower(rest) + "ornithopter"
+			}
+			return strings.ToLower(k)
+		}
+	}
+	low := strings.ToLower(short)
+	for _, k := range []string{"assaultornithopter", "sandcrawler", "treadwheel", "buggy", "sandbike"} {
+		if strings.Contains(low, k) {
+			return k
+		}
+	}
+	return ""
+}
+
 // vehicleLabel is the label of a vehicle: the name the character gave it, or else the name of its kind, and its number to tell two of a kind apart.
 func vehicleLabel(id, class any, name string) string {
 	return fmt.Sprintf("%s #%v", vehicleName(class, name), id)
