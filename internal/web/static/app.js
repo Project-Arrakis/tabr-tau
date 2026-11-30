@@ -180,13 +180,13 @@ const BLOOD_UNCHECKED = ' The fill of blood sacks has not been checked in the ga
 // next to the control, and the control is described by it: describedBy(id) is that attribute for a control that is off, and nothing for one that is on. The title stays for the pointer.
 const describedBy = (id) => (id ? html`aria-describedby="${id}"` : '');
 const NOT_SAVED = { toString: () => (lastOutcome ? (lastOutcome === 'queued' ? QUEUED_HINT : '') : saveBlocked || lastDirty ? QUEUED_HINT : '') };
-// What Fill hydration says (#371). It edits the save. When the file can be written the edit is in it at once; while the game runs the edit is only queued and is applied
-// when the game closes and loads the save again, so it cannot refill a character who is thirsty now. That case is said plainly and is not a success message: it stays
+// What Fill hydration says (#371). It edits the save. When the file can be written (at the game's main menu too, #499) the edit is in it at once; while a world is loaded the edit is only queued
+// and is written when the save can be written, and the game reads it when it loads the save again, so it cannot refill a character who is thirsty now. That case is said plainly and is not a success message: it stays
 // on the screen until it is dismissed and it names what to do.
 function hydrationMessage(r) {
   const was = Math.round(r.before * 10) / 10;
   if (String(NOT_SAVED) === '') return { text: `Hydration ${was} → ${r.after}`, warn: false };
-  return { warn: true, text: `Fill hydration is queued, not applied. The game is running, so the water changes only after the game closes and loads this save again (${was} → ${r.after} then). It will not help right now: a character who is thirsty now needs another source of water now.` };
+  return { warn: true, text: `Fill hydration is queued, not applied. The save cannot be written while a world is loaded, so the edit is written once it can be, and the water changes when the game loads this save again (${was} → ${r.after} then). It will not help right now: a character who is thirsty now needs another source of water now.` };
 }
 // immediate: the change is written at once (a config file, a setting) and never waits in the queue, so it never gets the hint.
 let backingUp = false; // Back up now is on its way: a second press waits for it
@@ -947,11 +947,11 @@ async function fillCard() {
   // the number is the summary tile's; the line is drawn only when there is none to fill from
   const hydNote = hyd ? '' : 'The summary shows no hydration for the character, so this may be refused.';
   return html`<div class="card d-panel"><h3 class="d-head">Fill</h3>
-    <div class="row">${tip('hydtip', 'Fills the character\'s own water to the maximum in the save. While the game is running this is queued until the game closes and loads the save again: it will not help a thirsty character right now.', html`<button class="b sec d-btn" data-act="fillWater" aria-describedby="${hydNote ? 'hydnote hydtip' : 'hydtip'}">Fill hydration</button>`)}${hydNote ? html`<span class="mut" id="hydnote">${hydNote}</span>` : ''}</div>
+    <div class="row">${tip('hydtip', 'Fills the character\'s own water to the maximum in the save. It is written at once at the game\'s main menu; while a world is loaded it is queued until the save can be written, and the game reads it when it loads the save again: it will not help a thirsty character right now.', html`<button class="b sec d-btn" data-act="fillWater" aria-describedby="${hydNote ? 'hydnote hydtip' : 'hydtip'}">Fill hydration</button>`)}${hydNote ? html`<span class="mut" id="hydnote">${hydNote}</span>` : ''}</div>
     ${bloodSacksRow(b)}
     <div class="row">${tip('refilltip', 'Fills the Literjons, stillsuits and other water containers you carry to their capacity.', html`<button class="b sec d-btn" data-act="refill" aria-describedby="refilltip">Refill Literjons</button>`)}</div>
     ${liquidsRow(l)}
-    ${about('overview.fill', 'Fill', html`<p class="mut">The fill of blood sacks has not been checked in the game yet. A fill is written to the save at once; while the game is running it is queued and applied when the game closes and loads the save again, so it does not help a character who is thirsty now.</p>`)}</div>`;
+    ${about('overview.fill', 'Fill', html`<p class="mut">The fill of blood sacks has not been checked in the game yet. A fill is written to the save at once when the checks pass, at the game's main menu too; while a world is loaded it is queued and written when the save can be written, and the game reads it when it loads the save again, so it does not help a character who is thirsty now.</p>`)}</div>`;
 }
 // ---------- Care package (#417): named kits of items, XP and skill points, kept in the editor's own settings (not in a save, so a new save starts with them).
 // The draft is the kit being made or changed; it lives here, not in the boxes, because the page is drawn again after every action.
@@ -2099,6 +2099,7 @@ function lbGrantOf(h, l, from, to) {
   const at = (x) => (x <= 0 ? 0 : Math.ceil(x / g.step - 1e-9)), missions = at(to) - at(lo);
   if (missions > g.max_missions) return { problem: `House ${h.name}: this click stands for ${lbF(missions)} missions, more than the ${lbF(g.max_missions)} one change may grant for one house, so nothing is changed. Click the tiers one at a time, or set LandsraadContributionMultiplier in ServerCustomSettings.ini (Config tab) nearer to 1.` };
   if (!line && g.xp > 0 && missions > 0) return { problem: `House ${h.name} has no specialization line in the editor, so a raise on it that pays a mission is refused and nothing is changed. Choose other houses, or use Complete for this one.` }; // the write refuses only when a mission with experience is written (#762)
+  if (g.track_problem && missions > 0 && g.xp > 0) return { problem: g.track_problem }; // two lines on one track number refuse only a raise that writes a mission with experience, as the write does (#1245)
   const room = g.room && line && g.room[line] != null ? Number(g.room[line]) : null; // the experience the track still has room for: the write adds no more than fits (#762)
   const xp = room != null ? Math.min(missions * g.xp, Math.max(room, 0)) : missions * g.xp;
   // a swatch won in this term is not delivered again (the write skips it), so the top tier does not count as waiting then

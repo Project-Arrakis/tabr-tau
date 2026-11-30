@@ -592,6 +592,32 @@ test('a setting the editor cannot use, or a house with no line, is said before t
   }
 });
 
+test('two lines on one track number: only a click that writes a mission with experience is said to be refused (#1245)', async () => {
+  const dup = 'The specialization track numbers are not usable: Crafting and Gathering both use number 2, so the experience of a mission could be written to the wrong line. Nothing was changed; correct the assignment on the Specialization tab and try again.';
+  // a step of 6,000: Hurata (1,300) raised to tier 2 (2,400) stays inside one mission step and writes no mission; Alexin (0) to tier 5 (6,000) writes one
+  const ui = await open(withGrant({ step: 6000, track_problem: dup }), {});
+  assert.equal(grant(tier(ui, 'Hurata', 2)), 'no missions');
+  const inside = ttl(ui, tier(ui, 'Hurata', 2));
+  assert.ok(inside.includes('Writes no missions') && !inside.includes('Will be refused') && inside.includes('Written at once.'), inside);
+  assert.equal(grant(tier(ui, 'Alexin', 5)), 'will be refused');
+  for (const s of [act(ui, 'Alexin', 'fill').title, ttl(ui, tier(ui, 'Alexin', 5))]) assert.ok(s.includes('Will be refused: ' + dup) && !s.includes('Written at once'), s);
+  // the click that stays inside one step writes at once, without a question and without a refusal
+  const ui2 = await open(withGrant({ step: 6000, track_problem: dup }), { '/api/landsraad/apply': OK });
+  click(ui2, tier(ui2, 'Hurata', 2)); await ui2.settle();
+  assert.equal(writes(ui2).length, 1, 'the raise the editor writes is sent');
+  assert.equal(ui2.doc.querySelector('#lsb-confirm'), null);
+  // a bulk request is refused in the question only when one of its Houses writes a mission
+  const ui3 = await open(withGrant({ step: 6000, track_problem: dup }), { '/api/landsraad/apply': OK });
+  pick(ui3, ID.Hurata); bulk(ui3, 'fill'); await ui3.settle();
+  assert.equal(writes(ui3).length, 1, 'one House that writes no mission is sent: ' + (questionText(ui3.doc) || ''));
+  const ui4 = await open(withGrant({ step: 6000, track_problem: dup }), {});
+  pick(ui4, ID.Hurata); pick(ui4, ID.Alexin); bulk(ui4, 'fill'); await ui4.settle();
+  assert.ok(questionText(ui4.doc).includes('Will be refused: ' + dup) && !questionText(ui4.doc).includes('Written at once'), questionText(ui4.doc));
+  // a multiplier that gives no experience writes none, so the same settings are not refused for it
+  const ui5 = await open(withGrant({ xp: 0, track_problem: dup }), {});
+  assert.ok(!act(ui5, 'Alexin', 'fill').title.includes('Will be refused'), act(ui5, 'Alexin', 'fill').title);
+});
+
 test('a click on one house that would grant ten missions or more asks first, with the totals and a button named for the action; Cancel writes nothing and returns the focus', async () => {
   // a mission step of 500: Alexin 0 to 6,000 is 12 missions (72,000 Solari)
   const ui = await open(withGrant({ step: 500 }), { '/api/landsraad/apply': { ...GRANTED, missions: 12, solari: 72000, house_scrip: 12000, specialization_xp: { Crafting: 18000 } } });

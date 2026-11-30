@@ -8,6 +8,7 @@ import (
 
 	"github.com/Project-Arrakis/tabr-tau/internal/config"
 	"github.com/Project-Arrakis/tabr-tau/internal/save"
+	"github.com/Project-Arrakis/tabr-tau/internal/settings"
 	"github.com/Project-Arrakis/tabr-tau/internal/testsave"
 )
 
@@ -131,5 +132,19 @@ func TestTheBoardReadCarriesWhatARaiseGrants(t *testing.T) {
 	s = grantServer(t, "[/Script/DuneSandbox.UserServerCustomSettings]\nLandsraadContributionMultiplier=0\n")
 	if body = postEditGet(t, s, "/api/landsraad"); !strings.Contains(body, `"problem":"The Landsraad amounts cannot be worked out: LandsraadContributionMultiplier in ServerCustomSettings.ini is 0`) {
 		t.Errorf("the problem is not in the read: %s", body)
+	}
+}
+
+// #1245: two lines on one track number are said in the read as track_problem, apart from problem: the editor refuses such a raise only when it writes a mission with experience, so the
+// page says "Will be refused" for it only for a click that stands for one.
+func TestTheBoardReadKeepsTheTrackReasonApartFromTheProblem(t *testing.T) {
+	s := grantServer(t, "")
+	s.SettingsPath = filepath.Join(t.TempDir(), "settings.json")
+	if err := settings.Save(s.SettingsPath, settings.Settings{TrackNumbers: map[string]int64{"Combat": 1}}); err != nil { // Crafting is left on its measured 1 as well
+		t.Fatal(err)
+	}
+	body := postEditGet(t, s, "/api/landsraad")
+	if !strings.Contains(body, `"problem":""`) || !strings.Contains(body, `"track_problem":"The specialization track numbers are not usable: Crafting and Combat both use number 1`) {
+		t.Errorf("the read: %s", body)
 	}
 }

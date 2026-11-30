@@ -50,7 +50,7 @@ Source of the shape: `landsraad.go` 32-235 plus the route (`server.go` 843-855).
 | `terms` | SAVE | every term, newest first (`termHistory`) |
 | `earlier_terms` | DERIVED | per earlier term, the houses the character contributed to |
 | `locations_from_markers` | DERIVED | whether the places came from the save's map markers or from the fixed table |
-| `grant` | DERIVED + REFERENCE | added by the route: `step`, `solari`, `scrip`, `xp`, `max_missions`, `problem`, `room` |
+| `grant` | DERIVED + REFERENCE | added by the route: `step`, `solari`, `scrip`, `xp`, `max_missions`, `problem`, `track_problem`, `room` |
 
 ### Per task
 
