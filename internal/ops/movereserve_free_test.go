@@ -121,7 +121,7 @@ func TestMoveReserveSummarySaysTheFreeVolumeOfEveryBox(t *testing.T) {
 			}
 			name := step
 			l := line(freeSummary(t, r), "Box A")
-			if !strings.Contains(l, fmt.Sprintf("over its volume limit by %s", fmtVol(40*stone-1))) {
+			if !strings.Contains(l, fmt.Sprintf("slots free and the box is over its volume limit by %s.", fmtVol(40*stone-1))) {
 				t.Errorf("%s: the summary of the box over its limit: %s", name, l)
 			}
 			if negativeFree.MatchString(l) {
