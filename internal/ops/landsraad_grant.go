@@ -337,18 +337,22 @@ func addSpecialization(m *save.Mut, controller, number, xp int64) (int64, error)
 
 // Preview is what the board page needs to say, before a click, what a raise will grant: the size of a mission step in contribution, what one mission pays and the reason a raise would be
 // refused (the same reasons grantRaise gives that do not depend on the house). The page works out the missions of a click from these and from the contribution and the character's own
-// events of the house, with the arithmetic of grantRaise.
+// events of the house, with the arithmetic of grantRaise. "problem" refuses every raise above the ground already paid; "track_problem" refuses only a raise that writes a mission with
+// experience (#1245).
 func (g GrantSettings) Preview() map[string]any {
 	p := map[string]any{"step": missionContribution * g.ContributionMultiplier, "solari": int64(missionSolari), "scrip": int64(missionScrip),
-		"xp": g.xpPerMission(), "max_missions": int64(maxMissionsAtOnce), "problem": ""}
+		"xp": g.xpPerMission(), "max_missions": int64(maxMissionsAtOnce), "problem": "", "track_problem": ""}
 	switch {
 	case g.Problem != "":
 		p["problem"] = g.Problem
 	case g.ContributionMultiplier <= 0:
 		p["problem"] = zeroContributionProblem
-	case g.xpPerMission() > 0:
+	}
+	// two lines on one track number refuse only a raise that writes a mission with experience (grantRaise, #762), so it is kept apart from "problem": the page says "Will be
+	// refused" for it only for a click that stands for such a mission (#1245)
+	if g.xpPerMission() > 0 {
 		if err := g.checkTracks(); err != nil {
-			p["problem"] = err.Error()
+			p["track_problem"] = err.Error()
 		}
 	}
 	return p
