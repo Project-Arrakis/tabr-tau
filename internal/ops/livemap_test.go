@@ -203,3 +203,56 @@ insert into vehicles(id) values (211),(212),(213),(214);`)}
 		}
 	}
 }
+
+// Each vehicle on the map carries a short kind key that the page picks its picture by (a Light ornithopter is not drawn as a Sandbike, #1318), and still never the class or a
+// blueprint name.
+func TestLiveMapGivesEachVehicleItsKind(t *testing.T) {
+	o := &Ops{S: testsave.PlayerWithSQL(t, mapWorld+`
+insert into actors(id,class,map,location_x,location_y,location_z) values
+  (211,'/Game/X/BP_LightOrnithopter_Choam.BP_LightOrnithopter_Choam_C','HaggaBasin',1,1,0),
+  (212,'/Game/X/BP_Buggy_CHOAM.BP_Buggy_CHOAM_C','HaggaBasin',2,2,0),
+  (213,'/Game/X/BP_ContainerVehicle.BP_ContainerVehicle_C','HaggaBasin',3,3,0),
+  (214,'/Game/X/BP_TransportOrnithopter_CHOAM.BP_TransportOrnithopter_CHOAM_C','HaggaBasin',4,4,0),
+  (215,'/Game/X/BP_SomethingNew_C.BP_SomethingNew_C','HaggaBasin',5,5,0);
+insert into permission_actor(actor_id,actor_name,actor_type,access_level,is_child) values (211,'None',2,3,0),(212,'None',2,3,0),(213,'None',2,3,0),(214,'None',2,3,0),(215,'None',2,3,0);
+insert into permission_actor_rank(permission_actor_id,player_id,rank) values (211,1,1),(212,1,1),(213,1,1),(214,1,1),(215,1,1);
+insert into vehicles(id) values (211),(212),(213),(214),(215);`)}
+	r, err := o.LiveMap("HaggaBasin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[int64]string{201: "sandbike", 211: "lightornithopter", 212: "buggy", 213: "containervehicle", 214: "transportornithopter", 215: ""}
+	seen := 0
+	for _, v := range r.(map[string]any)["vehicles"].([]map[string]any) {
+		w, ok := want[v["id"].(int64)]
+		if !ok {
+			continue
+		}
+		seen++
+		if v["kind"] != w {
+			t.Errorf("vehicle %v has kind %v, want %q", v["id"], v["kind"], w)
+		}
+		if _, has := v["class"]; has {
+			t.Errorf("vehicle %v still carries its class: %v", v["id"], v)
+		}
+	}
+	if seen != len(want) {
+		t.Errorf("saw %d of %d vehicles", seen, len(want))
+	}
+}
+
+func TestVehicleKindKey(t *testing.T) {
+	for in, want := range map[string]string{
+		"/Game/X/BP_Sandbike.BP_Sandbike_C":             "sandbike",
+		"/Game/X/BP_Sandbike_CHOAM.BP_Sandbike_CHOAM_C": "sandbike",
+		"BP_LightOrnithopter_Choam_C":                   "lightornithopter",
+		"BP_AssaultOrnithopter_C":                       "assaultornithopter",
+		"BP_Treadwheel_C":                               "treadwheel",
+		"BP_Buggy_Armed_C":                              "buggy",
+		"BP_Unknown_C":                                  "",
+	} {
+		if got := vehicleKindKey(in); got != want {
+			t.Errorf("vehicleKindKey(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

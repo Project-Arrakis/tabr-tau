@@ -122,13 +122,11 @@
     if (!i) { i = new Image(); i.onload = lmDraw; i.src = '/maps/icons/' + file; lmImgs.set(file, i); }
     return i.complete && i.naturalWidth ? i : null;
   }
-  // Which picture a point gets, or '' for none. A vehicle's picture follows its blueprint name.
+  // Which picture a point gets, or '' for none. A vehicle's picture follows the kind key the server sends (never a blueprint name); a kind it does not know gets the Sandbike.
   function lmIconFile(p) {
     if (LM_GROUP_ICON[p.g]) return LM_GROUP_ICON[p.g];
     if (p.g === 'vehicles') {
-      const c = String(p.cls || '').toLowerCase();
-      for (const k of ['assaultornithopter', 'ornithopter', 'sandcrawler', 'treadwheel', 'buggy', 'sandbike']) if (c.includes(k)) return LM_ICONS[k];
-      return LM_ICONS.sandbike;
+      return lmIconByType(p.kind) || LM_ICONS.sandbike;
     }
     return lmIconByType(p.type);
   }
@@ -163,7 +161,7 @@
       if (Number.isFinite(px) && Number.isFinite(py)) pts.push({ g, x: px, y: py, label: String(label ?? ''), d: 3, ...extra });
     };
     if (d.character) add('character', d.character.x, d.character.y, d.character.name || 'Character');
-    for (const v of d.vehicles || []) add('vehicles', v.x, v.y, v.name, { cls: String(v.class ?? '') });
+    for (const v of d.vehicles || []) add('vehicles', v.x, v.y, v.name, { kind: String(v.kind ?? '') });
     for (const b of d.bases || []) add('bases', b.x, b.y, 'Your base');
     for (const s of d.storage || []) add('storage', s.x, s.y, s.name);
     // Spice and flour sand fields: their positions are decoded from their ids (see the tooltip of their layer buttons).
