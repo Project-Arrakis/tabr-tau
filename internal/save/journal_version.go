@@ -11,9 +11,17 @@ import (
 // back" that are in the file. Any other journal is set aside and reported, as before; the reason lists what it held, as the reason of an incomplete journal does, so the person knows
 // what to make again. A journal of a newer version is never judged here: its edits are not known to this build. An older journal of a version with notes (notesSince) hands over the notes
 // of the edits that are in the file, and a reason for setting it aside then lists only the edits that are not: one that is in the file must not be made a second time.
+//
+// A journal that began a write (Writing) and finds the file changed since, neither the one the edits were based on (BaseHash) nor the one they were written as, cannot tell whether that
+// write landed: the game saved after it, and a crash between the file replace and the removal of the journal looks like a crash before the replace (#1256). The reason then says that the
+// changes may already be in the file instead of telling the person to make them again, and an older journal of a version with notes hands over the notes of the edits that write held (as
+// notes that may have been handed over before: Note.Again, which a sink applies only where applying twice is safe), because a raise that does not know what was paid can pay it twice.
+// A journal of a newer version gets the same words and no notes, also when its Writing is the file on disk (its meaning there is not known to this build). A journal whose write cannot have landed (the file is still the one it was based on) still says to make them again.
 func (s *Save) otherVersionJournal(j journalFile) *Restored {
 	held := j.Ops
-	if j.Version < journalVersion && j.Writing != "" && j.Writing == hex.EncodeToString(s.diskHash[:]) && len(j.Ops) > 0 && samePath(j.Path, s.Path) {
+	disk := hex.EncodeToString(s.diskHash[:])
+	ours := len(j.Ops) > 0 && samePath(j.Path, s.Path)
+	if j.Version < journalVersion && j.Writing != "" && j.Writing == disk && ours {
 		written := j.Ops
 		if n := j.WritingOps; n > 0 && n < len(written) {
 			written = written[:n]
@@ -29,7 +37,21 @@ func (s *Save) otherVersionJournal(j journalFile) *Restored {
 		}
 	}
 	why := "it was kept by a different version of the editor, so its changes were not put back"
-	if list := descsOf(held); list != "" {
+	list := descsOf(held)
+	if j.Writing != "" && (j.Writing != disk || j.Version > journalVersion) && j.BaseHash != disk && ours {
+		if j.Version < journalVersion && j.Version >= notesSince {
+			written := j.Ops
+			if n := j.WritingOps; n > 0 && n < len(written) {
+				written = written[:n]
+			}
+			s.deliverRecNotes(written)
+		}
+		if list != "" {
+			why += "; it held: " + list + ". They may already be in the file"
+		}
+		return s.skipJournal(why)
+	}
+	if list != "" {
 		why += "; it held: " + list + ". Make them again"
 	}
 	return s.skipJournal(why)
