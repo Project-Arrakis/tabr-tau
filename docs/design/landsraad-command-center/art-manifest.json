@@ -1549,5 +1549,78 @@
       }
     ],
     "withoutPicture": []
+  },
+  "markerIcons": {
+    "note": "Marker pictures added for the Saved map after the console icons (#1307); the console icons already in internal/web/static/maps/icons/ are described in docs/art-notice.md only. Every picture here is Dune: Awakening game artwork (a glyph of the game's own interface) that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/livemap_icons_test.go).",
+    "runtimeRoot": "internal/web/static/maps/icons/",
+    "format": "lossless WebP with alpha, the badge drawn once at four times the size and scaled down; 80 x 80 for places and hazards, 100 x 100 for House and vendor pictures (the sizes of the console icons next to them)",
+    "files": [
+      {
+        "file": "homebase.webp",
+        "markerTypes": [
+          "HomeBase"
+        ],
+        "bytes": 4068,
+        "sha256": "943088002a56b3bc565cfd747464fe000c7e4ed48932f012d431a0571151e052",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapMarkerBase_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "source": "the game's own interface texture T_UI_IconMapMarkerBase_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "explorationpointofinterest.webp",
+        "markerTypes": [
+          "ExplorationPointOfInterest"
+        ],
+        "bytes": 4614,
+        "sha256": "37e5c69353fd33dea8b04393d557e59ac920d4f4dff574babeca67e191855fdd",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapMarkerPointofinterest_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#e6c76e",
+        "source": "the game's own interface texture T_UI_IconMapMarkerPointofinterest_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #e6c76e ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "controlpointhousetseida.webp",
+        "markerTypes": [
+          "ControlPointHouseTseida"
+        ],
+        "bytes": 5844,
+        "sha256": "ddc674692b37e1a6094a685ff9460692b65735171653b0e689da74d650ea93e2",
+        "width": 100,
+        "height": 100,
+        "gameTexture": "T_UI_IconsLandsraadFactionHouseTseida_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Factions/LandsraadHouses",
+        "badgeRing": "#ffb3de",
+        "source": "the game's own interface texture T_UI_IconsLandsraadFactionHouseTseida_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #ffb3de ring made for this project, then encoded as lossless WebP"
+      },
+      {
+        "file": "hazard_radiation.webp",
+        "markerTypes": [
+          "Hazard_Radiation"
+        ],
+        "bytes": 4930,
+        "sha256": "8889acc23e2d194f11778389a2242f2ee7e5c46a92b44fce871abd8354b5eba4",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_IconMapMarkerEnvRadiation_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Map",
+        "badgeRing": "#ff9f1a",
+        "source": "the game's own interface texture T_UI_IconMapMarkerEnvRadiation_D (a white glyph with alpha), read from the installed game's files; drawn in white on a round dark badge with a #ff9f1a ring made for this project, then encoded as lossless WebP"
+      }
+    ],
+    "withoutGamePicture": [
+      {
+        "markerType": "Hazard_Drumsand",
+        "reason": "the game's texture for it (T_UI_IconMapMarkerEnvDrumsandHatching_D) is a rectangular hatch fill for the area, not an icon; the row keeps its coloured dot"
+      },
+      {
+        "markerType": "Hazard_Quicksand",
+        "reason": "the game's texture for it (T_UI_IconMapMarkerEnvQuicksandHatching_D) is a rectangular hatch fill for the area, not an icon; the row keeps its coloured dot"
+      }
+    ]
   }
 }
