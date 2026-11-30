@@ -450,6 +450,8 @@ test('Write now asks the server to try again and says what came of it; Discard q
   ui.click('#btnDiscard'); await ui.settle();
   assert.equal(ui.posted.filter((p) => p.path === '/api/save/discard').length, 0, 'nothing is dropped before the question is answered');
   assert.ok(ui.doc.querySelector('#ask').textContent.includes('Discard the queued changes'));
+  const askText = ui.doc.querySelector('#ask').textContent;
+  assert.ok(askText.includes('waiting to be written to the save') && !/game to close/.test(askText), 'the question does not say the queue waits for the game to close (#1268): ' + askText);
   ui.click('#aok'); await ui.settle();
   assert.equal(ui.posted.filter((p) => p.path === '/api/save/discard').length, 1);
   ui.dom.window.close();
