@@ -119,7 +119,7 @@ canvas.lm:active { cursor: grabbing; }
 .lm-c-character { background: #ffd24a; } .lm-c-vehicles { background: #4ec9ff; } .lm-c-bases { background: #ff7a45; }
 .lm-c-storage { background: #d6a45a; } .lm-c-ore { background: #c58bff; } .lm-c-salvage { background: #9aa4b2; }
 .lm-c-flora { background: #6fd36f; } .lm-c-enemy { background: #ff4d4d; } .lm-c-places { background: #f5e6a8; }
-.lm-c-npcs { background: #ffb3de; } .lm-c-hazard { background: #ff9f1a; } .lm-c-other { background: #7f8c8d; }
+.lm-c-npcs { background: #ffb3de; } .lm-c-hazard { background: #ff9f1a; } .lm-c-other { background: #7f8c8d; } .lm-c-helper { background: #4a5560; }
 .lm-ic{display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:4px;background-repeat:no-repeat;background-position:center;background-size:contain}
 .lm-i-base{background-image:url("/maps/icons/Base.webp")}
 .lm-i-characters{background-image:url("/maps/icons/Characters.webp")}
