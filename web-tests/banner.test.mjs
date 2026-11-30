@@ -133,6 +133,8 @@ test('dropped notes of Landsraad ground keep a banner after the record banner is
   const b = await banner({ notesProblem: '', notesDropped: true });
   assert.equal(b.gw.className, 'warn');
   assert.match(b.text, /Landsraad raises are refused\./);
+  assert.match(b.text, /A tier removal is still written, but it keeps the rewards of that tier in the save/);
+  assert.doesNotMatch(b.text, /still goes through/);
   assert.match(b.text, /Raises stay refused until the editor is restarted\. A restart forgets the ground that was dropped, so a raise after it may pay that ground again\./);
   b.close();
   const none = await banner({ notesDropped: false });

@@ -12,7 +12,7 @@ Vehicles are not part of this. A hard delete of a base does not exist in the edi
 2. Press **Back up and remove** on the base. The editor works out what the game's pick-up would do and asks first. The question names the base, says how many building pieces and
    placeables leave the world, that the base becomes one base backup, that the land claim and the base marker go, and that what is stored in the base stays where it is. Nothing has been
    written at this point.
-3. Press **Back up and remove**. It is one edit, written after the usual backup copy of the save (or queued while the game runs). The editor sends the fingerprint of what the question
+3. Press **Back up and remove**. It is one edit, written after the usual backup copy of the save (at the menu it is written at once; while a world is loaded it is queued and written when the save can be written). The editor sends the fingerprint of what the question
    showed, and refuses when the base changed in between.
 4. Start the game, load the save, and place the backup with the Base Reconstruction Tool.
 

@@ -132,7 +132,7 @@ func (s *Server) kitRoutes() {
 			return out, err
 		}, func() map[string]any { return map[string]any{"ok": true, "saved": copied} })
 	})
-	// apply: the kit called "name" goes to the character as one edit, written after a backup or queued while a game process exists, like every edit of the save (post does that).
+	// apply: the kit called "name" goes to the character as one edit, written after a backup at the main menu, or queued while a world is loaded or the game may still hold the save, like every edit of the save (post does that).
 	// preview: the same, worked out and rolled back: what would be given and what would not fit. It changes nothing, so it is never written or queued.
 	// The preview answers with "kitHash", the fingerprint of the kit it worked out; the apply must send it back as "kitHash" and is refused (409) when the kit in the settings file is
 	// no longer that one: a kit edited, deleted and made again, or replaced by an import in another page, is not applied in place of the one the person was asked about (CR-3).

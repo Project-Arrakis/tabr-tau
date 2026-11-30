@@ -51,7 +51,7 @@ func (s *Server) baseBackupRoutes() {
 
 	// Import (#475, phase 2). "text" is the content of a base file; the editor reads and checks it whole, so a file that is not a good base file changes nothing. Preview works out what
 	// an import would add by doing it in the edit and rolling the edit back: it never writes or queues anything. Import is that edit kept; it is the ordinary one, written after a
-	// backup or queued while a game process exists (post does that), and it only adds rows, so it asks nothing first. It must be sent the "fileHash" the preview gave, and is
+	// backup at the main menu, or queued while a world is loaded or the game may still hold the save (post does that), and it only adds rows, so it asks nothing first. It must be sent the "fileHash" the preview gave, and is
 	// refused (409) when the text is not the file that was previewed.
 	s.postMax("/api/bases/backups/import", baseImportBodyMax, func(a ops.Args) (any, error) {
 		data, err := baseFileText(a)
