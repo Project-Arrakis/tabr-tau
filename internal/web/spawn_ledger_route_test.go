@@ -572,3 +572,33 @@ func TestAVehicleOfTheGameUnderTheIdOfADroppedCreateIsNotTakenForIt(t *testing.T
 		}
 	}
 }
+
+// #826 (the failure scenario of the issue): a Create is still pending when a repeat of it arrives. The repeat is answered from memory and makes no edit; the other request writes the
+// vehicle between the repeat's look at the queue and its own flush. The repeat must not say the vehicle is queued, as it is in the file.
+func TestARepeatOfACreateWhoseEditIsWrittenBeforeItsFlushDoesNotSayQueued(t *testing.T) {
+	defer func() { afterDirtyCheck = nil }()
+	restore := save.ActiveSessionForTests()
+	s := ledgerServer(t)
+	a := create(t, s, ledgerForm1)
+	if a["outcome"] != "queued" || len(s.Save.Pending()) != 1 {
+		t.Fatalf("the first request is waiting: %v", a)
+	}
+	restore() // the game lets go of the file: the next flush writes
+	afterDirtyCheck = func() {
+		if f := s.Save.Flush(); !f.Saved {
+			t.Errorf("the first request's write: %+v", f)
+		}
+	}
+	w := postEdit(t, s, "/api/vehicles/spawn", ledgerForm1)
+	afterDirtyCheck = nil
+	b := decodeBody(t, w)
+	if w.Code != 200 || b["repeat"] != true || b["id"] != a["id"] {
+		t.Fatalf("the repeat is answered with the vehicle of the first request: %d %s", w.Code, w.Body.String())
+	}
+	if b["outcome"] == "queued" {
+		t.Fatalf("the vehicle is in the file, the repeat says it is queued: %s", w.Body.String())
+	}
+	if s.Save.Dirty() || len(s.Save.Pending()) != 0 {
+		t.Fatalf("nothing is waiting: %v", s.Save.Pending())
+	}
+}
