@@ -903,7 +903,7 @@ func TestStackFitsByVolumeExactFillWithRealMagnitudes(t *testing.T) {
 	t.Logf("the give's count alone refused %d of %d exact fills", oldRefusals, trials)
 }
 
-// The tolerance is relative to the limit and safe at the magnitudes of the item table. The move's answer is the read back's rule (volumeWithinLimit) and nothing else; the last column
+// The tolerance is relative to the limit and safe at the magnitudes of the item table. The move's answer is the plan's rule (stackFitsByVolume, a little inside the read back's volumeWithinLimit) and nothing else; the last column
 // of a row says what the give's own count answers for the same numbers, so that a row about the difference between the two cannot pass without showing it.
 func TestStackFitsByVolumeTolerance(t *testing.T) {
 	for _, c := range []struct {
@@ -941,7 +941,7 @@ func TestStackFitsByVolumeTolerance(t *testing.T) {
 	}
 }
 
-// The plan and the read back use one rule (#1199): a stack that the give's own count would let in (1e-9 of a unit over) but that leaves the box over its limit by more than the read
+// The plan and the read back agree (#1199; the plan's slack is a little inside the read back's since #1253): a stack that the give's own count would let in (1e-9 of a unit over) but that leaves the box over its limit by more than the read
 // back's slack is not planned into that box. It goes into the next box, or the move is refused as no room, which a layout roll reads as "the boxes are full"; before, the plan took it
 // and the read back then refused the whole edit as a conflict. It takes a volume of its own that is finer than the item table's 0.001.
 func TestMoveReserveThePlanRefusesWhatTheReadBackWouldRefuse(t *testing.T) {

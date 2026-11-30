@@ -24,7 +24,7 @@ import (
 //     stored); a row is never split, merged, topped up, recreated or deleted. The rows go in their order in the Reserve (position, then id), each into the first box that has both a
 //     free slot and room by volume, into that box's lowest free position.
 //   - Room, by the give's own counts (giveupto.go: freeSlotsInTx, inventoryVolumeLimitInTx, inventoryVolumeUsedInTx, unitVolume), applied to whole stacks; whether a stack fits by volume
-//     is stackFitsByVolume, which allows the float sums a small slack (volumeTolerance) and is the rule the read back applies too. Every stack takes one slot (cosmetics and uniques
+//     is stackFitsByVolume, which allows the float sums a small slack (planVolumeTolerance, just inside the read back's volumeTolerance, so that the plan takes nothing the read back refuses). Every stack takes one slot (cosmetics and uniques
 //     too). A box holds max_item_count stacks (the slots; a box with no count above 0 is refused although a give would call it unlimited: a Developer storage container holds 1,000
 //     slots in every save seen, so such a box is unknown, and a move cannot be undone in the game) and max_item_volume of volume (a limit of 0 or none recorded means no limit, as a
 //     give reads it). Volume is each row's unit volume (its volume_override when it has one, else the game's item table, catalog.Volume) times its stack. A row whose item has no known
@@ -315,7 +315,7 @@ type moveBox struct {
 	Stacks, Units  int64
 	Volume         float64
 	FreeSlots      int64
-	FreeVolume     float64 // -1 when the box has no volume limit
+	VolumeFree     string // what the box has left by volume, in words (volumeFreePhrase); "" when the box has no volume limit
 	slotsTaken     int64
 	positionsTaken map[int64]bool
 }
@@ -563,6 +563,19 @@ func (b *moveBox) freePos() (int64, bool) {
 	return b.nextPos, true
 }
 
+// slotsAndVolumeFree is what a box has free in the answers: "N slots free, 12.5 volume free", and "N slots free and the box is over its volume limit by 39.0" for a box that holds more than its limit;
+// a box with no volume limit says nothing about volume.
+func slotsAndVolumeFree(b *moveBox) string {
+	free := fmt.Sprintf("%s slots free", commas(b.FreeSlots))
+	switch {
+	case b.VolumeFree == "":
+		return free
+	case strings.HasPrefix(b.VolumeFree, "over "):
+		return free + " and the box is " + b.VolumeFree
+	}
+	return free + ", " + b.VolumeFree
+}
+
 // volumeFits says whether a whole stack of n units of unit volume still fits by volume next to what is in the box (counted as a give counts it) and what the move has already put
 // there (stackFitsByVolume).
 func (b *moveBox) volumeFits(unit float64, n int64) bool {
@@ -678,14 +691,11 @@ func planMoveReserve(q baseQ, pl player, names []string, opt MoveReserveOptions)
 	}
 	if len(p.Stacks) == 0 {
 		for _, b := range p.Boxes {
-			b.FreeSlots, b.FreeVolume = b.Free0, -1
-			if b.VolLimit > 0 {
-				b.FreeVolume = b.VolLimit - b.UsedVol
-			}
+			b.FreeSlots, b.VolumeFree = b.Free0, volumeFreePhrase(b.VolLimit, b.UsedVol)
 		}
 		return p, nil
 	}
-	// first fit: each row, in the Reserve's order, goes into the first box with a free slot (the give's count) and room by volume (the give's count, for the whole stack). Units with
+	// first fit: each row, in the Reserve's order, goes into the first box with a free slot (the give's count) and room by volume (stackFitsByVolume, for the whole stack). Units with
 	// no known volume (cosmetics, uniques, placeables with no entry in the item table) count as none by volume and take one slot per stack, as in a give.
 	var left []reserveStack
 	for _, s := range p.Stacks {
@@ -716,10 +726,7 @@ func planMoveReserve(q baseQ, pl player, names []string, opt MoveReserveOptions)
 	}
 	for _, b := range p.Boxes {
 		b.FreeSlots = b.Free0 - b.Stacks
-		b.FreeVolume = -1
-		if b.VolLimit > 0 {
-			b.FreeVolume = b.VolLimit - b.UsedVol - b.Volume
-		}
+		b.VolumeFree = volumeFreePhrase(b.VolLimit, b.UsedVol+b.Volume)
 		if b.Unknown > 0 {
 			p.Warnings = append(p.Warnings, fmt.Sprintf("%s units already in the box %q have no known volume and were counted as none.", commas(b.Unknown), b.Name))
 		}
@@ -741,9 +748,9 @@ func moveShortfall(p *moveReservePlan, left []reserveStack) error {
 	for _, b := range p.Boxes {
 		fs := b.Free0
 		freeSlots += fs
-		fv := "no volume limit"
-		if b.VolLimit > 0 {
-			fv = fmt.Sprintf("%s volume free", fmtVol(b.VolLimit-b.UsedVol))
+		fv := volumeFreePhrase(b.VolLimit, b.UsedVol)
+		if fv == "" {
+			fv = "no volume limit"
 		}
 		parts = append(parts, fmt.Sprintf("%q has %s slots free and %s", b.Name, commas(fs), fv))
 	}
@@ -869,10 +876,7 @@ func applyMoveReserve(m *save.Mut, p *moveReservePlan) (map[string]any, error) {
 		summary := append([]string{}, p.Notes...)
 		if p.Auto {
 			for _, b := range p.Boxes {
-				free := fmt.Sprintf("%s slots free", commas(b.FreeSlots))
-				if b.FreeVolume >= 0 {
-					free += fmt.Sprintf(", volume %s free", fmtVol(b.FreeVolume))
-				}
+				free := slotsAndVolumeFree(b)
 				where := b.BaseName
 				if where == "" {
 					where = fmt.Sprintf("base %d", b.Base)
@@ -966,7 +970,7 @@ func applyMoveReserve(m *save.Mut, p *moveReservePlan) (map[string]any, error) {
 			return nil, apierr.Newf(apierr.ErrConflict, "The move was not written: the box %q (box %d) would be over its %d slots. Nothing was changed.", b.Name, i+1, b.Cap)
 		}
 		// the volume, re-summed from the rows the box holds now with the give's own count (inventoryVolumeUsedInTx: units of unknown volume count as none) against the box's limit as
-		// it is now (a limit not above 0 means none recorded), within the same tolerance the plan used (volumeWithinLimit). A box the move put no volume into is not judged: one that was
+		// it is now (a limit not above 0 means none recorded), within the read back's own tolerance (volumeWithinLimit; the plan used the slightly tighter planVolumeTolerance, so it takes nothing this refuses). A box the move put no volume into is not judged: one that was
 		// already over its limit before (Give item calls such a box full too) keeps what it had and is not a reason to refuse a move that did not make it worse.
 		if b.Volume <= 0 {
 			continue
@@ -992,10 +996,7 @@ func applyMoveReserve(m *save.Mut, p *moveReservePlan) (map[string]any, error) {
 	summary := []string{fmt.Sprintf("%s: %s item stacks (%s items) from the Reserve into storage, whole and unchanged. Only the place of each stack changes.", moved, commas(int64(len(p.Stacks))), commas(p.Units))}
 	summary = append(summary, p.Notes...)
 	for _, b := range p.Boxes {
-		free := fmt.Sprintf("%s slots free", commas(b.FreeSlots))
-		if b.FreeVolume >= 0 {
-			free += fmt.Sprintf(", volume %s free", fmtVol(b.FreeVolume))
-		}
+		free := slotsAndVolumeFree(b)
 		where := b.BaseName
 		if where == "" {
 			where = fmt.Sprintf("base %d", b.Base)
