@@ -398,12 +398,14 @@ func TestOpenTimeRefillThatCannotSaveLeavesTheEditsPending(t *testing.T) {
 	if err := settings.Save(s.SettingsPath, settings.Settings{AutoRefillOnOpen: true}); err != nil {
 		t.Fatal(err)
 	}
-	f, err := os.OpenFile(s.Save.Path, os.O_APPEND|os.O_WRONLY, 0)
-	if err != nil {
-		t.Fatal(err)
+	s.afterReload = func() { // the pass reads the file again first (#1262); the file changes on disk after that read, so the write is refused
+		f, err := os.OpenFile(s.Save.Path, os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.Write([]byte{0})
+		f.Close()
 	}
-	f.Write([]byte{0})
-	f.Close()
 	s.RunStartupTasks()
 	note, warn := s.takeStartup()
 	if !strings.Contains(note, "could not save it yet") || !strings.Contains(note, "It is queued") || !warn || len(s.Save.Pending()) != 1 {

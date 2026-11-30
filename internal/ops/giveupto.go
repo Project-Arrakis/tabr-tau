@@ -307,22 +307,52 @@ func giveAnswer(g giveOutcome, what string) map[string]any {
 // come out a few parts in 10^13 over its limit. 1e-11 of the limit absorbs that and stays far below one smallest unit for any limit under 10^7. The give does not use it.
 const volumeTolerance = 1e-11
 
-// volumeWithinLimit says whether used is no more than the limit, up to volumeTolerance of the larger of the two. A limit not above 0 (none recorded) does not limit.
+// planVolumeTolerance is the slack the plan of the move gives itself (#1253), a little tighter than the read back's volumeTolerance. The plan adds stack by stack and the read back adds
+// unit times total per item and own volume, so the two sums of the same box can differ by a few parts in 10^13 (float rounding): with the same slack, a box filled to the very edge of it
+// could be accepted by the plan and refused by the read back, which fails the whole move as a conflict although another box is free. The gap of 1e-12 of the limit is far above that
+// difference, so a stack the plan takes the read back takes too, and the plan refuses a stack at the edge of the slack that the read back might still have let in (it refuses, it never
+// overfills).
+const planVolumeTolerance = 0.9 * volumeTolerance
+
+// volumeWithinLimit says whether used is no more than the limit, up to volumeTolerance of the larger of the two: the rule of the read back. A limit not above 0 (none recorded) does
+// not limit.
 func volumeWithinLimit(limit, used float64) bool {
+	return volumeWithin(limit, used, volumeTolerance)
+}
+
+// volumeWithin is volumeWithinLimit with the slack named.
+func volumeWithin(limit, used, tolerance float64) bool {
 	if limit <= 0 {
 		return true
 	}
-	return used <= limit+volumeTolerance*max(limit, used)
+	return used <= limit+tolerance*max(limit, used)
 }
 
 // stackFitsByVolume says whether a whole stack of n units of unit volume fits under the limit when used is already taken: the volume of the whole stack added to used is within the
-// limit up to volumeTolerance (volumeWithinLimit, the rule the move's read back applies to the same box, so that the plan takes nothing the read back refuses). It takes in a stack
-// that fills the box to the digit and that the float sums put a hair over; at the 50,000 of the boxes seen, a stack one smallest unit (0.001) over is refused. It does not ask the give's
-// count (unitsLeftByVolume), whose slack is 1e-9 of a unit: that can let in a stack the read back refuses. A limit not above 0 (none recorded) and a unit not above 0 (no volume, or not
-// known) do not limit, and a stack of no units adds no volume, so it fits any box.
+// limit up to planVolumeTolerance, which is just inside the slack of volumeWithinLimit, the rule the move's read back applies to the same box, so that the plan takes nothing the read
+// back refuses. It takes in a stack that fills the box to the digit and that the float sums put a hair over; at the 50,000 of the boxes seen, a stack one smallest unit (0.001) over is
+// refused. It does not ask the give's count (unitsLeftByVolume), whose slack is 1e-9 of a unit: that can let in a stack the read back refuses. A limit not above 0 (none recorded) and a
+// unit not above 0 (no volume, or not known) do not limit, and a stack of no units adds no volume, so it fits any box.
 func stackFitsByVolume(limit, used, unit float64, n int64) bool {
 	if limit <= 0 || unit <= 0 || n <= 0 {
 		return true
 	}
-	return volumeWithinLimit(limit, used+unit*float64(n))
+	return volumeWithin(limit, used+unit*float64(n), planVolumeTolerance)
+}
+
+// volumeFreePhrase says how much volume a box has left, for the answers of the move of the Reserve (#1251): "12.5 volume free", "0.0 volume free" for a box that is full or a float hair
+// over its limit (within volumeTolerance, as the move judges it), "over its volume limit by 30.0" for a box that holds more than its limit, and "" for a box with no volume limit (a limit
+// not above 0), which is told apart by that and never by a negative number.
+func volumeFreePhrase(limit, used float64) string {
+	if limit <= 0 {
+		return ""
+	}
+	free := limit - used
+	if free > 0 {
+		return fmtVol(free) + " volume free"
+	}
+	if volumeWithinLimit(limit, used) {
+		return "0.0 volume free"
+	}
+	return "over its volume limit by " + fmtVol(used-limit)
 }

@@ -140,6 +140,7 @@ test('Structures: both repair tips and the About text say that placeable hologra
   assert.ok(named.length === 1 && named[0].includes('every building piece'), 'only the save-wide tip names base backups (#815): ' + repair.join(' | '));
   const about = [...main.querySelectorAll('details.about')].map((d) => d.textContent.replace(/\s+/g, ' ')).join(' ');
   assert.ok(about.includes('both repairs leave placeable holograms (unfinished placements) as they are'), about);
+  assert.ok(about.includes('Repair every base, in the last card, also leaves the pieces and placeables of a base backup as they are'), 'the About text names the save-wide repair and base backups (#851): ' + about);
   ui.dom.window.close();
 });
 
