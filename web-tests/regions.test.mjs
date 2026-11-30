@@ -8,7 +8,7 @@ afterEach(closeAll);
 
 const CFG = { key: 'HaggaBasin', label: 'Hagga Basin', image: '/maps/hagga-basin.png', width: 4096, height: 4096, minX: -456752, maxX: 354547, minY: -450630, maxY: 353821 };
 const MAP = (extra) => ({ config: CFG, maps: [{ key: 'HaggaBasin', label: 'Hagga Basin' }], character: { name: 'Me', x: 0, y: 0, z: 0, region: 'Hagga Rift' },
-  vehicles: [{ id: 1, name: 'BP_Sandbike', x: 10, y: 10, region: 'Hagga Rift' }], bases: [{ id: 5, x: 20, y: 20, region: 'Sheol' }], storage: [], resourceFields: [], markers: [], ...extra });
+  vehicles: [{ id: 1, name: 'Sandbike', x: 10, y: 10, region: 'Hagga Rift' }], bases: [{ id: 5, x: 20, y: 20, region: 'Sheol' }], storage: [], resourceFields: [], markers: [], ...extra });
 
 test('the Saved map lists the discovered regions and where the things are', async () => {
   const ui = await boot({ get: { '/api/livemap': MAP({ areas: { named: true, total: 12, discovered: ['Hagga Rift', 'Sheol'], other: 1 } }) } });
@@ -22,7 +22,7 @@ test('the Saved map lists the discovered regions and where the things are', asyn
   const rows = [...main.querySelectorAll('table')].find((t) => t.textContent.includes('Near the region'));
   assert.ok(rows, 'a table of where things are');
   const cells = [...rows.querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.textContent));
-  assert.deepEqual(cells, [['Me', 'Hagga Rift'], ['BP_Sandbike', 'Hagga Rift'], ['Your base', 'Sheol']]);
+  assert.deepEqual(cells, [['Me', 'Hagga Rift'], ['Sandbike', 'Hagga Rift'], ['Your base', 'Sheol']]);
   assert.ok(main.textContent.includes('nearest marker'), 'the page says it is a guess from the markers');
 });
 
