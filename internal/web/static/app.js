@@ -23,8 +23,8 @@ async function api(path, body) {
   if (!r.ok || j.error) { const e = new Error(j.error || r.statusText); e.code = j.code; e.status = r.status; throw e; }
   if (body !== undefined && j && (j.outcome === 'written' || j.outcome === 'queued')) lastOutcome = j.outcome;
   // An answer with no outcome (the empty flush of #826: the edit was written by another request or by the autosave tick, or nothing was changed) leaves a message to the last status poll, which
-  // is up to a few seconds old and is not read while the tab is hidden. The status is read again here, before the message is worded (#1279). Not for a request that writes nothing (a preview, a dry run, the game check) or for /api/save/*: those have no toast
-  // about a queue, and the poll itself starts one of them (the automatic reload).
+  // is up to a few seconds old and is not read while the tab is hidden. The status is read again here, before the message is worded (#1279). Not for a request known by its path to write nothing (a preview, a dry run, the game check) or for /api/save/*: those have no toast
+  // about a queue, and the poll itself starts one of them (the automatic reload). Other POSTs that write nothing (/api/settings, /api/kits/*) still get the cheap GET.
   else if (body !== undefined && j && !j.dryRun && !path.startsWith('/api/save/') && !path.startsWith('/api/game/') && !path.includes('preview')) { try { await status(); } catch (e) { /* the poll reports a lost connection; the older status stays */ } }
   return j;
 }
@@ -690,7 +690,7 @@ async function status() {
     ? html`<b>${restored.applied} change${restored.applied === 1 ? ' was' : 's were'} put back${restored.rebased ? ' onto the newer file the game saved' : ''}.</b> ${restored.written ? (restored.applied === 1 ? 'It has been written.' : 'They have been written.') : 'They are written like any other change.'}`
     : html`<b>${(restored.conflicts || []).length === 1 ? 'A queued change was' : 'Queued changes were'} not kept.</b>`;
   const restoredMsg = restored ? html`<div>${restoredHead}
-    ${(restored.conflicts || []).map((c) => html`<div>Could not put back: ${queueLine(c.desc)} (${c.why}). Make it again.</div>`)} <button class="b sm d-btn primary sm" data-act="dismissRestored">OK</button></div>` : html``;
+    ${(restored.conflicts || []).map((c) => html`<div>Could not put back: ${queueLine(c.desc)} (${c.why}).${c.saysWhatToDo ? '' : ' Make it again.'}</div>`)} <button class="b sm d-btn primary sm" data-act="dismissRestored">OK</button></div>` : html``;
   const journalMsg = o.journalOff && o.dirty ? html`<div class="mut">These queued changes are not kept if the editor is closed: ${o.journalOff}.</div>` : html``;
   const schemaMsg = schemaNote ? html`<div><b>This save is not quite the one this editor knows.</b> ${schemaNote}</div>` : html``;
   const logMsg = o.writeLogProblem ? html`<div class="mut">${capFirst(o.writeLogProblem)}. The game's file was written; only the record of it is missing.</div>` : html``;

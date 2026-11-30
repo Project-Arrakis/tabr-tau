@@ -53,6 +53,17 @@ test('the notice of a change a reload dropped stays after the others were writte
   b.close();
 });
 
+test('a notice whose reason says what to do is not followed by the fixed "Make it again." (#1300)', async () => {
+  const why = 'it was kept by a different version of the editor, so its changes were not put back; it held: edit 1. They may already be in the file. It also held, made after the editor began writing: edit 2. Make them again';
+  const b = await banner({ restored: { applied: 0, conflicts: [{ desc: 'the queued changes kept by an earlier run', why, saysWhatToDo: true }], rebased: false, written: false } });
+  assert.match(b.text, /Make them again\)\./);
+  assert.ok(!/Make it again/.test(b.text), b.text);
+  b.close();
+  const c = await banner({ restored: { applied: 0, conflicts: [{ desc: 'add row 3', why: 'the save no longer accepts it' }], rebased: false, written: false } });
+  assert.match(c.text, /\(the save no longer accepts it\)\. Make it again\./);
+  c.close();
+});
+
 test('a reload that put nothing back says so instead of "0 changes were put back"', async () => {
   const b = await banner({ restored: { applied: 0, conflicts: [{ desc: 'add row 3', why: 'it changed 0 rows now and 1 before' }], rebased: true, written: true } });
   assert.ok(!/0 changes/.test(b.text));
