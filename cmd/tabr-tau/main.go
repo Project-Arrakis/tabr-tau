@@ -226,7 +226,7 @@ func main() {
 			if why := s.JournalOff(); why != "" {
 				return gui.Confirm("TABR TAU", "Some changes are queued because the game is running and have not been written to your save. They are not kept if you close now ("+why+").\n\nClose anyway?")
 			}
-			return gui.Confirm("TABR TAU", "Some changes are queued because the game is running and have not been written to your save yet. They are kept and written the next time the editor runs with the game closed.\n\nClose now?")
+			return gui.Confirm("TABR TAU", "Some changes are queued because the game is running and have not been written to your save yet. They are kept and written the next time the editor runs and the save can be written (at the game's main menu, for example).\n\nClose now?")
 		}
 		err := gui.Run(bootURL, windowTitle(s.Path), 1280, 860, confirmClose)
 		if err == nil {
