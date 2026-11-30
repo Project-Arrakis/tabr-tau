@@ -1,6 +1,9 @@
 package save
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
 // NoGameRunningForTests makes the process check report that no game is running, whatever the machine is doing, so a test does not
 // pass or fail depending on whether the developer has Dune open (issue #102). Test binaries call it (internal/testsave does, in
@@ -109,3 +112,26 @@ func DeadlinesForTests(d time.Duration) (restore func()) {
 
 // LogDescForTests is the description as the write log keeps it (the cleaning and the length limit), so a test in another package can check what survives of a description.
 func LogDescForTests(d string) string { return logDesc(d) }
+
+// GameAtMenuOnAClockForTests is GameAtMenuForTests with the editor's own watch of the save file left as it is (the quiet must be observed for observeQuietFor, #612) and a clock the
+// test moves: the game process is there, the log shows a session that ended an hour ago (or, with noSessionLine, nothing at all), the save file was last written an hour ago, and
+// no program holds it. advance moves the clock; the first evaluation of the gate holds the write, and one made at least observeQuietFor later, with an evaluation at least every
+// observeGap in between, lets it through, as at a real launch. Test code calls it; production code never does (the guard test fails if it does). restore puts the real checks back.
+func GameAtMenuOnAClockForTests(noSessionLine bool) (advance func(time.Duration), restore func()) {
+	oldL, oldS, oldH, oldT, oldN := listProcs, statusFor, fileHeld, fileTimeFor, nowFunc
+	var mu sync.Mutex
+	clock := time.Now()
+	nowFunc = func() time.Time { mu.Lock(); defer mu.Unlock(); return clock }
+	start := clock
+	listProcs = func(bool) ([]string, string) { return []string{"DuneSandbox-Win64-Shipping.exe"}, "" }
+	statusFor = func(string) (spStatus, error) {
+		if noSessionLine {
+			return spStatus{}, nil
+		}
+		return spStatus{EndedAt: start.Add(-time.Hour), LastSaveAt: start.Add(-time.Hour + 5*time.Second)}, nil
+	}
+	fileHeld = func(string) (bool, error) { return false, nil }
+	fileTimeFor = func(string) (time.Time, bool, error) { return start.Add(-time.Hour), false, nil }
+	return func(d time.Duration) { mu.Lock(); clock = clock.Add(d); mu.Unlock() },
+		func() { listProcs, statusFor, fileHeld, fileTimeFor, nowFunc = oldL, oldS, oldH, oldT, oldN }
+}

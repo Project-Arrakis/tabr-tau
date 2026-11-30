@@ -39,17 +39,19 @@ func TestAutoPassResultSaysTheBloodFillIsUnchecked(t *testing.T) {
 
 // The same sentence when the pass made its edit but the file could not be written yet.
 func TestAutoPassNotYetSavedResultSaysTheBloodFillIsUnchecked(t *testing.T) {
-	s := New(testsave.PlayerWithSQL(t, autoPassSQL), config.Dir{Path: t.TempDir()}) // no kept pending edits: a changed file is not read again
+	s := New(testsave.PlayerWithSQL(t, autoPassSQL), config.Dir{Path: t.TempDir()})
 	s.SettingsPath = filepath.Join(t.TempDir(), "settings.json")
 	if err := settings.Save(s.SettingsPath, settings.Settings{AutoRefillOnOpen: true}); err != nil {
 		t.Fatal(err)
 	}
-	f, err := os.OpenFile(s.Save.Path, os.O_APPEND|os.O_WRONLY, 0) // the file changes on disk after it was read, so the write is refused
-	if err != nil {
-		t.Fatal(err)
+	s.afterReload = func() { // the pass reads the file again first (#1262); the file changes on disk after that read, so the write is refused
+		f, err := os.OpenFile(s.Save.Path, os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.Write([]byte{0})
+		f.Close()
 	}
-	f.Write([]byte{0})
-	f.Close()
 	s.RunStartupTasks()
 	note, _ := s.takeStartup()
 	if !strings.Contains(note, "could not save it yet") || !strings.Contains(note, "The fill of blood sacks has not been checked in the game yet.") {
