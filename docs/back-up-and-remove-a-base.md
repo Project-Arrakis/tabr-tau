@@ -8,7 +8,7 @@ Vehicles are not part of this. A hard delete of a base does not exist in the edi
 
 ## Use it
 
-1. Close the game, or leave it at the main menu. While a game process exists the edit is queued and written when the game has closed, like every other edit.
+1. Leave the world and stay at the game's main menu (the game may stay open). At the menu the edit is written at once, once the checks pass; while a world is loaded it is queued and written when the save can be written, like every other edit.
 2. Press **Back up and remove** on the base. The editor works out what the game's pick-up would do and asks first. The question names the base, says how many building pieces and
    placeables leave the world, that the base becomes one base backup, that the land claim and the base marker go, and that what is stored in the base stays where it is. Nothing has been
    written at this point.

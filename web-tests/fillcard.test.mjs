@@ -31,6 +31,8 @@ test('Player > Character shows one Fill card with the four actions and their not
   assert.ok(ui.doc.querySelector('#liqnote').textContent.includes('Not full: 2 water containers, 1 blood sack, 3 vehicles.'));
   assert.equal(ui.doc.querySelector('#liqVeh').checked, true, 'the vehicles box is on by default');
   assert.ok(ui.doc.getElementById('hydtip').textContent.includes('will not help a thirsty character right now'), 'the tooltip of Fill hydration says what a queued fill does');
+  const hydTip = ui.doc.getElementById('hydtip').textContent;
+  assert.ok(hydTip.includes('written at once at the game') && hydTip.includes('while a world is loaded') && !/game closes/.test(hydTip), 'the tooltip says main menu writes at once, no wait for the game to close (#1261): ' + hydTip);
   ui.dom.window.close();
 });
 
@@ -71,6 +73,7 @@ test('Fill card: Fill hydration queued while the game runs is a warning that sta
   const warn = ui.doc.querySelector('#toast .part');
   assert.ok(warn, 'a warning: ' + ui.doc.querySelector('#toast').innerHTML);
   assert.ok(warn.textContent.includes('queued, not applied') && warn.textContent.includes('will not help right now'), warn.textContent);
+  assert.ok(!/game (closes|has closed)/.test(warn.textContent) && warn.textContent.includes('a world is loaded'), 'the queued fill does not wait for the game to close (#1261): ' + warn.textContent);
   assert.equal(ui.posted.filter((p) => p.path === '/api/player/hydration').length, 1);
   assert.ok(card(ui), 'the card is still drawn after the edit');
   ui.dom.window.close();

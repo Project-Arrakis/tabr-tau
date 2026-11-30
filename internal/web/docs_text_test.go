@@ -85,3 +85,17 @@ func TestNoPersonalMailboxAddressInThePublicDocuments(t *testing.T) {
 		}
 	}
 }
+
+// #1261, decision record 2026-11-27: at the game's main menu the save is writable for every write, so no text says an edit waits for the game to close.
+// Config files are different (the game rewrites them on exit) and keep "close the game"; they are not in this list.
+func TestNoTextSaysASaveWriteWaitsForTheGameToClose(t *testing.T) {
+	stale := []string{"queued until the game closes", "applied when the game closes", "after the game closes", "when the game has closed", "written when the game has closed", "until the game closes"}
+	for _, rel := range []string{"internal/web/static/app.js", "docs/recycle-a-base.md", "docs/back-up-and-remove-a-base.md", "docs/import-a-base-file.md", "docs/help/specializations.md"} {
+		s := repoFile(t, rel)
+		for _, w := range stale {
+			if strings.Contains(s, w) {
+				t.Errorf("%s says a write waits for the game to close (%q); at the main menu it is written once the checks pass", rel, w)
+			}
+		}
+	}
+}
