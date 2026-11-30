@@ -342,17 +342,12 @@ func TestAVehicleMadeOutsideTheMemoryDropsTheAnswersThatNameItsId(t *testing.T) 
 	}
 }
 
-// failTheCheckRead makes the read of the repeat check fail for the statements that contain the text given ("" for every one), and puts the real read back when the test ends.
+// failTheCheckRead makes the read of the repeat check fail for the statements that contain the text given ("" for every one), and puts the real read back when the test ends. The swap
+// and the restore are under the answer lock, but the read is one variable for the whole process, so a test that calls this is NOT parallel-safe: it must not call t.Parallel, and no test
+// that creates a vehicle with a requestId or prunes the answers may run in parallel with it (#797).
 func failTheCheckRead(t *testing.T, containing string) (restore func()) {
 	t.Helper()
-	real := spawnCheckQuery
-	spawnCheckQuery = func(s *save.Save, q string, args ...any) ([]save.Row, error) {
-		if containing == "" || strings.Contains(q, containing) {
-			return nil, errors.New("the working copy could not be read")
-		}
-		return real(s, q, args...)
-	}
-	restore = func() { spawnCheckQuery = real }
+	restore = SpawnCheckReadFailsForTests(containing)
 	t.Cleanup(restore)
 	return restore
 }
@@ -373,8 +368,14 @@ func TestARepeatWhoseCheckCannotReadTheSaveIsRefusedAndWritesNothing(t *testing.
 			vehiclesBefore, actorsBefore, opsBefore := count(), actors(), len(o.S.Pending())
 			restore := failTheCheckRead(t, containing)
 			res, err := o.SpawnVehicle(a)
-			if !errors.Is(err, errSpawnCheckUnread) || res != nil {
+			if !errors.Is(err, apierr.ErrReadFailed) || res != nil {
 				t.Fatalf("the repeat is refused with the read answer: %v, %v", res, err)
+			}
+			if !errors.Is(err, errTheCheckReadFailed) {
+				t.Fatalf("the cause of the read is kept in the answer: %v", errors.Unwrap(err))
+			}
+			if msg := err.Error(); !strings.Contains(msg, errTheCheckReadFailed.Error()) {
+				t.Fatalf("the sentence says what the read said: %q", msg)
 			}
 			if msg := err.Error(); !strings.Contains(msg, "nothing was written") || !strings.Contains(msg, "could not read the save") {
 				t.Fatalf("the answer says what happened: %q", msg)
@@ -402,12 +403,19 @@ func TestPruneSpawnAnswersKeepsTheAnswersWhenTheCheckCannotReadTheSave(t *testin
 	for name, containing := range map[string]string{"every read": "", "the vehicle's row": "from actors", "the entity links": "actor_fgl_entities"} {
 		t.Run(name, func(t *testing.T) {
 			o := spawnOps(t)
+			count := func() int64 { return mustOne(t, o, `select count(*) c from vehicles`)["c"].(int64) }
+			before := count()
 			spawn(t, o, Args{"class": "Buggy", "template": "T0", "requestId": "form-p"})
 			spawn(t, o, Args{"class": "Buggy", "template": "T0", "requestId": "form-q"})
+			want := before + 2
 			if containing != "actor_fgl_entities" { // the vehicles are gone from the working copy; for the read of the links they stay, so that the read is reached
 				if err := o.S.Discard(); err != nil {
 					t.Fatal(err)
 				}
+				want = before
+			}
+			if n := count(); n != want { // this is what makes the test mean something: a prune that could read would drop the answers of vehicles that are gone
+				t.Fatalf("the working copy holds %d vehicles, the test needs %d", n, want)
 			}
 			failTheCheckRead(t, containing)
 			PruneSpawnAnswers(o.S)

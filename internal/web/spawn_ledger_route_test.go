@@ -3,6 +3,7 @@ package web
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/config"
@@ -600,5 +601,35 @@ func TestARepeatOfACreateWhoseEditIsWrittenBeforeItsFlushDoesNotSayQueued(t *tes
 	}
 	if s.Save.Dirty() || len(s.Save.Pending()) != 0 {
 		t.Fatalf("nothing is waiting: %v", s.Save.Pending())
+	}
+}
+
+// A repeat of a Create whose check could not read the save is answered with the code read_failed and the status 503 (the same request can be sent again), not the 400 without a code
+// that any other refusal of the request gets; nothing is written, and once the save can be read the retry is answered with the first vehicle (#797). The test swaps a process-wide
+// read, so it is not parallel-safe and does not call t.Parallel.
+func TestARepeatWhoseCheckCannotReadTheSaveIsAnsweredWithReadFailed503(t *testing.T) {
+	s := spawnServer(t)
+	a := create(t, s, ledgerForm1)
+	if vehiclesInFile(t, s.Save.Path) != 1 {
+		t.Fatalf("the Create is in the file: %v", a)
+	}
+	restore := ops.SpawnCheckReadFailsForTests("")
+	defer restore()
+	w := postEdit(t, s, "/api/vehicles/spawn", ledgerForm1)
+	b := decodeBody(t, w)
+	if w.Code != 503 || b["code"] != "read_failed" {
+		t.Fatalf("status and code: %d %s", w.Code, w.Body.String())
+	}
+	msg, _ := b["error"].(string)
+	if !strings.Contains(msg, "nothing was written") || !strings.Contains(msg, "try again") || !strings.Contains(msg, "the working copy could not be read") {
+		t.Fatalf("the body says what happened and what the read said: %s", w.Body.String())
+	}
+	if _, has := b["ok"]; has || vehiclesInFile(t, s.Save.Path) != 1 || len(s.Save.Pending()) != 0 {
+		t.Fatalf("nothing was written: %s, %d vehicles, %v", w.Body.String(), vehiclesInFile(t, s.Save.Path), s.Save.Pending())
+	}
+	restore()
+	again := create(t, s, ledgerForm1)
+	if again["repeat"] != true || again["id"] != a["id"] || vehiclesInFile(t, s.Save.Path) != 1 {
+		t.Fatalf("the retry gets the first answer: %v", again)
 	}
 }
