@@ -60,6 +60,7 @@ type Server struct {
 	cancelGen    uint64 // bumped by Cancel in the queue view: a retry that started before it must not run the pass, or arm the wait again (#1124)
 	beforeReload func() // test hook: called by the pass the countdown starts just before it reads the file again; nil in production
 	afterReload  func() // test hook: called between the re-read of the save and the pass (by retryWaitingPass, and by the pass the countdown starts); nil in production
+	afterPass    func() // test hook: called between the pass's edit and its own flush, where another flush can write or drop the edit; nil in production
 	lastAutoFail string // why the last automatic pass could not finish, kept for the card
 	settingsNote string // the last "settings.json was damaged, the backup copy is used" note that was written to the log (#442)
 
@@ -1384,7 +1385,16 @@ func (s *Server) runPassGuarded(manual, guarded bool, gen uint64) {
 			unchecked = passBloodUnchecked
 		}
 	}
+	if s.afterPass != nil {
+		s.afterPass()
+	}
 	res := s.Save.Flush()
+	if res.At.IsZero() {
+		// The empty Flush: nothing was pending when it ran, so another flush (the autosave tick, a request of the page) wrote the pass's edit first, or a discard dropped it. It shows only
+		// that nothing is waiting, not which, so the note says that and gives no reason and no "queued" (#866, #1270).
+		set("Automatic refill prepared "+filledText+". Nothing is waiting to be written now."+unchecked+notes+off, false)
+		return
+	}
 	if !res.Saved {
 		set(fmt.Sprintf("Automatic refill prepared %s but could not save it yet: %s. It is queued and is written as soon as the file can be.", filledText, res.Why)+unchecked+notes+off, true)
 		return
