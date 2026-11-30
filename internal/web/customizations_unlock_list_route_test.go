@@ -45,6 +45,7 @@ func listBody(t *testing.T, ids ...string) string {
 }
 
 func TestUnlockAllListedGoesThroughTheEditRouteAndIsWrittenAtOnce(t *testing.T) {
+	defer save.GameAtMenuForTests()() // the game is at its main menu: the gate lets the write through
 	s := libraryServer(t)
 	var store string
 	for _, e := range catalog.All() {

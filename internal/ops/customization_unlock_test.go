@@ -400,3 +400,44 @@ func TestEveryCustomizationIdPassesTheShapeCheckOfAList(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Listed cosmetics that share an unlock id are each counted: a later one whose ids an earlier one already queued is still unlocked by the edit (the count is by the library
+// before the edit, not by what was newly queued).
+func checkSharedUnlockIDList(t *testing.T, ids []string) {
+	t.Helper()
+	o := libraryOps(t)
+	var list []any
+	shared := false
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if len(catalog.Unlocks(id)) == 0 || !o.isEntitlement(id) {
+			t.Fatalf("%s is not an unlockable entitlement cosmetic of the catalog", id)
+		}
+		list = append(list, id)
+		for _, c := range catalog.Unlocks(id) {
+			shared = shared || seen[c]
+			seen[c] = true
+		}
+	}
+	if !shared {
+		t.Fatal("the listed cosmetics no longer share an unlock id; the test needs another pair")
+	}
+	r, err := o.UnlockCustomizations(Args{"ids": list})
+	m, _ := r.(map[string]any)
+	if err != nil || m["cosmetics"] != len(ids) || m["entitlement"] != len(ids) {
+		t.Fatalf("%v %v, want %d cosmetics and %d entitlement", r, err, len(ids), len(ids))
+	}
+	for c := range seen {
+		if !libraryIDs(t, o)[c] {
+			t.Fatalf("%s was not added", c)
+		}
+	}
+}
+
+func TestUnlockingAListCountsTwoStoreBuggyCosmeticsThatUnlockTheSameId(t *testing.T) {
+	checkSharedUnlockIDList(t, []string{"MTX_HeavyRacerBuggy_MeshCustomization", "MTX_Kirab_Buggy_Variant"})
+}
+
+func TestUnlockingAListCountsTheCaladanCoatAndItsTwoParts(t *testing.T) {
+	checkSharedUnlockIDList(t, []string{"MTX_Atre_CaladanTrenchcoat_SetVariant", "MTX_Atre_CaladanTrenchcoat_SetVariant_Top", "MTX_Atre_CaladanTrenchcoat_SetVariant_Gloves"})
+}

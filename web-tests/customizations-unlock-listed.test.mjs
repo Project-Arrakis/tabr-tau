@@ -80,7 +80,7 @@ test('one request carries the listed ids, entitlement ones included, and the toa
   assert.deepEqual(unlockPosts(ui), [{ ids: ['Plain_One', 'Plain_Two', 'MTX_Store'] }]);
   const t = ui.doc.querySelector('#toast .d-toast');
   assert.ok(t.classList.contains('part') && !t.classList.contains('err'), t.className);
-  assert.ok(t.textContent.startsWith('Unlocked 3 customizations. 1 of them needs an account entitlement: the game may remove the ones your account does not own the next time it loads the save.'), t.textContent);
+  assert.ok(t.textContent.startsWith('Unlocked 3 cosmetics. 1 of them needs an account entitlement: the game may remove the ones your account does not own the next time it loads the save.'), t.textContent);
   ui.dom.window.close();
 });
 
@@ -91,7 +91,7 @@ test('with no entitlement cosmetic in the answer the toast is a plain result; wi
   ui.click('#aok'); await ui.settle();
   const t = ui.doc.querySelector('#toast .d-toast');
   assert.equal(t.className, 'd-toast');
-  assert.equal(t.textContent, 'Unlocked 2 customizations');
+  assert.equal(t.textContent, 'Unlocked 2 cosmetics');
   const ui2 = await open(cust(), post({ ok: true, added: 0, cosmetics: 0, entitlement: 0, skipped: 'x' }));
   await notOwned(ui2);
   ui2.click('[data-act="ctUnlockListed"]'); await ui2.settle();

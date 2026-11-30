@@ -396,14 +396,17 @@ func (o *Ops) UnlockCustomizations(a Args) (any, error) {
 					warning = "This cosmetic needs an account entitlement. If your account does not own it the game removes the unlock when it loads the save."
 				}
 			}
-			before := len(todo)
+			adds := false // a listed cosmetic counts when any of its ids is not in the library yet, even when an earlier listed one (a shared id) has already queued it
 			for _, c := range catalog.Unlocks(r.ID) {
+				if !lib[c] {
+					adds = true
+				}
 				if !lib[c] && !seen[c] {
 					seen[c] = true
 					todo = append(todo, c)
 				}
 			}
-			if want != nil && len(todo) > before {
+			if want != nil && adds {
 				listed++
 				if r.Entitlement {
 					listedEnt++
