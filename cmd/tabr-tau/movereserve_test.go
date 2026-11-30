@@ -319,7 +319,128 @@ func TestMoveReserveTextsDoNotAskToCloseTheGame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(guide), "a real run refuses while the game runs") {
-		t.Error("the guide still says a real run refuses while the game runs")
+	for _, stale := range []string{
+		"a real run refuses while the game runs",
+		"Save and **close the game**",
+		"While a world is loaded (or the game may still hold the save) the edit is only queued",
+		"If anything looks wrong, close the game and",
+		"**With the editor (the normal way).** Close the game.",
+		"the game saved a moment ago and the wait is not over, or another program",
+	} {
+		if strings.Contains(string(guide), stale) {
+			t.Errorf("the guide still says %q", stale)
+		}
+	}
+	// the Recycle base and Move the Reserve questions no longer end with "close the game first to be sure"
+	app, err := os.ReadFile(filepath.Join("..", "..", "internal", "web", "static", "app.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(app), "Close the game first to be sure") {
+		t.Error("app.js still tells the person to close the game first to be sure")
+	}
+}
+
+// A fake game at the menu with the real gate and a clock the test moves; Pause moves the clock.
+func menuEnvOnAClock(t *testing.T) (env moveReserveEnv, advance func(time.Duration), restore func()) {
+	t.Helper()
+	advance, restore = save.GameAtMenuOnAClockForTests(false)
+	env = moveEnv(false)
+	env.Gate = func(path string) save.GameState { return save.GameStateFor(path, true) }
+	env.Pause = advance
+	return env, advance, restore
+}
+
+func gameDBPath(t *testing.T) string {
+	t.Helper()
+	p := moveSavePath(t)
+	if filepath.Base(p) != "game.db" {
+		t.Fatalf("the scratch save is not named game.db: %s", p)
+	}
+	return p
+}
+
+// #1286 review: --save may name the folder that holds game.db. The lock, the gate and the watch are for the file Open reads, so an editor that holds the file's lock still refuses the run.
+func TestMoveReserveByFolderStillSeesTheEditorsLock(t *testing.T) {
+	p := gameDBPath(t)
+	release, err := save.LockSave(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	before, _ := os.ReadFile(p)
+	for name, arg := range map[string]string{"the file": p, "its folder": filepath.Dir(p)} {
+		var out bytes.Buffer
+		err := runMoveReserve([]string{"--boxes", "DD-1,DD-2"}, arg, &out, moveEnv(false))
+		if err == nil || !strings.Contains(err.Error(), "the save is open in another TABR TAU window or program") {
+			t.Errorf("--save naming %s: %v", name, err)
+		}
+		if after, _ := os.ReadFile(p); !bytes.Equal(before, after) {
+			t.Errorf("--save naming %s: the save was written while another editor held it", name)
+		}
+	}
+}
+
+// #1286 review: with --save naming the folder, the wait watches the same file Flush gates on, so the run writes at the menu after the minute, as it does for the file's own path.
+func TestMoveReserveByFolderWritesAtTheMenuAfterTheWatch(t *testing.T) {
+	p := gameDBPath(t)
+	env, _, restore := menuEnvOnAClock(t)
+	defer restore()
+	var out bytes.Buffer
+	if err := runMoveReserve([]string{"--boxes", "DD-1,DD-2"}, filepath.Dir(p), &out, env); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	if r, a, b := reserveCount(t, p); r != 0 || a != 3 || b != 1 {
+		t.Fatalf("Reserve %d, Box A %d, Box B %d\n%s", r, a, b, out.String())
+	}
+}
+
+// #1286 review: from the gate's last look to the write there are steps that can take long on a large save. The run keeps the watch of the file unbroken meanwhile (a look at every tick),
+// so the gate before the write is not the first look after a gap; without the watch the same step makes the write refuse, after the work was done, and nothing is written.
+func TestMoveReserveKeepsTheWatchUnbrokenThroughALongStep(t *testing.T) {
+	for _, watched := range []bool{true, false} {
+		p := moveSavePath(t)
+		before, _ := os.ReadFile(p)
+		env, advance, restore := menuEnvOnAClock(t)
+		ticks := make(chan time.Time)
+		env.Ticks = func(time.Duration) (<-chan time.Time, func()) {
+			if !watched {
+				return nil, func() {} // no tick ever comes
+			}
+			return ticks, func() {}
+		}
+		tick := func() { // nobody takes the tick when the run keeps no watch: do not hang
+			select {
+			case ticks <- time.Now():
+			case <-time.After(3 * time.Second):
+				t.Error("no one takes the ticks: the run keeps no watch")
+			}
+		}
+		inner := env.Flush
+		env.Flush = func(s *save.Save) save.Flush {
+			for i := 0; i < 4; i++ { // a step of 40 seconds, more than the 30 the gate allows between two looks
+				advance(10 * time.Second)
+				if watched {
+					tick()
+				}
+			}
+			if watched {
+				tick() // the tick before has been seen to the end once this one is taken
+			}
+			return inner(s)
+		}
+		var out bytes.Buffer
+		err := runMoveReserve([]string{"--boxes", "DD-1,DD-2"}, p, &out, env)
+		restore()
+		after, _ := os.ReadFile(p)
+		if watched {
+			if err != nil || bytes.Equal(before, after) {
+				t.Fatalf("with the watch the run must write: %v\n%s", err, out.String())
+			}
+			continue
+		}
+		if err == nil || !strings.Contains(err.Error(), "could not be written") || !bytes.Equal(before, after) {
+			t.Fatalf("without the watch the step breaks it and the write is refused, nothing written: %v", err)
+		}
 	}
 }

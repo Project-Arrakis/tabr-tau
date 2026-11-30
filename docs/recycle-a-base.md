@@ -103,15 +103,15 @@ Developer storage container holds 1,000 slots in every save seen, so a box witho
 row changed (a digest of the rows before and after), no two stacks share a slot, no box is over its slot count, and no box that received a stack with a volume is over its volume limit (the volume of what each such box holds is added up again from its rows with the same count as Give item, units with no known volume as none). Any difference fails the whole edit and nothing changes. The save layer
 then runs its reference check and its check of stored JSON, as for a recycle. The write must be sent the **fingerprint** the question showed (the Reserve, the boxes and the plan), and
 is refused when anything changed in between. A backup of the save is taken first, as for every write. A real run from the command line takes **one more** backup first: a verified
-copy named `-manual`, of which the editor keeps the newest 8 and removes older ones over 7 days old (the write path then takes its own automatic backup as well, so a real run leaves two copies). While a world is loaded (or the game may still hold the save) the edit is only queued, put back onto the save the
-game wrote last, and **dropped, not written**, when the game saved a change to anything it read (a stack of the Reserve, a box, its contents).
+copy named `-manual`, of which the editor keeps the newest 8 and removes older ones over 7 days old (the write path then takes its own automatic backup as well, so a real run leaves two copies). In the editor, while a world is loaded (or the game may still hold the save) the edit is only queued, put back onto the save the
+game wrote last, and **dropped, not written**, when the game saved a change to anything it read (a stack of the Reserve, a box, its contents). The command line has no queue: it waits or refuses (step 3 of the walk-through).
 
 **An empty Reserve** is not an error: the answer says so and nothing is written (the boxes are still checked first, so a wrong name is always said).
 
 ### Walk-through
 
 1. **In the game, prepare the boxes.** Place Developer storage containers in a base of yours that is not in the Deep Desert and is not one you are about to recycle. Name them in
-   the game exactly `DD-1`, `DD-2`, `DD-3` ... (one more for each 1,000 stacks or 50,000 volume you may need, up to `DD-6`; capitals and the hyphen included; they are matched exactly; no number may be skipped). A Developer storage container holds 1,000 stacks and 50,000 volume in the saves seen. Save and **close the game**.
+   the game exactly `DD-1`, `DD-2`, `DD-3` ... (one more for each 1,000 stacks or 50,000 volume you may need, up to `DD-6`; capitals and the hyphen included; they are matched exactly; no number may be skipped). A Developer storage container holds 1,000 stacks and 50,000 volume in the saves seen. Save in the game and leave the world to its main menu (you do not have to close the game; the editor writes once its checks pass).
 2. **Dry run.** In PowerShell:
 
    ```powershell
@@ -121,10 +121,10 @@ game wrote last, and **dropped, not written**, when the game saved a change to a
    Change the path on that line if you keep `tabr-tau.exe` elsewhere. With more than one save on the machine, add `--save "<path to game.db>"` before the word `move-reserve`. The
    dry run reads the save and **writes nothing**; it prints how many stacks and items move, into which box, and how much room is left. A name it cannot find, a box it may not use or
    a Reserve that does not fit is printed as a refusal, and nothing was changed.
-3. **Run it.** The same line without `--dry-run`. **Close the editor window first**: a real run refuses while the editor holds the save open. The game may be open: a real run follows the same write gate as every edit in the editor (#499). At the game's main menu it first watches the save, and prints a line saying so, for about a minute (the editor has to see the file stay quiet), then writes. While a world is loaded, or the game saved a moment ago and the wait is not over, or another program has the save open, it says "not changed" with the gate's own reason and writes nothing; run it again when that has cleared. It gives up after about 12 minutes of watching. It takes a verified
+3. **Run it.** The same line without `--dry-run`. **Close the editor window first**: a real run refuses while the editor holds the save open. The game may be open: a real run follows the same write gate as every edit in the editor (#499). At the game's main menu it first watches the save, and prints a line saying so, for about a minute (the editor has to see the file stay quiet), then writes. When the gate only asks for time (the game saved a moment ago, the save changed a moment ago), it keeps watching and goes on when the wait is over, and gives up after about 12 minutes of watching. When a world is loaded, the game's log or process list cannot be read, or another program has the save open, it says "not changed" with the gate's own reason at once and writes nothing; run it again when that has cleared. A save in a place that must be confirmed (a network share, a removable drive) cannot be confirmed from the command line: make the move in the editor after confirming there. It takes a verified
    backup copy of the save (named in its output; the newest 8 manual backups are kept, older ones over 7 days old are removed), moves the Reserve, writes the save through the editor's own write path (which takes its own automatic backup too), then opens the written
    file again and checks that the Reserve is empty. If the write cannot be made it says "not changed" and leaves nothing queued. It ends with the lines of the move.
-4. **Check in the game.** Start the game, load the save, open the Reserve (it should be empty) and the boxes (the stacks are in them). If anything looks wrong, close the game and
+4. **Check in the game.** Start the game, load the save, open the Reserve (it should be empty) and the boxes (the stacks are in them). If anything looks wrong, leave the world to the main menu (or close the game) and
    restore the backup copy from **Database > Save backups** (see [Undo](#undo-restore-the-save)).
 
 The editor does the same from **Player > Bases**: one line beside the button says which boxes it found ("Storage boxes: DD-1 ... DD-6, used in that order (found 3 usable: DD-1, DD-2, DD-3)", with what it ignored, or that no box named `DD-1` was found; a box named `DD-n` that a move would refuse, such as one in the Deep Desert or a duplicate, is not counted but named: "DD-2 cannot be used: ..."); press **Move the Reserve into
@@ -408,7 +408,7 @@ What to expect: rows removed (`-`) from the tables listed above and from no othe
 
 A recycle cannot be undone piece by piece. Go back to the save as it was.
 
-**With the editor (the normal way).** Close the game. Open **Database > Save backups**, pick the backup taken just before the recycle, press **Restore** and type the word it
+**With the editor (the normal way).** Leave the world to the game's main menu (or close the game); the editor restores once its checks pass. Open **Database > Save backups**, pick the backup taken just before the recycle, press **Restore** and type the word it
 asks for. The file being replaced is backed up first, so a restore can itself be undone. See "Restoring a backup" in the [README](../README.md).
 
 **By hand, from your own checkpoint.** Close the game **and** the editor first. This puts the checkpoint back over the save, keeping the current file beside the checkpoint.

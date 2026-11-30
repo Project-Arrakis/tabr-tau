@@ -154,10 +154,20 @@ func (s *Save) KeepObserving() {
 		s.obsAt = now
 	}
 	s.obsMu.Unlock()
-	if !due || !IsGamesOwnSave(s.Path) {
+	if !due {
 		return
 	}
-	processState(s.Path, false)
+	KeepObservingPath(s.Path)
+}
+
+// KeepObservingPath is the look KeepObserving makes, for a caller that has no open Save yet or keeps its own pace (the command line's move-reserve, #1286): one evaluation of the gate's
+// process and file observation for the save file at path (not a folder: see ResolveSavePath), so the watch of the file stays unbroken. It writes nothing, changes no rule and takes none
+// of the save's locks; the answer is not used.
+func KeepObservingPath(path string) {
+	if !IsGamesOwnSave(path) {
+		return
+	}
+	processState(path, false)
 }
 
 // watchEvery is how often keepWatching evaluates the gate while a write is being prepared: a third of observeGap, so that one late tick still leaves the watch unbroken. A variable

@@ -3493,7 +3493,7 @@ const A = {
     const solido = recycleSolido; // the choice the question is about: the write is sent the same one
     try { pv = await api('/api/bases/recycle-preview?base=' + encodeURIComponent(d.id) + (solido ? '&solido=1' : '')); } catch (e) { toast(e.message, true); return; }
     const n = (v) => Number(v).toLocaleString();
-    const where = saveBlocked ? 'The save cannot be written right now, so the edit is queued and written as soon as it can be; the backup of the save is taken when it is written. If the game saves a change to this base before then, the queued recycle is dropped and nothing is recycled. Close the game first to be sure.' : 'A backup of the save is taken first, then it is written at once.';
+    const where = saveBlocked ? 'The save cannot be written right now, so the edit is queued and written as soon as it can be; the backup of the save is taken when it is written. If the game saves a change to this base before then, the queued recycle is dropped and nothing is recycled. Leaving the world to the game's main menu first lets it be written once the checks pass.' : 'A backup of the save is taken first, then it is written at once.';
     const lines = pv.refund || [];
     const refund = lines.length ? lines.map((x) => `${n(x.count)} ${x.name}`).join(', ') : 'nothing';
     const rate = '100% of the building cost';
@@ -3521,7 +3521,7 @@ const A = {
     let pv;
     try { pv = await api('/api/bases/move-reserve-preview'); } catch (e) { toast(e.message, true); return; }
     if (pv.nothingToDo) { toast('Your Reserve is empty. Nothing was moved.'); return; }
-    const where = saveBlocked ? 'The save cannot be written right now, so the edit is queued and written as soon as it can be; the backup of the save is taken when it is written. If the game saves a change to your Reserve or to these boxes before then, the queued move is dropped and nothing is moved. Close the game first to be sure.' : 'A backup of the save is taken first, then it is written at once.';
+    const where = saveBlocked ? 'The save cannot be written right now, so the edit is queued and written as soon as it can be; the backup of the save is taken when it is written. If the game saves a change to your Reserve or to these boxes before then, the queued move is dropped and nothing is moved. Leaving the world to the game's main menu first lets it be written once the checks pass.' : 'A backup of the save is taken first, then it is written at once.';
     const names = (pv.boxNames || []).map((x) => `"${x}"`), boxWords = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names.join('');
     const ok = await ask({ title: `Move the Reserve into ${boxWords}?`, ok: 'Move the Reserve', gap: true, list: pv.summary.concat(pv.warnings || []), listLabel: 'What happens',
       body: `Nothing is deleted or changed: only the place of each stack changes. It can be undone only by restoring a backup of the save. Not yet tried in the game: keep your save backup. ${where}` });

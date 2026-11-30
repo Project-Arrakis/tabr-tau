@@ -86,7 +86,7 @@ test('while the save cannot be written the question says the recycle is queued, 
   await openBases(ui);
   ui.click('[data-act="baseRecycle"]'); await ui.settle();
   const q = ui.doc.querySelector('#ask').textContent;
-  assert.ok(q.includes('the edit is queued') && q.includes('the queued recycle is dropped and nothing is recycled') && q.includes('Close the game first'), q);
+  assert.ok(q.includes('the edit is queued') && q.includes('the queued recycle is dropped and nothing is recycled') && q.includes('main menu') && !q.includes('Close the game'), q);
   assert.ok(!q.includes('written at once'), q);
   ui.dom.window.close();
 });

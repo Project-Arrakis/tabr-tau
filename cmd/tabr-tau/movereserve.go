@@ -19,6 +19,9 @@ type moveReserveEnv struct {
 	Gate     func(path string) save.GameState // the write gate of every write (save.GameStateFor, asked afresh); a test stands in for the machine
 	Pause    func(time.Duration)              // how the wait for the gate sleeps; a test moves its clock instead
 	Patience time.Duration                    // the longest the run watches the save for the gate; zero means moveReservePatience
+	// Ticks gives keepTheWatch the ticks that tell it to look at the save, and the function that stops them: as shipped a time.Ticker; a test sends the ticks itself, one at a time, and moves its clock
+	// between them (as watchTicks in internal/save does). Nil means a ticker.
+	Ticks    func(every time.Duration) (<-chan time.Time, func())
 	Discover func() []string
 	Flush    func(*save.Save) save.Flush // writes the edit; a test makes it fail
 }
@@ -34,6 +37,7 @@ func realMoveReserveEnv() moveReserveEnv {
 	return moveReserveEnv{
 		Gate:     func(path string) save.GameState { return save.GameStateFor(path, true) },
 		Pause:    time.Sleep,
+		Ticks:    tickerTicks,
 		Discover: save.Discover,
 		Flush:    func(s *save.Save) save.Flush { return s.Flush() },
 	}
@@ -85,6 +89,7 @@ func runMoveReserve(args []string, savePath string, out io.Writer, env moveReser
 		return n
 	}
 
+	path = save.ResolveSavePath(path) // --save may name the folder: the lock, the gate and the watch are keyed by the file Open reads and Flush gates, game.db in it (#1286)
 	if !*dry {
 		release, err := save.LockSave(path)
 		if err != nil {
@@ -95,16 +100,15 @@ func runMoveReserve(args []string, savePath string, out io.Writer, env moveReser
 		if err := waitForTheGate(path, out, env); err != nil {
 			return err
 		}
+		// From the gate's last look to the write the steps (reading the save, the backup, the edit) can take long on a large save, and a gap of more than the gate allows between two looks
+		// starts the editor's watch of the file again, so the gate Flush asks right before the write would refuse after the work was done. The watch is kept from here, before the save is read.
+		defer keepTheWatch(path, env)()
 	}
 	s, err := save.Open(path)
 	if err != nil {
 		return fmt.Errorf("not changed: the save could not be opened: %v", err)
 	}
 	defer s.Close()
-	if !*dry {
-		// The backup and the edit can take long on a large save: the editor's watch of the file is kept unbroken until the run ends, as the editor does while it runs.
-		defer keepTheWatch(s)()
-	}
 	o := &ops.Ops{S: s}
 	opt := ops.MoveReserveOptions{}
 
@@ -188,8 +192,8 @@ func waitForTheGate(path string, out io.Writer, env moveReserveEnv) error {
 		}
 		fact := save.WaitFact(g.Reason)
 		if !strings.Contains(g.Reason, save.WrittenInMarker) {
-			if g.NeedsConfirm {
-				fact += " (the command line cannot confirm this: open the editor, confirm it there, and run this again)"
+			if g.NeedsConfirm { // a confirmation is kept by the editor process that was given it: this command cannot be told, so "run this again" would be a dead end
+				return fmt.Errorf("not changed: %s (the command line cannot confirm this: make the move in the editor (Player > Bases) after confirming there)", fact)
 			}
 			return fmt.Errorf("not changed: %s. Run this again when that has cleared", fact)
 		}
@@ -206,20 +210,32 @@ func waitForTheGate(path string, out io.Writer, env moveReserveEnv) error {
 	}
 }
 
-// keepTheWatch keeps the editor's watch of the save file unbroken (save.KeepObserving, the look the editor's own autosave loop makes) until the returned function is called, so that the
-// gate Flush asks right before the write is not the first look after a long step. It changes and writes nothing.
-func keepTheWatch(s *save.Save) (stop func()) {
+// tickerTicks is the ticks of a time.Ticker (the default of moveReserveEnv.Ticks).
+func tickerTicks(every time.Duration) (<-chan time.Time, func()) {
+	t := time.NewTicker(every)
+	return t.C, t.Stop
+}
+
+// keepTheWatch keeps the editor's watch of the save file at path unbroken (save.KeepObservingPath, the look the editor's own autosave loop makes) until the returned function is called, so
+// that the gate Flush asks right before the write is not the first look after a long step. It looks once at once, then at every tick (every moveReserveEvery). It changes and writes
+// nothing, and takes none of the save's locks.
+func keepTheWatch(path string, env moveReserveEnv) (stop func()) {
+	ticks := env.Ticks
+	if ticks == nil {
+		ticks = tickerTicks
+	}
+	save.KeepObservingPath(path)
 	quit, done := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(done)
-		t := time.NewTicker(moveReserveEvery / 2)
-		defer t.Stop()
+		c, stopTicks := ticks(moveReserveEvery)
+		defer stopTicks()
 		for {
 			select {
 			case <-quit:
 				return
-			case <-t.C:
-				s.KeepObserving()
+			case <-c:
+				save.KeepObservingPath(path)
 			}
 		}
 	}()
