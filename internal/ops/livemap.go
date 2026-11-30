@@ -150,7 +150,7 @@ func (o *Ops) LiveMap(key string) (any, error) {
 		where a.map=? and v.id in (`+ownedVehicleSQL+`) and v.id not in (`+storedVehicleSQL+`) order by a.id`, cfg.Key, p.Controller)
 	vehicles, _ := out["vehicles"].([]map[string]any)
 	for _, v := range vehicles {
-		v["name"] = shortClass(v["class"])
+		v["name"] = vehicleKindName(v["class"]) // the readable name the rest of the editor uses, never the blueprint name (#1305)
 		delete(v, "class")
 	}
 
