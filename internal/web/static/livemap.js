@@ -106,6 +106,40 @@
     trainertrooper: 'trainertrooper.webp',
     transportornithopter: 'ornithoptervehicle.webp',
     treadwheel: 'treadwheelvehicle.webp',
+    // the Arrakeen and Harko Village maps (#1314): one picture per marker type of the game's own marker table
+    landsraadvendor: 'landsraadvendor.webp',
+    barkeepvendor: 'barkeepvendor.webp',
+    weaponsvendor: 'weaponsvendor.webp',
+    vehiclevendor: 'vehiclevendor.webp',
+    survivalvendor: 'survivalvendor.webp',
+    structurevendor: 'structurevendor.webp',
+    spicevendor: 'spicevendor.webp',
+    resourcevendor: 'resourcevendor.webp',
+    bank: 'bank.webp',
+    arrakeenrecustomization: 'arrakeenrecustomization.webp',
+    harkorecustomization: 'arrakeenrecustomization.webp',
+    imperialconsulate: 'imperialconsulate.webp',
+    choamexchange: 'choamexchange.webp',
+    hannivars: 'hannivars.webp',
+    thewarrens: 'thewarrens.webp',
+    salusanbull: 'salusanbull.webp',
+    duncansdojo: 'duncansdojo.webp',
+    centralplaza: 'centralplaza.webp',
+    residencycourtyard: 'residencycourtyard.webp',
+    discoverable: 'discoverable.webp',
+    thebaronseye: 'thebaronseye.webp',
+    spirekeep: 'spirekeep.webp',
+    newcourtway: 'newcourtway.webp',
+    neocarthagoutskirts: 'neocarthagoutskirts.webp',
+    beastsbend: 'beastsbend.webp',
+    levelexit: 'levelexit.webp',
+    atreidesvendor: 'atreidesvendor.webp',
+    harkonnenvendor: 'harkonnenvendor.webp',
+    houserepresentativewallach: 'houserepresentativewallach.webp',
+    houserepresentativevarota: 'houserepresentativevarota.webp',
+    houserepresentativemutelli: 'houserepresentativemutelli.webp',
+    houserepresentativespinette: 'houserepresentativespinette.webp',
+    houserepresentativealexin: 'houserepresentativealexin.webp',
   };
   const LM_GROUP_ICON = { character: 'Characters.webp', bases: 'Base.webp', storage: 'storage.png', spice: 'spicefieldlarge.webp', flour: 'floursand.webp' };
   const LM_ICON_SIZE = { character: 36, bases: 36, vehicles: 32, storage: 20, flour: 24 };
@@ -138,8 +172,29 @@
   function lmTypeName(t) {
     const raw = String(t == null ? '' : t);
     const s = raw.replace(/_+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
+    if (Object.hasOwn(LM_HUB_NAMES, raw)) return LM_HUB_NAMES[raw];
     return s || raw;
   }
+  // The names the game gives the hub's marker types where they are not the id split into words (#1314; the table is DT_Base_FullscreenMapMarkers); the raw id stays in the tooltip.
+  const LM_HUB_NAMES = {
+    ArrakeenRecustomization: "Shaffat's Clinic",
+    BarkeepVendor: 'Barkeep',
+    Bank: 'Guild Bank',
+    BeastsBend: "Beast's Bend",
+    DuncansDojo: "Duncan's Dojo",
+    Hannivars: "Hannivar's",
+    HarkoRecustomization: "Phrakk's Clinic",
+    LevelExit: 'Exit',
+    NeoCarthagOutskirts: 'Neo-Carthag Outskirts',
+    ResidencyCourtyard: 'Residency Approach',
+    ResourceVendor: 'Scrap Trader',
+    SalusanBull: 'The Salusan Bull',
+    SpiceVendor: 'Spice Merchant',
+    StructureVendor: 'Base Vendor',
+    SurvivalVendor: 'Water Seller',
+    TheBaronsEye: "The Baron's Eye",
+    WeaponsVendor: 'Weapons Merchant',
+  };
 
   // Marker type (as the game names it) to a group.
   function lmGroupOf(type) {
