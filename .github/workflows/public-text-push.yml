@@ -34,6 +34,7 @@ jobs:
       - name: The commit messages of the push carry nothing the public-text rule forbids
         env:
           PUBLIC_TEXT_EXTRA_DIGESTS: ${{ secrets.PUBLIC_TEXT_EXTRA_DIGESTS }}
+          PUBLIC_TEXT_DIGEST_KEY: ${{ secrets.PUBLIC_TEXT_DIGEST_KEY }}
           BEFORE_SHA: ${{ github.event.before }}
           HEAD_SHA: ${{ github.sha }}
         run: |
