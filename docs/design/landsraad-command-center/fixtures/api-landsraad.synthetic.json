@@ -205,6 +205,7 @@
     "scrip": 1000,
     "solari": 6000,
     "step": 1000,
+    "track_problem": "",
     "xp": 1500
   },
   "locations_from_markers": true,

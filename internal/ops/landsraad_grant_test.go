@@ -677,3 +677,43 @@ func TestGrantACollectedTopTierAfterARemovalWithoutSwatchTablesIsNotDeliveredAga
 		t.Fatalf("the top tier's own item is delivered again: %s", got)
 	}
 }
+
+// #1245: two lines on one track number refuse only a raise that writes a mission with experience (grantRaise), so the preview carries that reason apart from "problem", which refuses
+// every raise above the ground already paid. The page says "Will be refused" for the track reason only for a click that stands for such a mission.
+func TestPreviewKeepsTheTrackReasonApartFromTheReasonsThatRefuseEveryRaise(t *testing.T) {
+	str := func(p map[string]any, k string) string {
+		t.Helper()
+		s, ok := p[k].(string)
+		if !ok {
+			t.Fatalf("the preview has no text %q: %v", k, p)
+		}
+		return s
+	}
+	dup := doubled()
+	dup.TrackNumbers = map[string]int64{"Crafting": 2} // Gathering falls back to the measured 2
+	p := dup.Preview()
+	if str(p, "problem") != "" || !strings.Contains(str(p, "track_problem"), "Crafting and Gathering both use number 2") {
+		t.Errorf("two lines on one number: problem %q, track_problem %q", p["problem"], p["track_problem"])
+	}
+	// the stock settings have neither
+	if p = DefaultGrantSettings().Preview(); str(p, "problem") != "" || str(p, "track_problem") != "" {
+		t.Errorf("stock settings: %v", p)
+	}
+	// a multiplier whose experience rounds to nothing writes none, so the numbers are not a reason either
+	none := dup
+	none.SpecializationXPMultiplier = 0.0001
+	if p = none.Preview(); str(p, "track_problem") != "" {
+		t.Errorf("no experience, yet a track reason: %v", p)
+	}
+	// a setting that is not usable stays in problem, and does not need the tracks
+	bad := DefaultGrantSettings()
+	bad.Problem = "not usable"
+	if p = bad.Preview(); str(p, "problem") != "not usable" || str(p, "track_problem") != "" {
+		t.Errorf("a setting that is not usable: %v", p)
+	}
+	zero := DefaultGrantSettings()
+	zero.ContributionMultiplier = 0
+	if p = zero.Preview(); str(p, "problem") != zeroContributionProblem {
+		t.Errorf("a contribution multiplier of 0: %v", p)
+	}
+}
