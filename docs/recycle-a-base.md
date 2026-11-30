@@ -24,10 +24,10 @@ project's operator, not a copy of the game.
 
 ## Use it
 
-1. **Close the game.** That is the recommended way. While a game process exists the edit is only queued, and it is written when the game has closed. A queued recycle is put
+1. **Leave the world first.** At the game's main menu the edit is written at once, once the checks pass. While a world is loaded it is only queued, and it is written when the save can be written. A queued recycle is put
    back onto the save the game wrote last, and it is **dropped, not written**, when the game has saved a change to anything the recycle read: the base, its contents, the
    Reserve. A base in use changes all the time (water, fuel, a chest you open), so a recycle queued while you play is likely to be dropped. The editor says so when it happens
-   and nothing is recycled; ask again with the game closed. A change that was queued by an earlier version of the editor may be set aside, not written, when a new version starts:
+   and nothing is recycled; ask again from the main menu. A change that was queued by an earlier version of the editor may be set aside, not written, when a new version starts:
    the editor says which changes it held, to be made again.
 2. Let every crafting queue in the base finish, or cancel it in the game. A base with a running queue is refused.
 3. **Empty the Reserve.** The game allows one Reserve, so no base is recycled while it holds any stack. If an earlier recycle left stacks in it, press [Move the Reserve into storage](#move-the-reserve-into-storage-boxes) first: it empties the Reserve into your storage boxes (DD-1, DD-2 ...). Pressing Recycle base with a Reserve that is not empty is refused with "The Reserve is not empty (it holds N stack(s)) and no recycle can happen until it is empty", and nothing is changed.

@@ -10,7 +10,7 @@ game's **Base Reconstruction Tool** is what places a backup. Nothing already in 
 
 ## Import one
 
-1. Close the game (the editor queues the edit while a game process exists and writes it when the game has closed, as for every other edit).
+1. Leave the world and stay at the game's main menu (the game may stay open). At the menu the edit is written at once, once the checks pass; while a world is loaded the editor queues it and writes it when the save can be written, as for every other edit.
 2. Open **Player > Bases**. Under the **Base backups** list, press **Import a base file** and choose the file.
 3. The editor reads the file whole and shows a preview: how many actors, building pieces, placeables and stored items it would add, whose base it becomes (the character of this
    save), and warnings. The preview is the real import run and undone: **nothing in the save has changed**.

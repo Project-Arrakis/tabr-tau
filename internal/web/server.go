@@ -1325,7 +1325,7 @@ func (s *Server) runPassGuarded(manual, guarded bool, gen uint64) {
 	}
 	runJobs := s.Ops.RunAutoPass
 	if manual {
-		runJobs = s.Ops.RunAutoPassByHand // a person is looking: the edit has the gate of an edit made by hand
+		runJobs = s.Ops.RunAutoPassByHand // run by hand: only the name of the edit differs, the write rules are those of the pass at launch (#499)
 	}
 	pass, err := runJobs(on)
 	if err != nil {

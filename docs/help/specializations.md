@@ -19,7 +19,7 @@ Level 100 does not give keystones, and all keystones do not give level 100.
 - **Grant All Keystones** and **Reset All Keystones** change every specialization, not the selected one.
 - **Reset XP of All Known Specializations** resets the XP and level of every specialization the editor can match, after you type a confirmation. Keystones are not touched. A specialization the editor cannot match yet is left alone. The page shows this as the hover or focus tip of the button and of its **i** mark.
 
-Every change asks first, is written after a backup, and says whether it was saved or is queued until the game closes.
+Every change asks first, is written after a backup, and says whether it was saved or is queued. At the game's main menu it is written at once, once the checks pass; while a world is loaded it is queued until the save can be written.
 
 ## Associated Houses
 
