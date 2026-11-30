@@ -59,6 +59,7 @@ type Server struct {
 	autoWaitHand bool   // the wait began as "Run the automatic pass now" (#1135): the person asked for it, so it runs with the master switch off too; it has the rules of the pass at launch all the same
 	cancelGen    uint64 // bumped by Cancel in the queue view: a retry that started before it must not run the pass, or arm the wait again (#1124)
 	beforeReload func() // test hook: called by a pass that starts fresh (the countdown, or Run the automatic pass now) just before it reads the file again; nil in production
+	beforeRead   func() // test hook: called by retryWaitingPass between its check of the queue and the read, where an edit can come in; nil in production
 	afterReload  func() // test hook: called between the re-read of the save and the pass (by retryWaitingPass, and by a pass that starts fresh); nil in production
 	afterPass    func() // test hook: called between the pass's edit and its own flush, where another flush can write or drop the edit; nil in production
 	lastAutoFail string // why the last automatic pass could not finish, kept for the card
@@ -1132,6 +1133,9 @@ func (s *Server) retryWaitingPass() {
 		s.setWaitWhy(passWaitsForQueue)
 		return
 	}
+	if s.beforeRead != nil {
+		s.beforeRead()
+	}
 	kept, err := s.Save.DiscardIfClean()
 	if err != nil { // the file could not be read: nothing was dropped; try again at the next tick, and say so when it keeps failing (#1275)
 		s.passReadFailed(err, byHand, true, gen, "")
@@ -1233,6 +1237,7 @@ func (s *Server) cancelWaitingPass() bool {
 	defer s.startupMu.Unlock()
 	was := s.autoWaiting
 	s.cancelGen++
+	s.autoReadFail = 0
 	if was {
 		s.autoWaiting, s.autoWaitWhy, s.autoWaitHand = false, "", false
 		s.startupNote, s.startupWarn = "", false
@@ -1245,6 +1250,7 @@ func (s *Server) cancelWaitingPass() bool {
 func (s *Server) stopWaitingPass() {
 	s.startupMu.Lock()
 	defer s.startupMu.Unlock()
+	s.autoReadFail = 0
 	if s.autoWaiting {
 		s.autoWaiting, s.autoWaitWhy, s.autoWaitHand = false, "", false
 		s.startupNote, s.startupWarn = "", false
@@ -1353,7 +1359,7 @@ func (s *Server) runPassGuarded(manual, guarded bool, gen uint64) {
 		if manual { // asked for by hand (#1135): queued like the pass at launch, not refused. retryWaitingPass runs it once the gate is clear, and its edit is then named as the
 			// pass at launch's is (save.AutoPassDesc).
 			s.startupMu.Lock()
-			s.autoWaiting, s.autoWaitWhy, s.autoWaitHand = true, why, true
+			s.autoWaiting, s.autoWaitWhy, s.autoWaitHand, s.autoReadFail = true, why, true, 0
 			s.startupMu.Unlock()
 			set(passQueuedByHand, false)
 			return
@@ -1366,7 +1372,7 @@ func (s *Server) runPassGuarded(manual, guarded bool, gen uint64) {
 			s.startupMu.Unlock()
 			return
 		}
-		s.autoWaiting, s.autoWaitWhy = true, why
+		s.autoWaiting, s.autoWaitWhy, s.autoReadFail = true, why, 0
 		s.startupMu.Unlock()
 		set("Automatic refill queued: "+why+". It runs by itself, on the file as the game left it, as soon as that clears."+off, false)
 		return
@@ -1376,7 +1382,7 @@ func (s *Server) runPassGuarded(manual, guarded bool, gen uint64) {
 		s.startupMu.Unlock()
 		return
 	}
-	s.autoWaiting, s.autoWaitWhy, s.autoWaitHand = false, "", false
+	s.autoWaiting, s.autoWaitWhy, s.autoWaitHand, s.autoReadFail = false, "", false, 0
 	s.startupMu.Unlock()
 	if len(s.Save.Pending()) > 0 { // edits from an earlier run are still waiting: the refill is not mixed into them
 		set("Automatic refill skipped: edits from before are still waiting to be written."+off, true)
@@ -1394,7 +1400,7 @@ func (s *Server) runPassGuarded(manual, guarded bool, gen uint64) {
 		if err != nil {
 			// The file cannot be read now (the game may be rewriting it): nothing is written and the working copy is as it was. The pass is not dropped for the run: it waits like a pass
 			// held by the gate, and retryWaitingPass reads the file again at the next tick and runs it on the fresh file, as it treats the same error there.
-			s.passReadFailed(err, manual, false, 0, "Automatic refill queued: "+unreadableWhy(err)+". Nothing was changed. It runs by itself, on the file as the game left it, as soon as that clears."+off)
+			s.passReadFailed(err, manual, false, 0, "Automatic refill queued: "+unreadableWhy(err)+". Nothing was changed. It runs by itself, on the file as the game left it, as soon as that clears; if the save still cannot be read after about half a minute it stops and says so."+off)
 			return
 		}
 		if !kept { // an edit came in between the check above and the read
