@@ -657,7 +657,7 @@ async function status() {
   // Waiting to be written with nothing listed (#592): said as a plain fact. There is nothing to discard, so no Discard button is offered for it.
   const unlisted = !!o.dirty && !q && !o.held;
   const refill = o.autoRefill && o.autoRefill.waiting ? o.autoRefill : null; // an automatic refill that waits for the game (#1123); listed below with the queue
-  gw.className = saveBlocked || q || refill || unlisted || changed || restored || o.writeLogProblem || o.notesProblem || o.recordNotice ? 'warn' : schemaNote || notLive ? 'info' : 'hide';
+  gw.className = saveBlocked || q || refill || unlisted || changed || restored || o.writeLogProblem || o.notesProblem || o.notesDropped || o.recordNotice ? 'warn' : schemaNote || notLive ? 'info' : 'hide';
   const gameFile = notLive ? 'the file' : 'the game file';
   const notLiveMsg = notLive ? html`<div><b>This is a copy, not the game's save:</b> edits are written at once and do not reach the game unless this file is installed as its game.db. <span class="mono" title="${o.path}">${String(o.path || '').split(/[\\/]/).pop()}</span></div>` : html``;
   const changedMsg = changed ? html`<div><b>The game saved since this editor opened.</b> What you see here is out of date. <button class="b sm d-btn primary sm" data-act="reload">Reload now</button></div>` : html``;
@@ -691,6 +691,8 @@ async function status() {
   const schemaMsg = schemaNote ? html`<div><b>This save is not quite the one this editor knows.</b> ${schemaNote}</div>` : html``;
   const logMsg = o.writeLogProblem ? html`<div class="mut">${capFirst(o.writeLogProblem)}. The game's file was written; only the record of it is missing.</div>` : html``;
   const notesMsg = o.notesProblem ? html`<div class="mut">${capFirst(o.notesProblem)}. The game's file was written; only the editor's own record of the ground a Landsraad raise paid is behind.</div>` : html``;
+  // notes of ground a Landsraad raise paid were dropped (a record that kept failing): every raise is refused until the editor is restarted, whether or not the banner above has cleared (#835)
+  const droppedMsg = o.notesDropped ? html`<div><b>Landsraad raises are refused.</b> The editor could not record the ground it paid for a long time, and some of what it paid is no longer known. Raises stay refused until the editor is restarted. A restart forgets the ground that was dropped, so a raise after it may pay that ground again. A tier removal still goes through.</div>` : html``;
   // the editor's own record of the Landsraad ground it paid was not usable and the old file was kept aside (#838): the file is named, the folder is the editor's own
   const recordMsg = o.recordNotice ? html`<div class="mut">${capFirst(o.recordNotice)}. The game's file is not touched; a raise now counts only the ground the new record holds.</div>` : html``;
   const lines = o.pending.map(queueLine);
@@ -702,7 +704,7 @@ async function status() {
   const listMsg = nq ? html`<details class="bn-list" ${KEEP.qlist ? 'open' : ''}><summary data-keep="qlist">What is queued (${nq})</summary><ul>${lines.map((l, i) => { const gi = queueGiveItems(o.pending[i]); return html`<li title="${queueTip(o.pending[i])}">${gi ? html`${l.slice(0, l.indexOf(':') + 1)}${gi.map((x) => html`<br>${x}`)}` : l}</li>`; })}${refillLi}</ul></details>` : html``;
   const rawMsg = reason.raw ? html`<details class="bn-raw" ${KEEP.raw ? 'open' : ''}><summary data-keep="raw">Details (include this if you report a problem)</summary><div class="mono">${reason.raw}</div></details>` : html``;
   lastPending = lines;
-  const banner = html`${notLiveMsg}${changedMsg}${heldMsg}${mainMsg}${unlistedMsg}${restoredMsg}${schemaMsg}${journalMsg}${logMsg}${notesMsg}${recordMsg}${listMsg}${rawMsg}`;
+  const banner = html`${notLiveMsg}${changedMsg}${heldMsg}${mainMsg}${unlistedMsg}${restoredMsg}${schemaMsg}${journalMsg}${logMsg}${notesMsg}${droppedMsg}${recordMsg}${listMsg}${rawMsg}`;
   // redrawn only when it changed: a redraw every few seconds would take the keyboard focus off its buttons
   const key = String(banner).replace(/ ?open>/g, '>').replace(/ >/g, '>'); // a toggle the person opened is already open in the page: that alone is no reason to redraw
   if (key !== gwKey) { gwKey = key; setHTML(gw, banner); }
@@ -1621,7 +1623,7 @@ async function basesView() {
       const otherPlaceables = Math.max(0, (Number(sv.placeables) || 0) - b.placeables.length - (un.placeables || []).length);
       h.push(html`<div class="card d-panel"><h3 class="d-head">Structure health</h3>${Number(p.n) ? html`<div class="grid">${kv('Building pieces', p.n)}${kv('Lowest health', fix(p.minh))}${kv('Average health', fix(p.avgh))}${kv('Total sand buildup', fix(p.sand))}</div>` : html`<p class="mut">This base has no building pieces.</p>`}
         <div class="row">${tip('repairbtip', 'Raises the pieces and placeables of this base to the highest health seen for their type on standing pieces of your bases (backups do not count, and a cap per type applies). Placeable holograms (unfinished placements) are left as they are. Other bases are not changed, and nothing is lowered.', html`<button class="b d-btn primary" data-act="repairB" data-id="${id}" aria-describedby="repairbtip">Repair this base to max</button>`)}<button class="b sec d-btn" data-act="sand" data-id="${id}" data-confirm="Yes, clear sand on this base">Clear sand on this base</button></div>
-        ${about('bases.structures', 'Structures', html`<p class="mut">The health card, the placeables and the piece types list only what belongs to this base: the pieces and placeables whose owner is this base's totem. Pieces that no base owns are listed apart under Not part of any base and are never counted into a base. Repair this base to max and Clear sand on this base change only this base's rows, and both repairs leave placeable holograms (unfinished placements) as they are. The highest health of a type is looked up over the standing pieces of all your bases (not backups, and never above a cap per type), so a base whose pieces are all worn is still repaired. The last card has the whole-save counts and the two buttons that act on every base.</p>`)}</div>`);
+        ${about('bases.structures', 'Structures', html`<p class="mut">The health card, the placeables and the piece types list only what belongs to this base: the pieces and placeables whose owner is this base's totem. Pieces that no base owns are listed apart under Not part of any base and are never counted into a base. Repair this base to max and Clear sand on this base change only this base's rows, and both repairs leave placeable holograms (unfinished placements) as they are. Repair every base, in the last card, also leaves the pieces and placeables of a base backup as they are. The highest health of a type is looked up over the standing pieces of all your bases (not backups, and never above a cap per type), so a base whose pieces are all worn is still repaired. The last card has the whole-save counts and the two buttons that act on every base.</p>`)}</div>`);
       h.push(html`<div class="card d-panel"><h3>Placeables (${b.placeables.length})</h3>${tbl([{ k: 'building_type', label: 'Type', f: (r) => html`<span title="Placeable number ${r.id}">${r.building_type}</span>` }, { k: 'health', label: 'Health', f: (r) => (r.health == null ? '' : fix(r.health)) }], b.placeables, { empty: 'No placeables at this base.' })}</div>
         <div class="card d-panel"><h3 class="d-head">Building piece types</h3>${tbl([{ k: 'building_type', label: 'Type' }, { k: 'n', label: 'Count' }, { k: 'minh', label: 'Min health' }, { k: 'maxh', label: 'Max health' }, { k: 'avgh', label: 'Avg' }], b.types, { empty: 'No building pieces at this base.' })}</div>`);
       if (Number(up.n) || (un.placeables || []).length) {
@@ -3291,11 +3293,13 @@ function viewSnapshot() {
   return snap;
 }
 // The offsets of the table boxes that stay as they are after a redraw that shows other rows: only the box that holds the control the person pressed (its own rows are
-// the same, and a list that jumps back to its top hides the button that was just used, #824).
-function heldBoxes(boxes, from) {
+// the same, and a list that jumps back to its top hides the button that was just used, #824). A caller that knows which part of the page shows other rows names it (reset, an
+// element): every table box outside it keeps its offset too, because its rows are the same (#862). Without it only the box that holds the control is kept.
+function heldBoxes(boxes, from, reset) {
   const kept = {};
   if (!from || !from.closest) return kept;
-  eachViewPart((kind, e, key) => { if (kind === 'scroll' && e.contains(from) && Object.hasOwn(boxes, key)) kept[key] = boxes[key]; });
+  const outside = reset && reset.contains ? (e) => !reset.contains(e) : () => false;
+  eachViewPart((kind, e, key) => { if (kind === 'scroll' && (e.contains(from) || outside(e)) && Object.hasOwn(boxes, key)) kept[key] = boxes[key]; });
   return kept;
 }
 function viewApply(snap) {
@@ -3342,17 +3346,17 @@ function tmapSync() {
   const hub = GO.pick !== null && TD[GO.pick] && TD[GO.pick].otherMap; // a hub chosen in the list of places is another map too (#521)
   if (box) setHTML(box, (sel && sel.value !== '') || hub ? html`<p class="warn" id="tmapwarn">${TRAVEL_WARN}</p>` : html``);
 }
-// render(true) is the redraw after an action (or the page's own refresh from the file): it keeps the place; render('scroll') keeps only the scroll offsets; render('rows') keeps the page offset and the offset of the table box that holds the control pressed (from, or the focused control), for a change that shows other rows in another table box (the old offset of that box is not put back onto them, #697; a list the person scrolled and pressed a button in stays where it is, #824). Any other call is a move to another page, which starts at the top.
+// render(true) is the redraw after an action (or the page's own refresh from the file): it keeps the place; render('scroll') keeps only the scroll offsets; render('rows') keeps the page offset and the offset of the table box that holds the control pressed (from, or the focused control), for a change that shows other rows in another table box (the old offset of that box is not put back onto them, #697; a list the person scrolled and pressed a button in stays where it is, #824; a fourth argument, an element, names the part whose rows change: the boxes outside it stay too, #862). Any other call is a move to another page, which starts at the top.
 // auto is the page's own refresh from the file: it keeps the place the same way, but the page is never scrolled to the refocused control (#696).
 let shownTab = null; // the tab the page was last drawn for
 // A link that opens a page at one of its parts (a House on the Landsraad tab, a specialization on the Specialization tab) cannot scroll there itself: the page is not drawn yet, and the move to another page starts at the top (#1025).
 // It asks with askReveal(fn) before it calls render(); render() runs fn once, after the page is drawn and the view is put back, so the scroll to the part is the last scroll and nothing undoes it (#1041, #1072).
 let revealOnce = null;
 const askReveal = (fn) => { revealOnce = fn; };
-async function render(keepPlace, auto, from) {
+async function render(keepPlace, auto, from, reset) {
   const keep = focusSpec(document.activeElement);
   const place = keepPlace === true || keepPlace === 'scroll' || keepPlace === 'rows' ? viewSnapshot() : reloaded;
-  if (place && keepPlace === 'rows') place.boxes = heldBoxes(place.boxes, from || document.activeElement); // other rows in the table boxes: they start at their top, except the box that holds the control just pressed (#824)
+  if (place && keepPlace === 'rows') place.boxes = heldBoxes(place.boxes, from || document.activeElement, reset); // other rows in the table boxes: they start at their top, except the box that holds the control just pressed (#824)
   if (place && (keepPlace === 'scroll' || keepPlace === 'rows')) place.ctl = {}; // a redraw to show what the save holds (a refused change): the boxes go back to it, only the place is kept
   reloaded = null;
   if (keepPlace !== true && keepPlace !== 'scroll' && keepPlace !== 'rows') bsInvOpen = null; // a move to another page: no base container is open there (#731)
@@ -3895,7 +3899,7 @@ document.addEventListener('click', (e) => {
   const bt = e.target.closest('[data-bstab]');
   if (bt) { bsTab = bt.dataset.bstab; bsInvOpen = null; render('rows', false, bt); return; }
   const bg = e.target.closest('[data-bsgrp]');
-  if (bg) { bsGroup = bg.dataset.bsgrp; bsInvOpen = null; render('rows', false, bg); return; }
+  if (bg) { bsGroup = bg.dataset.bsgrp; bsInvOpen = null; render('rows', false, bg, bg.closest('.card')); return; } // only the card of the group buttons shows other rows: the list of bases keeps its offset (#862)
   const ig = e.target.closest('[data-invg]');
   if (ig) { invG = ig.dataset.invg; render('rows', false, ig); return; }
   const s = e.target.closest('[data-sub]');

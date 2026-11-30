@@ -240,6 +240,22 @@ test('Bases: Open on a low row keeps the list of bases at its offset', async () 
   assert.equal(boxOf(ui).scrollTop, 500, 'the list of bases keeps its offset');
 });
 
+// Pressing a base inventory group shows other rows only in the card of the group buttons: the list of bases above it keeps its offset (#862).
+test('Bases: another inventory group keeps the list of bases at its offset and starts the containers at their top', async () => {
+  const ui = await boot({ get: { '/api/bases/list': many(40, row), '/api/bases/inventory': BASEINV } });
+  await go(ui, '[data-tab="player"]', '[data-sub="player:bases"]', '[data-bstab="inventory"]');
+  const boxIn = (title) => { const c = [...ui.doc.querySelectorAll('#main .card')].find((x) => (x.querySelector('h3') || {}).textContent === title); return c && c.querySelector('.scroll'); };
+  const list = () => ui.doc.querySelector('#main .scroll');
+  assert.ok(boxIn('Inventory') && list() !== boxIn('Inventory'), 'the list of bases and the containers are two table boxes');
+  list().scrollTop = 500; list().scrollLeft = 4;
+  boxIn('Inventory').scrollTop = 300;
+  const at = await press(ui, '[data-bsgrp="other"]', 640);
+  assert.equal(at(), 640, 'the page offset stays');
+  assert.deepEqual([list().scrollTop, list().scrollLeft], [500, 4], 'the list of bases keeps its offset');
+  assert.equal(boxIn('Inventory').scrollTop, 0, 'the containers of the other group start at the top');
+  focused(ui, '[data-bsgrp="other"]');
+});
+
 // The page's own refresh from the file (about every twenty seconds while the game runs) gives the focus back to the control that had it, but must never
 // scroll the page to it: the person pressed a button near the top, scrolled down to read, and the refresh must not pull the page back up (#696).
 const fixtureState = () => JSON.parse(fs.readFileSync(process.env.UI_FIXTURES_FILE || nodePath.join(process.env.UI_FIXTURES_DIR || nodePath.join(nodePath.dirname(fileURLToPath(import.meta.url)), 'fixtures'), 'ui-fixtures.json'), 'utf8'))['/api/save/state'].body;
