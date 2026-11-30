@@ -129,6 +129,17 @@ test('a note of the written edits that could not be recorded says so, and that t
   b.close();
 });
 
+test('dropped notes of Landsraad ground keep a banner after the record banner is gone, and say a restart forgets that ground (#835)', async () => {
+  const b = await banner({ notesProblem: '', notesDropped: true });
+  assert.equal(b.gw.className, 'warn');
+  assert.match(b.text, /Landsraad raises are refused\./);
+  assert.match(b.text, /Raises stay refused until the editor is restarted\. A restart forgets the ground that was dropped, so a raise after it may pay that ground again\./);
+  b.close();
+  const none = await banner({ notesDropped: false });
+  assert.equal(none.gw.className, 'hide');
+  none.close();
+});
+
 test('a record of the Landsraad ground that was moved aside is named in the banner, with the file and without the folder (#838)', async () => {
   const b = await banner({ recordNotice: "the editor's own record of the Landsraad ground it paid could not be used (the file is not usable), so a new record was started and the old file was kept as landsraad-paid-ab12.json.damaged-20261118T100000.000000 in the editor's own folder" });
   assert.equal(b.gw.className, 'warn');

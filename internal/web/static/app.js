@@ -657,7 +657,7 @@ async function status() {
   // Waiting to be written with nothing listed (#592): said as a plain fact. There is nothing to discard, so no Discard button is offered for it.
   const unlisted = !!o.dirty && !q && !o.held;
   const refill = o.autoRefill && o.autoRefill.waiting ? o.autoRefill : null; // an automatic refill that waits for the game (#1123); listed below with the queue
-  gw.className = saveBlocked || q || refill || unlisted || changed || restored || o.writeLogProblem || o.notesProblem || o.recordNotice ? 'warn' : schemaNote || notLive ? 'info' : 'hide';
+  gw.className = saveBlocked || q || refill || unlisted || changed || restored || o.writeLogProblem || o.notesProblem || o.notesDropped || o.recordNotice ? 'warn' : schemaNote || notLive ? 'info' : 'hide';
   const gameFile = notLive ? 'the file' : 'the game file';
   const notLiveMsg = notLive ? html`<div><b>This is a copy, not the game's save:</b> edits are written at once and do not reach the game unless this file is installed as its game.db. <span class="mono" title="${o.path}">${String(o.path || '').split(/[\\/]/).pop()}</span></div>` : html``;
   const changedMsg = changed ? html`<div><b>The game saved since this editor opened.</b> What you see here is out of date. <button class="b sm d-btn primary sm" data-act="reload">Reload now</button></div>` : html``;
@@ -691,6 +691,8 @@ async function status() {
   const schemaMsg = schemaNote ? html`<div><b>This save is not quite the one this editor knows.</b> ${schemaNote}</div>` : html``;
   const logMsg = o.writeLogProblem ? html`<div class="mut">${capFirst(o.writeLogProblem)}. The game's file was written; only the record of it is missing.</div>` : html``;
   const notesMsg = o.notesProblem ? html`<div class="mut">${capFirst(o.notesProblem)}. The game's file was written; only the editor's own record of the ground a Landsraad raise paid is behind.</div>` : html``;
+  // notes of ground a Landsraad raise paid were dropped (a record that kept failing): every raise is refused until the editor is restarted, whether or not the banner above has cleared (#835)
+  const droppedMsg = o.notesDropped ? html`<div><b>Landsraad raises are refused.</b> The editor could not record the ground it paid for a long time, and some of what it paid is no longer known. Raises stay refused until the editor is restarted. A restart forgets the ground that was dropped, so a raise after it may pay that ground again. A tier removal still goes through.</div>` : html``;
   // the editor's own record of the Landsraad ground it paid was not usable and the old file was kept aside (#838): the file is named, the folder is the editor's own
   const recordMsg = o.recordNotice ? html`<div class="mut">${capFirst(o.recordNotice)}. The game's file is not touched; a raise now counts only the ground the new record holds.</div>` : html``;
   const lines = o.pending.map(queueLine);
@@ -702,7 +704,7 @@ async function status() {
   const listMsg = nq ? html`<details class="bn-list" ${KEEP.qlist ? 'open' : ''}><summary data-keep="qlist">What is queued (${nq})</summary><ul>${lines.map((l, i) => { const gi = queueGiveItems(o.pending[i]); return html`<li title="${queueTip(o.pending[i])}">${gi ? html`${l.slice(0, l.indexOf(':') + 1)}${gi.map((x) => html`<br>${x}`)}` : l}</li>`; })}${refillLi}</ul></details>` : html``;
   const rawMsg = reason.raw ? html`<details class="bn-raw" ${KEEP.raw ? 'open' : ''}><summary data-keep="raw">Details (include this if you report a problem)</summary><div class="mono">${reason.raw}</div></details>` : html``;
   lastPending = lines;
-  const banner = html`${notLiveMsg}${changedMsg}${heldMsg}${mainMsg}${unlistedMsg}${restoredMsg}${schemaMsg}${journalMsg}${logMsg}${notesMsg}${recordMsg}${listMsg}${rawMsg}`;
+  const banner = html`${notLiveMsg}${changedMsg}${heldMsg}${mainMsg}${unlistedMsg}${restoredMsg}${schemaMsg}${journalMsg}${logMsg}${notesMsg}${droppedMsg}${recordMsg}${listMsg}${rawMsg}`;
   // redrawn only when it changed: a redraw every few seconds would take the keyboard focus off its buttons
   const key = String(banner).replace(/ ?open>/g, '>').replace(/ >/g, '>'); // a toggle the person opened is already open in the page: that alone is no reason to redraw
   if (key !== gwKey) { gwKey = key; setHTML(gw, banner); }
