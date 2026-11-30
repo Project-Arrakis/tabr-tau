@@ -5,10 +5,12 @@
 //	publictextcheck                       the event of the running workflow (GITHUB_EVENT_NAME, GITHUB_EVENT_PATH)
 //	publictextcheck -items FILE           a JSON array of issues or pull requests as `gh issue list --json` writes them (a one-off scan)
 //	publictextcheck -commits FILE         commit messages, from `git log --format='%H%x00%B%x01' RANGE > FILE` (the tool starts no program)
-//	publictextcheck -digest WORD...       print the digest of a word, or of up to four words in a row, to add to the list
+//	publictextcheck -digest WORD...       print the plain digest of a word, or of up to four words in a row, to add to the list
+//	publictextcheck -keyed -digest WORD...  the same, as a keyed digest (hmac:...) under the key in PUBLIC_TEXT_DIGEST_KEY
 //
 // A report names the place of a hit and its rule, never the text, because a CI log of a public repository is public. -show prints the text as
-// well and is refused in CI. The extra digest list is read from the environment variable PUBLIC_TEXT_EXTRA_DIGESTS.
+// well and is refused in CI. The extra digest list is read from the environment variable PUBLIC_TEXT_EXTRA_DIGESTS; a keyed entry in it needs the key in
+// PUBLIC_TEXT_DIGEST_KEY, and a list with a keyed entry and no key stops the run with an error (exit 2) and never goes on without that entry.
 package main
 
 import (
@@ -33,12 +35,14 @@ func main() {
 }
 
 func run(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
-	show, itemsFile, commits := false, "", ""
+	show, keyedOut, itemsFile, commits := false, false, "", ""
 	var digestWords []string
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "-show":
 			show = true
+		case "-keyed":
+			keyedOut = true
 		case "-items":
 			if i++; i >= len(args) {
 				fmt.Fprintln(stderr, "publictextcheck: -items needs a file")
@@ -64,17 +68,35 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			fmt.Fprintln(stderr, "publictextcheck: -digest takes one word, or up to four words that follow one another")
 			return 2
 		}
+		if keyedOut {
+			d, err := hygiene.KeyedDigest(strings.TrimSpace(getenv("PUBLIC_TEXT_DIGEST_KEY")), digestWords...)
+			if err != nil {
+				fmt.Fprintln(stderr, "publictextcheck: -keyed needs PUBLIC_TEXT_DIGEST_KEY in the environment:", err)
+				return 2
+			}
+			fmt.Fprintln(stdout, d)
+			return 0
+		}
+		fmt.Fprintln(stderr, "publictextcheck: a plain digest of a short word can be guessed back; use -keyed -digest for a word that must stay hidden")
 		fmt.Fprintln(stdout, hygiene.Digest(digestWords...))
 		return 0
+	}
+	if keyedOut {
+		fmt.Fprintln(stderr, "publictextcheck: -keyed goes with -digest")
+		return 2
 	}
 	if show && getenv("GITHUB_ACTIONS") != "" {
 		fmt.Fprintln(stderr, "publictextcheck: -show is refused in CI, where the log is public")
 		return 2
 	}
-	checker := hygiene.New(getenv("PUBLIC_TEXT_EXTRA_DIGESTS"))
+	checker, err := hygiene.New(getenv("PUBLIC_TEXT_EXTRA_DIGESTS"), strings.TrimSpace(getenv("PUBLIC_TEXT_DIGEST_KEY")))
+	if err != nil {
+		// Fail closed: a list that cannot be applied as it stands is an error of the run, so a missing or short key never turns into a check of fewer entries.
+		fmt.Fprintln(stderr, "publictextcheck:", err)
+		return 2
+	}
 
 	var texts []text
-	var err error
 	switch {
 	case itemsFile != "":
 		var b []byte

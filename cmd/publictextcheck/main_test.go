@@ -273,3 +273,53 @@ func TestItemsScanAppliesTheAttributionRuleToPullRequestsOnly(t *testing.T) {
 		t.Errorf("an issue was held to the pull request attribution rule: %q", got)
 	}
 }
+
+// A key made up for the tests (the repository's own key is a secret and is never in a test).
+const testKey = "test-only-key-0123456789abcdef-0123456789"
+
+func TestKeyedEntryNeedsItsKeyAndFailsClosedWithoutIt(t *testing.T) {
+	entry, err := hygiene.KeyedDigest(testKey, word)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := `{"issue":{"number":1,"title":"` + word + `","body":"b"}}`
+	// with the key: the keyed word is found
+	code, out, _ := runEvent(t, "issues", payload, map[string]string{"PUBLIC_TEXT_EXTRA_DIGESTS": entry, "PUBLIC_TEXT_DIGEST_KEY": " " + testKey + "\n"})
+	if code != 1 || !strings.Contains(out, "reserved word") || strings.Contains(out, word) {
+		t.Errorf("with the key: code=%d out=%q, want the place and rule, not the word", code, out)
+	}
+	// without it: an error, not a pass, and the word is not in the report
+	for _, key := range []string{"", "short"} {
+		code, out, errb := runEvent(t, "issues", payload, map[string]string{"PUBLIC_TEXT_EXTRA_DIGESTS": entry, "PUBLIC_TEXT_DIGEST_KEY": key})
+		if code != 2 || strings.Contains(out, "public text OK") || strings.Contains(out+errb, word) {
+			t.Errorf("key %q: code=%d out=%q err=%q, want exit 2 and no OK", key, code, out, errb)
+		}
+	}
+	// clean text with the keyed list and the key passes
+	code, out, _ = runEvent(t, "issues", `{"issue":{"number":1,"title":"fine","body":"b"}}`, map[string]string{"PUBLIC_TEXT_EXTRA_DIGESTS": entry, "PUBLIC_TEXT_DIGEST_KEY": testKey})
+	if code != 0 {
+		t.Errorf("clean text: code=%d out=%q", code, out)
+	}
+}
+
+func TestKeyedDigestMode(t *testing.T) {
+	var out, errb bytes.Buffer
+	want, _ := hygiene.KeyedDigest(testKey, word)
+	if code := run([]string{"-keyed", "-digest", "Zorblax"}, env(map[string]string{"PUBLIC_TEXT_DIGEST_KEY": testKey}), &out, &errb); code != 0 || strings.TrimSpace(out.String()) != want {
+		t.Errorf("-keyed -digest: code=%d out=%q err=%q, want %q", code, out.String(), errb.String(), want)
+	}
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"-keyed", "-digest", word}, env(nil), &out, &errb); code != 2 || out.Len() != 0 {
+		t.Errorf("-keyed with no key: code=%d out=%q, want 2 and nothing printed", code, out.String())
+	}
+	if code := run([]string{"-keyed", "-items", "x"}, env(nil), &out, &errb); code != 2 {
+		t.Errorf("-keyed without -digest: code=%d, want 2", code)
+	}
+	// the plain form says on stderr that it can be guessed back
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"-digest", word}, env(nil), &out, &errb); code != 0 || !strings.Contains(errb.String(), "guessed") {
+		t.Errorf("plain -digest: code=%d err=%q, want the guess warning on stderr", code, errb.String())
+	}
+}

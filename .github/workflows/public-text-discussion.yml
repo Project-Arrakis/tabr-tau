@@ -53,4 +53,5 @@ jobs:
         # GITHUB_EVENT_NAME and GITHUB_EVENT_PATH are set by the runner. The extra digest list is an optional repository secret (empty for a fork's pull request).
         env:
           PUBLIC_TEXT_EXTRA_DIGESTS: ${{ secrets.PUBLIC_TEXT_EXTRA_DIGESTS }}
+          PUBLIC_TEXT_DIGEST_KEY: ${{ secrets.PUBLIC_TEXT_DIGEST_KEY }}
         run: go run ./cmd/publictextcheck

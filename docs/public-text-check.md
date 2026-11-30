@@ -35,8 +35,25 @@ When the text is edited, the check runs again.
 - The token is read-only (`permissions: contents: read`). The workflows use the plain `pull_request`, `issues` and comment events, not
   `pull_request_target`, so no write token runs over text from a fork.
 - The actions are pinned to a commit id and no third-party action is used (checkout and setup-go only).
-- The optional repository secret `PUBLIC_TEXT_EXTRA_DIGESTS` adds digests to the built-in list (hex digests, separated by commas, spaces or new
-  lines). It is empty for a pull request from a fork, which then gets the built-in list only.
+- The optional repository secret `PUBLIC_TEXT_EXTRA_DIGESTS` adds digests to the built-in list (separated by commas, spaces or new lines; a plain
+  digest is 64 hex characters, a keyed one is `hmac:` and 64 hex characters, see below). It is empty for a pull request from a fork, which then gets
+  the built-in list only. The optional repository secret `PUBLIC_TEXT_DIGEST_KEY` is the key of the keyed entries.
+- A list that holds a keyed entry and has no key (or a key shorter than 32 characters) stops the run with an error. It never goes on without that
+  entry, so a missing secret cannot turn into a check that passes with fewer entries than the list holds.
+
+## What the digests do and do not protect
+
+A plain SHA-256 digest of a short word keeps the word from a casual reader and nothing more. Whoever hashes a word list, or a few guesses built from
+what the repository says about the list (a name with a part added, a branch or file name), and compares, can find the word again (#719). So:
+
+- The built-in list in `internal/hygiene` (and the list in `design/files_test.go`) is a list of plain digests. It stops a word from being written by
+  mistake; it is not a secret store, and a digest that has been in the repository stays in its history.
+- A word that must stay unguessable is added as a keyed digest (HMAC-SHA256 under a key that is a repository secret and is never committed), in the
+  secret `PUBLIC_TEXT_EXTRA_DIGESTS`, never in the source. Without the key it can neither be guessed nor be checked, so a keyed entry is not
+  checked in a fork or offline. The text checks above apply it (the workflows pass both secrets); the tracked-file test applies it only on a
+  machine where both variables are set, because CI does not hand a secret to the step that runs the tests of a branch.
+- The module `design` is a separate Go module with a list of its own, and applies it to the files of that module only. The package test in
+  `internal/hygiene` reads the whole tree, the design files included, with its own list.
 
 ## Checking the text that is already there
 
@@ -54,9 +71,15 @@ in a body that was merged before the rule existed is reported too: that is the s
 
 ## Adding a word to the list
 
-`go run ./cmd/publictextcheck -digest WORD` prints the digest of a word, or of up to four words in a row. Put the digest in the repository secret
-`PUBLIC_TEXT_EXTRA_DIGESTS` rather than in the source, so the list does not grow in public. The check finds a word however it is written: with
-hyphens or spaces between its parts, over a line break, in other case, or with hidden characters inside it.
+With the key in the environment (`PUBLIC_TEXT_DIGEST_KEY`, at least 32 characters, never on the command line or in a file of the repository),
+`go run ./cmd/publictextcheck -keyed -digest WORD` prints the keyed entry of a word, or of up to four words in a row (`hmac:` and 64 hex
+characters). Put it in the repository secret `PUBLIC_TEXT_EXTRA_DIGESTS` rather than in the source, so the list does not grow in public.
+`-digest WORD` alone prints a plain digest and says on the error output that it can be guessed back. The check finds a word however it is written:
+with hyphens or spaces between its parts, over a line break, in other case, or with hidden characters inside it.
+
+One-time step to start using keyed entries: make a random key of at least 32 characters, add it as the repository secret `PUBLIC_TEXT_DIGEST_KEY`,
+then add the keyed entries to `PUBLIC_TEXT_EXTRA_DIGESTS`. Change the key and every keyed entry together; an entry made under another key matches
+nothing.
 
 ## When a check fails
 

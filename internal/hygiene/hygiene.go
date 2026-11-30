@@ -1,11 +1,22 @@
 // Package hygiene is the public-text rule as code: public text (the tracked files, and the titles and bodies of issues, pull requests and
 // comments) carries no reserved word, no path under a personal profile and no AI attribution line. Reserved words are kept only as SHA-256
 // digests, so this package does not spell what it keeps out, and a report names the place of a hit and never the text of it.
+//
+// What the digests protect, and what they do not. A plain SHA-256 digest of a short word keeps the word from a casual reader and nothing more:
+// anyone can hash a word list, or a few guesses built from what the repository says about the list, and compare. So the entries that are
+// committed here (the built-in list) are not a secret store, and a word that must stay unguessable does not belong in the source. Such an entry
+// is a keyed digest instead: HMAC-SHA256 of the word under a key that is a repository secret and is never committed
+// (PUBLIC_TEXT_DIGEST_KEY). Without the key a keyed entry can neither be guessed nor be checked; the price is that it is not checked in a fork
+// or offline either. A list that holds a keyed entry and has no usable key is an error and never a silent skip: a check that cannot apply an
+// entry must fail, not pass. A keyed entry is written in the list as "hmac:" and the 64 hex characters of the digest.
 package hygiene
 
 import (
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -49,25 +60,69 @@ func Digest(words ...string) string {
 	return digestOf(strings.ToLower(strings.Join(words, " ")))
 }
 
+// keyedPrefix starts an entry of the extra list that is a keyed digest (HMAC-SHA256), not a plain one.
+const keyedPrefix = "hmac:"
+
+// minKeyLen is the fewest characters of a key. A short or guessable key gives the guesser back the attack the key is there to stop.
+const minKeyLen = 32
+
+// ErrKeyMissing is returned when the extra list holds a keyed entry and no key was given: the entry cannot be checked, and the check must not pass as if it had.
+var ErrKeyMissing = errors.New("the digest list holds a keyed (hmac:) entry but PUBLIC_TEXT_DIGEST_KEY is empty, so that entry cannot be checked")
+
+// KeyedDigest returns the keyed digest of a word or of words in a row, in the form the extra list holds ("hmac:" and 64 hex characters). It
+// lower-cases and joins the words by one space, as Digest does. The key must be at least minKeyLen characters.
+func KeyedDigest(key string, words ...string) (string, error) {
+	if len(key) < minKeyLen {
+		return "", fmt.Errorf("the digest key must be at least %d characters", minKeyLen)
+	}
+	return keyedPrefix + keyedDigestOf(key, strings.ToLower(strings.Join(words, " "))), nil
+}
+
 // Checker holds the digests to look for. The zero value is not usable; use New.
 type Checker struct {
 	digests map[string]bool
+	keyed   map[string]bool // keyed digests (HMAC-SHA256 under key), without the prefix
+	key     string
 }
 
-// New returns a Checker over the built-in digests and the extra ones given (hex digests separated by commas, spaces or new lines; an
-// entry that is not 64 hex characters is ignored). The extra list is how a private list reaches CI without being in the repository.
-func New(extra string) *Checker {
-	c := &Checker{digests: map[string]bool{}}
+// New returns a Checker over the built-in digests and the extra ones given (digests separated by commas, spaces or new lines). An entry is a
+// plain digest (64 hex characters) or a keyed one ("hmac:" and 64 hex characters, made with key). A plain entry that is not 64 hex characters
+// is ignored, as before. A keyed entry that is malformed, a keyed entry with no key, and a key that is set but shorter than minKeyLen are
+// errors: the check never goes on with fewer entries than the list holds. The extra list is how a private list reaches CI without being in
+// the repository; key is the repository secret that keeps a keyed entry from being guessed.
+func New(extra, key string) (*Checker, error) {
+	if key != "" && len(key) < minKeyLen {
+		return nil, fmt.Errorf("the digest key must be at least %d characters (it is set but shorter)", minKeyLen)
+	}
+	c := &Checker{digests: map[string]bool{}, keyed: map[string]bool{}, key: key}
 	for _, d := range reservedDigests {
 		c.digests[d] = true
 	}
 	for _, d := range strings.FieldsFunc(extra, func(r rune) bool { return r == ',' || r == ';' || r == ' ' || r == '\n' || r == '\r' || r == '\t' }) {
 		d = strings.ToLower(strings.TrimSpace(d))
+		if h, ok := strings.CutPrefix(d, keyedPrefix); ok {
+			if len(h) != 64 || !isHex(h) {
+				return nil, errors.New("a keyed (hmac:) entry of the digest list is not 64 hex characters")
+			}
+			if key == "" {
+				return nil, ErrKeyMissing
+			}
+			c.keyed[h] = true
+			continue
+		}
 		if len(d) == 64 && isHex(d) {
 			c.digests[d] = true
 		}
 	}
-	return c
+	return c, nil
+}
+
+// known reports whether the joined, lower-cased words are in the list: by their plain digest or, when the list has keyed entries, their keyed one.
+func (c *Checker) known(joined string) bool {
+	if c.digests[digestOf(joined)] {
+		return true
+	}
+	return len(c.keyed) > 0 && c.keyed[keyedDigestOf(c.key, joined)]
 }
 
 // NewWithDigests returns a Checker over exactly the digests given (for tests, which use words of their own).
@@ -203,7 +258,7 @@ func (c *Checker) reserved(s string) []Hit {
 			if ji > 0 && len(words) == 1 {
 				return
 			}
-			if c.digests[digestOf(strings.ToLower(strings.Join(words, j)))] {
+			if c.known(strings.ToLower(strings.Join(words, j))) {
 				h := Hit{KindReserved, line, strings.Join(words, " ")}
 				if !seen[h] {
 					seen[h] = true
@@ -261,6 +316,12 @@ func CheckAttribution(s string) []Hit {
 		}
 	}
 	return hits
+}
+
+func keyedDigestOf(key, s string) string {
+	m := hmac.New(sha256.New, []byte(key))
+	m.Write([]byte(s))
+	return hex.EncodeToString(m.Sum(nil))
 }
 
 func digestOf(s string) string {
