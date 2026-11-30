@@ -68,8 +68,15 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			fmt.Fprintln(stderr, "publictextcheck: -digest takes one word, or up to four words that follow one another")
 			return 2
 		}
+		for _, w := range digestWords {
+			if strings.HasPrefix(w, "-") {
+				// -digest takes every argument after it as a word, so "-digest WORD -keyed" would hash the flag as a word: put -keyed first.
+				fmt.Fprintln(stderr, "publictextcheck: a -digest word may not start with a hyphen; flags such as -keyed go before -digest")
+				return 2
+			}
+		}
 		if keyedOut {
-			d, err := hygiene.KeyedDigest(strings.TrimSpace(getenv("PUBLIC_TEXT_DIGEST_KEY")), digestWords...)
+			d, err := hygiene.KeyedDigest(getenv("PUBLIC_TEXT_DIGEST_KEY"), digestWords...)
 			if err != nil {
 				fmt.Fprintln(stderr, "publictextcheck: -keyed needs PUBLIC_TEXT_DIGEST_KEY in the environment:", err)
 				return 2
@@ -89,7 +96,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		fmt.Fprintln(stderr, "publictextcheck: -show is refused in CI, where the log is public")
 		return 2
 	}
-	checker, err := hygiene.New(getenv("PUBLIC_TEXT_EXTRA_DIGESTS"), strings.TrimSpace(getenv("PUBLIC_TEXT_DIGEST_KEY")))
+	checker, err := hygiene.New(getenv("PUBLIC_TEXT_EXTRA_DIGESTS"), getenv("PUBLIC_TEXT_DIGEST_KEY"))
 	if err != nil {
 		// Fail closed: a list that cannot be applied as it stands is an error of the run, so a missing or short key never turns into a check of fewer entries.
 		fmt.Fprintln(stderr, "publictextcheck:", err)

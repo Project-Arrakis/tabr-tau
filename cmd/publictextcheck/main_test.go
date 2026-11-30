@@ -313,13 +313,44 @@ func TestKeyedDigestMode(t *testing.T) {
 	if code := run([]string{"-keyed", "-digest", word}, env(nil), &out, &errb); code != 2 || out.Len() != 0 {
 		t.Errorf("-keyed with no key: code=%d out=%q, want 2 and nothing printed", code, out.String())
 	}
-	if code := run([]string{"-keyed", "-items", "x"}, env(nil), &out, &errb); code != 2 {
-		t.Errorf("-keyed without -digest: code=%d, want 2", code)
+	// a real file, so the refusal cannot come from a missing one
+	items := filepath.Join(t.TempDir(), "items.json")
+	if err := os.WriteFile(items, []byte(`[]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"-keyed", "-items", items}, env(nil), &out, &errb); code != 2 || !strings.Contains(errb.String(), "-keyed goes with -digest") {
+		t.Errorf("-keyed without -digest: code=%d err=%q, want 2 and the -keyed message", code, errb.String())
+	}
+	if code := run([]string{"-items", items}, env(nil), &out, &errb); code != 0 {
+		t.Errorf("the same file without -keyed: code=%d, want 0 (the file is good)", code)
+	}
+	// a flag after -digest would be hashed as a word: refused
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"-digest", word, "-keyed"}, env(map[string]string{"PUBLIC_TEXT_DIGEST_KEY": testKey}), &out, &errb); code != 2 || out.Len() != 0 || !strings.Contains(errb.String(), "hyphen") {
+		t.Errorf("-digest WORD -keyed: code=%d out=%q err=%q, want 2, nothing printed and the hyphen message", code, out.String(), errb.String())
 	}
 	// the plain form says on stderr that it can be guessed back
 	out.Reset()
 	errb.Reset()
 	if code := run([]string{"-digest", word}, env(nil), &out, &errb); code != 0 || !strings.Contains(errb.String(), "guessed") {
 		t.Errorf("plain -digest: code=%d err=%q, want the guess warning on stderr", code, errb.String())
+	}
+}
+
+func TestNearMissKeyedEntryStopsTheRunAndIsNotEchoed(t *testing.T) {
+	good, err := hygiene.KeyedDigest(testKey, word)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hexPart := strings.TrimPrefix(good, "hmac:")
+	payload := `{"issue":{"number":1,"title":"` + word + `","body":"b"}}`
+	for _, bad := range []string{`"` + good + `"`, "hmac :" + hexPart, "hmac=" + hexPart, "\ufeff" + good} {
+		code, out, errb := runEvent(t, "issues", payload, map[string]string{"PUBLIC_TEXT_EXTRA_DIGESTS": bad, "PUBLIC_TEXT_DIGEST_KEY": testKey})
+		if code != 2 || strings.Contains(out, "public text OK") || strings.Contains(out+errb, hexPart) {
+			t.Errorf("near miss: code=%d out=%q err=%q, want exit 2, no OK and no echo of the entry", code, out, errb)
+		}
 	}
 }

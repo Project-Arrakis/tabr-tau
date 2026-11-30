@@ -6,8 +6,9 @@
 // anyone can hash a word list, or a few guesses built from what the repository says about the list, and compare. So the entries that are
 // committed here (the built-in list) are not a secret store, and a word that must stay unguessable does not belong in the source. Such an entry
 // is a keyed digest instead: HMAC-SHA256 of the word under a key that is a repository secret and is never committed
-// (PUBLIC_TEXT_DIGEST_KEY). Without the key a keyed entry can neither be guessed nor be checked; the price is that it is not checked in a fork
-// or offline either. A list that holds a keyed entry and has no usable key is an error and never a silent skip: a check that cannot apply an
+// (PUBLIC_TEXT_DIGEST_KEY). The key stops guessing offline only: without it nobody can hash a word list and compare, but anyone can still test a
+// guess online by posting text that a check reads, and the public log then shows "reserved word" at that line, so guesses are visible and
+// rate-limited by the platform, not impossible. The price of the key is that a keyed entry is not checked in a fork or offline either. A list that holds a keyed entry and has no usable key is an error and never a silent skip: a check that cannot apply an
 // entry must fail, not pass. A keyed entry is written in the list as "hmac:" and the 64 hex characters of the digest.
 package hygiene
 
@@ -70,8 +71,10 @@ const minKeyLen = 32
 var ErrKeyMissing = errors.New("the digest list holds a keyed (hmac:) entry but PUBLIC_TEXT_DIGEST_KEY is empty, so that entry cannot be checked")
 
 // KeyedDigest returns the keyed digest of a word or of words in a row, in the form the extra list holds ("hmac:" and 64 hex characters). It
-// lower-cases and joins the words by one space, as Digest does. The key must be at least minKeyLen characters.
+// lower-cases and joins the words by one space, as Digest does. The key is trimmed of surrounding white space (as New does, so callers cannot
+// diverge) and must then be at least minKeyLen characters.
 func KeyedDigest(key string, words ...string) (string, error) {
+	key = strings.TrimSpace(key)
 	if len(key) < minKeyLen {
 		return "", fmt.Errorf("the digest key must be at least %d characters", minKeyLen)
 	}
@@ -87,10 +90,14 @@ type Checker struct {
 
 // New returns a Checker over the built-in digests and the extra ones given (digests separated by commas, spaces or new lines). An entry is a
 // plain digest (64 hex characters) or a keyed one ("hmac:" and 64 hex characters, made with key). A plain entry that is not 64 hex characters
-// is ignored, as before. A keyed entry that is malformed, a keyed entry with no key, and a key that is set but shorter than minKeyLen are
-// errors: the check never goes on with fewer entries than the list holds. The extra list is how a private list reaches CI without being in
+// is ignored, as before (making plain entries strict is a separate step: the current list cannot be read here). Any entry that contains "hmac"
+// in any case but is not exactly "hmac:" and 64 hex characters (quoted, a space or "=" for the colon, a byte-order mark in front, a short
+// digest) is an error, as is a keyed entry with no key, and a key that is set but shorter than minKeyLen (after trimming): the check never goes
+// on with fewer entries than the list holds. No error repeats an entry. A keyed entry whose "hmac:" was forgotten looks like garbage and
+// cannot be told from a plain entry that is not 64 hex characters, so code cannot detect it. The extra list is how a private list reaches CI without being in
 // the repository; key is the repository secret that keeps a keyed entry from being guessed.
 func New(extra, key string) (*Checker, error) {
+	key = strings.TrimSpace(key)
 	if key != "" && len(key) < minKeyLen {
 		return nil, fmt.Errorf("the digest key must be at least %d characters (it is set but shorter)", minKeyLen)
 	}
@@ -100,9 +107,10 @@ func New(extra, key string) (*Checker, error) {
 	}
 	for _, d := range strings.FieldsFunc(extra, func(r rune) bool { return r == ',' || r == ';' || r == ' ' || r == '\n' || r == '\r' || r == '\t' }) {
 		d = strings.ToLower(strings.TrimSpace(d))
-		if h, ok := strings.CutPrefix(d, keyedPrefix); ok {
-			if len(h) != 64 || !isHex(h) {
-				return nil, errors.New("a keyed (hmac:) entry of the digest list is not 64 hex characters")
+		if strings.Contains(d, "hmac") {
+			h, ok := strings.CutPrefix(d, keyedPrefix)
+			if !ok || len(h) != 64 || !isHex(h) {
+				return nil, errors.New("an entry of the digest list mentions hmac but is not exactly hmac: and 64 hex characters")
 			}
 			if key == "" {
 				return nil, ErrKeyMissing

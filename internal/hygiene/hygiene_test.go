@@ -157,6 +157,84 @@ func TestMalformedKeyedEntryIsAnError(t *testing.T) {
 	}
 }
 
+// A near miss of the keyed form is an error, never a skipped entry: it could be a keyed entry that the typo would otherwise turn into no check at all.
+func TestNearMissOfAKeyedEntryIsAnError(t *testing.T) {
+	h := strings.Repeat("ab", 32)
+	for _, bad := range []string{
+		`"hmac:` + h + `"`, `'hmac:` + h + `'`, "hmac :" + h, "hmac=" + h, "hmac: " + h, "\ufeffhmac:" + h, "\u200bhmac:" + h, "hmac:" + h + "x",
+		"hmac-" + h, "HmAc;" + h, "sha256:hmac:" + h, "hmac:" + h[:63],
+	} {
+		c, err := New(bad, testKey)
+		if err == nil || c != nil {
+			t.Errorf("a near miss of a keyed entry (%d bytes) was accepted: (%v, %v)", len(bad), c, err)
+			continue
+		}
+		if strings.Contains(err.Error(), h) {
+			t.Errorf("the error repeats the entry: %v", err)
+		}
+	}
+	// plain entries are not made strict here: junk that does not mention hmac is still ignored, as before
+	if _, err := New("not-a-digest "+strings.Repeat("a", 63), ""); err != nil {
+		t.Errorf("a plain entry that is not 64 hex characters is ignored, not an error: %v", err)
+	}
+	// the exact form, upper case and padded by white space, is accepted
+	if _, err := New("  \nHMAC:"+strings.ToUpper(h)+"\t", testKey); err != nil {
+		t.Errorf("the exact keyed form was refused: %v", err)
+	}
+}
+
+// Known answer: the keyed digest of "alpha beta" under this made-up key, computed outside this package (Python's hmac with SHA-256, key as the HMAC key and
+// the lower-cased words as the message), so a swap of key and message or any change of the construction fails.
+func TestKeyedDigestKnownAnswer(t *testing.T) {
+	const key = "known-answer-key-0123456789abcdef-0123"
+	const want = "hmac:8a11a45cc6033cca8d88b5247530cd735aa7dd37e8cb5587e454bb493cbb1f6e"
+	got, err := KeyedDigest(key, "Alpha", "beta")
+	if err != nil || got != want {
+		t.Fatalf("KeyedDigest = %q, %v; want %q", got, err, want)
+	}
+	c := mustNew(t, want, key)
+	if len(c.Check("an Alpha  Beta here")) == 0 {
+		t.Error("the known-answer entry did not match its words")
+	}
+}
+
+func TestKeyLengthBoundary(t *testing.T) {
+	k31, k32 := strings.Repeat("k", 31), strings.Repeat("k", 32)
+	if _, err := KeyedDigest(k31, "w"); err == nil {
+		t.Error("KeyedDigest: a 31-character key was accepted")
+	}
+	if _, err := KeyedDigest(k32, "w"); err != nil {
+		t.Errorf("KeyedDigest: a 32-character key was refused: %v", err)
+	}
+	if _, err := New("", k31); err == nil {
+		t.Error("New: a 31-character key was accepted")
+	}
+	if _, err := New("", k32); err != nil {
+		t.Errorf("New: a 32-character key was refused: %v", err)
+	}
+}
+
+// Both entry points trim the key, so a secret pasted with a newline or spaces gives the same digests everywhere and a caller cannot diverge.
+func TestKeyIsTrimmedInNewAndKeyedDigest(t *testing.T) {
+	padded := " \n" + testKey + "\r\n\t"
+	a, errA := KeyedDigest(padded, fixtureWord)
+	b, errB := KeyedDigest(testKey, fixtureWord)
+	if errA != nil || errB != nil || a != b {
+		t.Fatalf("padded key gives %q (%v), plain key %q (%v)", a, errA, b, errB)
+	}
+	if len(mustNew(t, b, padded).Check(fixtureWord)) == 0 {
+		t.Error("New with a padded key did not match an entry made with the plain key")
+	}
+	// a key that is only white space is no key
+	if _, err := New(b, "  \n "); err != ErrKeyMissing {
+		t.Errorf("a white-space key: err = %v, want ErrKeyMissing", err)
+	}
+	// 31 characters plus padding is still short
+	if _, err := KeyedDigest(" "+strings.Repeat("k", 31)+" ", "w"); err == nil {
+		t.Error("padding counted towards the key length")
+	}
+}
+
 func TestKeyedDigestNeedsALongKey(t *testing.T) {
 	if _, err := KeyedDigest("short", "word"); err == nil {
 		t.Error("a short key must be refused")
