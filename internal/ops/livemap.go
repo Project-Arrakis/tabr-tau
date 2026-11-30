@@ -151,6 +151,7 @@ func (o *Ops) LiveMap(key string) (any, error) {
 	vehicles, _ := out["vehicles"].([]map[string]any)
 	for _, v := range vehicles {
 		v["name"] = vehicleKindName(v["class"]) // the readable name the rest of the editor uses, never the blueprint name (#1305)
+		v["kind"] = vehicleKindKey(v["class"]) // which picture the page draws (#1318); the class itself is still not sent
 		delete(v, "class")
 	}
 
