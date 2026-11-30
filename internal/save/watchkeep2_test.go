@@ -62,6 +62,16 @@ func newSlowWrite(t *testing.T, p string) *slowWrite {
 	return w
 }
 
+// noWatchAlive requires that nothing is watching any more: a tick sent now is not taken. A watch that was not stopped (or not waited for) is still at its select, and takes it.
+func (w *slowWrite) noWatchAlive(t *testing.T, what string) {
+	t.Helper()
+	select {
+	case w.ticks <- time.Time{}:
+		t.Fatalf("%s: the watch is still running after the call returned", what)
+	case <-time.After(200 * time.Millisecond):
+	}
+}
+
 // slow is a step that takes 120 s of the test's clock, four gaps: the clock moves by 10 s and one tick is sent, twelve times.
 func (w *slowWrite) slow(t *testing.T) {
 	for i := 0; i < 12; i++ {
@@ -98,6 +108,7 @@ func TestARestoreWhosePreparationOutlastsTheWatchKeepsTheWatch(t *testing.T) {
 	if n := w.asked.Load() - before; n < 12 {
 		t.Fatalf("the gate was evaluated %d times for 12 ticks", n)
 	}
+	w.noWatchAlive(t, "Restore")
 	if now, _ := os.ReadFile(p); len(now) == 0 {
 		t.Fatal("the file is empty after the restore")
 	}
@@ -127,6 +138,25 @@ func TestTheStepsOfFlushBeforeTheWriteKeepTheWatchToo(t *testing.T) {
 	if fileA(t, p) != 2 {
 		t.Fatal("the edit is not in the file")
 	}
+	w.noWatchAlive(t, "Flush that wrote")
+}
+
+// The watch Flush starts for its own steps is stopped on every way out of Flush, not only on the way into the write: here the queue conflicts with the game's newer file, so Flush
+// returns after the rebase and never reaches commit.
+func TestTheWatchOfFlushStopsWhenTheQueueIsHeld(t *testing.T) {
+	p := makeSave(t, journalDDL)
+	s := openJournaled(t, p, t.TempDir())
+	if _, err := s.Mutate("add row 3", func(m *Mut) error { _, err := m.Exec(`insert into jt values (3,'ours',0.5,x'00',1)`); return err }); err != nil {
+		t.Fatal(err)
+	}
+	theGameSaves(t, p, journalDDL+`insert into jt values (3,'the game''s',9.5,x'09',9);`)
+	w := newSlowWrite(t, p)
+	beforeWrite = func() { t.Error("a held queue must not reach the write") }
+	f := s.Flush()
+	if f.Saved || s.Held() == nil {
+		t.Fatalf("the queue should be held and nothing written: %+v", f)
+	}
+	w.noWatchAlive(t, "Flush that held the queue")
 }
 
 // #860 item 3: stopping the watch waits for an evaluation that is running and no evaluation is made after it returns. A watch that was never stopped, or one that was stopped without
