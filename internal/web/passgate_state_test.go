@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -32,6 +33,11 @@ func TestPassOnlyQueueIsShownAsTheWriteWillTreatIt(t *testing.T) {
 		restore()
 		t.Fatalf("the status must say what the write will say: %v", st)
 	}
+	// the Overview page's poll reads the same gate (#857)
+	if ov := overviewOf(t, s); ov["saveBlocked"] != true || !strings.Contains(fmt.Sprint(ov["blockReason"]), waited) || ov["gameRunning"] != true {
+		restore()
+		t.Fatalf("the overview must say what the write will say: %v", ov)
+	}
 	if _, c, body := gameCheck(t, s, true); !c.Blocked || !strings.Contains(c.Message, "the game is open and edits will queue") || !strings.Contains(c.Message, waited) {
 		restore()
 		t.Fatalf("Check again must agree with the write: %s", body)
@@ -46,6 +52,9 @@ func TestPassOnlyQueueIsShownAsTheWriteWillTreatIt(t *testing.T) {
 	defer save.GameAtMenuForTests()()
 	if st := stateOf(t, s); st["saveBlocked"] != false || st["gameRunning"] != true {
 		t.Fatalf("at the menu a pass-only queue is writable, with the game still reported open: %v", st)
+	}
+	if ov := overviewOf(t, s); ov["saveBlocked"] != false || ov["gameRunning"] != true {
+		t.Fatalf("at the menu the overview says a pass-only queue is writable, with the game still reported open: %v", ov)
 	}
 	if f := s.Save.Flush(); !f.Saved || s.Save.Dirty() {
 		t.Fatalf("what the page says is writable must be written: %+v", f)

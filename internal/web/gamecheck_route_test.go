@@ -36,6 +36,18 @@ func stateOf(t *testing.T, s *Server) map[string]any {
 	return m
 }
 
+// overviewOf is the Overview page's poll: it reads the same gate as the status and the write (#857).
+func overviewOf(t *testing.T, s *Server) map[string]any {
+	t.Helper()
+	h := map[string]string{"Host": "127.0.0.1:8090", "Cookie": "tabr_session=" + s.token}
+	w := do(t, s, "GET", "http://127.0.0.1:8090/api/overview", loop, h, nil)
+	var m map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
 func TestGameCheckRouteSaysWhatTheCheckFoundAndTheBannerClearsWhenItWorks(t *testing.T) {
 	s := New(testsave.Player(t), config.Dir{Path: t.TempDir()})
 	restore := save.FailedGameCheckForTests("process snapshot: Access is denied.")
