@@ -99,3 +99,22 @@ func TestNoTextSaysASaveWriteWaitsForTheGameToClose(t *testing.T) {
 		}
 	}
 }
+
+// #1268: more texts that said a save write waits for the game to close. The queue is "waiting to be written", and the save is not writable only while a world is loaded.
+// The CHANGELOG is scanned for the one phrase of the #1208 entry, not for the older entries that describe what was true when they were written.
+func TestNoQueueTextSaysItWaitsForTheGameToClose(t *testing.T) {
+	phrases := map[string][]string{
+		"cmd/tabr-tau/main.go":           {"runs with the game closed"},
+		"internal/web/static/app.js":     {"waiting for the game to close"},
+		"internal/web/static/index.html": {"waiting for the game to close"},
+		"CHANGELOG.md":                   {"close the game with the editor open"},
+	}
+	for rel, stale := range phrases {
+		s := repoFile(t, rel)
+		for _, w := range stale {
+			if strings.Contains(s, w) {
+				t.Errorf("%s says queued changes wait for the game to close (%q); they are written once the save can be written, at the main menu too", rel, w)
+			}
+		}
+	}
+}
