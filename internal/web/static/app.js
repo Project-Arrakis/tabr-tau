@@ -22,6 +22,10 @@ async function api(path, body) {
   if (r.status === 403 && !j.error) throw new Error('This window is no longer signed in to the editor. Close tabr-tau completely and start it again: the editor\'s own window opens signed in; in a browser, open the new link printed in the terminal.');
   if (!r.ok || j.error) { const e = new Error(j.error || r.statusText); e.code = j.code; e.status = r.status; throw e; }
   if (body !== undefined && j && (j.outcome === 'written' || j.outcome === 'queued')) lastOutcome = j.outcome;
+  // An answer with no outcome (the empty flush of #826: the edit was written by another request or by the autosave tick, or nothing was changed) leaves a message to the last status poll, which
+  // is up to a few seconds old and is not read while the tab is hidden. The status is read again here, before the message is worded (#1279). Not for a request that writes nothing (a preview, a dry run, the game check) or for /api/save/*: those have no toast
+  // about a queue, and the poll itself starts one of them (the automatic reload).
+  else if (body !== undefined && j && !j.dryRun && !path.startsWith('/api/save/') && !path.startsWith('/api/game/') && !path.includes('preview')) { try { await status(); } catch (e) { /* the poll reports a lost connection; the older status stays */ } }
   return j;
 }
 // ---------- motion (#571)
