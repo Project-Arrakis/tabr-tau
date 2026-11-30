@@ -193,9 +193,9 @@ func TestImportedHighHealthBackupDoesNotRaiseTheRepairTarget(t *testing.T) {
 }
 
 // The write of Repair every base leaves the pieces and placeables of an imported backup (picked-up state 5) as they are (#815), as it leaves a placeable hologram: a backup is not part of
-// the bases, so its health is not raised to the target of a type, whether or not a totem's entity owns it. Repair base never reached them (it writes only the pieces of the base asked for).
+// the bases, so its health is not raised to the target of a type, whether or not a totem's entity owns it. Only Repair every base is run: Repair base writes only the pieces of the base asked for and never reached these rows, so a "base" run passed before #815 too and guarded nothing (#851).
 func TestRepairLeavesPiecesOfABackupAsTheyAre(t *testing.T) {
-	for _, how := range []string{"base", "all"} {
+	for _, how := range []string{"all"} {
 		t.Run(how, func(t *testing.T) {
 			o := capOps(t, `
 insert into actors(id,class,map,state) values (602,'t','HaggaBasin',5),(802,'b','HaggaBasin',5),(853,'p','HaggaBasin',5),(854,'p','HaggaBasin',5);
