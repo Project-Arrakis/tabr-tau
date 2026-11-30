@@ -51,7 +51,7 @@ Usage:
                                         row- and JSON-path-level diff of two saves (read-only; ids redacted by default)
   tabr-tau move-reserve [--boxes "DD-1,DD-2,DD-3"] [--dry-run]
                                         move every stack of your character's Reserve into your Developer storage boxes DD-1, DD-2 ... DD-6 (as many as you named in a row; whole and unchanged,
-                                        one all-or-nothing edit; --dry-run says what would happen and writes nothing; refuses while the game runs; --save names the save)
+                                        one all-or-nothing edit; --dry-run says what would happen and writes nothing; a real run follows the same write gate as the editor: at the game's main menu it watches the save for about a minute and then writes, and it refuses, saying why, while a world is loaded; --save names the save)
 
 Flags:
 `, versionLine())

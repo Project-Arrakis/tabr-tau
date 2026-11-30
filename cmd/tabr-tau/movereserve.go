@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/ops"
 	"github.com/Project-Arrakis/tabr-tau/internal/save"
@@ -15,19 +16,40 @@ const moveReserveUsage = `usage: move-reserve [--boxes "DD-1,DD-2,DD-3"] [--dry-
 
 // moveReserveEnv is what a run asks of the machine. A test replaces it; a real run uses realMoveReserveEnv.
 type moveReserveEnv struct {
-	GameRunning func() (bool, string) // asked right now, never from a cache
-	Discover    func() []string
-	Flush       func(*save.Save) save.Flush // writes the edit; a test makes it fail
+	Gate     func(path string) save.GameState // the write gate of every write (save.GameStateFor, asked afresh); a test stands in for the machine
+	Pause    func(time.Duration)              // how the wait for the gate sleeps; a test moves its clock instead
+	Patience time.Duration                    // the longest the run watches the save for the gate; zero means moveReservePatience
+	// Ticks gives keepTheWatch the ticks that tell it to look at the save, and the function that stops them: as shipped a time.Ticker; a test sends the ticks itself, one at a time, and moves its clock
+	// between them (as watchTicks in internal/save does). Nil means a ticker.
+	Ticks    func(every time.Duration) (<-chan time.Time, func())
+	Discover func() []string
+	Flush    func(*save.Save) save.Flush // writes the edit; a test makes it fail
 }
 
+// moveReserveEvery is how often the wait asks the gate again: a third of the 30 seconds the gate allows between two looks at the file (a longer gap breaks the editor's watch of the save).
+// moveReservePatience is the longest the run watches the save before it gives up: the longest wait the gate names (ten minutes of quiet when the log says nothing about a session) and a margin.
+const (
+	moveReserveEvery    = 10 * time.Second
+	moveReservePatience = 12 * time.Minute
+)
+
 func realMoveReserveEnv() moveReserveEnv {
-	return moveReserveEnv{GameRunning: gameRunningNow, Discover: save.Discover, Flush: func(s *save.Save) save.Flush { return s.Flush() }}
+	return moveReserveEnv{
+		Gate:     func(path string) save.GameState { return save.GameStateFor(path, true) },
+		Pause:    time.Sleep,
+		Ticks:    tickerTicks,
+		Discover: save.Discover,
+		Flush:    func(s *save.Save) save.Flush { return s.Flush() },
+	}
 }
 
 // runMoveReserve is `tabr-tau move-reserve [--boxes "Name A,Name B"] [--dry-run]` (#1191): every stack of the character's Reserve goes into the Developer storage boxes, whole and
 // unchanged, in one all-or-nothing edit. Without --boxes the boxes are DD-1, DD-2 ... DD-6 as far as they run in a row from DD-1 (#1214); --boxes names up to six boxes of its own. There is no window. The preview (the same edit, rolled back) is always made and printed first; a dry run stops there and writes nothing. A real
-// run refuses while a game process exists (there is no editor here to hold a queued edit), takes a verified backup copy of the save, writes through the editor's own write path (which takes
-// its own backup too), and then opens the written file afresh to see that the Reserve is empty.
+// run follows the write gate of every write (save.GameStateFor; #499, #1286): a game process alone is not a reason to refuse. When a world is loaded, the log cannot be read or another program
+// has the save open, it refuses with the gate's own reason and changes nothing. When the gate only waits (the editor has not yet watched the file quiet for a minute, the game saved a moment
+// ago) it watches the save, says so, and goes on when the gate clears (waitForTheGate). It then takes a verified backup copy of the save, writes through the editor's own write path (which
+// takes its own backup too and asks the gate once more), and opens the written file afresh to see that the Reserve is empty. There is no editor here to hold a queued edit: an edit the gate
+// refuses is thrown away.
 func runMoveReserve(args []string, savePath string, out io.Writer, env moveReserveEnv) error {
 	fs := flag.NewFlagSet("move-reserve", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -67,23 +89,26 @@ func runMoveReserve(args []string, savePath string, out io.Writer, env moveReser
 		return n
 	}
 
+	path = save.ResolveSavePath(path) // --save may name the folder: the lock, the gate and the watch are keyed by the file Open reads and Flush gates, game.db in it (#1286)
 	if !*dry {
-		if running, why := env.GameRunning(); running {
-			return fmt.Errorf("not changed: %s. Close the game and run this again", why)
+		release, err := save.LockSave(path)
+		if err != nil {
+			return fmt.Errorf("not changed: the save is open in another TABR TAU window or program (%v). Close that and run this again", err)
 		}
+		defer release()
+		// The gate is asked before the save is read, so that the edit is worked out on the file as the game left it, not on a copy read minutes earlier.
+		if err := waitForTheGate(path, out, env); err != nil {
+			return err
+		}
+		// From the gate's last look to the write the steps (reading the save, the backup, the edit) can take long on a large save, and a gap of more than the gate allows between two looks
+		// starts the editor's watch of the file again, so the gate Flush asks right before the write would refuse after the work was done. The watch is kept from here, before the save is read.
+		defer keepTheWatch(path, env)()
 	}
 	s, err := save.Open(path)
 	if err != nil {
 		return fmt.Errorf("not changed: the save could not be opened: %v", err)
 	}
 	defer s.Close()
-	if !*dry {
-		release, err := save.LockSave(s.Path)
-		if err != nil {
-			return fmt.Errorf("not changed: the save is open in another TABR TAU window or program (%v). Close that and run this again", err)
-		}
-		defer release()
-	}
 	o := &ops.Ops{S: s}
 	opt := ops.MoveReserveOptions{}
 
@@ -140,4 +165,82 @@ func runMoveReserve(args []string, savePath string, out io.Writer, env moveReser
 	say("Written, and read back from the written file: the Reserve is empty.")
 	lines(r)
 	return nil
+}
+
+// waitForTheGate asks the write gate (the one every write asks, save.GameStateFor) and goes on only when it lets a write through (#1286). A game process alone does not stop a run. A reason
+// that is a time to wait (the editor has only just started watching the file, the game saved a moment ago) is waited out with the save watched: the gate is asked again every
+// moveReserveEvery, which is also what keeps the editor's watch of the file unbroken, and each new reason is said once. Any other reason (a single-player session is active, the log or the
+// process list cannot be read, another program has the file open, the save is in a place that must be confirmed) is a refusal at once, in the gate's own words. Nothing is written before
+// it returns nil, and the run gives up after env.Patience (moveReservePatience) of watching.
+func waitForTheGate(path string, out io.Writer, env moveReserveEnv) error {
+	gate, pause, patience := env.Gate, env.Pause, env.Patience
+	if gate == nil {
+		gate = realMoveReserveEnv().Gate
+	}
+	if pause == nil {
+		pause = time.Sleep
+	}
+	if patience <= 0 {
+		patience = moveReservePatience
+	}
+	var waited time.Duration
+	last := ""
+	for {
+		g := gate(path)
+		if !g.Blocked {
+			return nil
+		}
+		fact := save.WaitFact(g.Reason)
+		if !strings.Contains(g.Reason, save.WrittenInMarker) {
+			if g.NeedsConfirm { // a confirmation is kept by the editor process that was given it: this command cannot be told, so "run this again" would be a dead end
+				return fmt.Errorf("not changed: %s (the command line cannot confirm this: make the move in the editor (Player > Bases) after confirming there)", fact)
+			}
+			return fmt.Errorf("not changed: %s. Run this again when that has cleared", fact)
+		}
+		if waited >= patience {
+			return fmt.Errorf("not changed: %s, and that did not clear in %s of watching the save. Run this again in a few minutes", fact, patience)
+		}
+		if fact != last {
+			left, _, _ := strings.Cut(strings.SplitN(g.Reason, save.WrittenInMarker, 2)[1], ", or when the game closes")
+			fmt.Fprintf(out, "The game is open: watching the save before anything is written (%s; about %s to go). Nothing is written until the checks pass.\n", fact, left)
+			last = fact
+		}
+		pause(moveReserveEvery)
+		waited += moveReserveEvery
+	}
+}
+
+// tickerTicks is the ticks of a time.Ticker (the default of moveReserveEnv.Ticks).
+func tickerTicks(every time.Duration) (<-chan time.Time, func()) {
+	t := time.NewTicker(every)
+	return t.C, t.Stop
+}
+
+// keepTheWatch keeps the editor's watch of the save file at path unbroken (save.KeepObservingPath, the look the editor's own autosave loop makes) until the returned function is called, so
+// that the gate Flush asks right before the write is not the first look after a long step. It looks once at once, then at every tick (every moveReserveEvery). It changes and writes
+// nothing, and takes none of the save's locks.
+func keepTheWatch(path string, env moveReserveEnv) (stop func()) {
+	ticks := env.Ticks
+	if ticks == nil {
+		ticks = tickerTicks
+	}
+	save.KeepObservingPath(path)
+	quit, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		c, stopTicks := ticks(moveReserveEvery)
+		defer stopTicks()
+		for {
+			select {
+			case <-quit:
+				return
+			case <-c:
+				save.KeepObservingPath(path)
+			}
+		}
+	}()
+	return func() {
+		close(quit)
+		<-done
+	}
 }

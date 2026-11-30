@@ -237,13 +237,19 @@ func stopped(ctx context.Context, d time.Duration, err error) error {
 	return err
 }
 
+// ResolveSavePath is the file Open works on for path: path itself, or game.db in it when path is a folder. A caller that locks, gates or watches the save before it opens it must use
+// this path, because the lock file, the gate and the watch of the save file are all keyed by the file (#1286).
+func ResolveSavePath(path string) string {
+	if st, err := os.Stat(path); err == nil && st.IsDir() {
+		return filepath.Join(path, "game.db")
+	}
+	return path
+}
+
 // Open decodes path (a save file, or the folder containing game.db). It removes nothing next to the save: the temp files a crashed run left are removed by LockSave, once this
 // editor holds the lock, so a second editor started on the same save cannot delete the temp file of the first while it is writing.
 func Open(path string) (*Save, error) {
-	if st, err := os.Stat(path); err == nil && st.IsDir() {
-		path = filepath.Join(path, "game.db")
-	}
-	s := &Save{Path: path}
+	s := &Save{Path: ResolveSavePath(path)}
 	if err := s.load(); err != nil {
 		return nil, err
 	}
