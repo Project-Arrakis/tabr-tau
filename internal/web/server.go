@@ -58,6 +58,7 @@ type Server struct {
 	autoWaitWhy  string // what it is waiting for, in the words of an edit made by hand (the reason of save.GameStateFor); empty when it is not waiting
 	autoWaitHand bool   // the wait began as "Run the automatic pass now" (#1135): the person asked for it, so it runs with the master switch off too; it has the rules of the pass at launch all the same
 	cancelGen    uint64 // bumped by Cancel in the queue view: a retry that started before it must not run the pass, or arm the wait again (#1124)
+	beforeReload func() // test hook: called by the pass the countdown starts just before it reads the file again; nil in production
 	afterReload  func() // test hook: called between the re-read of the save and the pass (by retryWaitingPass, and by the pass the countdown starts); nil in production
 	lastAutoFail string // why the last automatic pass could not finish, kept for the card
 	settingsNote string // the last "settings.json was damaged, the backup copy is used" note that was written to the log (#442)
@@ -1327,9 +1328,18 @@ func (s *Server) runPassGuarded(manual, guarded bool, gen uint64) {
 		// The pass the countdown starts (#1262) builds its edit from the rows in memory, and those were read when the editor started: a page opened late, after a play session, would
 		// have the pass work on old rows and lean on the check at write time. So the file is read again first, as the retry does. Nothing is queued here (the check above), and
 		// DiscardIfClean decides that under the save's own locks. A retry (guarded) has just done it, and a pass asked for by hand keeps working on what the person is looking at.
+		if s.beforeReload != nil {
+			s.beforeReload()
+		}
 		kept, err := s.Save.DiscardIfClean()
 		if err != nil {
-			set("Automatic refill could not read the save again: "+err.Error()+". Nothing was changed."+off, true)
+			// The file cannot be read now (the game may be rewriting it): nothing is written and the working copy is as it was. The pass is not dropped for the run: it waits like a pass
+			// held by the gate, and retryWaitingPass reads the file again at the next tick and runs it on the fresh file, as it treats the same error there.
+			why := "the editor could not read the save again (" + save.ShortError(err) + ")"
+			s.startupMu.Lock()
+			s.autoWaiting, s.autoWaitWhy = true, why
+			s.startupMu.Unlock()
+			set("Automatic refill queued: "+why+". Nothing was changed. It runs by itself, on the file as the game left it, as soon as that clears."+off, false)
 			return
 		}
 		if !kept { // an edit came in between the check above and the read

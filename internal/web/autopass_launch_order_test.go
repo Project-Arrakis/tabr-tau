@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -192,5 +193,85 @@ func TestTheRealLaunchOrderIsHeldByTheWatchThenWrittenByTheRetry(t *testing.T) {
 				t.Fatal("the pass was not written once on the file as the game left it")
 			}
 		})
+	}
+}
+
+// #1262 review: a file that cannot be read when the countdown ends does not drop the pass for the run. Nothing is written, the working copy stays usable, the note names the reason
+// without the folder of the save, and the pass waits and runs on the fresh file at the next tick.
+func TestAnUnreadableFileAtTheCountdownMakesThePassWaitThenRunAtTheNextTick(t *testing.T) {
+	s, dir := autoServer(t, autoPassSQL, settings.Settings{AutoRefillOnOpen: true})
+	theGameSavedWith(t, s, pickedUpWhileOpenSQL)
+	moved := s.Save.Path + ".away"
+	s.beforeReload = func() { // the file is not there when the pass reads it
+		if err := os.Rename(s.Save.Path, moved); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runTheCountdown(t, s)
+	note, warn := s.takeStartup()
+	if warn || !strings.HasPrefix(note, "Automatic refill queued: the editor could not read the save again") || !isWaiting(s) {
+		t.Fatalf("note %q warn %v waiting %v", note, warn, isWaiting(s))
+	}
+	if strings.Contains(note, filepath.Dir(s.Save.Path)) || strings.Contains(s.autoWaitWhy, filepath.Dir(s.Save.Path)) {
+		t.Fatalf("the note shows the folder of the save: %q", note)
+	}
+	if s.Save.Dirty() || len(s.Save.Backups()) != 0 || len(logLines(t, dir)) != 0 {
+		t.Fatal("something was written or queued")
+	}
+	s.beforeReload = nil
+	s.retryWaitingPass() // still unreadable: it waits
+	if !isWaiting(s) {
+		t.Fatal("the pass stopped waiting while the file is still not there")
+	}
+	if err := os.Rename(moved, s.Save.Path); err != nil { // readable again
+		t.Fatal(err)
+	}
+	s.retryWaitingPass()
+	if isWaiting(s) {
+		t.Fatalf("the next tick did not run the pass: %q", s.autoWaitWhy)
+	}
+	if note, _ := s.takeStartup(); !strings.Contains(note, "Automatic refill saved ") {
+		t.Fatalf("note %q", note)
+	}
+	if literjonAmount(t, s.Save.Path, 230) <= 0 || len(s.Save.Backups()) != 1 || len(logLines(t, dir)) != 1 {
+		t.Fatal("the pass was not written once on the fresh file")
+	}
+}
+
+// #1262 review: an edit that arrives between the check of the queue and the read (the read refuses over it) skips the pass with the note about edits waiting, and keeps the edit.
+func TestAnEditThatArrivesBeforeTheCountdownPassReadsSkipsThePass(t *testing.T) {
+	s, dir := autoServer(t, autoPassSQL, settings.Settings{AutoRefillOnOpen: true})
+	s.beforeReload = func() { queuePassEdit(t, s) }
+	runTheCountdown(t, s)
+	note, warn := s.takeStartup()
+	if !warn || !strings.Contains(note, "Automatic refill skipped: edits from before are still waiting to be written.") {
+		t.Fatalf("note %q warn %v", note, warn)
+	}
+	if !s.Save.Dirty() || len(s.Save.Pending()) != 1 || len(logLines(t, dir)) != 0 {
+		t.Fatal("the edit that came in was dropped or written")
+	}
+}
+
+// #1262 review: the end-to-end case with the editor's watch already satisfied before the page opens (the autosave's ticks have watched the file for the whole wait): the countdown
+// pass is let through at once, reads the file again and writes on the file as the game left it.
+func TestTheCountdownPassWritesOnTheFreshFileWhenTheWatchWasSatisfiedBeforeThePageOpened(t *testing.T) {
+	for _, noSessionLine := range []bool{false, true} {
+		s, dir := autoServer(t, autoPassSQL, settings.Settings{AutoRefillOnOpen: true})
+		advance, restore := save.GameAtMenuOnAClockForTests(noSessionLine)
+		for i := 0; i < 6; i++ { // 60 seconds of the autosave's ticks, no page
+			s.Save.KeepObserving()
+			advance(10 * time.Second)
+		}
+		s.Save.KeepObserving()
+		theGameSavedWith(t, s, pickedUpWhileOpenSQL)
+		runTheCountdown(t, s)
+		note, warn := s.takeStartup()
+		if warn || !strings.Contains(note, "Automatic refill saved ") || isWaiting(s) {
+			t.Fatalf("noSessionLine %v: note %q warn %v", noSessionLine, note, warn)
+		}
+		if literjonAmount(t, s.Save.Path, 230) <= 0 || s.Save.Dirty() || len(s.Save.Backups()) != 1 || len(logLines(t, dir)) != 1 {
+			t.Fatalf("noSessionLine %v: the pass was not written once on the fresh file", noSessionLine)
+		}
+		restore()
 	}
 }

@@ -416,6 +416,9 @@ func shortErr(err error) string {
 	return unixDirs.ReplaceAllString(s, "$1")
 }
 
+// ShortError is shortErr for a caller outside the package: an error's message without the folders of any path in it, for a note the page shows (#619).
+func ShortError(err error) string { return shortErr(err) }
+
 // oneStatement says whether q is a single SQL statement: a ';' ends a statement only outside a quoted text or name ('...', "...", `...`, [...]) and outside a comment
 // (-- to the end of the line, /* ... */), and only blanks and comments may follow it. A quote or comment that is not closed is not one statement.
 func oneStatement(q string) bool {
