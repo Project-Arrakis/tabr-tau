@@ -80,7 +80,7 @@ test('a Deep Desert base says the refund is the full building cost, the same as 
   ui.dom.window.close();
 });
 
-test('while the save cannot be written the question says the recycle is queued, that it is dropped when the game changes the base, and to close the game', async () => {
+test('while the save cannot be written the question says the recycle is queued, that it is dropped when the game changes the base, and to leave the world to the main menu', async () => {
   const state = JSON.parse(fs.readFileSync(process.env.UI_FIXTURES_FILE || path.join(process.env.UI_FIXTURES_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures'), 'ui-fixtures.json'), 'utf8'))['/api/save/state'].body;
   const ui = await boot({ get: { '/api/bases/list': [HOME], '/api/bases/backups': [], '/api/bases/recycle-preview': PREVIEW, '/api/save/state': { ...state, saveBlocked: true, blockReason: 'The game is running.' } } });
   await openBases(ui);
