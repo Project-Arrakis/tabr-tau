@@ -215,7 +215,7 @@ func TestTheNotesOfAVersion2JournalOfAWrittenQueueAreHandedOver(t *testing.T) {
 		"every edit written":            {onDisk, 0, false, []int{1, 2}, false},
 		"an edit made after that write": {onDisk, 1, false, []int{1}, true},
 		// a write that may have landed with the game saved since is TestTheNotesOfAJournalWhoseWriteMayHaveLandedAreHandedOverAndTheNoticeSaysSo (#1256)
-		"marked incomplete, written":    {onDisk, 0, true, []int{1, 2}, false},
+		"marked incomplete, written": {onDisk, 0, true, []int{1, 2}, false},
 	} {
 		dir := t.TempDir()
 		jp := filepath.Join(dir, "pending.json")
