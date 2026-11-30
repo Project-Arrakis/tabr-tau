@@ -198,6 +198,6 @@ func (s *Save) keepWatching() (stop func()) {
 	}
 }
 
-// prepared is called by a write once the hash of the file, the integrity check and the encode with its round trip are done. Nothing in it as shipped; a variable so a test can make
+// prepared is called by a write (a commit, and a restore of a backup) once the hash of the file, the integrity check and the encode (or the decodes) with its round trip are done. Nothing in it as shipped; a variable so a test can make
 // those steps take as long as they would on a large save.
 var prepared = func() {}

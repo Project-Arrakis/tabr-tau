@@ -884,6 +884,9 @@ func (s *Save) Restore(name string) error {
 	if blocked, why := SaveBlocked(s.Path); blocked {
 		return apierr.New(apierr.ErrGameBlocked, why)
 	}
+	// Like a commit, a restore holds the save's lock across two decodes, two integrity checks and a backup, and any of them can take longer than observeGap on a large save: the gate
+	// is evaluated every watchEvery from here until the restore returns, so the watch stays unbroken and the gate before the rename does not refuse after the work was done (#860, as #821).
+	defer s.keepWatching()()
 	if s.dirty || s.held != nil { // restoring reloads the file and would silently drop the pending edits
 		return apierr.New(apierr.ErrQueued, "changes are still queued; wait until they are written, or discard them, first (restoring a backup would lose them)")
 	}
@@ -932,6 +935,7 @@ func (s *Save) Restore(name string) error {
 	if err := s.requireFreeSpace(int64(len(cur)) + int64(len(b))); err != nil {
 		return err
 	}
+	prepared() // for tests: the point where the decodes and the checks are done, before the backup
 	bak, err := s.backup()
 	if err != nil {
 		return err
