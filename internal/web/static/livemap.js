@@ -24,6 +24,7 @@
     { id: 'places', label: 'Places', color: '#f5e6a8' },
     { id: 'npcs', label: 'Trainers and House representatives', color: '#ffb3de' },
     { id: 'hazard', label: 'Hazards', color: '#ff9f1a' },
+    { id: 'helper', label: 'Helper points (hidden by the game)', color: '#4a5560' },
     { id: 'other', label: 'Other', color: '#7f8c8d' },
   ];
   const LM_COLOR = Object.fromEntries(LM_GROUPS.map((g) => [g.id, g.color]));
@@ -39,6 +40,7 @@
     basaltpickup: 'basaltore.webp',
     bauxiteore: 'bauxiteore.webp',
     bauxitepickup: 'bauxiteore.webp',
+    brittlebush: 'plantfiber.webp',
     buggy: 'buggyvehicle.webp',
     cave: 'cave.webp',
     containervehicle: 'cargocontainervehicle.webp',
@@ -165,12 +167,22 @@
     return lmIconByType(p.type);
   }
 
-  const lm = { map: 'HaggaBasin', data: null, points: [], hidden: new Set(), showUndiscovered: true, scale: 1, ox: 0, oy: 0, img: null, hover: null,
+  // Helper points the game itself does not draw on its map (NoIcon, SurveyPoint, #1313) are off until the person turns their layer on; their rows and counts stay in the table.
+  const lm = { map: 'HaggaBasin', data: null, points: [], hidden: new Set(['helper']), showUndiscovered: true, scale: 1, ox: 0, oy: 0, img: null, hover: null,
     w: 900, h: 560, dpr: 1, fitScale: 1, view: null }; // w and h: the canvas in screen pixels; dpr: device pixels per screen pixel; view: where the person looked (kept across redraws)
 
   // A marker type as words: "HouseRepresentativeArgosaz" is "House Representative Argosaz", "Hazard_Radiation" is "Hazard Radiation". The raw id stays in the tooltip.
+  // A few types are named by what they are, not by splitting the id (#1307, #1313); the raw id stays in the tooltip.
+  const LM_TYPE_NAMES = {
+    NoIcon: 'Unmarked point (helper)',
+    SaguaroSeed: 'Agave Seed',
+    BrittleBush: 'Brittle Bush (Plant Fiber)',
+    HomeBase: 'Base totem (any player)',
+    SurveyPoint: 'Survey Point (hidden by the game)',
+  };
   function lmTypeName(t) {
     const raw = String(t == null ? '' : t);
+    if (Object.hasOwn(LM_TYPE_NAMES, raw)) return LM_TYPE_NAMES[raw];
     const s = raw.replace(/_+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
     if (Object.hasOwn(LM_HUB_NAMES, raw)) return LM_HUB_NAMES[raw];
     return s || raw;
@@ -204,8 +216,9 @@
     if (/^(HouseRepresentative|Trainer)/.test(t)) return 'npcs';
     if (/(Ore|Pickup|Rock)$/.test(t) && !/^(ScrapMetal|FuelCell)/.test(t)) return 'ore';
     if (/^(ScrapMetal|FuelCell|Shipwreck)/.test(t)) return 'salvage';
-    if (/^(PrimroseField|BrittleBush)/.test(t)) return 'flora';
-    if (/^(Cave|Ecolab|Sietch|TradingPost|HomeBase|AtreidesFortress|HarkonnenFortress|ControlPoint|ExplorationPointOfInterest|SurveyPoint)/.test(t)) return 'places';
+    if (/^(PrimroseField|BrittleBush|SaguaroSeed)/.test(t)) return 'flora';
+    if (/^(NoIcon|SurveyPoint)$/.test(t)) return 'helper';
+    if (/^(Cave|Ecolab|Sietch|TradingPost|HomeBase|AtreidesFortress|HarkonnenFortress|ControlPoint|ExplorationPointOfInterest)/.test(t)) return 'places';
     return 'other';
   }
 
