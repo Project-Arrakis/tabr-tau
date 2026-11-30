@@ -41,7 +41,7 @@ project's operator, not a copy of the game.
    - when the box **Make a Solido of the base first when I recycle it** on the Bases card is ticked, the first line says how many pieces and placeables the Solido holds and in which
      device it goes (see below);
    - that everything goes to the Reserve, and that it cannot be undone except by restoring a backup of the save.
-5. Press **Recycle base** in the question. It is one edit. The editor takes a backup copy of the save first and then writes (or queues the edit while the game runs; the backup
+5. Press **Recycle base** in the question. It is one edit. The editor takes a backup copy of the save first and then writes (at the main menu at once; while a world is loaded it queues the edit; the backup
    is then taken when the edit is written, and the question says that a queued recycle is dropped when the game saves a change to the base in between). The write is sent the fingerprint of what the question showed, and is refused when the base changed in between.
 6. Start the game, load the save and open the Reserve. To put things into storage boxes, use [Move the Reserve into storage](#move-the-reserve-into-storage-boxes) (below), or
    move them in the game.
@@ -103,7 +103,7 @@ Developer storage container holds 1,000 slots in every save seen, so a box witho
 row changed (a digest of the rows before and after), no two stacks share a slot, no box is over its slot count, and no box that received a stack with a volume is over its volume limit (the volume of what each such box holds is added up again from its rows with the same count as Give item, units with no known volume as none). Any difference fails the whole edit and nothing changes. The save layer
 then runs its reference check and its check of stored JSON, as for a recycle. The write must be sent the **fingerprint** the question showed (the Reserve, the boxes and the plan), and
 is refused when anything changed in between. A backup of the save is taken first, as for every write. A real run from the command line takes **one more** backup first: a verified
-copy named `-manual`, of which the editor keeps the newest 8 and removes older ones over 7 days old (the write path then takes its own automatic backup as well, so a real run leaves two copies). While a game process exists the edit is only queued, put back onto the save the
+copy named `-manual`, of which the editor keeps the newest 8 and removes older ones over 7 days old (the write path then takes its own automatic backup as well, so a real run leaves two copies). While a world is loaded (or the game may still hold the save) the edit is only queued, put back onto the save the
 game wrote last, and **dropped, not written**, when the game saved a change to anything it read (a stack of the Reserve, a box, its contents).
 
 **An empty Reserve** is not an error: the answer says so and nothing is written (the boxes are still checked first, so a wrong name is always said).
@@ -195,7 +195,7 @@ It is the same recycle: the same plan, the same question, the same single write.
 | Actors | the totem, what the totem's entity owns, the building actors that hold its pieces | the same, and the base backup must list **exactly those actors** (no more, no fewer) |
 | Extra rows deleted | | the backup's `base_backup_linked_actors` rows, then its `base_backups` row: what the game's own recycle of a backup deleted (probe8, a Hagga backup: rows went from both of these tables) |
 | Map marker | the base's own marker is looked for and removed | none is looked for: the pick-up already took it off the map, and the game's own recycle of a backup changed no marker |
-| Refund, items, Reserve rule, room, queues, vehicles, fingerprint, undo note, queueing while the game runs | as on this page | the same |
+| Refund, items, Reserve rule, room, queues, vehicles, fingerprint, undo note, queueing while a world is loaded | as on this page | the same |
 
 The refund is 100% of the table cost on every map, the Deep Desert included (#1211), as for a standing base. What was stored in the backup's containers moves to the Reserve unchanged. The Reserve must be
 empty first.

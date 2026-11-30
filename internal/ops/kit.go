@@ -13,7 +13,7 @@ import (
 // Apply kit (#417): a care package (internal/kits) goes to the character in ONE edit. The items go to the backpack by the Give Items path (giveLinesInTx: the slots, the stack sizes,
 // the volume, the bound, the augments), then the XP by Give XP's rule (addXPTx) and the skill points (addSkillPointsTx). Like a give, a kit puts in as much as fits and says what did
 // not and why; a fault (a save with no level record while the kit has XP, say) refuses the whole kit and nothing is kept. The kit remembers nothing about the save, so applying it twice
-// gives it twice. The edit is the ordinary one: it is written after a backup, or queued while a game process exists (the web layer's post does that; nothing here writes a file).
+// gives it twice. The edit is the ordinary one: it is written after a backup at the main menu, or queued while a world is loaded or the game may still hold the save (the web layer's post does that; nothing here writes a file).
 
 // errKitDryRun ends a dry run's edit so that it is rolled back: the numbers are the real ones, worked out by the same code on the same rows, and nothing is kept.
 var errKitDryRun = errors.New("dry run")

@@ -45,7 +45,7 @@ const maxNewID = int64(1) << 53
 // save as it was. The answer says what would be added (rows per table, the ranges of the new ids), whose the base would become, what was rewritten, and warnings.
 func (o *Ops) PreviewBaseImport(data []byte) (any, error) { return o.importBase(data, true) }
 
-// ImportBaseBackup adds the base of the file to the save as a new base backup. It is one edit (written after a backup, or queued while a game process exists, as every edit is by the
+// ImportBaseBackup adds the base of the file to the save as a new base backup. It is one edit (written after a backup at the main menu, or queued while a world is loaded or the game may still hold the save, as every edit is by the
 // web layer's post) and it refuses the whole file, with the reason and nothing written, in the cases Load, Verify and the checks below name.
 func (o *Ops) ImportBaseBackup(data []byte) (any, error) { return o.importBase(data, false) }
 

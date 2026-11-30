@@ -32,7 +32,7 @@ import (
 //     and the shortfall.
 //   - All or nothing: one edit, read back inside itself (every row is where it was planned, with every other column as it was; the Reserve is empty; no position is shared; no box is
 //     over its slots; no box that received a stack with a volume is over its volume limit), then the save layer's own checks. The write must be sent the fingerprint the preview gave.
-//     While a game process exists the edit is queued and put back onto the save the game wrote last; it is dropped when the game changed anything the edit read.
+//     While a world is loaded (or the game may still hold the save) the edit is queued and put back onto the save the game wrote last; it is dropped when the game changed anything the edit read.
 //
 // An empty Reserve is not an error and writes nothing.
 
