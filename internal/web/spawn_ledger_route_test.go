@@ -595,8 +595,8 @@ func TestARepeatOfACreateWhoseEditIsWrittenBeforeItsFlushDoesNotSayQueued(t *tes
 	if w.Code != 200 || b["repeat"] != true || b["id"] != a["id"] {
 		t.Fatalf("the repeat is answered with the vehicle of the first request: %d %s", w.Code, w.Body.String())
 	}
-	if b["outcome"] == "queued" {
-		t.Fatalf("the vehicle is in the file, the repeat says it is queued: %s", w.Body.String())
+	if _, has := b["outcome"]; has {
+		t.Fatalf("the repeat carries no outcome (an empty flush says nothing about the edit): %s", w.Body.String())
 	}
 	if s.Save.Dirty() || len(s.Save.Pending()) != 0 {
 		t.Fatalf("nothing is waiting: %v", s.Save.Pending())
