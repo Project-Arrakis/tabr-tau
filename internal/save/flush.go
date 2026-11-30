@@ -99,6 +99,18 @@ func (s *Save) Flush() Flush {
 		f.Why = why
 		return s.setLastFlush(f)
 	}
+	// From the gate above to the write, the steps below can take long on a large save (reading the file's hash, and the whole read and replay of a rebase), and commit starts its own
+	// watch only when it begins. Asked in none of that time, the gate before the rename could be the first evaluation after a gap and refuse the write once, with the write delayed by a
+	// minute (#860). So the gate is evaluated here too, until commit takes over.
+	stopWatch := s.keepWatching()
+	watching := true
+	endWatch := func() {
+		if watching {
+			watching = false
+			stopWatch()
+		}
+	}
+	defer endWatch()
 	if held != nil && !s.ChangedOnDisk() { // nothing new from the game: trying again gives the same answer
 		f.Why = heldWhy(held)
 		return s.setLastFlush(f)
@@ -122,6 +134,8 @@ func (s *Save) Flush() Flush {
 			return s.setLastFlush(f)
 		}
 	}
+	beforeWrite()
+	endWatch() // commit watches the file itself from its first step
 	res, err := s.commit(true)
 	if err != nil {
 		f.Why = err.Error()
@@ -140,6 +154,10 @@ func (s *Save) Flush() Flush {
 	}
 	return s.setLastFlush(f)
 }
+
+// beforeWrite is called by Flush when the checks and the rebase before its write are done, just before the write. Nothing in it as shipped; a variable so a test can make those steps
+// take as long as they would on a large save.
+var beforeWrite = func() {}
 
 // heldWhy is the sentence for a queue that was held.
 func heldWhy(h *Held) string {

@@ -198,6 +198,7 @@ func (s *Save) keepWatching() (stop func()) {
 	}
 }
 
-// prepared is called by a write once the hash of the file, the integrity check and the encode with its round trip are done. Nothing in it as shipped; a variable so a test can make
-// those steps take as long as they would on a large save.
+// prepared is called in the middle of a write, so a test can make the steps around it take as long as they would on a large save. A commit calls it after the hash of the file, the
+// integrity check, the encode and its round trip, before the check of free space; a restore of a backup calls it after both decodes, the check of the backup, the hash of the file and the
+// check of free space, before the backup is taken. Nothing in it as shipped.
 var prepared = func() {}
