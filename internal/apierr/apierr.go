@@ -20,6 +20,7 @@ var (
 	ErrQueued      = errors.New("changes are still waiting to be written") // the action needs an empty queue
 	ErrIntegrity   = errors.New("the edited save failed its own checks")   // a fault of the editor or the disk, not of the request: the integrity check or the round trip of the edited copy failed
 	ErrWriteFailed = errors.New("the file could not be written")           // a fault of the disk or of another program holding the file, not of the request
+	ErrReadFailed  = errors.New("the save could not be read")              // the save could not be read to answer the request (a timeout, a closed connection, a locked file); nothing was written, and the same request can be sent again
 )
 
 // E is a message with a kind, and optionally the error that caused it (kept so that a caller can still look inside it, for instance for the paths it names).

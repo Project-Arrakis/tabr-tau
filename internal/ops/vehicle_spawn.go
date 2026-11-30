@@ -455,7 +455,7 @@ func PruneSpawnAnswers(s *save.Save) {
 		if k.s != s {
 			continue
 		}
-		if there, read := vehicleThere(s, prev); read && !there {
+		if there, readErr := vehicleThere(s, prev); readErr == nil && !there {
 			spawnAnswers.forget(k)
 		}
 	}
@@ -508,48 +508,53 @@ func spawnIdentity(prev map[string]any) (class string, entities string, ok bool)
 	return class, strings.Join(parts, ","), class != ""
 }
 
-// vehicleThere says whether the vehicle an earlier answer made is a vehicle of the working copy (the same id, class and entities, not just the same id), and whether the working
-// copy could be read to find out.
-func vehicleThere(s *save.Save, prev map[string]any) (there, read bool) {
+// vehicleThere says whether the vehicle an earlier answer made is a vehicle of the working copy (the same id, class and entities, not just the same id), and why the working copy could
+// not be read when it could not (readErr is nil when it could; then there is the answer). A caller that gets a readErr must not treat there=false as "gone" (#790).
+//
+// The two reads (the vehicle's row, then its entity links) are not one snapshot: a change between them could be seen by the second only. The result stays correct all the same: a failed read of either refuses
+// and never reads as "gone", and the entity links are judged as they are at the second read, which is what a retry a moment later would see (#797).
+func vehicleThere(s *save.Save, prev map[string]any) (there bool, readErr error) {
 	id, ok := prev["id"].(int64)
 	if !ok {
-		return false, true
+		return false, nil
 	}
 	rows, err := spawnCheckQuery(s, `select class from actors where id=? and id in (select id from vehicles)`, id)
 	if err != nil {
-		return false, false
+		return false, err
 	}
 	if len(rows) == 0 {
-		return false, true
+		return false, nil
 	}
 	wantClass, wantEnts, ok := spawnIdentity(prev)
 	if !ok {
-		return true, true // an answer without its rows: the id is all there is to go by
+		return true, nil // an answer without its rows: the id is all there is to go by
 	}
 	if c, _ := rows[0]["class"].(string); c != wantClass {
-		return false, true
+		return false, nil
 	}
 	ents, err := spawnCheckQuery(s, `select slot_name, entity_id from actor_fgl_entities where actor_id=? order by slot_name`, id)
 	if err != nil {
-		return false, false
+		return false, err
 	}
 	var parts []string
 	for _, e := range ents {
 		parts = append(parts, fmt.Sprintf("%v=%v", e["slot_name"], e["entity_id"]))
 	}
-	return strings.Join(parts, ",") == wantEnts, true
+	return strings.Join(parts, ",") == wantEnts, nil
 }
 
 // spawnCheckQuery is the one way the repeat check and the prune read the working copy. It is a variable only so that a test can make the read fail (a timeout or an unreadable
-// working copy cannot be made to happen on demand); production code never sets it.
+// working copy cannot be made to happen on demand); production code never sets it. SpawnCheckReadFailsForTests (testhook.go) is the only writer, and it holds the answer lock, which every reader holds.
 var spawnCheckQuery = func(s *save.Save, q string, args ...any) ([]save.Row, error) { return s.Query(q, args...) }
 
-// errSpawnCheckUnread is the answer to a repeat of a Create whose check of the earlier vehicle could not read the save (#790).
-var errSpawnCheckUnread = errors.New("the check for a repeat of this Create could not read the save, so nothing was written; the earlier answer is kept, try again")
+// errSpawnCheckUnread is the answer to a repeat of a Create whose check of the earlier vehicle could not read the save (#790). It has its own kind (read_failed, 503), so that a caller can tell
+// "send the same request again" from "the request is wrong" without reading the words, and it carries what the read said (a timeout, a closed connection, a locked file) without any folder (#797).
+func errSpawnCheckUnread(cause error) error {
+	return apierr.Wrap(apierr.ErrReadFailed, "the check for a repeat of this Create could not read the save ("+save.ShortError(cause)+"), so nothing was written; the earlier answer is kept, try again", cause)
+}
 
-// spawnedStillThere says whether the vehicle an earlier answer made is still a vehicle of the working copy, and whether the working copy could be read to find out. A caller that
-// gets read=false must not treat there=false as "gone" (#790).
-func (o *Ops) spawnedStillThere(prev map[string]any) (there, read bool) {
+// spawnedStillThere says whether the vehicle an earlier answer made is still a vehicle of the working copy, or why the working copy could not be read to find out (see vehicleThere).
+func (o *Ops) spawnedStillThere(prev map[string]any) (there bool, readErr error) {
 	return vehicleThere(o.S, prev)
 }
 
@@ -582,11 +587,11 @@ func (o *Ops) spawnVehicle(a Args, dry bool) (any, error) {
 			defer spawnAnswers.Unlock()
 			prev, ok := spawnAnswers.seen[key]
 			if ok {
-				there, read := o.spawnedStillThere(prev)
-				if !read {
+				there, readErr := o.spawnedStillThere(prev)
+				if readErr != nil {
 					// the working copy could not be read, so nobody knows whether the earlier vehicle is there: a write could make a second one. Refuse, keep the entry and write
 					// nothing; only a read that worked and did not find the vehicle makes this a new request (#790).
-					return nil, errSpawnCheckUnread
+					return nil, errSpawnCheckUnread(readErr)
 				}
 				if !there {
 					// the vehicle is not in the working copy (a discard, a restore or a rebase dropped the edit that made it): the id is a new request, not a repeat. The entry is not

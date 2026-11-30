@@ -419,8 +419,16 @@ test('a part picked in Change parts shows in the preview table after the next Pr
   ui.dom.window.close();
 });
 
+// the rows of the Mk6 buggy with a storage part in Utility 1: a row for each of the five filled slots
+const STORAGE_ROWS = [
+  { slot: 'Chassis', template_id: 'BuggyChassis_6', name: 'Buggy Chassis Mk6', durability: 3500 }, { slot: 'Engine', template_id: 'BuggyEngine_6', name: 'Buggy Engine Mk6', durability: 1750 },
+  { slot: 'BodyHull', template_id: 'BuggyHullBackExtra_6', name: 'Buggy Utility Rear Mk6', durability: 2000 }, { slot: 'UtilitySlot1', template_id: 'BuggyInventory_6', name: 'Buggy Storage Mk6', durability: 900 },
+  { slot: 'UtilitySlot2', template_id: 'BuggyLauncher_6', name: 'Buggy Rocket Launcher Mk6', durability: 800 },
+];
+
 test('a part the server refuses is put back, the old preview stays and the reason is said with the box; nothing is written', async () => {
-  const withStorage = ANSWER({ dryRun: true, rows: { vehicle_modules: [{ slot: 'Engine', template_id: 'BuggyEngine_6', name: 'Buggy Engine Mk6', durability: 1750 }, { slot: 'UtilitySlot1', template_id: 'BuggyInventory_6', name: 'Buggy Storage Mk6', durability: 900 }] } });
+  // one row for every filled slot, as the server answers (#741): the put-back after a refusal rebuilds the draft's parts from these rows
+  const withStorage = ANSWER({ dryRun: true, rows: { vehicle_modules: STORAGE_ROWS } });
   const post = { '/api/vehicles/spawn-preview': withStorage };
   const ui = await boot({ get: GET, post });
   await openForm(ui);
@@ -447,6 +455,79 @@ test('a part the server refuses is put back, the old preview stays and the reaso
   post['/api/vehicles/spawn-preview'] = SWAPPED();
   await pickIn(ui, '#vcpreview [data-vcprev="Engine"]', 'BuggyEngine_Unique_Accelerate_06');
   assert.equal(ui.doc.querySelector('#vcpartnote'), null);
+  ui.dom.window.close();
+});
+
+// The put-back after a refusal rebuilds the draft's parts from the rows of the old preview; Create then compares the form's request with the request that preview was asked with (#741).
+// With a row for every filled slot the put-back loses nothing, so Create still goes and writes the request of the last accepted preview, not the refused one.
+test('Create still works after a refused pick: one request goes out, and it is the request of the last accepted preview', async () => {
+  const post = { '/api/vehicles/spawn-preview': ANSWER({ dryRun: true, rows: { vehicle_modules: STORAGE_ROWS } }), '/api/vehicles/spawn': ANSWER({ outcome: 'written' }) };
+  const ui = await boot({ get: GET, post });
+  await openForm(ui);
+  await change(ui, '[data-vcslot="UtilitySlot1"]', 'BuggyInventory_6');
+  set(ui, '#vcItem', 'Spice Melange'); set(ui, '#vcQty', '10');
+  ui.click('[data-act="vcAddItem"]'); await ui.settle();
+  ui.click('[data-act="vcPreview"]'); await ui.settle();
+  post['/api/vehicles/spawn-preview'] = { __fail: 'this buggy has no cargo hold, so items cannot be put in it. Give it a storage part, or remove the items', __code: 'bad_argument' };
+  await pickIn(ui, '#vcpreview [data-vcprev="UtilitySlot1"]', 'BuggyBoost_6');
+  assert.ok(ui.doc.querySelector('#vcpartnote'), 'the pick was refused');
+  assert.deepEqual(tableParts(ui), Object.fromEntries(STORAGE_ROWS.map((m) => [m.slot, m.template_id])), 'the table and the boxes are as the old preview shows them, every slot filled');
+  const asks = posts(ui, '/api/vehicles/spawn-preview');
+  assert.equal(asks.length, 2, 'the preview and the refused pick');
+  assert.equal(ui.doc.querySelector('[data-act="vcCreate"]').disabled, false);
+  ui.click('[data-act="vcCreate"]'); await ui.settle();
+  const made = posts(ui, '/api/vehicles/spawn');
+  assert.equal(made.length, 1, 'Create goes out once');
+  assert.deepEqual(noId(made[0]), asks[0].body, 'with the body of the last accepted preview');
+  assert.notDeepEqual(noId(made[0]), asks[1].body, 'and not the refused one');
+  assert.equal(ui.doc.querySelector('#vcClass'), null, 'the form closed: it was not answered with "The form changed after the preview"');
+  assert.ok(ui.doc.querySelector('#vcresult'));
+  ui.dom.window.close();
+});
+
+test('a network failure during a pick takes the refusal path: the part is put back, the old preview stays and the note says what failed; nothing is written', async () => {
+  const post = { '/api/vehicles/spawn-preview': ANSWER({ dryRun: true }) };
+  const ui = await boot({ get: GET, post });
+  await openPreview(ui);
+  const before = ui.doc.querySelector('#vcpreview').textContent;
+  const real = ui.w.fetch;
+  ui.w.fetch = (p, o) => (String(p).includes('spawn-preview') ? Promise.reject(new TypeError('Failed to fetch')) : real(p, o)); // the request never gets an answer
+  await pickIn(ui, '#vcpreview [data-vcprev="Engine"]', 'BuggyEngine_Unique_Accelerate_06');
+  const note = ui.doc.querySelector('#vcpartnote');
+  assert.ok(note && note.getAttribute('role') === 'alert', 'the failure is said');
+  assert.equal(note.textContent, 'Engine was not changed. Failed to fetch');
+  assert.equal(ui.doc.querySelector('[data-vcprev="Engine"]').value, 'BuggyEngine_6', 'the old part is back in the table');
+  assert.equal(ui.doc.querySelector('[data-vcslot="Engine"]').value, 'BuggyEngine_6', 'and under Change parts');
+  assert.ok(ui.doc.querySelector('#vcpreview').textContent.startsWith(before.slice(0, 120)), 'the old preview is still there');
+  assert.equal(ui.doc.querySelector('[data-act="vcCreate"]').disabled, false, 'Create is not left waiting');
+  assert.equal(ui.doc.querySelector('#vcwait').hidden, true);
+  assert.equal(posts(ui, '/api/vehicles/spawn').length, 0);
+  ui.dom.window.close();
+});
+
+test('the page\'s own refresh while a pick is on its way: the answer is drawn with the picked part, and Create writes what the table shows', async () => {
+  const post = { '/api/vehicles/spawn-preview': ANSWER({ dryRun: true }), '/api/vehicles/spawn': ANSWER({ outcome: 'written' }) };
+  const ui = await boot({ get: GET, post });
+  await openPreview(ui);
+  post['/api/vehicles/spawn-preview'] = SWAPPED();
+  const release = gatePreview(ui);
+  fire(ui, '#vcpreview [data-vcprev="Engine"]', 'BuggyEngine_Unique_Accelerate_06');
+  await ui.wait(WAIT); // the request is out and held
+  const releaseRedraw = holdFirstGet(ui, '/api/player/summary');
+  const redraw = ui.w.render(true); // notes the boxes now (the picked part) and draws when its data is in
+  await ui.wait(20);
+  release(); await ui.settle(); // the answer is handled first
+  releaseRedraw(); await redraw; await ui.settle();
+  assert.equal(ui.doc.querySelector('[data-vcprev="Engine"]').value, 'BuggyEngine_Unique_Accelerate_06', 'the table box shows the picked part');
+  assert.equal(ui.doc.querySelector('[data-vcslot="Engine"]').value, 'BuggyEngine_Unique_Accelerate_06', 'and so does the box under Change parts');
+  assert.equal(ui.doc.querySelector('#vcpartnote'), null);
+  assert.equal(ui.doc.querySelector('[data-act="vcCreate"]').disabled, false);
+  const asks = posts(ui, '/api/vehicles/spawn-preview');
+  ui.click('[data-act="vcCreate"]'); await ui.settle();
+  const made = posts(ui, '/api/vehicles/spawn');
+  assert.equal(made.length, 1);
+  assert.deepEqual(noId(made[0]), asks[asks.length - 1].body, 'Create writes the request of the answer that was drawn');
+  assert.equal(made[0].body.uniques.Engine, 'BuggyEngine_Unique_Accelerate_06');
   ui.dom.window.close();
 });
 
@@ -489,9 +570,10 @@ test('Create does not go while a pick is waiting or its preview is on its way, a
 
 // A late answer must never leave Create writing something other than the table shows (#672). Each case changes the form while a pick's request is held, releases the answer and then checks the one rule:
 // either there is no table (and so nothing to disagree with) or Create's request is the request the table was asked with.
-async function lateAnswer(ui, post, between) {
+async function lateAnswer(ui, post, between, before) {
   await openForm(ui);
   await change(ui, '[data-vcslot="UtilitySlot1"]', 'BuggyInventory_6');
+  if (before) await before(ui); // what the draft holds when the preview is asked (an item, say)
   ui.click('[data-act="vcPreview"]'); await ui.settle();
   post['/api/vehicles/spawn-preview'] = SWAPPED();
   const release = gatePreview(ui);
@@ -524,14 +606,16 @@ test('late answer: an item added while the pick is on its way drops the table; t
 });
 
 test('late answer: a part changed in Change parts, an item removed, or a tier or class changed while the pick is on its way drops the table', async () => {
-  for (const between of [
-    async (u) => { await change(u, '[data-vcslot="UtilitySlot2"]', ''); },
-    async (u) => { await change(u, '#vcTpl', 'T0'); },
-    async (u) => { await change(u, '#vcClass', 'Sandbike'); },
+  const addItem = async (u) => { set(u, '#vcItem', 'Spice Melange'); set(u, '#vcQty', '5'); u.click('[data-act="vcAddItem"]'); await u.settle(); assert.equal(u.doc.querySelectorAll('[data-vcqty]').length, 1, 'the item is in the draft'); };
+  for (const [between, before] of [
+    [async (u) => { await change(u, '[data-vcslot="UtilitySlot2"]', ''); }],
+    [async (u) => { await change(u, '#vcTpl', 'T0'); }],
+    [async (u) => { await change(u, '#vcClass', 'Sandbike'); }],
+    [async (u) => { u.click('[data-act="vcDelItem"]'); await u.settle(); assert.equal(u.doc.querySelectorAll('[data-vcqty]').length, 0, 'the item is removed'); }, addItem], // an item removed (#741)
   ]) {
     const post = { '/api/vehicles/spawn-preview': ANSWER({ dryRun: true }), '/api/vehicles/spawn': ANSWER({ outcome: 'written' }) };
     const ui = await boot({ get: GET, post });
-    await lateAnswer(ui, post, between);
+    await lateAnswer(ui, post, between, before);
     assert.equal(ui.doc.querySelector('#vcpreview'), null);
     assert.equal(ui.doc.querySelector('[data-act="vcCreate"]').disabled, false, 'Create is not left disabled');
     assert.equal(ui.doc.querySelector('#vcpartnote'), null);

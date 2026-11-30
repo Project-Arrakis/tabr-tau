@@ -364,6 +364,7 @@ func collectPaths(err error, out *[]string) {
 //	read_only         409  this save was opened for reading only
 //	integrity_failed  500  the edited save failed its own checks (integrity check, round trip); nothing was written
 //	write_failed      500  the file could not be written or replaced (a disk fault, or another program holding the file); the edits stay queued, except where nothing was queued: a Landsraad raise refused because the editor's own record of the ground it paid could not be read, or because it lost notes of ground it paid (a record that kept failing), writes and queues nothing
+//	read_failed       503  the save could not be read to answer the request (a timeout, a closed connection, a locked file): nothing was written, and the same request can be sent again (a repeat of a Create whose check of the earlier vehicle could not read the save)
 //	bad_argument      422  a value of the request is missing, of the wrong type, out of range or not allowed
 //	not_found         404  the thing the request names is not in the save
 //	bad_request       400  the request body is not JSON
@@ -389,6 +390,8 @@ func errorCode(err error) (string, int) {
 		return "integrity_failed", http.StatusInternalServerError
 	case errors.Is(err, apierr.ErrWriteFailed):
 		return "write_failed", http.StatusInternalServerError
+	case errors.Is(err, apierr.ErrReadFailed):
+		return "read_failed", http.StatusServiceUnavailable
 	case errors.Is(err, apierr.ErrBadArgument):
 		return "bad_argument", http.StatusUnprocessableEntity
 	case errors.Is(err, apierr.ErrNotFound):

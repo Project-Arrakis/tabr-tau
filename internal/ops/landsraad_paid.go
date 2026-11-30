@@ -574,6 +574,11 @@ func mergePaid(entries, notes []paidNote) []paidNote {
 
 // evictPaid keeps entries within max: the entries of the oldest terms go first, whole terms at a time as far as that is needed, and the entries of keepTerm (the term being written) never
 // go while any other remains. Only when keepTerm alone is above the bound are its oldest entries dropped.
+//
+// Known limits, left as they are on purpose (#800): each would change which entries the record keeps, and so what a later raise pays, which is an operator decision, not a plain code fix. A batch
+// protects only the one term it is written for (a batch of notes of two terms over the bound can evict the lower term's fresh notes); the final trim can drop an entry just merged when the written
+// term alone is above the bound; the loop is quadratic on a hand-built file with very many terms of one entry each; and old terms stay for good, so a reused term id for the same save path and
+// player can count a stale entry (the cap then makes the editor pay less, never more).
 func evictPaid(entries []paidNote, keepTerm int64, max int) []paidNote {
 	if len(entries) <= max {
 		return entries
