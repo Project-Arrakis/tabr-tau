@@ -101,8 +101,8 @@ func TestThePassTheCountdownStartsReadsTheFileAgainFirst(t *testing.T) {
 	}
 }
 
-// The pass asked for by hand keeps working on what the person is looking at; and a retry has just read the file, so it does not read it twice.
-func TestOnlyThePassOfTheCountdownReadsTheFileAgain(t *testing.T) {
+// The pass of the countdown and the pass asked for by hand each read the file again once (#1269); a retry has just read the file, so it does not read it twice.
+func TestEachPassReadsTheFileAgainOnce(t *testing.T) {
 	s, _ := autoServer(t, autoPassSQL, settings.Settings{AutoRefillOnOpen: true})
 	reloads := 0
 	s.afterReload = func() { reloads++ }
@@ -114,8 +114,8 @@ func TestOnlyThePassOfTheCountdownReadsTheFileAgain(t *testing.T) {
 	reloads = 0
 	s2.afterReload = func() { reloads++ }
 	s2.runPass(true)
-	if reloads != 0 {
-		t.Fatalf("the pass asked for by hand read the file again: %d", reloads)
+	if reloads != 1 {
+		t.Fatalf("the pass asked for by hand read the file again %d times, want once", reloads)
 	}
 	s3, _ := autoServer(t, autoPassSQL, settings.Settings{AutoRefillOnOpen: true})
 	restore := save.GameJustLeftWorldForTests()
@@ -256,22 +256,24 @@ func TestAnEditThatArrivesBeforeTheCountdownPassReadsSkipsThePass(t *testing.T) 
 // pass is let through at once, reads the file again and writes on the file as the game left it.
 func TestTheCountdownPassWritesOnTheFreshFileWhenTheWatchWasSatisfiedBeforeThePageOpened(t *testing.T) {
 	for _, noSessionLine := range []bool{false, true} {
-		s, dir := autoServer(t, autoPassSQL, settings.Settings{AutoRefillOnOpen: true})
-		advance, restore := save.GameAtMenuOnAClockForTests(noSessionLine)
-		for i := 0; i < 6; i++ { // 60 seconds of the autosave's ticks, no page
+		t.Run(fmt.Sprintf("noSessionLine %v", noSessionLine), func(t *testing.T) {
+			s, dir := autoServer(t, autoPassSQL, settings.Settings{AutoRefillOnOpen: true})
+			advance, restore := save.GameAtMenuOnAClockForTests(noSessionLine)
+			t.Cleanup(restore)       // the test clock is put back when the case ends, however it ends (#1275)
+			for i := 0; i < 6; i++ { // 60 seconds of the autosave's ticks, no page
+				s.Save.KeepObserving()
+				advance(10 * time.Second)
+			}
 			s.Save.KeepObserving()
-			advance(10 * time.Second)
-		}
-		s.Save.KeepObserving()
-		theGameSavedWith(t, s, pickedUpWhileOpenSQL)
-		runTheCountdown(t, s)
-		note, warn := s.takeStartup()
-		if warn || !strings.Contains(note, "Automatic refill saved ") || isWaiting(s) {
-			t.Fatalf("noSessionLine %v: note %q warn %v", noSessionLine, note, warn)
-		}
-		if literjonAmount(t, s.Save.Path, 230) <= 0 || s.Save.Dirty() || len(s.Save.Backups()) != 1 || len(logLines(t, dir)) != 1 {
-			t.Fatalf("noSessionLine %v: the pass was not written once on the fresh file", noSessionLine)
-		}
-		restore()
+			theGameSavedWith(t, s, pickedUpWhileOpenSQL)
+			runTheCountdown(t, s)
+			note, warn := s.takeStartup()
+			if warn || !strings.Contains(note, "Automatic refill saved ") || isWaiting(s) {
+				t.Fatalf("noSessionLine %v: note %q warn %v", noSessionLine, note, warn)
+			}
+			if literjonAmount(t, s.Save.Path, 230) <= 0 || s.Save.Dirty() || len(s.Save.Backups()) != 1 || len(logLines(t, dir)) != 1 {
+				t.Fatalf("noSessionLine %v: the pass was not written once on the fresh file", noSessionLine)
+			}
+		})
 	}
 }
