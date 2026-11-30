@@ -112,6 +112,9 @@ func TestPaidARaiseIsRefusedWhenAFailingRecordDroppedNotes(t *testing.T) {
 		if !errors.Is(err, errPaidNotesDropped) || !errors.Is(err, apierr.ErrWriteFailed) {
 			t.Fatalf("a raise was not refused with the dropped-notes error of kind write_failed: %v", err)
 		}
+		if !strings.Contains(err.Error(), "may pay that ground again") {
+			t.Fatalf("the refusal does not say that a restart forgets the dropped ground: %v", err)
+		}
 		if wallet(t, o, 0) != solari {
 			t.Fatal("a refused raise wrote")
 		}
@@ -121,6 +124,9 @@ func TestPaidARaiseIsRefusedWhenAFailingRecordDroppedNotes(t *testing.T) {
 	// the record works again and the next write hands over what was kept: the notes that were dropped are still unknown, so the refusal stays for the session
 	fail = false
 	flush(t, o)
+	if st, _ := o.State(); st.(map[string]any)["notesDropped"] != true {
+		t.Fatalf("the status does not say that notes were dropped, once the record banner is gone: %v", st.(map[string]any)["notesDropped"])
+	}
 	if o.S.NotesProblem() != "" || !o.S.NotesDropped() {
 		t.Fatalf("the kept notes were handed over (problem %q) and the flag must stay (%v)", o.S.NotesProblem(), o.S.NotesDropped())
 	}
