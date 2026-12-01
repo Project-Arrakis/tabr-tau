@@ -12,12 +12,17 @@ import (
 	"github.com/Project-Arrakis/tabr-tau/internal/testsave"
 )
 
+// layoutTestIni is a Game.ini that already has the layout line (set to 11, the game's default; the list is shortened to eighteen layouts). The layout roll never adds the line (#1166),
+// so every run of these tests needs it in the file.
+var layoutTestIni = "[A]\r\nx=1\r\n\r\n[" + layoutroll.Section + "]\r\n" + layoutroll.Key + "=((\"/Game/Maps/DD\",(WorldLayoutsSettingsList=(" +
+	strings.TrimSuffix(strings.Repeat("(Content=\"/Game/L\"),", 18), ",") + "),WorldLayoutIndexInSingleplayer=11)))\r\n"
+
 // The layout-roll verb works in temp folders only: no real Game.ini, state file or process list is touched.
 func layoutTestOptions(t *testing.T, running bool) (layoutroll.Options, string) {
 	t.Helper()
 	d := t.TempDir()
 	ini := filepath.Join(d, "Game.ini")
-	if err := os.WriteFile(ini, []byte("[A]\r\nx=1\r\n"), 0o644); err != nil {
+	if err := os.WriteFile(ini, []byte(layoutTestIni), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return layoutroll.Options{
@@ -38,7 +43,7 @@ func TestLayoutRollVerbDryRunSetAndRefusals(t *testing.T) {
 	if !strings.Contains(out.String(), "would change Game.ini from layout 11 to layout 4") || strings.Contains(out.String(), "random pick") {
 		t.Fatalf("%s", out.String())
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("a dry run wrote Game.ini")
 	}
 	// a real chosen roll
@@ -60,7 +65,7 @@ func TestLayoutRollVerbDryRunSetAndRefusals(t *testing.T) {
 	if err := runLayoutRoll(nil, dir2, &out, o2); err == nil || !strings.Contains(err.Error(), "Dune.exe is running") {
 		t.Fatalf("%v", err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir2, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir2, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("Game.ini written while the game ran")
 	}
 }
@@ -112,7 +117,7 @@ func TestLayoutRollWithNoSaveRefuses(t *testing.T) {
 	if err := runLayoutRoll(nil, dir, &out, o); err == nil || !strings.Contains(err.Error(), "no save") {
 		t.Fatalf("%v", err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("Game.ini written without a save to check")
 	}
 }
@@ -128,7 +133,7 @@ func TestLayoutRollRecycleBasesFlagIsOptIn(t *testing.T) {
 	if err := runLayoutRoll([]string{"--dry-run", "--recycle-bases"}, dir, &out, o); err != nil || !strings.Contains(out.String(), "--recycle-bases: no base stands in the Deep Desert") {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("a dry run wrote Game.ini")
 	}
 }
@@ -172,7 +177,32 @@ func TestLayoutRollVettedFlag(t *testing.T) {
 			t.Errorf("--vetted %q: %v", v, err)
 		}
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("a refused or dry run wrote Game.ini")
+	}
+}
+
+// A Game.ini without the layout line is refused by the roll, by --set and by vet N (#1166): the line is never added, Game.ini stays as it is, and the message says what to do.
+func TestLayoutRollRefusesAGameIniWithoutTheLayoutLine(t *testing.T) {
+	const noLine = "[A]\r\nx=1\r\n"
+	for _, args := range [][]string{nil, {"--set", "4"}, {"--dry-run"}, {"vet", "8"}} {
+		o, dir := layoutTestOptions(t, false)
+		if err := os.WriteFile(filepath.Join(dir, "Game.ini"), []byte(noLine), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		err := runLayoutRoll(args, dir, &out, o)
+		if err == nil || !strings.Contains(err.Error(), "has no m_WorldLayoutsPerWorld line") || !strings.Contains(err.Error(), "docs/help/deep-desert-layout-roll.md") {
+			t.Fatalf("%v: %v", args, err)
+		}
+		if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != noLine {
+			t.Fatalf("%v: Game.ini was written", args)
+		}
+		ents, _ := os.ReadDir(dir)
+		for _, e := range ents {
+			if e.Name() != "Game.ini" && e.Name() != "state" { // the settings folder may exist; a backup of Game.ini or any other file may not
+				t.Fatalf("%v: %s was made", args, e.Name())
+			}
+		}
 	}
 }

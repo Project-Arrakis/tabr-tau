@@ -58,7 +58,7 @@ func TestLayoutRollVetArgumentsAreChecked(t *testing.T) {
 			t.Errorf("%v was accepted", args)
 		}
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("a refused argument wrote Game.ini")
 	}
 	if _, err := os.Stat(filepath.Dir(o.StatePath)); err == nil {
@@ -72,7 +72,7 @@ func TestLayoutRollVetRefusesWhileTheGameRunsAndPrintsTheReason(t *testing.T) {
 	if err := runLayoutRoll([]string{"vet", "8"}, dir, &out, o); err == nil || !strings.Contains(err.Error(), "Dune.exe is running") {
 		t.Fatalf("%v", err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("Game.ini written while the game ran")
 	}
 }

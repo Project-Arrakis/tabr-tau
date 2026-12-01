@@ -18,10 +18,23 @@ The commands are for PowerShell and are written so that you can copy and paste e
 
 ## What it does
 
-- It changes one number, `WorldLayoutIndexInSingleplayer`, in the line `m_WorldLayoutsPerWorld` of `Game.ini` in your game config folder (`%LOCALAPPDATA%\DuneSandbox\Saved\Config\Windows`). If `Game.ini` has no such line yet, the whole line is added under its section. Every other line of the file is left as it is.
+- It changes one number, `WorldLayoutIndexInSingleplayer`, in the line `m_WorldLayoutsPerWorld` of `Game.ini` in your game config folder (`%LOCALAPPDATA%\DuneSandbox\Saved\Config\Windows`). It never adds that line: `Game.ini` must have it already (see "The line in Game.ini" below), or the command stops before it changes anything. Every other line of the file is left as it is.
 - It reads your save to check the Deep Desert (below). It writes to the save in three cases only: when vehicles of yours stand in the Deep Desert and have to be stored or moved out (see "What happens to your vehicles"), when the save holds Deep Desert markers (see "The Deep Desert markers"), and, only if you pass `--recycle-bases`, when bases of yours stand there and are recycled (see "Recycling the Deep Desert bases"). Nothing else in the save is ever changed.
 - A random roll picks only from the **vetted layouts** (see "Which layouts a random roll may pick" below) and never the one that is set now. You can name any layout yourself with `--set N` (0 to 11); that choice does not use the vetted list. Layouts 12 to 17 are never written.
 - The **game must be restarted** for a new layout to apply. The command never starts, stops or restarts the game.
+
+## The line in Game.ini
+
+The command only changes the number in the `m_WorldLayoutsPerWorld` line of `Game.ini`. It does not add that line, so the line has to be in `Game.ini` before a roll, `--set N` or `vet N`. When it is not, the command stops before it changes anything: it makes no backup, does not touch `Game.ini` or the save, and says that the line is missing and where to read how to get it in. A dry run says the same. The weekly task records the same refusal in `layout-roll.log` or in the state file, like its other refusals.
+
+The line holds the game's whole list of layouts, for every world. A copy carried by this program could be out of date after a game update and would then replace the game's new list, so the program leaves the line to the game and edits only its number.
+
+How the line gets into `Game.ini`:
+
+- The line is in `Game.ini` after the layout has been changed by hand once (issue #1166). If yours has it, nothing more is needed.
+- If it does not have it, copy the `m_WorldLayoutsPerWorld` line from the game's own default layout setting (its `DefaultGame.ini`, which is inside the game's files, not a plain file beside `Game.ini`) into `Game.ini`, under the heading `[/Script/DuneSandbox.WorldLayoutSubsystem]`. Copy it from the game version you have installed, and do it with the game closed, because the game rewrites `Game.ini` when it exits. The line is one line; it holds `WorldLayoutIndexInSingleplayer=` and a number once.
+
+`layout-roll vet list` still works without the line: it shows the layouts and says that the line is missing.
 
 ## Which layouts a random roll may pick (the vetted list)
 

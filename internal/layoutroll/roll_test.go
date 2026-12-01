@@ -1,8 +1,10 @@
 package layoutroll
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -157,32 +159,77 @@ func TestARollNeverPicksTheCurrentLayout(t *testing.T) {
 	}
 }
 
-func TestNoLineMeansTheGameDefaultIsCurrentAndTheLineIsAdded(t *testing.T) {
-	old := "[Settings.Audio]\r\nVolume=5\r\n"
-	e := newEnv(t, old)
-	e.pick = 10 // candidates 0..10, so 10
-	r, err := Roll(e.opts())
-	if err != nil || r.Old != DefaultIndex || r.New != 10 {
-		t.Fatalf("%+v %v", r, err)
-	}
-	if got := e.ini(); !strings.HasPrefix(got, old+"\r\n"+sec+"\r\n"+Key+"=") {
-		t.Fatalf("the old text must stay first, the section added after it: %q", got[:80])
-	}
-	if len(e.backups()) != 1 {
-		t.Fatal("no backup")
+// A Game.ini without the layout line is refused (#1166): the line is never added, so nothing is written, whatever the run was asked to do.
+func TestNoLineIsRefusedAndNothingIsWritten(t *testing.T) {
+	for name, ini := range map[string]string{
+		"a file with other sections": "[Settings.Audio]\r\nVolume=5\r\n",
+		"the section without line":   "[Settings.Audio]\r\nVolume=5\r\n\r\n" + sec + "\r\nOther=1\r\n",
+		"an empty file":              "\r\n",
+	} {
+		for _, set := range []*int{nil, ptr(10)} {
+			e := newEnv(t, ini)
+			e.pick = 10
+			o := e.opts()
+			o.Set = set
+			save := e.saveHash()
+			err := e.mustRefuse(o, ini, "m_WorldLayoutsPerWorld", "does not add it", "docs/help/deep-desert-layout-roll.md")
+			if !errors.Is(err, errNoLine) {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if e.saveHash() != save {
+				t.Fatalf("%s: the save was written", name)
+			}
+			if e.checks != 0 {
+				t.Fatalf("%s: the game check ran before the refusal", name)
+			}
+			// the run holds the save's lock, so the refusal is recorded in the state file as the other refusals are
+			b, rerr := os.ReadFile(e.state)
+			if rerr != nil || !strings.Contains(string(b), "does not add it") {
+				t.Fatalf("%s: the refusal is not in the state file: %v %s", name, rerr, b)
+			}
+		}
 	}
 }
 
-func TestAMissingGameIniIsCreatedWithoutABackup(t *testing.T) {
+func TestNoLineWithoutASaveLeavesALogLine(t *testing.T) {
+	ini := "[Settings.Audio]\r\nVolume=5\r\n"
+	e := newEnv(t, ini)
+	o := e.opts()
+	o.SavePath = ""
+	e.mustRefuse(o, ini, "does not add it")
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(e.state), LogName))
+	if err != nil || !strings.Contains(string(b), "layout roll refused: ") || !strings.Contains(string(b), "m_WorldLayoutsPerWorld") || !strings.Contains(string(b), "nothing changed") {
+		t.Fatalf("no refusal line in the log: %v %q", err, b)
+	}
+	if _, err := os.Stat(e.state); err == nil {
+		t.Fatal("a run that holds no lock wrote the state file")
+	}
+}
+
+func TestNoLineIsRefusedInADryRunToo(t *testing.T) {
+	ini := "[Settings.Audio]\r\nVolume=5\r\n"
+	e := newEnv(t, ini)
+	before := e.files()
+	o := e.opts()
+	o.DryRun = true
+	if _, err := Roll(o); !errors.Is(err, errNoLine) {
+		t.Fatalf("%v", err)
+	}
+	if !reflect.DeepEqual(before, e.files()) {
+		t.Fatal("a dry run wrote")
+	}
+	if _, err := os.Stat(e.state); err == nil {
+		t.Fatal("a dry run wrote the state file")
+	}
+}
+
+func TestAMissingGameIniIsRefusedAndNotCreated(t *testing.T) {
 	e := newEnv(t, "")
-	if _, err := Roll(e.opts()); err != nil {
-		t.Fatal(err)
+	if _, err := Roll(e.opts()); !errors.Is(err, errNoLine) {
+		t.Fatalf("%v", err)
 	}
-	if got := e.ini(); !strings.HasPrefix(got, sec+"\r\n"+Key+"=") {
-		t.Fatalf("%q", got[:60])
-	}
-	if len(e.backups()) != 0 {
-		t.Fatal("a backup of nothing was made")
+	if len(e.files()) != 0 {
+		t.Fatalf("a file was made: %v", e.files())
 	}
 }
 

@@ -443,7 +443,7 @@ func VetList(o Options) (Result, error) {
 	case curKnown && curSet:
 		r.say("Game.ini sets layout %d now (a roll never picks the layout that is set now).", cur)
 	case curKnown:
-		r.say("Game.ini has no layout line, so the game uses its own default, layout %d (a roll never picks the layout that is set now).", cur)
+		r.say("Game.ini has no layout line, so the game uses its own default, layout %d. A roll and vet N refuse until the line is in Game.ini (see \"The line in Game.ini\" in docs/help/deep-desert-layout-roll.md).", cur)
 	default:
 		r.say("Game.ini could not be read, so the layout set now is not shown.")
 	}
@@ -530,6 +530,9 @@ func VetSet(o Options, n int) (Result, error) {
 	if err != nil {
 		return r, fmt.Errorf("not changed: %v", err)
 	}
+	if !present { // the line is never added (#1166): refused before the game check, the backup and the write
+		return r, fmt.Errorf("not changed: %w", errNoLine)
+	}
 	if known := knownLayouts(old); n >= known {
 		return r, fmt.Errorf("not changed: Game.ini lists only %d layouts (0 to %d), so layout %d does not exist", known, known-1, n)
 	}
@@ -555,7 +558,7 @@ func VetSet(o Options, n int) (Result, error) {
 		return r, err
 	}
 	r.Old, r.New = cur, n
-	if present && cur == n {
+	if cur == n {
 		r.say("Game.ini already sets layout %d; nothing was written and no backup was made.", n)
 		vetNextSteps(&r, n)
 		return r, nil
@@ -591,7 +594,7 @@ func VetSet(o Options, n int) (Result, error) {
 		return r, fmt.Errorf("the file Game.ini was written but does not read back as layout %d; look at it before the game starts%s", n, backupNote(backup))
 	}
 	r.Wrote = true
-	r.say("Changed Game.ini from layout %d to layout %d (%s) and read it back to check it.", cur, n, describe(present, existed))
+	r.say("Changed Game.ini from layout %d to layout %d (%s) and read it back to check it.", cur, n, describe())
 	vetNextSteps(&r, n)
 	return r, nil
 }
