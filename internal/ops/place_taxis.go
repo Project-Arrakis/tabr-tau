@@ -69,7 +69,7 @@ func (o *Ops) deepDesertTaxiPlaces(_ player, mp string) ([]placeRow, error) {
 		if name == "" {
 			name = "Deep Desert Taxi Service"
 		}
-		out = append(out, placeRow{group: groupTaxi, label: fmt.Sprintf("%s (%s)", name, t.Cell), alias: placeNames[k].Alias, key: k, x: t.Stand.X, y: t.Stand.Y, z: t.Stand.Z})
+		out = append(out, placeRow{group: groupTaxi, label: fmt.Sprintf("%s (%s)", name, t.Cell), alias: placeNames[k].Alias, key: k, x: t.Stand.X, y: t.Stand.Y, z: t.Stand.Z, unconfirmed: neverSeen(t.Observed)})
 	}
 	return out, nil
 }
@@ -108,7 +108,7 @@ func (o *Ops) hubPlaces(_ player, _ string) ([]placeRow, error) {
 	var out []placeRow
 	for _, n := range names {
 		a := placeArrivals.Hubs[n]
-		out = append(out, placeRow{group: groupTaxi, label: taxiName(n), x: a.X, y: a.Y, z: a.Z, arrival: true, onMap: n})
+		out = append(out, placeRow{group: groupTaxi, label: taxiName(n), x: a.X, y: a.Y, z: a.Z, arrival: true, unconfirmed: neverSeen(a.Observed), onMap: n})
 	}
 	return out, nil
 }

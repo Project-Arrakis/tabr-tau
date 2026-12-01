@@ -1335,10 +1335,12 @@ function goKeep(t) { // a box was set by the person: remember it; a typed coordi
 function goSet(id, v) { GO.vals[id] = String(v); const el = $('#' + id); if (el) el.value = String(v); }
 // How far a place is: only for a place on the map the character is on; a hub that is another map says so instead (#521).
 const tdAway = (d) => (d.otherMap ? 'another map' : (TDR && TDR.sameMap) || d.map ? `${Math.round(d.distance / 100).toLocaleString()} m away` : '');
+// A point computed from the game's level data that nobody has been seen to arrive at (an arrival point or a Deep Desert taxi standing point): the list says so, because a move there can land in rock or air (#617).
+const tdUnconfirmed = (d) => (d.unconfirmed ? ' (not yet confirmed in the game)' : '');
 // Says which place Teleport is aimed at while a choice from the list stands.
 function goNote() {
   const n = $('#tdpick'), d = GO.pick === null ? null : TD[GO.pick];
-  if (n) { n.textContent = d ? `Selected: ${placeName(d)}${tdAway(d) ? ', ' + tdAway(d) : ''}` : ''; if (d && d.detail) n.title = d.detail; else n.removeAttribute('title'); }
+  if (n) { n.textContent = d ? `Selected: ${placeName(d)}${tdUnconfirmed(d)}${tdAway(d) ? ', ' + tdAway(d) : ''}` : ''; if (d && d.detail) n.title = d.detail; else n.removeAttribute('title'); }
   tmapSync(); // a hub chosen in the list is another map, whatever the Map box says (#521)
 }
 const OTHER_MAPS_HEAD = 'Other maps (moves there are untested)';
@@ -1350,7 +1352,7 @@ function tdDraw() {
   if (!out) return;
   if (!TDR) { setHTML(out, html``); return; }
   const more = TDR.total > TD.length ? ` (showing ${TD.length} of ${TDR.total})` : '';
-  const opt = (d, i) => html`<option value="${i}" title="${d.detail || ''}" ${GO.pick === i ? 'selected' : ''}>${placeName(d)}${tdAway(d) ? ' - ' + tdAway(d) : ''}</option>`;
+  const opt = (d, i) => html`<option value="${i}" title="${d.detail || ''}" ${GO.pick === i ? 'selected' : ''}>${placeName(d)}${tdUnconfirmed(d)}${tdAway(d) ? ' - ' + tdAway(d) : ''}</option>`;
   // The places are in groups (Trading posts, Personal bases, Vehicles, Respawn points, Taxis; #500, #519), each under its heading; the value of an option is its place in TD.
   // A hub that is not on the chosen map (offList: it is another map than the one chosen, #521, #825; the hub the character stands in is still one when another map is chosen): it is counted apart and listed last under its own heading, so "N places on <map>" is the places of that map (#607).
   const groups = TDR.groups || [];
