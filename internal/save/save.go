@@ -323,7 +323,10 @@ func (s *Save) load() error {
 	blocked := fingerprint(db)
 	note := schemaNote(db)
 	byID := markersHaveMapNameID(db)
-	quality := tableHasColumn(db, "vehicle_modules", "quality_level")
+	quality, qualityErr := tableHasColumn(db, "vehicle_modules", "quality_level")
+	if qualityErr != nil && blocked == "" { // never write on a guess about the layout (#1339); never hide a more specific reason
+		blocked = "the save's table columns could not be read: " + qualityErr.Error()
+	}
 	base, fkErr := fkCounts(db)
 	if fkErr != nil && blocked == "" { // never hide a more specific reason (unknown database objects)
 		blocked = "the save's foreign-key state could not be read: " + fkErr.Error()

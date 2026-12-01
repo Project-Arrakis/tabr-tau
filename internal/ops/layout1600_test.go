@@ -13,6 +13,14 @@ import (
 // recovered_vehicles.recovery_durability_cost, travel_return_info.dimension, foreign keys on player_faction_reputation, three new tables and a new index. Each write of the editor
 // that touches those tables is run here against a save of every layout the game has had (the save is built from the game's own DDL, testsave.Layouts), with synthetic rows only.
 
+// polarRefusal is the part of the refusal of Polar Cap content that a test asserts: the sentence is capitalised, the same on a save of any game version and says what the editor
+// cannot do (#1339). The refusal ends "Nothing was changed.".
+const polarRefusal = "cannot copy or build Polar Cap vehicles"
+
+// A note on what these tests are. Where a test below passes on the code of before #1335 as well (it was written to check that a write the game's patches did not touch still works on
+// the new layout), its comment says "characterization": it pins today's behaviour on all three layouts and fails only when a later change breaks it. The others fail without the
+// change they belong to.
+
 // inEveryLayout builds a Player() world plus the statements (written for the oldest layout; testsave converts them) in each layout and runs check on it.
 func inEveryLayout(t *testing.T, world string, check func(t *testing.T, o *Ops, l testsave.Layout)) {
 	t.Helper()
@@ -111,7 +119,7 @@ func TestDuplicateVehicleRefusesAPolarModule(t *testing.T) {
 				before := vehicleRowsDump(t, o, 201)
 				_, err := o.DuplicateVehicle(Args{"id": 201.0})
 				wantRefusal(t, err, apierr.ErrBadArgument, "a vehicle with the Polar module "+name)
-				if !strings.Contains(err.Error(), "Polar content of game 1.6.0.0") || !strings.Contains(err.Error(), "Nothing was changed") {
+				if !strings.Contains(err.Error(), polarRefusal) || !strings.Contains(err.Error(), "Nothing was changed") {
 					t.Errorf("the refusal is in plain words: %q", err)
 				}
 				if o.S.Dirty() {
@@ -151,7 +159,7 @@ func TestSpawnWritesQualityZeroAndRefusesPolarContent(t *testing.T) {
 			for _, class := range []string{"Sandbike", "Buggy", "OrnithopterLight", "OrnithopterMedium", "OrnithopterTransport", "Sandcrawler", "ContainerVehicle"} {
 				for _, tmpl := range []string{"T6_Polar", "T6_Polar_Combat", "t6_polar_inventory", "T6_Polar_Mining", "T6_Polar_Scout", "Polar"} {
 					a := Args{"class": class, "template": tmpl}
-					if _, err := clean.SpawnVehicle(a); err == nil || !strings.Contains(err.Error(), "Polar content of game 1.6.0.0") {
+					if _, err := clean.SpawnVehicle(a); err == nil || !strings.Contains(err.Error(), polarRefusal) {
 						t.Errorf("%s %s must be refused as Polar content: %v", class, tmpl, err)
 					}
 					if _, err := clean.SpawnVehiclePreview(a); err == nil {
@@ -161,7 +169,7 @@ func TestSpawnWritesQualityZeroAndRefusesPolarContent(t *testing.T) {
 			}
 			for _, mod := range []string{"BuggyGenerator_Polar_6", "BuggyGenerator_Polarcap_6", "buggygenerator_POLAR_5"} {
 				a := Args{"class": "Buggy", "template": "T0", "uniques": map[string]any{"UtilitySlot2": mod}}
-				if _, err := clean.SpawnVehicle(a); err == nil || !strings.Contains(err.Error(), "Polar content of game 1.6.0.0") {
+				if _, err := clean.SpawnVehicle(a); err == nil || !strings.Contains(err.Error(), polarRefusal) {
 					t.Errorf("the module %s must be refused as Polar content: %v", mod, err)
 				}
 			}
@@ -172,9 +180,9 @@ func TestSpawnWritesQualityZeroAndRefusesPolarContent(t *testing.T) {
 	}
 }
 
-// Repair vehicles on a save with module qualities: a module of a quality other than 0 is not given the template's table maximum (nothing shows that a rolled quality leaves it
-// as the table says), and a Polar module is not either; both are raised only to the maximum their own row records, or left alone and counted. A module of quality 0 is repaired
-// as before. On the layouts without the column nothing changes.
+// Repair vehicles on a save with module qualities: a module of a quality other than 0 has no known maximum (nothing shows that a rolled quality leaves its full durability as the
+// table says, and the maximum its row records may be worn down already), so it is left alone, shown without a percentage and counted; a Polar module is not given the table's number
+// either and is raised only to the maximum its own row records. A module of quality 0 is repaired as before. On the layouts without the column nothing changes.
 func TestRepairVehiclesDoesNotTakeTheTableMaximumForAModuleOfAnotherQuality(t *testing.T) {
 	const world = `
 insert into actors(id,class,map) values (201,'c','HaggaBasin');
@@ -201,12 +209,44 @@ insert into vehicle_modules(id,vehicle_id,template_id,stats) values
 			t.Fatal(err)
 		}
 		res := r.(map[string]any)
-		// module 1 (quality 0) goes to the table's 1000; module 2 (quality 2, none recorded) is left alone where the save has the column and gets 1000 where it has not;
-		// module 3 (quality 2) is raised to its own recorded maximum; the Polar generators never take a table number: 4 has no maximum, 5 is raised to its own
-		wantCur := map[int]float64{1: 1000, 2: 10, 3: 700, 4: 10, 5: 420}
-		wantNoMax := int64(2)
+		// module 1 (quality 0) goes to the table's 1000; modules 2 and 3 (quality 2) are left alone where the save has the column (3 records a worn maximum of 700: it is not raised
+		// to it, not reported as repaired and counted without a known maximum) and get 1000 where it has not; the Polar generators never take a table number: 4 has no maximum,
+		// 5 is raised to its own
+		wantCur := map[int]float64{1: 1000, 2: 10, 3: 10, 4: 10, 5: 420}
+		wantNoMax := int64(3)
+		wantRepaired := int64(2)
 		if !quality {
-			wantCur[2], wantCur[3], wantNoMax = 1000, 1000, 1
+			wantCur[2], wantCur[3], wantNoMax, wantRepaired = 1000, 1000, 1, 4
+		}
+		if res["repaired"].(int64) != wantRepaired {
+			t.Errorf("modules repaired: %v, want %d (%v)", res["repaired"], wantRepaired, res)
+		}
+		if quality {
+			// the worn graded module is visible: no maximum and no percentage in the vehicle's components, so it is not shown at 100 % and does not count for the condition
+			veh, err := o.Vehicles()
+			if err != nil {
+				t.Fatal(err)
+			}
+			seen := 0
+			for _, v := range veh.(map[string]any)["vehicles"].([]map[string]any) {
+				for _, c := range v["components"].([]map[string]any) {
+					switch c["template_id"] {
+					case "SandbikeEngine_6":
+						seen++
+						if c["max"] != nil || c["percent"] != nil {
+							t.Errorf("a graded module with a worn recorded maximum is shown with no maximum and no percentage: %v", c)
+						}
+					case "SandbikeEngine_4":
+						seen++
+						if c["percent"] == nil {
+							t.Errorf("a module of quality 0 keeps its percentage: %v", c)
+						}
+					}
+				}
+			}
+			if seen != 2 {
+				t.Errorf("the vehicle list shows the two modules checked: %d", seen)
+			}
 		}
 		for id, want := range wantCur {
 			if got := cur(t, o, id); got != want {
@@ -221,6 +261,7 @@ insert into vehicle_modules(id,vehicle_id,template_id,stats) values
 }
 
 // Reset vendors deletes the player's rows whatever their quality, and nobody else's; the vendors' own roll tables (not the player's) are left as they are.
+// A characterization test: the statement of Reset vendors did not change in #1335, and this passes on the code of before it (#1339); it pins the behaviour on the new layout.
 func TestResetVendorsClearsEveryQualityOfThePlayersRows(t *testing.T) {
 	o := &Ops{S: testsave.PlayerWithSQLIn(t, testsave.Layout1600, `insert into actors(id,class,map) values (9,'c','HaggaBasin');`)}
 	testsave.Exec(t, o.S, `insert into vendor_stock_state(vendor_id,player_id,template_id,quality_level,amount_bought) values
@@ -250,8 +291,9 @@ func TestResetVendorsClearsEveryQualityOfThePlayersRows(t *testing.T) {
 	}
 }
 
-// Set reputation: the row is written with the three columns it names; where the save declares the foreign keys (1.6.0.0) a faction that does not exist is refused by the edit's
-// foreign-key check, in plain words, and nothing is written; the other layouts keep what they did.
+// Set reputation: the row is written with the three columns it names (the happy path is a characterization test: it passes on the code of before #1335 too). A faction that the
+// save does not list is refused before anything is written, on every layout, in plain words (#1339): the foreign keys of game 1.6.0.0 would refuse it too, but with a message
+// about a dangling reference, and the older layouts have no key and used to write a row that points at nothing.
 func TestSetReputationOnEveryLayout(t *testing.T) {
 	inEveryLayout(t, `insert into factions(id,name) values (9,'House Testing');`, func(t *testing.T, o *Ops, l testsave.Layout) {
 		if _, err := o.SetReputation(Args{"faction_id": 9.0, "amount": 500.0}); err != nil {
@@ -262,23 +304,20 @@ func TestSetReputationOnEveryLayout(t *testing.T) {
 		}
 		assertDBSound(t, o)
 		_, err := o.SetReputation(Args{"faction_id": 77.0, "amount": 5.0})
-		fk := mustOne(t, o, `select count(*) c from pragma_foreign_key_list('player_faction_reputation')`)["c"].(int64) > 0
-		switch {
-		case fk && err == nil:
-			t.Fatal("a faction that does not exist must be refused where the save declares the key")
-		case fk:
-			if n := mustOne(t, o, `select count(*) c from player_faction_reputation where faction_id=77`)["c"].(int64); n != 0 {
-				t.Errorf("the refused edit wrote a row: %d", n)
-			}
-			t.Logf("the refusal says: %v", err)
-		case err != nil:
-			t.Fatalf("a layout without the key keeps writing: %v", err)
+		wantRefusal(t, err, apierr.ErrBadArgument, "a faction the save does not list")
+		if want := "There is no faction 77 in this save, so no reputation was set. Nothing was changed."; err.Error() != want {
+			t.Errorf("the refusal says %q, want %q", err.Error(), want)
 		}
+		if n := mustOne(t, o, `select count(*) c from player_faction_reputation where faction_id=77`)["c"].(int64); n != 0 {
+			t.Errorf("the refused edit wrote a row: %d", n)
+		}
+		assertDBSound(t, o)
 	})
 }
 
 // The generic table editor on the tables that changed: a primary-key column (vendor_stock_state.quality_level, now the fourth) is locked, the key of a row has four parts, an
 // edit of another column finds the row by all of them, and the two new columns that hold numbers are editable.
+// A characterization test: the table editor did not change in #1335 and this passes on the code of before it (#1339); it pins the behaviour on the new layout.
 func TestTableEditorOnTheChangedTablesOf1600(t *testing.T) {
 	o := &Ops{S: testsave.PlayerWithSQLIn(t, testsave.Layout1600, `insert into actors(id,class,map) values (9,'c','HaggaBasin');`)}
 	testsave.Exec(t, o.S, `insert into vendor_stock_state(vendor_id,player_id,template_id,quality_level,amount_bought) values ('v1',1,'a',0,3),('v1',1,'a',2,1)`)

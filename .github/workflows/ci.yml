@@ -60,12 +60,12 @@ jobs:
         run: go tool cover -func=coverage.out | tail -1
       - name: go test (the game's newer save layout, #588)
         # every test that builds a save runs again with the layout the game has written since its update of early November 2026 (markers.map_name_id, map_names)
-        run: go test -count=1 ./internal/save/... ./internal/ops/... ./internal/diff/... ./internal/web/... ./internal/testsave/...
+        run: go test -count=1 ./internal/save/... ./internal/ops/... ./internal/diff/... ./internal/web/... ./internal/testsave/... ./internal/layoutroll/... ./cmd/tabr-tau/...
         env:
           TABR_TEST_LAYOUT: map_names
       - name: go test (the save layout of game 1.6.0.0, #1335)
         # and again with the layout of game 1.6.0.0 (2026-12-01): vehicle_modules.quality_level, vendor_stock_state.quality_level in its primary key, recovered_vehicles.recovery_durability_cost, travel_return_info.dimension, the foreign keys of player_faction_reputation, three new tables, one new index
-        run: go test -count=1 ./internal/save/... ./internal/ops/... ./internal/diff/... ./internal/web/... ./internal/testsave/...
+        run: go test -count=1 ./internal/save/... ./internal/ops/... ./internal/diff/... ./internal/web/... ./internal/testsave/... ./internal/layoutroll/... ./cmd/tabr-tau/...
         env:
           TABR_TEST_LAYOUT: "1.6.0.0"
 
