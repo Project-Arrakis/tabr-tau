@@ -102,9 +102,11 @@ func (o *Ops) DuplicateVehicle(a Args) (any, error) {
 		if src == nil {
 			return apierr.New(apierr.ErrNotFound, "that is not one of your vehicles")
 		}
-		// Polar Cap content is refused by the vehicle's own class as well as by its modules' names (#1339): a T6_Polar vehicle whose modules carry no "polar" in their names is still one
-		if c, _ := src["class"].(string); isPolar(c) {
-			return refusePolar("the vehicle's class " + clip(c))
+		// Polar Cap content is refused by the vehicle's own class as well as by its modules' names (#1339): a T6_Polar vehicle whose modules carry no "polar" in their names is still one.
+		// The blueprint name is matched and shown, not the whole class path (#1341): the folder of a vehicle says nothing about what it is, and the path is longer than clip keeps, so
+		// the name could be cut off the message ("/Game/Dune/Systems/Vehicles/Blueprints/GroundVehicles/" alone is 55 bytes).
+		if c, _ := src["class"].(string); isPolar(blueprintClass(c)) {
+			return refusePolar("the vehicle's class " + clip(blueprintClass(c)))
 		}
 		if err := refuseStored(m.One, id, "duplicated"); err != nil {
 			return err

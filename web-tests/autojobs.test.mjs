@@ -9,7 +9,7 @@ afterEach(closeAll);
 const JOBS = [
   { id: 'water', label: 'Base water', desc: 'Fills Water Cisterns, Windtraps and Blood Purifiers to capacity.', key: 'autoRefillWater', ready: true, reason: '', on: true },
   { id: 'power', label: 'Base power', desc: 'Tops up generators, wind turbines and windtraps (fuel, lubricant, filters).', key: 'autoRefillPower', ready: true, reason: '', on: true },
-  { id: 'repair-vehicles', label: 'Repair vehicles', desc: 'Repairs every part of your own vehicles to full durability.', key: 'autoRepairVehicles', ready: true, reason: '', on: false },
+  { id: 'repair-vehicles', label: 'Repair vehicles', desc: 'Repairs every part of your own vehicles to full durability. A part whose full durability is not known is left alone, and the pass says so.', key: 'autoRepairVehicles', ready: true, reason: '', on: false },
   { id: 'fill-blood', label: 'Fill blood sacks', desc: 'Fills the blood sacks you carry.', key: 'autoFillBloodSacks', ready: false, reason: 'arrives with the blood sack feature', on: true },
   { id: 'refuel', label: 'Refuel vehicles', desc: 'Fills the fuel tank of your own vehicles.', key: 'autoRefuelVehicles', ready: false, reason: 'arrives with the refuel feature', on: true },
 ];

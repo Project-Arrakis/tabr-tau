@@ -21,7 +21,8 @@ func vehicleType(name string) string {
 
 // vehicleDetails adds what the console's vehicle row and its expanded view show, all read from the save and never guessed:
 //
-//	condition  the durability of the weakest module in percent (current / full durability), nil when no module has a known full durability
+//	condition  the durability of the weakest module in percent (current / full durability), nil when no module has a known full durability and nil when a module of a quality
+//	           other than 0 (game 1.6.0.0) has a durability record: its full durability is not known, so the figure could read 100 % while that module is nearly broken
 //	fuel       the current fuel from the vehicle component, nil when there is none; fuelMax and fuelPercent (never above 100) come from the tank of the chassis (tankOf)
 //	components every module with its durability: current (0 when the record leaves it out; nil without a durability record), max (the full
 //	           durability a repair raises it to, moduleMaxSQL; nil when unknown) and percent only where both are known
@@ -30,11 +31,17 @@ func vehicleType(name string) string {
 //	           vehicle has none
 func (o *Ops) vehicleDetails(v map[string]any) {
 	// max is the rule a repair uses, so the figures here and a repair agree: a maximum worn down below the full durability shows as wear
+	quality := o.S.VehicleModulesHaveQuality()
+	gradedSQL := "0"
+	if quality {
+		gradedSQL = "case when coalesce(quality_level,0) <> 0 then 1 else 0 end"
+	}
 	mods, _ := o.S.Query(`select id, template_id,
 			case when json_type(stats,'`+schema.VehicleModuleDurabilityKey+`') is not null then coalesce(`+moduleCurrent+`,0) end current,
-			`+moduleMaxSQL(o.S.VehicleModulesHaveQuality())+` max
+			`+moduleMaxSQL(quality)+` max, `+gradedSQL+` graded
 		from vehicle_modules where vehicle_id=? order by id`, v["id"])
 	var lowest *float64
+	graded := false // a module of a quality other than 0 that has a durability record: its full durability is not known (moduleMaxSQL), so it cannot take part in the weakest-part figure
 	comps := make([]map[string]any, 0, len(mods))
 	moduleIDs := make([]string, 0, len(mods))
 	for _, m := range mods {
@@ -42,6 +49,9 @@ func (o *Ops) vehicleDetails(v map[string]any) {
 			moduleIDs = append(moduleIDs, id)
 		}
 		c := map[string]any{"template_id": m["template_id"], "current": m["current"], "max": m["max"], "percent": nil}
+		if g, _ := toFloat(m["graded"]); g != 0 && m["current"] != nil {
+			graded = true
+		}
 		cur, ok1 := toFloat(m["current"])
 		mx, ok2 := toFloat(m["max"])
 		if ok1 && ok2 && mx > 0 {
@@ -59,7 +69,9 @@ func (o *Ops) vehicleDetails(v map[string]any) {
 	}
 	v["components"] = comps
 	v["condition"] = nil
-	if lowest != nil {
+	// A graded module drops out of the weakest-part figure (it has no known maximum), so with one present the figure could read 100 % while that module is nearly broken (#1341).
+	// The vehicle-level figure is then not known (nil, which the page shows as "-"); the modules keep their own figures, and the graded one shows none.
+	if lowest != nil && !graded {
 		v["condition"] = *lowest
 	}
 

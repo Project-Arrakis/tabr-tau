@@ -62,13 +62,21 @@ func AutoJobs() []AutoJob {
 				return r.summary, "", nil
 			}},
 		{ID: "repair-vehicles", Label: "Repair vehicles", Key: "autoRepairVehicles", Default: true, Ready: true, noun: "vehicles", repairs: true,
-			Desc: "Repairs every part of your own vehicles to full durability.",
+			Desc: "Repairs every part of your own vehicles to full durability. A part whose full durability is not known is left alone, and the pass says so.",
 			run: func(m *save.Mut, c player) (string, string, error) {
 				n, err := repairVehiclesTx(m, c.Controller, 100, 0)
-				if err != nil || n == 0 {
+				if err != nil {
 					return "", "", err
 				}
-				return many(int(n), "vehicle part repaired", "vehicle parts repaired"), "", nil
+				// the parts a repair leaves alone are said, as the manual repair says them (withoutKnownMax): a graded module of game 1.6.0.0 has no known full durability (#1341)
+				note, err := repairSkippedNote(m, c.Controller)
+				if err != nil {
+					return "", "", err
+				}
+				if n == 0 {
+					return "", note, nil
+				}
+				return many(int(n), "vehicle part repaired", "vehicle parts repaired"), note, nil
 			}},
 		{ID: "repair-gear", Label: "Repair worn equipment, loadout and backpack", Key: "autoRepairGear", Default: true, Ready: true, noun: "worn equipment, loadout and backpack", repairs: true,
 			Desc: "Repairs what you wear, your loadout and the items in your backpack.",
@@ -119,6 +127,34 @@ func AutoJobs() []AutoJob {
 				return many(len(st.todo), "vehicle refuelled", "vehicles refuelled"), "", nil
 			}},
 	}
+}
+
+// repairSkippedNote is the sentence for the vehicle parts the repair job leaves alone because their full durability is not known (a graded module, a scrap-tier one, a template the
+// tables do not cover): the same count and template names as withoutKnownMax and withoutKnownMaxTemplates of the manual repair, counted inside the pass's edit under the layout the
+// edit asks for. It is empty when there are none. The pass shows it after "Not done:".
+func repairSkippedNote(m *save.Mut, controller int64) (string, error) {
+	quality, err := moduleQualityColumn(m)
+	if err != nil {
+		return "", err
+	}
+	max := moduleMaxSQL(quality)
+	r, err := m.One(`select count(*) c`+repairScopeSQL+` and `+max+` is null`, controller, 0, 0)
+	if err != nil || r == nil {
+		return "", err
+	}
+	n, _ := toFloat(r["c"])
+	if n == 0 {
+		return "", nil
+	}
+	templates, err := templatesWithoutKnownMax(m.Query, controller, 0, max)
+	if err != nil {
+		return "", err
+	}
+	text := many(int(n), "vehicle part has", "vehicle parts have") + " no known maximum and " + map[bool]string{true: "was", false: "were"}[n == 1] + " left alone"
+	if len(templates) > 0 {
+		text += " (" + strings.Join(templates, ", ") + ")"
+	}
+	return text, nil
 }
 
 // AutoJobError is a job of the pass that failed. The whole pass was rolled back: no job changed anything.

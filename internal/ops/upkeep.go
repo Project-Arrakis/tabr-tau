@@ -347,7 +347,8 @@ func moduleRuleSQL() string {
 // Game 1.6.0.0 (#1335, #1339): when the save has vehicle_modules.quality_level (quality true), a module whose quality is not 0 has no known maximum at all. Nothing shows that a
 // rolled quality leaves the module's full durability as the table says, and the maximum its own row records may already be worn down by a workbench repair, so raising it to that
 // number would report a worn module as repaired and show it at 100 %. Such a module is left alone, shown without a percentage and counted as "without a known maximum" (every
-// module of the saves seen has quality 0). A NULL quality counts as 0 (the column is NOT NULL, so this only guards a layout that is not known).
+// module of the saves seen has quality 0). A NULL quality counts as 0 (the column is NOT NULL, so this only guards a layout that is not known). The coalesce states that; it does not
+// change the answer, because the case-when below falls to its else branch for a NULL quality anyway (NULL <> 0 is not true). The test of it is a characterization test, not a regression test.
 func moduleMaxSQL(quality bool) string {
 	rule := moduleRuleSQL()
 	max := "max(coalesce(" + rule + ", " + moduleDecayed + "), coalesce(" + moduleDecayed + ", " + rule + "))"
@@ -383,22 +384,16 @@ func (o *Ops) RepairVehiclesWhere(pct, vehicleID int64) (any, error) {
 	}
 	counted := o.S.VehicleModulesHaveQuality() // the counts below and the write use this one answer; the edit asks again and stops if it differs (repairVehiclesWith)
 	max := moduleMaxSQL(counted)
-	scope := ` from vehicle_modules where vehicle_id in (` + ownedVehicleSQL + `) and json_valid(stats,8) and json_type(stats,'` + schema.VehicleModuleDurabilityKey + `') is not null and (? = 0 or vehicle_id = ?)`
+	scope := repairScopeSQL
 	rows, err := o.S.Query(`select count(*) total,
 		coalesce(sum(case when `+max+` is not null and coalesce(`+moduleCurrent+`,0) < `+max+` * ?/100.0 then 1 else 0 end),0) repairable,
 		coalesce(sum(case when `+max+` is null then 1 else 0 end),0) nomax`+scope, pct, p.Controller, vehicleID, vehicleID)
 	if err != nil {
 		return nil, err
 	}
-	unknown, err := o.S.Query(`select distinct template_id t`+scope+` and `+max+` is null order by template_id`, p.Controller, vehicleID, vehicleID)
+	noMax, err := templatesWithoutKnownMax(o.S.Query, p.Controller, vehicleID, max)
 	if err != nil {
 		return nil, err
-	}
-	var noMax []string
-	for _, r := range unknown {
-		if t, ok := r["t"].(string); ok {
-			noMax = append(noMax, t)
-		}
 	}
 	var n int64
 	_, err = o.S.Mutate("repair vehicles", func(m *save.Mut) error {
@@ -418,6 +413,26 @@ func (o *Ops) RepairVehiclesWhere(pct, vehicleID int64) (any, error) {
 	return map[string]any{"ok": true, "modules": rows[0]["total"], "repaired": n, "withoutKnownMax": rows[0]["nomax"], "withoutKnownMaxTemplates": noMax}, nil
 }
 
+// repairScopeSQL is the from-and-where of the modules a repair looks at: those of the character's own vehicles that have a durability record (parameters: the controller id, the
+// vehicle id twice; vehicle id 0 means all of them). The counts of the manual repair and the notes of the automatic one use the same scope.
+const repairScopeSQL = ` from vehicle_modules where vehicle_id in (` + ownedVehicleSQL + `) and json_valid(stats,8) and json_type(stats,'` + schema.VehicleModuleDurabilityKey + `') is not null and (? = 0 or vehicle_id = ?)`
+
+// templatesWithoutKnownMax lists the module templates in the repair's scope that have no known maximum (max is the moduleMaxSQL expression the caller counts with), the ones a repair
+// leaves alone. query is the session's query, or the edit's own inside an edit.
+func templatesWithoutKnownMax(query func(string, ...any) ([]save.Row, error), controller, vehicleID int64, max string) ([]string, error) {
+	rows, err := query(`select distinct template_id t`+repairScopeSQL+` and `+max+` is null order by template_id`, controller, vehicleID, vehicleID)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range rows {
+		if t, ok := r["t"].(string); ok {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
 // repairVehiclesTx is the write of RepairVehiclesWhere inside the edit m, for the character with this controller id (vehicleID 0: all of
 // the character's vehicles). It returns how many modules it repaired; a module already at its full durability is not written, so a pass
 // that finds everything repaired changes no rows. The threshold (1 to 100) is not checked here.
@@ -434,7 +449,7 @@ func repairVehiclesWith(m *save.Mut, controller, pct, vehicleID int64, counted *
 		return 0, err
 	}
 	if counted != nil && *counted != quality {
-		return 0, errors.New("the save's table layout changed while the repair was being worked out, so it was not applied. Nothing was changed")
+		return 0, apierr.New(apierr.ErrConflict, "The save's table layout changed while the repair was being worked out, so it was not applied. Nothing was changed.")
 	}
 	max := moduleMaxSQL(quality)
 	// current durability goes to the full value; a recorded decayed maximum goes there too when it is below it (one that is already
