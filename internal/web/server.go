@@ -14,6 +14,7 @@ import (
 	"github.com/Project-Arrakis/tabr-tau/internal/apierr"
 	"github.com/Project-Arrakis/tabr-tau/internal/catalog"
 	"github.com/Project-Arrakis/tabr-tau/internal/settings"
+	"io"
 	"io/fs"
 	"log"
 	"net"
@@ -510,11 +511,35 @@ func allowLongWrite(w http.ResponseWriter) {
 func postArgsMax(w http.ResponseWriter, r *http.Request, max int64) (ops.Args, bool) {
 	a := ops.Args{}
 	r.Body = http.MaxBytesReader(w, r.Body, max)
-	if err := json.NewDecoder(r.Body).Decode(&a); err != nil && err.Error() != "EOF" {
+	dec := json.NewDecoder(r.Body)
+	err := dec.Decode(&a)
+	if err == nil {
+		// Nothing but white space may follow the object: a handler must not act on part of what was sent (#620, D10-1).
+		if _, tail := dec.Token(); tail != io.EOF {
+			err = tail
+			if err == nil {
+				err = errors.New("data after the JSON object")
+			}
+		}
+	}
+	if err != nil && err.Error() != "EOF" {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"error": fmt.Sprintf("The request is larger than the editor accepts for this action (%s at most).", sizeWords(tooBig.Limit)), "code": "too_large"})
+			return nil, false
+		}
 		respond(w, nil, apierr.New(apierr.ErrBadRequest, "invalid JSON body"))
 		return nil, false
 	}
 	return a, true
+}
+
+// sizeWords writes a limit in whole MiB when it is one ("4 MiB"), else in bytes.
+func sizeWords(n int64) string {
+	if n >= 1<<20 && n%(1<<20) == 0 {
+		return fmt.Sprintf("%d MiB", n>>20)
+	}
+	return fmt.Sprintf("%d bytes", n)
 }
 
 func (s *Server) post(path string, fn func(a ops.Args) (any, error)) { s.postMax(path, 4<<20, fn) }
