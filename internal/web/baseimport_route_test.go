@@ -174,14 +174,14 @@ func TestImportRoutesTakeAFileLargerThanOtherRoutesButNotWithoutLimit(t *testing
 	if m := decodeBody(t, w); w.Code != 422 || !strings.Contains(m["error"].(string), "larger than 16 MiB") {
 		t.Fatalf("over the file limit: %d %.200s", w.Code, w.Body.String())
 	}
-	// and a body over the request limit is not read
+	// and a body over the request limit is not read (413, with the limit in the sentence)
 	w = postEdit(t, s, "/api/bases/backups/import-preview", `{"text":"`+strings.Repeat("a", baseImportBodyMax)+`"}`)
-	if w.Code != http.StatusBadRequest {
+	if w.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("over the request limit: %d %.200s", w.Code, w.Body.String())
 	}
 	// other routes keep their 4 MiB
 	w = postEdit(t, s, "/api/kits/import", `{"text":"`+big+`"}`)
-	if w.Code != http.StatusBadRequest {
+	if w.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("kit import: %d", w.Code)
 	}
 }
