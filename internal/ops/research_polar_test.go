@@ -1,26 +1,33 @@
 package ops
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/testsave"
 )
 
-// A character whose research list has entries of the polar chapter of game 1.6.0.0 (keys as the game's tech-tree nodes give them, see research_polar.go),
+// pe is one entry of the character's research list, as the game writes it.
+func pe(id, state string, isNew bool) string {
+	return fmt.Sprintf(`{"ItemKey":%q,"UnlockedState":%q,"bIsNewEntry":%t}`, id, state, isNew)
+}
+
+// A character whose research list has entries of the polar chapter of game 1.6.0.0 (as the game's tech-tree nodes and a 1.6.0.0 save name them, see research_polar.go),
 // a few older entries the word rules sort, and the recipe list a save has.
-const polarResearchProps = `{"TechKnowledgePlayerComponent":{"m_TechKnowledgePoints":10,"m_TechKnowledge":{"m_TechKnowledgeData":[` +
-	`{"ItemKey":"BLD_WaterTower_Patent","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 0 Water Discipline, Polar
-	`{"ItemKey":"BLD_PolarFabricator_Patent","UnlockedState":"Purchased","bIsNewEntry":false},` + // 1 Construction, Polar
-	`{"ItemKey":"BLD_IceRefinery_Patent","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 2 Construction, Polar
-	`{"ItemKey":"RCP_SandbikeHull_Insulated_6_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 3 Vehicles
-	`{"ItemKey":"RCP_TreadwheelGenerator_PolarCap_6_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 4 Vehicles (the word rules say Construction)
-	`{"ItemKey":"DA_GRP_ChromiumBuggy","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 5 Vehicles group
-	`{"ItemKey":"DA_GRP_Insulated_Combat_Choam_Heavy06","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 6 Combat group
-	`{"ItemKey":"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 7 Combat
-	`{"ItemKey":"RCP_B1C4_Unique_Consumable_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 8 Exploration
-	`{"ItemKey":"RCP_T4_Rifle_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 9 an older entry
-	`{"ItemKey":"BLD_AmmoContainer_Patent","UnlockedState":"ManuallyLocked","bIsNewEntry":false}]}},` + // 10 an entry the game keeps locked
+var polarResearchProps = `{"TechKnowledgePlayerComponent":{"m_TechKnowledgePoints":10,"m_TechKnowledge":{"m_TechKnowledgeData":[` + strings.Join([]string{
+	pe("BLD_WaterTower_Patent", "NotPurchased", true),                         // 0 Water Discipline, Polar
+	pe("BLD_PolarFabricator_Patent", "Purchased", false),                      // 1 Construction, Polar
+	pe("BLD_IceRefinery_Patent", "NotPurchased", true),                        // 2 Construction, Polar
+	pe("RCP_SandbikeHull_Insulated_6_Recipe", "NotPurchased", true),           // 3 Vehicles
+	pe("RCP_TreadwheelGenerator_PolarCap_6_Recipe", "NotPurchased", true),     // 4 Vehicles (the word rules say Construction)
+	pe("DA_GRP_ChromiumBuggy", "NotPurchased", true),                          // 5 Vehicles group
+	pe("DA_GRP_Insulated_Combat_Choam_Heavy06", "NotPurchased", true),         // 6 Combat group
+	pe("RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe", "NotPurchased", true), // 7 Combat
+	pe("RCP_B1C4_Unique_Consumable_Recipe", "NotPurchased", true),             // 8 Exploration
+	pe("RCP_T4_Rifle_Recipe", "NotPurchased", true),                           // 9 an older entry
+	pe("BLD_AmmoContainer_Patent", "ManuallyLocked", false),                   // 10 an entry the game keeps locked
+}, ",") + `]}},` +
 	`"CraftingRecipesLibraryActorComponent":{"m_KnownItemRecipes":[` +
 	`{"BaseRecipeId":{"Name":"HealthPackRecipe"},"m_QualityLevel":0,"m_bIsNew":false,"m_NumberOfRecipeUses":1,"m_bIsLimitedUseRecipe":true,"m_Source":"SchematicPickup"}]}}`
 
@@ -86,7 +93,8 @@ func TestResearchListsThePolarEntriesWithTheirCategoryGroupAndTab(t *testing.T) 
 
 func TestUnlockResearchOnAPolarRecipeWritesOnlyThatEntryAndAddsTheRecipe(t *testing.T) {
 	o := polarOps(t)
-	r, err := o.UnlockResearch(Args{"item_key": "RCP_SandbikeHull_Insulated_6_Recipe"})
+	hull := "RCP_SandbikeHull_Insulated_6_Recipe"
+	r, err := o.UnlockResearch(Args{"item_key": hull})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,12 +117,12 @@ func TestUnlockResearchOnAPolarRecipeWritesOnlyThatEntryAndAddsTheRecipe(t *test
 
 func TestUnlockResearchOnAPolarBuildingMarksItAndWritesWhatTheUnlockRuleSays(t *testing.T) {
 	o := polarOps(t)
-	const key = "BLD_WaterTower_Patent"
-	kind, id, piece := unlockOf(key)
+	const tower = "BLD_WaterTower_Patent"
+	kind, id, piece := unlockOf(tower)
 	if kind != "building" || id == "" || piece == "" {
 		t.Fatalf("a BLD_ key unlocks a building: %q %q %q", kind, id, piece)
 	}
-	if _, err := o.UnlockResearch(Args{"item_key": key}); err != nil {
+	if _, err := o.UnlockResearch(Args{"item_key": tower}); err != nil {
 		t.Fatal(err)
 	}
 	if mustOne(t, o, `select json_extract(properties,'`+researchArr+`[0].UnlockedState') st from actors where id=2`)["st"] != "Purchased" {
@@ -149,7 +157,8 @@ func TestUnlockResearchRefusesAPolarGroupMarker(t *testing.T) {
 // An entry the game keeps locked (UnlockedState ManuallyLocked) is not bought by Unlock research, Unlock all research or Unlock all recipes, and the save is not touched by the refusal.
 func TestUnlockResearchLeavesAnEntryTheGameKeepsLocked(t *testing.T) {
 	o := polarOps(t)
-	if _, err := o.UnlockResearch(Args{"item_key": "BLD_AmmoContainer_Patent"}); err == nil || !strings.Contains(err.Error(), "locked by the game") {
+	locked := "BLD_AmmoContainer_Patent"
+	if _, err := o.UnlockResearch(Args{"item_key": locked}); err == nil || !strings.Contains(err.Error(), "locked by the game") {
 		t.Fatalf("a locked entry must be refused: %v", err)
 	}
 	if o.S.Dirty() {
