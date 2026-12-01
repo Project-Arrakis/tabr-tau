@@ -168,7 +168,10 @@ func main() {
 
 	cd := config.Dir{Path: *cfgDir}
 	cd.SweepStaleTemps(time.Now()) // temp files of a config write that a crash left (only ones older than this start)
-	if v := cd.Validate(); v["ok"] != true {
+	if *cfgDir == "" {
+		// no default folder (LOCALAPPDATA is not set or not a full path) and no --config: the editor starts, and the Config tab and the config settings refuse (#1330)
+		fmt.Fprintln(os.Stderr, "note: "+config.NoFolderMessage+"; the Config tab is unavailable in this run")
+	} else if v := cd.Validate(); v["ok"] != true {
 		fmt.Fprintln(os.Stderr, "warning: config check found problems (see the Config tab):")
 		if e, has := v["error"]; has {
 			fmt.Fprintln(os.Stderr, "  ", e)
@@ -207,7 +210,11 @@ func main() {
 		ws.NoteStartup(note, true)
 	}
 	bootURL := ws.BootURL(base) // single use, valid for 10 minutes; sets this browser's session cookie
-	fmt.Printf("%s\n  save:   %s\n  config: %s\n  ui:     %s\n", versionLine(), s.Path, *cfgDir, bootURL)
+	shownCfg := *cfgDir
+	if shownCfg == "" {
+		shownCfg = "(none: no game config folder is known)"
+	}
+	fmt.Printf("%s\n  save:   %s\n  config: %s\n  ui:     %s\n", versionLine(), s.Path, shownCfg, bootURL)
 	if !save.IsGamesOwnSave(s.Path) {
 		fmt.Println("  note:   " + notLiveLabel + ": this is not the game's save; edits are written at once and do not reach the game unless this file is installed as its game.db")
 	}

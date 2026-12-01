@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Project-Arrakis/tabr-tau/internal/config"
 	"github.com/Project-Arrakis/tabr-tau/internal/layoutroll"
 	"github.com/Project-Arrakis/tabr-tau/internal/testsave"
 )
@@ -204,5 +205,44 @@ func TestLayoutRollRefusesAGameIniWithoutTheLayoutLine(t *testing.T) {
 				t.Fatalf("%v: %s was made", args, e.Name())
 			}
 		}
+	}
+}
+
+// With LOCALAPPDATA empty or not a full path there is no default game config folder: a roll, a dry run and a pass vet given the default refuse, and nothing is read from or written to
+// a folder under the working directory, where a planted Game.ini would otherwise be the one that is rolled (#1330).
+func TestLayoutRollRefusesWithoutAGameConfigFolder(t *testing.T) {
+	for _, local := range []string{"", ".", "rel", "C:"} {
+		t.Run("LOCALAPPDATA="+local, func(t *testing.T) {
+			o, d := layoutTestOptions(t, false)
+			work := t.TempDir()
+			// where the default folder would be if the value were used as it is
+			planted := filepath.Join(work, local, "DuneSandbox", "Saved", "Config", "Windows")
+			if err := os.MkdirAll(planted, 0o755); err != nil {
+				if local != "C:" {
+					t.Fatal(err)
+				}
+			} else if err := os.WriteFile(filepath.Join(planted, "Game.ini"), []byte(layoutTestIni), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			t.Chdir(work)
+			t.Setenv("LOCALAPPDATA", local)
+			dir := config.DefaultDir()
+			for _, args := range [][]string{nil, {"--dry-run"}, {"--set", "4"}, {"vet", "4"}, {"vet", "4", "pass"}} {
+				var out bytes.Buffer
+				err := runLayoutRoll(args, dir, &out, o)
+				if err == nil || !strings.Contains(err.Error(), "LOCALAPPDATA is not set") {
+					t.Fatalf("layout-roll %v with LOCALAPPDATA=%q: %v, want a refusal that says LOCALAPPDATA is not set", args, local, err)
+				}
+			}
+			if b, err := os.ReadFile(filepath.Join(planted, "Game.ini")); err == nil && string(b) != layoutTestIni {
+				t.Fatal("the Game.ini under the working directory was written")
+			}
+			if b, _ := os.ReadFile(filepath.Join(d, "Game.ini")); string(b) != layoutTestIni {
+				t.Fatal("Game.ini was written")
+			}
+			if _, err := os.Stat(o.StatePath); err == nil {
+				t.Fatal("the state file was written by a refused run")
+			}
+		})
 	}
 }

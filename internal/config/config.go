@@ -43,12 +43,25 @@ var editMu sync.Mutex
 // keepConfigBackups is how many backups of one config file are kept; the oldest ever taken is always kept too (it is the file as it was before the editor first wrote it).
 const keepConfigBackups = 60
 
-// DefaultDir is %LOCALAPPDATA%\DuneSandbox\Saved\Config\Windows.
+// NoFolderMessage is what a Dir with no folder says: there is no default folder because LOCALAPPDATA does not name one.
+const NoFolderMessage = "no game config folder is known (LOCALAPPDATA is not set or is not a full path); pass --config"
+
+var errNoFolder = errors.New(NoFolderMessage)
+
+// DefaultDir is %LOCALAPPDATA%\DuneSandbox\Saved\Config\Windows. With LOCALAPPDATA unset, empty, or not a full path (".", "rel", "C:") the folder would be relative to the working
+// directory, so there is no default and the result is "": a Dir with that path refuses every read and write (#1330).
 func DefaultDir() string {
-	return gamefolder.ConfigDir(gamefolder.SavedDir(os.Getenv("LOCALAPPDATA")))
+	local := os.Getenv("LOCALAPPDATA")
+	if local == "" || !filepath.IsAbs(local) {
+		return ""
+	}
+	return gamefolder.ConfigDir(gamefolder.SavedDir(local))
 }
 
 func (d Dir) file(name string) (string, error) {
+	if d.Path == "" {
+		return "", errNoFolder
+	}
 	if !nameRe.MatchString(name) {
 		return "", errors.New("invalid config file name")
 	}
@@ -57,6 +70,9 @@ func (d Dir) file(name string) (string, error) {
 
 // List returns the .ini files, non-empty ones first.
 func (d Dir) List() ([]map[string]any, error) {
+	if d.Path == "" {
+		return nil, errNoFolder
+	}
 	ents, err := os.ReadDir(d.Path)
 	if err != nil {
 		return nil, err
@@ -104,9 +120,12 @@ func (d Dir) Validate() map[string]any {
 	res := map[string]any{"dir": d.Path, "dirExists": false, "ok": true}
 	st, err := os.Stat(d.Path)
 	files := []map[string]any{}
-	if err != nil || !st.IsDir() {
+	if d.Path == "" || err != nil || !st.IsDir() {
 		res["ok"] = false
 		res["error"] = "config folder not found: " + d.Path
+		if d.Path == "" {
+			res["error"] = NoFolderMessage
+		}
 		for _, e := range Expected {
 			files = append(files, map[string]any{"name": e.Name, "purpose": e.Purpose, "exists": false, "missingSections": e.Sections})
 		}
@@ -164,6 +183,9 @@ func (d Dir) Create(name string) error {
 	for _, e := range Expected {
 		if e.Name != name {
 			continue
+		}
+		if d.Path == "" {
+			return errNoFolder
 		}
 		if st, err := os.Stat(d.Path); err != nil || !st.IsDir() {
 			return errors.New("config folder not found: " + d.Path)
@@ -364,6 +386,9 @@ var tempNamePattern = regexp.MustCompile(`\.ini\.tabr-\d+\.tmp$`)
 // files last written more than a minute before startedAt are removed, so the temp file of another editor that is writing right now is never touched, and neither is anything that
 // does not have the exact name of a temp file of this editor. It returns how many it removed.
 func (d Dir) SweepStaleTemps(startedAt time.Time) int {
+	if d.Path == "" {
+		return 0
+	}
 	ents, err := os.ReadDir(d.Path)
 	if err != nil {
 		return 0
@@ -505,6 +530,9 @@ func (d Dir) WriteRaw(name, text string) error {
 
 // Backups lists backups for one file, newest first.
 func (d Dir) Backups(name string) []map[string]any {
+	if d.Path == "" {
+		return []map[string]any{}
+	}
 	stem := strings.TrimSuffix(name, ".ini") + "-"
 	ents, _ := os.ReadDir(d.backupDir())
 	out := []map[string]any{}
@@ -519,6 +547,9 @@ func (d Dir) Backups(name string) []map[string]any {
 
 // Restore puts a backup back in place (the current file is backed up first).
 func (d Dir) Restore(name, backup string) error {
+	if d.Path == "" {
+		return errNoFolder
+	}
 	b, err := os.ReadFile(filepath.Join(d.backupDir(), filepath.Base(backup)))
 	if err != nil {
 		return err
