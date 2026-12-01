@@ -1,5 +1,5 @@
 {
- "source": "DT_ItemTableFillables (/Game/Dune/Systems/Items/DT_ItemTableFillables), read from the installed game's content files on disk, read-only, on 2026-10-25 (game build 1.5.15.x); nothing was written to the game",
+ "source": "DT_ItemTableFillables (/Game/Dune/Systems/Items/DT_ItemTableFillables), read from the installed game's content files on disk, read-only, on 2026-12-01 (game build 26983797, 1.6.0.0); nothing was written to the game",
  "rows": [
   {
    "name": "AdvancedStillsuit",
@@ -91,6 +91,20 @@
    "currentAmount": 0,
    "restriction": "Water",
    "container": true
+  },
+  {
+   "name": "ExplorationSuit_Choam_06_Top",
+   "maxAmount": 500,
+   "currentAmount": 0,
+   "restriction": "Water",
+   "container": false
+  },
+  {
+   "name": "ExplorationSuit_Choam_06_Unique_Top",
+   "maxAmount": 500,
+   "currentAmount": 0,
+   "restriction": "Water",
+   "container": false
   },
   {
    "name": "HighCapacityLiterjon",

@@ -12,12 +12,12 @@ import (
 
 // rowsHash is the SHA-256 of Marshal("", Table()): the rows alone, in the canonical text. It changes when a row is added, removed or changed, and not when the source line is
 // reworded. A refreshed snapshot changes it on purpose, in the same pull request as the tests below that pin the counts.
-const rowsHash = "71c5b015695c5eb5d892f6ecaee844b2cfd8a811ee3dda287b7e3637ce6d258d"
+const rowsHash = "77dccce122db7742fa0d1df97cd22cc372d74a79e14133da3497d9944d4283bf"
 
 func TestTheSnapshotHasTheRowsOfTheGamesTable(t *testing.T) {
 	tab := Table()
-	if len(tab) != 58 {
-		t.Fatalf("%d rows, want 58", len(tab))
+	if len(tab) != 60 {
+		t.Fatalf("%d rows, want 60", len(tab))
 	}
 	var water, blood, waterContainers, waterNotContainers, bloodContainers int
 	for _, r := range tab {
@@ -38,8 +38,8 @@ func TestTheSnapshotHasTheRowsOfTheGamesTable(t *testing.T) {
 			t.Errorf("%s takes %q, a liquid this package does not name", r.Name, r.Restriction)
 		}
 	}
-	// 49 rows take Water (17 containers; 32 that are not: the worn stillsuits and the consumable WaterPack) and 9 take Blood (all containers).
-	if water != 49 || blood != 9 || waterContainers != 17 || waterNotContainers != 32 || bloodContainers != 9 {
+	// 51 rows take Water (17 containers; 34 that are not: the worn stillsuits, the Exploration Suit tops and the consumable WaterPack) and 9 take Blood (all containers).
+	if water != 51 || blood != 9 || waterContainers != 17 || waterNotContainers != 34 || bloodContainers != 9 {
 		t.Errorf("water %d (containers %d, others %d), blood %d (containers %d)", water, waterContainers, waterNotContainers, blood, bloodContainers)
 	}
 }

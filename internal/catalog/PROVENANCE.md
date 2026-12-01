@@ -3,9 +3,9 @@
 | File | What it is | Source | Added |
 |---|---|---|---|
 | `items.json` | Template id, in-game name, category, source, required DLC (name and Steam id) and, for 99 resources, the group of each item | The item catalog of the Dune Awakening Docker console (RedBlink, MIT licence), `runtime/data/admin-items.json`; see `internal/notices/THIRD-PARTY-NOTICES.md` ("Item catalog") for the commits, the blobs and the licence text | #69, #122, #405, #495 |
-| `stacks.json` | For 221 item template ids, the most of the item one inventory slot holds (`{"max": {"<template id>": n}}`) | The game's own item tables: the base item rows, `StackAndDurability.MaxStackSize`. Only items that stack are listed | #240, 2026-10-22 |
-| `volumes.json` | For 4,210 item template ids, the volume of one unit (`{"size": {"<template id>": n}}`; 1,760 are above 0, the rest are listed with no volume) | The game's own item tables: the base item rows of the 20 `DT_BaseItems_*` tables, `StaticData.ItemSize` (no row has an `ItemSizeOverride`). 17 ids that two tables list with different sizes (`D_Turret`, `Thumper`, `Stilltent`, `RespawnBeacon`, `D_Totem`, the seismic probes and thumpers, three Halloween 2026 clothing variants) are left out, not guessed | #357, 2026-10-24 |
-| `customization_unlocks.json` | For 392 cosmetic item template ids, the customization ids that using the item unlocks (625 entries, 614 distinct ids) | The game's own item table `DT_ItemTableCustomizations`, `CustomizationItemStats.UnlockableCustomizations` | #216, 2026-10-20 |
+| `stacks.json` | For 254 item template ids, the most of the item one inventory slot holds (`{"max": {"<template id>": n}}`) | The game's own item tables: the base item rows, `StackAndDurability.MaxStackSize`. Only items that stack are listed. 3 ids that two tables list with different stack sizes (`D_SeismicProbe`, `D_CompactSeismicProbe`, `D_LongRangeSeismicProbe`) are left out, not guessed | #240, 2026-10-22; made again #1334, 2026-12-01 |
+| `volumes.json` | For 4,727 item template ids, the volume of one unit (`{"size": {"<template id>": n}}`; 1,971 are above 0, the rest are listed with no volume) | The game's own item tables: the base item rows of the 20 `DT_BaseItems_*` tables, `StaticData.ItemSize` (no row has an `ItemSizeOverride`). 17 ids that two tables list with different sizes (`D_Turret`, `Thumper`, `Stilltent`, `RespawnBeacon`, `D_Totem`, the seismic probes and thumpers, three Halloween 2026 clothing variants) are left out, not guessed | #357, 2026-10-24; made again #1334, 2026-12-01 |
+| `customization_unlocks.json` | For 422 cosmetic item template ids, the customization ids that using the item unlocks (694 entries, 684 distinct ids) | The game's own item table `DT_ItemTableCustomizations`, `CustomizationItemStats.UnlockableCustomizations` | #216, 2026-10-20; made again #1334, 2026-12-01 |
 | `buildcosts.json` | For 752 building piece types and 527 placeable types, what one unit costs to place (`{"pieces": {"<building type>": {"<item template id>": n}}, "placeables": {...}}`), and for the one map that has its own, the share of that cost a piece costs there (`"placementCostPercent": {"DeepDesert": 50}`) | The game's own building data tables: the type's row (`DT_BuildingData_*`, `DT_PlaceableData_*`) names a group and a tier, and the group table (`DT_BuildableGroupData_Building`, `DT_BuildableGroupData_Placeable`) gives `m_PlacementCosts` for that tier; the map's row in `DT_BuildableMapRegion` gives `m_PlacementCostMultiplier`. Game build `26592269`, read on 2026-11-23 | #1176, 2026-11-23 |
 
 `stacks.json`, `volumes.json` and `customization_unlocks.json` contain only the game's identifiers and integers: no names, text, images or code. They are
@@ -88,7 +88,17 @@ Steam on 2025-10-23 09:07 UTC, with the target build equal to the installed one.
 2026-10-22), and the game had no later update, so they were read from build `20502675`. The tables are read from the installed game's content
 files, read-only; nothing in the game is changed by reading them.
 
-**Not recorded in the repository** (so not stated here): the tool and the exact files used to read the tables, and any licence or terms-of-service
+**Made again for game 1.6.0.0 (#1334, 2026-12-01).** All three files were made again from the tables of Steam build `26983797` (the installed game's manifest, last updated
+2026-12-01 12:01 UTC, target build equal to the installed one), read on 2026-12-01, read-only, with the trainer's `pakread dumpassets` (`DT_BaseItems|CDT_BaseItems` and
+`DT_ItemTableCustomizations`) and `tools/itemtablesgen` of this repository (`go run ./tools/itemtablesgen -items <folder of the DT_BaseItems_* dumps> -customizations <the
+DT_ItemTableCustomizations dump> -out internal/catalog`). The rule was checked first against the dumps of 2026-10-24: it gives `volumes.json` and `stacks.json` of that day byte for
+byte (an id that two tables list with different values is left out of the file of that value; `stacks.json` lists only ids above 1). `customization_unlocks.json` takes every row of
+the table that has at least one unlockable customization; it had no dump of its day to check against. Against the files of before, nothing was removed and no value of an existing id
+changed except one customization (`MTX_Kirab_Buggy_Variant` now unlocks `MTX_Buggy_Kirab`, not `MTX_Buggy_HRC`): 517 item ids were added to `volumes.json` (4,210 to 4,727), 33 to
+`stacks.json` (221 to 254) and 30 to `customization_unlocks.json` (392 to 422). The files carry all changes of the game since the earlier reads, not only those of 1.6.0.0: no dump
+of the builds in between exists to tell them apart.
+
+**Not recorded in the repository for the earlier reads** (so not stated here): the tool and the exact files used to read the tables, and any licence or terms-of-service
 position on using them. The notice for these two files is in `internal/notices/THIRD-PARTY-NOTICES.md` ("Stack sizes and cosmetic unlock ids").
 The game and its data belong to Funcom and this project is unofficial. Whoever refreshes either file should add the game build, the tool and the
 files used to this table in the same pull request.
