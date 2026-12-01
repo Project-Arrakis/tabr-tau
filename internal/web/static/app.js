@@ -1113,6 +1113,9 @@ async function playerSection(s) {
   } else if (s == 'research') {
     const rsAns = await api('/api/player/research');
     RS = rsAns.rows;
+    // a save with no Polar entry (or none of the chosen Polar category) has no such view or filter to stay on
+    if (rsCat == 'Polar' && !RS.some((r) => r.tab == 'Polar')) { rsCat = ''; rsPCat = ''; rsGroup = ''; }
+    if (rsPCat && !RS.some((r) => r.tab == 'Polar' && r.category == rsPCat)) rsPCat = '';
     RSRESET = { entries: rsAns.resetCount || 0, recipes: rsAns.resetRecipes || 0, sets: rsAns.resetSets || 0 };
     h.push(html`<div class="card d-panel"><h3 class="d-head">Research</h3><div class="row">${tip('rstip', 'Buys every entry that unlocks a recipe or a building set and adds what it unlocks.', html`<button class="b d-btn primary" data-act="rsAll" aria-describedby="rstip">Unlock all research</button>`)}</div><div id="rshead"></div><div id="rsout"></div></div>`);
   } else if (s == 'crafting') {
@@ -1219,24 +1222,28 @@ function skillsList() {
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
 // missing shows Repair unlock.
-let RS = null, RSRESET = { entries: 0, recipes: 0, sets: 0 }, CR = null, rsCat = '', rsGroup = '', rsQ = '', crCat = '', crQ = '';
-const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Augmentations', 'Uniques', 'Essentials'];
+let RS = null, RSRESET = { entries: 0, recipes: 0, sets: 0 }, CR = null, rsCat = '', rsPCat = '', rsGroup = '', rsQ = '', crCat = '', crQ = '';
+const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Augmentations', 'Polar', 'Uniques', 'Essentials'];
+// The Polar tab of game 1.6.0.0 is one button: its entries keep their own category (a second filter) and are not counted under the main buttons.
+// what Unlock all says about the entries it left alone: the game keeps them locked, or their state is one the editor does not know
+const skippedNote = (r) => (r.skippedLocked ? `; ${nn(r.skippedLocked, 'entry', 'entries')} left out (locked by the game, or in a state the editor does not know)` : '');
+const rsIn = (r, c) => (c == 'Polar' ? r.tab == 'Polar' : r.category == c && r.tab != 'Polar');
 const LISTMAX = 400;
 function researchList() {
   if (!RS || !$('#rsout')) return;
-  const inCat = RS.filter((r) => !rsCat || r.category == rsCat);
+  const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat)).filter((r) => rsCat != 'Polar' || !rsPCat || r.category == rsPCat);
   const groups = [...new Set(inCat.map((r) => r.productGroup))].sort();
   const words = rsQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => [r.name, r.itemKey, r.type, r.productGroup].join(' ').toLowerCase().includes(w)));
   const done = RS.filter((r) => r.unlocked).length;
   const rsFiltered = !!(rsQ.trim() || rsGroup);
-  setHTML($('#rshead'), html`<div class="sub"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.map((c) => html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}">${c} (${RS.filter((r) => r.category == c).length})</button>`)}</div>
-    <div class="row">${rsCat ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
+  setHTML($('#rshead'), html`<div class="sub"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.filter((c) => c != 'Polar' || RS.some((r) => r.tab == 'Polar')).map((c) => html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}">${c} (${RS.filter((r) => rsIn(r, c)).length})</button>`)}</div>
+    <div class="row">${rsCat == 'Polar' ? html`<select id="rsPCat" aria-label="Category on the Polar tab"><option value="">All Polar categories</option>${[...new Set(RS.filter((r) => r.tab == 'Polar').map((r) => r.category))].sort().map((g) => html`<option ${g == rsPCat ? 'selected' : ''}>${g}</option>`)}</select>` : ''}${rsCat ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
     <input id="rsq" aria-label="Filter the research" placeholder="Filter by name, key, type or group" size="34" value="${rsQ}"><button class="b sec d-btn" data-act="rsfilter">Filter</button><button class="b sec d-btn" data-act="rsclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'entry', 'entries', rsFiltered)}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${done} of ${RS.length} entries unlocked in all.</span></div>
     <div class="row">${RSRESET.entries ? tip('rsresetnote', `Puts the research back to what a new character has: every bought entry except the four a new character starts with goes back to not bought, and the ${nn(RSRESET.recipes, 'recipe', 'recipes')} and ${nn(RSRESET.sets, 'building set', 'building sets')} they gave are taken out again. After a typed confirmation, in one edit. Intel is not given back.`, html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote">Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button>`) : html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote" disabled>Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button><span class="mut" id="rsresetnote">Nothing to reset: no entry beyond the four a new character starts with is bought.</span>`}</div>`);
-  const state = (r) => (r.unlocked ? html`<span class="ok">Unlocked</span>` : r.purchased ? html`<span class="warn">Purchased, ${r.unlockKind} missing</span>` : html`<span class="mut">Not purchased</span>`);
-  const act = (r) => (!r.actionable ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}" title="A group marker; unlock its individual entries">Group</button> <span class="mut" id="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}">A group marker; unlock its entries.</span>` : r.unlocked ? '' :
+  const state = (r) => (r.unlocked ? html`<span class="ok">Unlocked</span>` : r.purchased ? html`<span class="warn">Purchased, ${r.unlockKind} missing</span>` : html`<span class="mut">${r.locked ? (r.state == 'ManuallyLocked' ? 'Locked by the game' : 'Locked or unknown state') : 'Not purchased'}</span>`);
+  const act = (r) => (r.locked ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="rsl${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}" title="${r.state == 'ManuallyLocked' ? 'The game keeps this entry locked' : 'The editor does not unlock an entry in a state it does not know'}">${r.state == 'ManuallyLocked' ? 'Locked' : 'Locked or unknown state'}</button> <span class="mut" id="rsl${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}">${r.state == 'ManuallyLocked' ? 'The game keeps this entry locked.' : 'The editor leaves an entry in this state alone.'}</span>` : !r.actionable ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}" title="A group marker; unlock its individual entries">Group</button> <span class="mut" id="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}">A group marker; unlock its entries.</span>` : r.unlocked ? '' :
     html`<button class="b sm d-btn primary sm" data-act="rsUnlock" data-key="${r.itemKey}">${r.needsRepair ? 'Repair unlock' : 'Unlock'}</button>`);
   setHTML($('#rsout'), tbl([{ k: 'name', label: 'Research', f: (r) => html`<span title="${r.itemKey}">${r.name}</span>` }, { k: 'itemKey', label: 'Key', cls: 'mut' }, { k: 'type', label: 'Type' },
     { k: 'productGroup', label: 'Product group' }, { k: 'state', label: 'State', f: state }], rows.slice(0, LISTMAX), { actions: act, empty: 'No research entry matches.' }));
@@ -1247,7 +1254,7 @@ function craftingList() {
   const words = crQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => words.every((w) => [r.name, r.recipeId, r.category, r.source].join(' ').toLowerCase().includes(w)));
   const known = CR.filter((r) => r.known).length;
-  setHTML($('#crhead'), html`<div class="sub"><button data-crcat="" class="${crCat == '' ? 'on' : ''}">All (${CR.length})</button>${RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques').map((c) => html`<button data-crcat="${c}" class="${crCat == c ? 'on' : ''}">${c} (${CR.filter((r) => r.category == c).length})</button>`)}</div>
+  setHTML($('#crhead'), html`<div class="sub"><button data-crcat="" class="${crCat == '' ? 'on' : ''}">All (${CR.length})</button>${RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != 'Polar').map((c) => html`<button data-crcat="${c}" class="${crCat == c ? 'on' : ''}">${c} (${CR.filter((r) => r.category == c).length})</button>`)}</div>
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known} of ${CR.length} known.</span></div>`);
   setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => html`<span title="${r.recipeId}">${r.name}</span>${r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : ''}` }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
@@ -3650,8 +3657,8 @@ const A = {
   ctfilter: () => { ctQ = val('ctq'); catalogList(); },
   ctclear: () => { ctQ = ''; catalogList(); },
   ctGive: (d) => act(async () => { await api('/api/player/give-items', { items: [{ template_id: d.id, quantity: 1, quality: 0 }] }); toast('Item added to your backpack' + NOT_SAVED); }, null),
-  bsAll: async () => (await ask({ title: 'Unlock all building sets?', body: 'Every building set in the list below, except the experimental ones, is added to the sets you have learned. This is one edit.', ok: 'Unlock all' })) && act(async () => { const r = await api('/api/player/building-sets/unlock-all', {}); toast(r.added ? `Learned ${r.added} building sets` + NOT_SAVED : 'All building sets are already learned.'); }, null),
-  rsAll: async () => (await ask({ title: 'Unlock all research?', body: 'Every research entry that unlocks a recipe or a building set is bought, and the recipes and sets they unlock are added. One edit.', ok: 'Unlock all' })) && act(async () => { const r = await api('/api/player/research/unlock-all', {}); toast(r.bought || r.repaired ? `Research: ${r.bought} bought, ${r.repaired} repaired, ${r.unlocksAdded} recipes or sets added` + NOT_SAVED : 'All research is already unlocked.'); }, null),
+  bsAll: async () => (await ask({ title: 'Unlock all building sets?', body: 'Every building set in the list below, except the experimental ones, is added to the sets you have learned. This is one edit.', ok: 'Unlock all' })) && act(async () => { const r = await api('/api/player/building-sets/unlock-all', {}); toast((r.added ? `Learned ${r.added} building sets` : 'All building sets are already learned') + skippedNote(r) + (r.added ? NOT_SAVED : '.')); }, null),
+  rsAll: async () => (await ask({ title: 'Unlock all research?', body: 'Every research entry that unlocks a recipe or a building set is bought, and the recipes and sets they unlock are added. One edit.', ok: 'Unlock all' })) && act(async () => { const r = await api('/api/player/research/unlock-all', {}); toast((r.bought || r.repaired ? `Research: ${r.bought} bought, ${r.repaired} repaired, ${r.unlocksAdded} recipes or sets added` : 'All research is already unlocked') + skippedNote(r) + (r.bought || r.repaired ? NOT_SAVED : '.')); }, null),
   crAll: async () => (await ask({ title: 'Unlock all recipes?', body: 'Every crafting recipe your research tree offers that you do not know yet is added to your known recipes. One edit.', ok: 'Unlock all' })) && act(async () => { const r = await api('/api/player/crafting/unlock-all', {}); toast(r.added ? `Added ${r.added} recipes` + NOT_SAVED : 'You already know every recipe.'); }, null),
   lvReset: () => {
     const xp = SUMMARY && Number.isInteger(SUMMARY.xp) ? SUMMARY.xp : 0;
@@ -3713,7 +3720,7 @@ const A = {
     act(async () => { const r = await api('/api/bases/claim/apply', body); LC = null; toast((r.levelRaised && !r.added ? `Land claim: vertical level raised to ${r.level}` : `Land claim: ${r.added} cell${r.added === 1 ? '' : 's'} added` + (r.levelRaised ? `, vertical level ${r.level}` : '')) + NOT_SAVED); }, null);
   },
   rsfilter: () => { rsQ = val('rsq'); researchList(); },
-  rsclear: () => { rsQ = ''; rsGroup = ''; researchList(); },
+  rsclear: () => { rsQ = ''; rsGroup = ''; rsPCat = ''; researchList(); },
   rsUnlock: (d) => act(async () => { const r = await api('/api/player/research/unlock', { item_key: d.key }); toast((r.repaired ? 'Unlock repaired' : r.alreadyPurchased ? 'Already purchased' : 'Research unlocked') + NOT_SAVED); }, null),
   crfilter: () => { crQ = val('crq'); craftingList(); },
   crclear: () => { crQ = ''; craftingList(); },
@@ -3903,7 +3910,7 @@ document.addEventListener('click', (e) => {
   const cf = e.target.closest('[data-ctf]');
   if (cf) { ctFilter = cf.dataset.ctf; catalogList(); return; }
   const rc = e.target.closest('[data-rscat]');
-  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; researchList(); return; }
+  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; rsPCat = ''; researchList(); return; }
   const cc = e.target.closest('[data-crcat]');
   if (cc) { crCat = cc.dataset.crcat; craftingList(); return; }
   const sg = e.target.closest('[data-skgrp]');
@@ -3951,6 +3958,7 @@ document.addEventListener('change', (e) => {
     return;
   }
   if (t.id == 'rsGrp') { rsGroup = t.value; researchList(); return; }
+  if (t.id == 'rsPCat') { rsPCat = t.value; rsGroup = ''; researchList(); return; }
   if (t.id == 'tmap') { tmapSync(); goPlaces(true); return; }
   if (t.id == 'tdsel') { const d = t.value === '' ? null : TD[+t.value]; GO.pick = d ? +t.value : null; if (d) { goSet('tx', Math.round(d.x)); goSet('ty', Math.round(d.y)); goSet('tz', Math.round(d.z)); } goNote(); return; }
   if (t.id == 'lcLvl' && LC) { LC.level = +t.value; claimEditorDraw(); return; }

@@ -495,8 +495,22 @@ func (o *Ops) UnlockAllBuildingSets() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var added int
+	var added, skipped int
 	if _, err := o.S.Mutate("unlock all building sets", func(m *save.Mut) error {
+		// A set whose research entry the editor does not act on (the game keeps it locked, researchBuyable) is not taught either: the
+		// research list is where the game says so, and teaching the set directly would walk around it.
+		locked := map[string]bool{}
+		lrows, err := m.Query(`select json_extract(i.value,'$.ItemKey') k from actors a, json_each(a.properties,'`+researchArr+`') i
+			where a.id=? and json_extract(i.value,'$.ItemKey') like 'BLD\_%' escape '\' and not coalesce(`+researchBuyableSQL+`,0)`, p.Pawn)
+		if err != nil {
+			return err
+		}
+		for _, r := range lrows {
+			if k, _ := r["k"].(string); k != "" {
+				_, id, _ := unlockOf(k)
+				locked[id] = true
+			}
+		}
 		learned := map[string]bool{}
 		rows, err := m.Query(`select learned_building_set s from building_progression_learned_building_sets where character_id=?`, p.Controller)
 		if err != nil {
@@ -512,6 +526,10 @@ func (o *Ops) UnlockAllBuildingSets() (any, error) {
 			if _, exp := buildingGroup(e.ID, e.Name); exp || learnedAlias(learned, e.ID) {
 				continue
 			}
+			if locked[e.ID] {
+				skipped++
+				continue
+			}
 			if _, err := m.Exec(`insert or ignore into building_progression_learned_building_sets(character_id, learned_building_set) values (?,?)`, p.Controller, e.ID); err != nil {
 				return err
 			}
@@ -522,7 +540,7 @@ func (o *Ops) UnlockAllBuildingSets() (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return map[string]any{"ok": true, "added": added}, nil
+	return map[string]any{"ok": true, "added": added, "skippedLocked": skipped}, nil
 }
 
 // UnlockAllResearch buys every research entry that unlocks something (recipes and buildings; group markers have nothing of their own),
@@ -532,7 +550,7 @@ func (o *Ops) UnlockAllResearch() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var bought, repaired, added int
+	var bought, repaired, added, skipped int
 	if _, err := o.S.Mutate("unlock all research", func(m *save.Mut) error {
 		rows, err := m.Query(`select i.key idx, json_extract(i.value,'$.ItemKey') k, json_extract(i.value,'$.UnlockedState') st from actors a, json_each(a.properties,'`+researchArr+`') i where a.id=? order by i.key`, p.Pawn)
 		if err != nil {
@@ -542,6 +560,10 @@ func (o *Ops) UnlockAllResearch() (any, error) {
 			key, _ := r["k"].(string)
 			kind, id, piece := unlockOf(key)
 			if key == "" || id == "" {
+				continue // a group marker
+			}
+			if st, _ := r["st"].(string); !researchBuyable(st) {
+				skipped++ // an entry the game keeps locked, or in a state this editor does not know (researchBuyable)
 				continue
 			}
 			did := false
@@ -585,7 +607,7 @@ func (o *Ops) UnlockAllResearch() (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return map[string]any{"ok": true, "bought": bought, "repaired": repaired, "unlocksAdded": added}, nil
+	return map[string]any{"ok": true, "bought": bought, "repaired": repaired, "unlocksAdded": added, "skippedLocked": skipped}, nil
 }
 
 // UnlockAllRecipes adds every crafting recipe the character's research tree offers and the character does not know yet.
@@ -597,7 +619,7 @@ func (o *Ops) UnlockAllRecipes() (any, error) {
 	var added int
 	if _, err := o.S.Mutate("unlock all crafting recipes", func(m *save.Mut) error {
 		rows, err := m.Query(`select json_extract(i.value,'$.ItemKey') k from actors a, json_each(a.properties,'`+researchArr+`') i
-			where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\'`, p.Pawn)
+			where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\' and `+researchBuyableSQL, p.Pawn)
 		if err != nil {
 			return err
 		}

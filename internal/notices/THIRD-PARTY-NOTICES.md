@@ -518,6 +518,16 @@ repository.
 This project is unofficial and not affiliated with or endorsed by Funcom; the game, its tables and its names belong to their owners, and the file is included only so the editor
 can return what the game's own tables say a base cost. If you hold the rights and want the file changed or removed, open an issue on this repository.
 
+## Research entries of the polar chapter: taken from the game's own tech-tree files
+
+- `internal/ops/research_polar.go` (added in #1342, 2026-12-01, game build 26983797): for 64 research keys of game 1.6.0.0 (the entries of the game's Polar research tab and the member recipes of its groups), the category
+  and product group of the entry and whether it is on the Research screen's Polar tab. It is read from the game's content files (`Content/Dune/Systems/TechKnowledge/Data/TechTreeNodes`), read-only,
+  with the trainer's `pakread dumpassets`. It holds research keys (recipe, group and building identifiers, which the save itself stores) and category names: no text, images or code of the game.
+  It is compiled into the executable and used for one thing: to list those entries in the Research tab of the editor under the category the game gives them.
+
+This project is unofficial and not affiliated with or endorsed by Funcom; the game, its files and its names belong to their owners. If you hold the rights and want the table changed or
+removed, open an issue on this repository.
+
 ## Place names, arrival points, taxi points, fillable items and the save's table layout: taken from the game's own data
 
 Seven more groups of embedded files hold data that comes from the game itself and not from the Dune Docker console. They are embedded in the executable.

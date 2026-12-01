@@ -16,7 +16,7 @@ import (
 // console/api/src/duneDb.js and console/api/src/duneDb/presentation.js, MIT, RedBlink).
 //
 // In a save the research tree is the character actor's TechKnowledgePlayerComponent.m_TechKnowledge.m_TechKnowledgeData, a list of
-// {ItemKey, UnlockedState (Purchased / NotPurchased), bIsNewEntry}. A "RCP_x" key unlocks the crafting recipe "x", which lives in
+// {ItemKey, UnlockedState (Purchased / NotPurchased / ManuallyLocked), bIsNewEntry}. A "RCP_x" key unlocks the crafting recipe "x", which lives in
 // CraftingRecipesLibraryActorComponent.m_KnownItemRecipes; a "BLD_x" key unlocks the building set "x" (or "x_Patent"), which lives in
 // the building_progression_* tables. A "DA_GRP_" key is a group marker with nothing of its own to unlock.
 const (
@@ -34,6 +34,33 @@ var (
 	patentSuffix  = regexp.MustCompile(`(?i)_?Patent$`)
 	recipeSuffix  = regexp.MustCompile(`(?i)_?Recipe$`)
 )
+
+// researchLocked is the UnlockedState of an entry the game keeps locked ("ManuallyLocked", which matches the pak node's m_bIsManuallyBlocked flag).
+// The editor buys only what is exactly NotPurchased (and repairs what is Purchased): researchBuyable is that allow-list. Any other state
+// (ManuallyLocked, a state this editor has never seen, no state at all) is listed as locked, and Unlock research, Unlock all research,
+// Unlock all recipes, Unlock all building sets and the single recipe unlock leave it alone.
+const (
+	researchLocked      = "ManuallyLocked"
+	researchNotBought   = "NotPurchased"
+	researchBoughtState = "Purchased"
+)
+
+// researchBuyable says whether the editor may act on a research entry in this UnlockedState.
+func researchBuyable(st string) bool { return st == researchNotBought || st == researchBoughtState }
+
+// researchBuyableSQL is researchBuyable for a query on a research entry value (a null state is not buyable).
+const researchBuyableSQL = `json_extract(i.value,'$.UnlockedState') in ('NotPurchased','Purchased')`
+
+// researchLockedWhy is the plain sentence for an entry the editor does not unlock.
+func researchLockedWhy(key, st string) error {
+	if st == researchLocked {
+		return fmt.Errorf("%s is locked by the game (UnlockedState %s); the editor does not unlock it. Nothing was changed", key, researchLocked)
+	}
+	if st == "" {
+		return fmt.Errorf("%s has no unlock state in this save, so the editor does not unlock it. Nothing was changed", key)
+	}
+	return fmt.Errorf("%s is in a state this editor does not know (UnlockedState %s), so it does not unlock it. Nothing was changed", key, st)
+}
 
 var researchAliases = map[string]string{"RCP_AssaultRifleRecipe": "Karpov 38"}
 var recipeAliases = map[string]string{"AssaultRifleRecipe": "Karpov 38"}
@@ -90,6 +117,9 @@ func anyOf(s string, words ...string) bool {
 }
 
 func researchCategory(key string) string {
+	if n, ok := gameResearch[key]; ok {
+		return n.category
+	}
 	v := strings.ToLower(key)
 	switch {
 	case anyOf(v, "unique", "recyclerdummy"):
@@ -111,6 +141,9 @@ func researchCategory(key string) string {
 }
 
 func researchProductGroup(key, category string) string {
+	if n, ok := gameResearch[key]; ok {
+		return n.group
+	}
 	v := strings.ToLower(key)
 	switch {
 	case anyOf(v, "t6", "plastanium", "regis"):
@@ -132,6 +165,9 @@ func researchProductGroup(key, category string) string {
 	}
 	return "Salvage Products"
 }
+
+// researchTab is the Research screen's tab an entry sits on when it is not one of the main ones: "Polar" for the entries of the polar chapter (game 1.6.0.0), else "".
+func researchTab(key string) string { return gameResearch[key].tab }
 
 func recipeCategory(id string) string {
 	v := strings.ToLower(id)
@@ -172,6 +208,7 @@ type ResearchRow struct {
 	Name         string `json:"name"`
 	Category     string `json:"category"`
 	ProductGroup string `json:"productGroup"`
+	Tab          string `json:"tab,omitempty"` // "Polar" for the entries of the polar tab (game 1.6.0.0); empty on the main tabs
 	Type         string `json:"type"`
 	State        string `json:"state"`
 	IsNew        bool   `json:"isNew"`
@@ -181,6 +218,7 @@ type ResearchRow struct {
 	Materialized bool   `json:"materialized"` // the recipe or building set the entry unlocks is really there
 	Unlocked     bool   `json:"unlocked"`     // purchased and materialized
 	NeedsRepair  bool   `json:"needsRepair"`  // purchased but its recipe / building set is missing
+	Locked       bool   `json:"locked"`       // the editor does not act on the entry: its UnlockedState is not NotPurchased or Purchased (ManuallyLocked, or a state it does not know); it has no Unlock
 	Actionable   bool   `json:"actionable"`
 }
 
@@ -225,6 +263,7 @@ func (o *Ops) Research() (any, error) {
 			continue
 		}
 		st, _ := r["st"].(string)
+		raw := st
 		if st == "" {
 			st = "Unknown"
 		}
@@ -238,9 +277,9 @@ func (o *Ops) Research() (any, error) {
 		}
 		cat := researchCategory(key)
 		purchased := st == "Purchased"
-		out = append(out, ResearchRow{ItemKey: key, Name: researchName(key), Category: cat, ProductGroup: researchProductGroup(key, cat), Type: researchType(key),
+		out = append(out, ResearchRow{ItemKey: key, Name: researchName(key), Category: cat, ProductGroup: researchProductGroup(key, cat), Tab: researchTab(key), Type: researchType(key),
 			State: st, IsNew: truthy(r["nw"]), UnlockKind: kind, UnlockID: id, Purchased: purchased, Materialized: mat, Unlocked: purchased && mat,
-			NeedsRepair: id != "" && purchased && !mat, Actionable: id != ""})
+			NeedsRepair: id != "" && purchased && !mat, Locked: id != "" && !researchBuyable(raw), Actionable: id != "" && researchBuyable(raw)})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].ItemKey < out[j].ItemKey })
 	rs, err := researchReset(o.S, p.Pawn, p.Controller)
@@ -301,8 +340,12 @@ func (o *Ops) UnlockResearch(a Args) (any, error) {
 		if len(rows) == 0 {
 			return fmt.Errorf("research key %s is not in this character's research list", key)
 		}
+		st, _ := rows[0]["st"].(string)
+		if !researchBuyable(st) {
+			return researchLockedWhy(key, st)
+		}
 		idx, _ := toInt(rows[0]["idx"])
-		already = rows[0]["st"] == "Purchased"
+		already = st == researchBoughtState
 		switch kind {
 		case "recipe":
 			added, err = addRecipeTx(m, p.Pawn, id)
@@ -376,8 +419,9 @@ func (o *Ops) Crafting() (any, error) {
 		uses, _ := toInt(r["uses"])
 		out = append(out, CraftingRow{RecipeID: id, Name: recipeName(id), Category: recipeCategory(id), Source: src, Known: true, Limited: truthy(r["lim"]), Uses: uses})
 	}
+	// An entry the editor does not act on (researchBuyable) is not offered: the recipe it would give stays out of the list until the game opens it.
 	rs, _ := o.S.Query(`select json_extract(i.value,'$.ItemKey') k from actors a, json_each(a.properties,'`+researchArr+`') i
-		where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\'`, p.Pawn)
+		where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\' and `+researchBuyableSQL, p.Pawn)
 	for _, r := range rs {
 		key, _ := r["k"].(string)
 		id := strings.TrimPrefix(key, "RCP_")
@@ -409,12 +453,24 @@ func (o *Ops) UnlockRecipe(a Args) (any, error) {
 	}
 	var added bool
 	if _, err := o.S.Mutate("unlock recipe "+id, func(m *save.Mut) error {
-		rows, err := m.Query(`select count(*) c from actors a, json_each(a.properties,'`+researchArr+`') i
+		rows, err := m.Query(`select count(*) c, min(json_extract(i.value,'$.UnlockedState')) st from actors a, json_each(a.properties,'`+researchArr+`') i
 			where a.id=? and json_extract(i.value,'$.ItemKey')=?`, p.Pawn, "RCP_"+id)
 		if err != nil {
 			return err
 		}
-		if c, _ := toInt(rows[0]["c"]); c == 0 {
+		c, _ := toInt(rows[0]["c"])
+		st, _ := rows[0]["st"].(string)
+		if c > 0 && !researchBuyable(st) {
+			// the research entry is one the editor does not act on: a recipe the character already knows stays a no-op, a new one is not added
+			k, err := m.Query(`select count(*) c from actors a, json_each(a.properties,'`+recipesArr+`') i where a.id=? and json_extract(i.value,'$.BaseRecipeId.Name')=?`, p.Pawn, id)
+			if err != nil {
+				return err
+			}
+			if kc, _ := toInt(k[0]["c"]); kc == 0 {
+				return researchLockedWhy("RCP_"+id, st)
+			}
+		}
+		if c == 0 {
 			k, err := m.Query(`select count(*) c from actors a, json_each(a.properties,'`+recipesArr+`') i where a.id=? and json_extract(i.value,'$.BaseRecipeId.Name')=?`, p.Pawn, id)
 			if err != nil {
 				return err
