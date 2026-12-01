@@ -29,16 +29,17 @@ func TestTheIxianIconIsInTheCatalog(t *testing.T) {
 }
 
 // The seven ids the console lists twice (once as a placeable, once as a weapon) keep one entry. The rule: the first entry wins, and
-// in the console's file the placeable comes first. Which of the two names the game itself shows for UniqueThumper_02 and _03 cannot be
-// found out from the save or the item tables (they carry no names), so the placeable's name stays and the other is written down here.
+// in the console's file the placeable comes first. Since the 1.6.0.0 refresh (#1344) the console's own placeable entries for UniqueThumper_02
+// and _03 carry the names of the weapon entries ("Wormsong Echo", "Song of Shai-Hulud"), taken from the installed game's tables, so the two
+// entries of each id agree and the source settles which name the game shows.
 func TestTheSevenDuplicatedIdsKeepTheirPlaceableEntry(t *testing.T) {
 	want := map[string][2]string{ // id -> name, name the console's weapon entry gives
 		"RespawnBeacon":       {"Respawn Beacon", "Respawn Beacon"},
 		"Stilltent":           {"Stilltent", "Stilltent"},
 		"Thumper":             {"Thumper", "Thumper"},
 		"UniqueThumper":       {"Clapper Mk4", "Clapper Mk4"},
-		"UniqueThumper_02":    {"Clapper Mk2", "Wormsong Echo"},
-		"UniqueThumper_03":    {"Clapper Mk3", "Song of Shai-Hulud"},
+		"UniqueThumper_02":    {"Wormsong Echo", "Wormsong Echo"},
+		"UniqueThumper_03":    {"Song of Shai-Hulud", "Song of Shai-Hulud"},
 		"Stilltent_Unique_01": {"Double-sealed Stilltent", "Double-sealed Stilltent"},
 	}
 	for id, names := range want {
@@ -80,8 +81,8 @@ func TestGroupAndSteamDlcAreCarried(t *testing.T) {
 			counts[e.Group]++
 		}
 	}
-	if counts["component"] != 59 || counts["refined_resource"] != 21 || counts["raw_resource"] != 19 {
-		t.Errorf("group sizes: %v, want 59 components, 21 refined, 19 raw resources", counts)
+	if counts["component"] != 74 || counts["refined_resource"] != 25 || counts["raw_resource"] != 30 {
+		t.Errorf("group sizes: %v, want 74 components, 25 refined, 30 raw resources", counts)
 	}
 	steam := 0
 	for _, e := range entries {
@@ -103,7 +104,7 @@ func TestProvenanceNamesTheCatalogCommitAndTheDuplicateRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"82548d72", "ecffc834", "MTX_IxianTotem_Patent", "a9d50345", "739ecaef", "MTX_HalloweenEvent_Skeleton_Patent", "first entry", "UniqueThumper_02", "`group`", "`requiredSteamDlc`"} {
+	for _, want := range []string{"82548d72", "ecffc834", "MTX_IxianTotem_Patent", "a9d50345", "739ecaef", "MTX_HalloweenEvent_Skeleton_Patent", "cc4fd0ed", "394b71bc", "3a6c8fc9", "7fef31c8", "#1344", "first entry", "UniqueThumper_02", "`group`", "`requiredSteamDlc`"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("PROVENANCE.md does not say %q", want)
 		}
@@ -135,13 +136,14 @@ func TestTheHalloween2026BuildingSetsAreInTheCatalog(t *testing.T) {
 			t.Errorf("%s: %+v", id, e)
 		}
 	}
-	if len(entries) != 2570 || len(byID) != 2570 {
-		t.Errorf("the catalog holds %d entries and %d ids, want 2,570 of each (one entry per id; 2,566 from the console, 4 Halloween 2026 cosmetics added by hand)", len(entries), len(byID))
+	if len(entries) != 3020 || len(byID) != 3020 {
+		t.Errorf("the catalog holds %d entries and %d ids, want 3,020 of each (one entry per id)", len(entries), len(byID))
 	}
 }
 
-// #495: four Halloween 2026 cosmetics are missing from the console's file. Their names are the customization display names from
-// the game's data, and customization_unlocks.json already unlocks each by the id of the same name.
+// #495: four Halloween 2026 cosmetics were missing from the console's file and were added by hand; since #1344 the console's file lists them with
+// the same four names. The names are the customization display names from the game's data, and customization_unlocks.json already unlocks each by
+// the id of the same name.
 func TestTheHalloween2026CosmeticsAreInTheCatalog(t *testing.T) {
 	want := map[string]string{
 		"Halloween2026_Radsuit_Variant":         "Derelict Recovery Suit",
@@ -172,9 +174,95 @@ func TestProvenanceNamesTheHalloween2026Cosmetics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "2,570"} {
+	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "3,020"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("PROVENANCE.md does not say %q", want)
+		}
+	}
+}
+
+// #1344: the refresh for game 1.6.0.0. The console's file (the fork's main, which holds upstream's 1.6.0 commit and the names of the installed game)
+// adds 453 items to the 2,570 of before (456 in the source, 3 held back), retires three and renames 127. These tests pin a sample of what was added (every one of them is an item of the
+// game: it has a row in volumes.json, which is read from the game's tables), a sample of the renames of both kinds (placeholder names and test-client
+// names), the retired three, and the three building sets whose ids contain "&".
+func TestTheGame160RefreshAddedTheNewItems(t *testing.T) {
+	want := map[string]string{ // id -> name, one or two from each group
+		"Insulated_Combat_Choam_Heavy06_Unique_Boots_Schematic": "Auditor Boots",
+		"OrnithopterMediumWaterStorage_1_Schematic":             "Assault Ornithopter Water Storage Schematic",
+		"T6_Augment_Powerpack3_Schematic":                       "Auxiliary Power Bank Schematic",
+		"MTX_Letos_Meeting_Room_Patent":                         "Duke Leto's Office",
+		"MTX_Reception_Room_Patent":                             "Reception Hall",
+		"MTX_Reception_Building_Set_Patent":                     "Reception Hall Building Kit",
+		"Taligari_Pistol":                                       "Taligari Denuder",
+		"ChromiumIngot":                                         "Chromium Ingot",
+		"ExplorationSuit_Choam_06_Top":                          "Insulated Stillsuit Garment",
+		// The source's own placeholder names, kept as the source has them and flagged in the PR (#1344).
+		"ContractRamiAtonementDetonator": "CONTRACT_CONTRACTRAMIATONEMENTDETONATOR_NAME",
+		"B1C6_Unique_LMG1":               "PH_B1C6_Unique_LMG1 NAME",
+	}
+	for id, name := range want {
+		e, ok := byID[id]
+		if !ok {
+			t.Errorf("%s is not in the catalog", id)
+			continue
+		}
+		if e.Name != name {
+			t.Errorf("%s is named %q, want %q", id, e.Name, name)
+		}
+		if _, ok := Volume(id); !ok {
+			t.Errorf("%s has no row in volumes.json: it is not an item of the game's tables", id)
+		}
+	}
+}
+
+// The renames: placeholder names ("PH_...", "N/A - Auto generated", "BUILDING_SET_..._NAME") and names of the public-test client are replaced by the
+// names the game ships.
+func TestTheGame160RefreshRenamedItems(t *testing.T) {
+	want := map[string]string{
+		"MTX_Thorvald_LMG_Variant":              "Thorvald Vulcan GAU-92",
+		"B1C4_TaligariPistol":                   "Taligari Denuder",
+		"WaterShipperWarmsuit":                  "Insulated Stillsuit",
+		"BuggyBoost_7":                          "Chromium Buggy Booster",
+		"IceRefinery_Patent":                    "Ice Refinery",
+		"LandsraadTerrainRecorder":              "Sonic Terrain Probe",
+		"SardaukarSword_1":                      "Aramsham’s Caress",
+		"Stillsuit_Unique_ThermalSuit_06_Top":   "Clairby’s Insulated Stillsuit Garment",
+		"MTX_Neut_MuralPainting_03_Patent":      "Mural: Call to Adventure",
+		"T6_Augment_Lmg1":                       "Vulcan GAU-92 Expander",
+		"MTX_Atre_CaladanTrenchcoat_SetVariant": "Caladan Stormcoat Ensemble",
+		"Emote_SlaveWarning":                    "Breaking Shackles",
+		"T6DiamodineBladeParts":                 "Diamondine blade parts",
+	}
+	for id, name := range want {
+		if e, ok := byID[id]; !ok || e.Name != name {
+			t.Errorf("%s: %+v %v, want the name %q", id, e, ok, name)
+		}
+	}
+}
+
+// Retired in 1.6.0.0 (the console's source flags all three deprecated, and two had the placeholder name XX_CUT): the console removed them and so does the
+// catalog, whose rule is "not deprecated, has a localized name". They stay in stacks.json and volumes.json, which are the game's tables as read.
+func TestTheGame160RetiredItemsAreOutOfTheCatalog(t *testing.T) {
+	for _, id := range []string{"Heatsource", "B1C4_Unique_Consumable", "HoltzmanShieldActiveDrain_Unique_B1C4_1"} {
+		if _, ok := byID[id]; ok {
+			t.Errorf("%s was retired in 1.6.0.0 and is still in the catalog", id)
+		}
+	}
+}
+
+// No entry is blank, and the three building sets whose ids contain "&" are held back (see below).
+func TestTheGame160RefreshHasNoBlankEntries(t *testing.T) {
+	for _, e := range entries {
+		if strings.TrimSpace(e.Name) == "" || strings.TrimSpace(e.ID) == "" || e.Category == "" || e.Source == "" {
+			t.Errorf("incomplete entry: %+v", e)
+		}
+	}
+	// The console's source also lists three building sets whose ids contain "&" (Duke Leto's Desk & Chair, Reception Hall Light & Carpet Pack, Wall Reliefs &
+	// Artwork Pack). They are not in the catalog on purpose: the editor's template id pattern (ops.templateRe, and the pattern TestCatalogIsSane holds every
+	// id to) refuses "&", and widening a write-path pattern is not a data change. They are listed in the pull request of #1344 as a follow-up.
+	for _, id := range []string{"MTX_Leto_Chair_&_Desk_pack_Patent", "MTX_Reception_Light_&_Carpet_pack_Patent", "MTX_Wall_Reliefs_&_Artwork_pack_Patent"} {
+		if _, ok := byID[id]; ok {
+			t.Errorf("%s is in the catalog, but the editor's template id pattern refuses it", id)
 		}
 	}
 }
