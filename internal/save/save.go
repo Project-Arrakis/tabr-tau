@@ -962,6 +962,12 @@ func (s *Save) Restore(name string) error {
 }
 
 // Discover finds game.db under the default Dune client storage location.
+//
+// With LOCALAPPDATA unset or empty there is no game folder to look in, and SavedDir would give a path relative to the working directory, so nothing is found.
 func Discover() []string {
-	return gamefolder.Saves(gamefolder.SavedDir(os.Getenv("LOCALAPPDATA")), "")
+	local := os.Getenv("LOCALAPPDATA")
+	if local == "" {
+		return nil
+	}
+	return gamefolder.Saves(gamefolder.SavedDir(local), "")
 }
