@@ -18,11 +18,11 @@ func inEachLayout(t *testing.T, world string, check func(t *testing.T, o *Ops)) 
 	for _, l := range testsave.Layouts {
 		t.Run(l.String(), func(t *testing.T) {
 			o := &Ops{S: testsave.PlayerWithSQLIn(t, l, world)}
-			if got := o.S.MarkersMapNameID(); got != (l == testsave.LayoutMapNameID) {
+			if got := o.S.MarkersMapNameID(); got != l.MapNameIDs() {
 				t.Fatalf("layout %v: the editor sees the newer layout: %v", l, got)
 			}
 			rows, err := o.S.Query(`select name from pragma_table_info('markers') where name in ('map_name','map_name_id')`)
-			if err != nil || len(rows) != 1 || rows[0]["name"] != l.String() {
+			if err != nil || len(rows) != 1 || rows[0]["name"] != l.MarkersColumn() {
 				t.Fatalf("layout %v: the markers table has %v (%v)", l, rows, err)
 			}
 			if n := o.S.SchemaNote(); n != "" {
@@ -118,7 +118,9 @@ func TestDiscoveredTradingPostsAndTaxisAreListedInEitherLayout(t *testing.T) {
 		}
 		answers = append(answers, labels)
 	}
-	if !reflect.DeepEqual(answers[0], answers[1]) {
-		t.Fatalf("the destinations differ between the layouts:\n%v\n%v", answers[0], answers[1])
+	for i := 1; i < len(answers); i++ {
+		if !reflect.DeepEqual(answers[0], answers[i]) {
+			t.Fatalf("the destinations differ between the layouts:\n%v\n%v", answers[0], answers[i])
+		}
 	}
 }

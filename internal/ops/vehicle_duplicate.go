@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/apierr"
@@ -203,9 +204,22 @@ func duplicateEntities(m *save.Mut, from, to int64) error {
 }
 
 // duplicateModules copies the vehicle's modules with their stats. It returns how many.
+//
+// A save of game 1.6.0.0 or later has vehicle_modules.quality_level (NOT NULL, default 0): the copy takes the reference module's value, so a module of a rolled quality is not
+// copied as quality 0 (#1335). The two statements are written out whole, one for each layout, and the layout is asked inside the edit, so a put-back of the edit onto a file of the
+// other layout finds the answer changed and does not apply it. A module whose template id names the Polar content of 1.6.0.0 is refused (refusePolar).
 func duplicateModules(m *save.Mut, from, to int64) (int, error) {
-	rows, err := m.Query(`select id from vehicle_modules where vehicle_id=? order by id`, from)
+	rows, err := m.Query(`select id, template_id from vehicle_modules where vehicle_id=? order by id`, from)
 	if err != nil || len(rows) == 0 {
+		return 0, err
+	}
+	for _, r := range rows {
+		if t, _ := r["template_id"].(string); isPolar(t) {
+			return 0, refusePolar("the module " + clip(t))
+		}
+	}
+	quality, err := moduleQualityColumn(m)
+	if err != nil {
 		return 0, err
 	}
 	next, err := nextID(m, "vehicle_modules")
@@ -213,11 +227,31 @@ func duplicateModules(m *save.Mut, from, to int64) (int, error) {
 		return 0, err
 	}
 	for i, r := range rows {
-		if _, err := m.Exec(`insert into vehicle_modules(id,vehicle_id,template_id,stats) select ?,?,template_id,stats from vehicle_modules where id=?`, next+int64(i), to, r["id"]); err != nil {
+		q := `insert into vehicle_modules(id,vehicle_id,template_id,stats) select ?,?,template_id,stats from vehicle_modules where id=?`
+		if quality {
+			q = `insert into vehicle_modules(id,vehicle_id,template_id,stats,quality_level) select ?,?,template_id,stats,quality_level from vehicle_modules where id=?`
+		}
+		if _, err := m.Exec(q, next+int64(i), to, r["id"]); err != nil {
 			return 0, err
 		}
 	}
 	return len(rows), nil
+}
+
+// moduleQualityColumn asks, inside the edit m, whether vehicle_modules has the column quality_level (game 1.6.0.0 and later). The answer is read in the edit, so the edit's
+// record for a put-back holds it.
+func moduleQualityColumn(m *save.Mut) (bool, error) {
+	r, err := m.One(`select 1 x from pragma_table_info('vehicle_modules') where name='quality_level'`)
+	return r != nil, err
+}
+
+// isPolar reports whether a template or module name is Polar content (the five T6_Polar templates and the Polar generator modules that game 1.6.0.0 added, and the PolarCap
+// placeholders before it). The editor has no table for them: the vehicle catalog is of build 1.5.15.0 and the module lists of the new templates need the raw package (#1335).
+func isPolar(name string) bool { return strings.Contains(strings.ToLower(name), "polar") }
+
+// refusePolar is the refusal of a request that names Polar content, in plain words. what names it ("the template T6_Polar", "the module ...").
+func refusePolar(what string) error {
+	return apierr.Newf(apierr.ErrBadArgument, "%s is Polar content of game 1.6.0.0, which this editor does not have the game's tables for yet, so it will not write it. Nothing was changed.", what)
 }
 
 // duplicateInventories gives the copy empty inventories of the same kinds and sizes, with the component hashes the game looks them up by. An inventory that hangs

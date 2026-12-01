@@ -100,8 +100,11 @@ func buildThen(t testing.TB, l Layout, fn, after func(db *sql.DB)) *save.Save {
 	if fn != nil {
 		fn(db)
 	}
-	if l == LayoutMapNameID {
+	if l.MapNameIDs() {
 		toMapNameID(t, db)
+		if l == Layout1600 {
+			to1600(t, db)
+		}
 		if after != nil {
 			after(db)
 		}

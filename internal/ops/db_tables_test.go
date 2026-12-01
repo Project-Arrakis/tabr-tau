@@ -29,10 +29,13 @@ func TestTablesViewWorksOnAllRealSchemaTables(t *testing.T) {
 	t.Parallel()
 	o := &Ops{S: testsave.Filled(t)} // one row in every table
 	names := testsave.TableNames(t)
-	// the game's newer layout (#588) has three more tables, one of them WITHOUT ROWID (map_names)
+	// the game's newer layout (#588) has three more tables, one of them WITHOUT ROWID (map_names); game 1.6.0.0 (#1335) has three more, all WITHOUT ROWID
 	wantTables, wantWithoutRowid := 94, 61
-	if testsave.DefaultLayout() == testsave.LayoutMapNameID {
+	switch testsave.DefaultLayout() {
+	case testsave.LayoutMapNameID:
 		wantTables, wantWithoutRowid = 97, 62
+	case testsave.Layout1600:
+		wantTables, wantWithoutRowid = 100, 65
 	}
 	if len(names) != wantTables {
 		t.Fatalf("the real schema has %d tables, the test expects %d", len(names), wantTables)
@@ -121,6 +124,7 @@ func noSuchKey(t *testing.T, o *Ops, table string) string {
 func TestUpdateRowOnWithoutRowidTableChangesOnlyTheNamedRow(t *testing.T) {
 	o := &Ops{S: testsave.PlayerWithSQL(t, `
 		insert into player_travel_state values ('A', 1), ('B', 2);
+		insert into factions(id,name) values (1,'F1'),(2,'F2'); -- the game declares the keys of player_faction_reputation since 1.6.0.0 (#1335)
 		insert into player_faction_reputation values (1, 1, 10), (1, 2, 20), (2, 2, 30);
 		insert into player_respawn_locations(id, character_id, "group", map, dimension) values (x'aa', 1, 'g1', 'm', 0), (x'bb', 1, 'g2', 'm', 0);`)}
 	keyOf := func(table, where string) string {

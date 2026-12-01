@@ -9,7 +9,7 @@ import (
 // The embedded DDL must be byte-identical to the evidence file, so the fixture can never drift from the
 // documented real schema. Update both together (docs/evidence/single-player-schema.ddl.sql is the source).
 func TestEmbeddedSchemaMatchesEvidenceFile(t *testing.T) {
-	for l, file := range map[Layout]string{LayoutMapName: "single-player-schema.ddl.sql", LayoutMapNameID: "single-player-schema-map-names.ddl.sql"} {
+	for l, file := range map[Layout]string{LayoutMapName: "single-player-schema.ddl.sql", LayoutMapNameID: "single-player-schema-map-names.ddl.sql", Layout1600: "single-player-schema-1-6-0-0.ddl.sql"} {
 		want, err := os.ReadFile("../../docs/evidence/" + file)
 		if err != nil {
 			t.Fatal(err)
@@ -24,7 +24,7 @@ func TestEmbeddedSchemaMatchesEvidenceFile(t *testing.T) {
 
 func TestRealSchemaShape(t *testing.T) {
 	names := TableNames(t)
-	if want := map[Layout]int{LayoutMapName: 94, LayoutMapNameID: 97}[DefaultLayout()]; len(names) != want {
+	if want := map[Layout]int{LayoutMapName: 94, LayoutMapNameID: 97, Layout1600: 100}[DefaultLayout()]; len(names) != want {
 		t.Fatalf("real schema has %d application tables, want %d (the audited count)", len(names), want)
 	}
 	have := map[string]bool{}

@@ -124,7 +124,8 @@ func main() {
 
 	if !strings.Contains(schema.DDL(), "CREATE TABLE vehicle_modules (") || schema.VehicleModules.Table != "vehicle_modules" ||
 		schema.VehicleModuleCurrentDurability != "$.FVehicleModuleDurabilityStats[1].CurrentDurability" || schema.StoredStates != "2, 4" ||
-		!strings.Contains(schema.DDLMapNames(), "CREATE TABLE map_names (") || strings.Contains(schema.DDL(), "CREATE TABLE map_names (") || schema.MapNames.Table != "map_names" {
+		!strings.Contains(schema.DDLMapNames(), "CREATE TABLE map_names (") || strings.Contains(schema.DDL(), "CREATE TABLE map_names (") || schema.MapNames.Table != "map_names" ||
+		!strings.Contains(schema.DDL1600(), "CREATE TABLE vendor_quality_roll_cycle (") || strings.Contains(schema.DDLMapNames(), "vendor_quality_roll_cycle") || len(schema.Patches1600) != 10 {
 		fmt.Fprintln(os.Stderr, "schema failed")
 		os.Exit(1)
 	}

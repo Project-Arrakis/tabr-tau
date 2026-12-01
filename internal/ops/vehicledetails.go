@@ -32,7 +32,7 @@ func (o *Ops) vehicleDetails(v map[string]any) {
 	// max is the rule a repair uses, so the figures here and a repair agree: a maximum worn down below the full durability shows as wear
 	mods, _ := o.S.Query(`select id, template_id,
 			case when json_type(stats,'`+schema.VehicleModuleDurabilityKey+`') is not null then coalesce(`+moduleCurrent+`,0) end current,
-			`+moduleMaxSQL()+` max
+			`+moduleMaxSQL(o.S.VehicleModulesHaveQuality())+` max
 		from vehicle_modules where vehicle_id=? order by id`, v["id"])
 	var lowest *float64
 	comps := make([]map[string]any, 0, len(mods))
