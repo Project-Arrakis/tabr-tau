@@ -39,6 +39,7 @@ func TestEveryEmbeddedGameDataFileHasANotice(t *testing.T) {
 		"internal/ops/landsraad_fixed_places.go",
 		"kit/schema/schema.sql",
 		"kit/schema/schema_map_names.sql",
+		"kit/schema/schema_1_6_0_0.sql",
 	} {
 		if _, err := os.Stat("../../" + file); err != nil {
 			t.Errorf("%s is listed here as embedded game data but is not on disk: %v", file, err)
