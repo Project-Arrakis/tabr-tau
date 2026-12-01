@@ -533,7 +533,7 @@ func (d Dir) Backups(name string) []map[string]any {
 	if d.Path == "" {
 		return []map[string]any{}
 	}
-	stem :=strings.TrimSuffix(name, ".ini") + "-"
+	stem := strings.TrimSuffix(name, ".ini") + "-"
 	ents, _ := os.ReadDir(d.backupDir())
 	out := []map[string]any{}
 	for i := len(ents) - 1; i >= 0; i-- {
