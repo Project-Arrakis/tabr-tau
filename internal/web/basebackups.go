@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/apierr"
 	"github.com/Project-Arrakis/tabr-tau/internal/basefile"
@@ -93,7 +94,8 @@ func sendBaseFile(w http.ResponseWriter, out *ops.BaseExport, err error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+safeFilename(out.FileName)+`"`)
 	w.Header().Set("X-Base-Counts", string(counts))
-	w.Header().Set("X-Base-Notes", url.QueryEscape(string(nb)))
+	// The page reads this with decodeURIComponent, which turns %20 back into a space but not "+" (QueryEscape writes a space as "+"; a real "+" is written %2B, so the swap is exact).
+	w.Header().Set("X-Base-Notes", strings.ReplaceAll(url.QueryEscape(string(nb)), "+", "%20"))
 	w.Write(out.Data) // nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter (JSON built by the editor, sent as an attachment with nosniff)
 }
 
