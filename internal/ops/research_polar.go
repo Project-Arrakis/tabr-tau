@@ -7,7 +7,10 @@ package ops
 // sort into a folder per category (Combat, Construction, Exploration, Uniques, Vehicles, WaterDiscipline) and, below it, a folder per tier (Salvage, Copper,
 // Iron, Steel, Aluminum, Duraluminum, T6); the 1.6.0.0 content of the polar chapter sits in folders named Chapter4. The table lists the nodes of those
 // folders and the other new Combat and Exploration nodes of the chapter's armor and consumables: the save's key of each (a recipe node is RCP_ and its
-// m_RecipeID, a building node BLD_ and its asset name without DA_BLD_, a group node its asset name), the category its folder gives, and the product
+// m_RecipeID, a group node its asset name, a building node BLD_<name>_Patent, where <name> is the placeable's name without the chapter prefix and _Placeable: a 1.6.0.0
+// save checked on 2026-12-01 lists BLD_AmmoContainer_Patent, BLD_ComponentsContainer_Patent, BLD_FastRefinery_Patent, BLD_IsotopeGenerator_Patent, BLD_MedicalContainer_Patent,
+// BLD_OreContainer_Patent, BLD_SandContainer_Patent, BLD_SchematicContainer_Patent and BLD_SuperCooler_Patent for the nodes DA_BLD_C4<name>_Placeable, and has the sets IceRefinery_Patent,
+// PolarFabricator_Patent and WaterTower_Patent learned, so those three keys follow the same rule but were not in its list), the category its folder gives, and the product
 // group (the tier folder; "Polar Products" for the Chapter4 folders, which have no tier folder). Tab "Polar" is set only where the folder and the
 // operator's screenshot of the tab agree (Construction has 11 nodes in its Chapter4 folder and the tab shows 11; the tab's Water Discipline holds the
 // water tower). The nodes carry no tab or category of their own: the game's category table (SDT_TechTreeCategories) is an empty schema table in the
@@ -15,18 +18,18 @@ package ops
 type researchNode struct{ category, group, tab string }
 
 var gameResearch = map[string]researchNode{
-	"BLD_B1C4_WaterTower_Placeable":                        {"Water Discipline", "Polar Products", "Polar"},
-	"BLD_C4AmmoContainer_Placeable":                        {"Construction", "Polar Products", "Polar"},
-	"BLD_C4ComponentsContainer_Placeable":                  {"Construction", "Polar Products", "Polar"},
-	"BLD_C4FastRefinery_Placeable":                         {"Construction", "Polar Products", "Polar"},
-	"BLD_C4IceRefinery_Placeable":                          {"Construction", "Polar Products", "Polar"},
-	"BLD_C4IsotopeGenerator_Placeable":                     {"Construction", "Polar Products", "Polar"},
-	"BLD_C4MedicalContainer_Placeable":                     {"Construction", "Polar Products", "Polar"},
-	"BLD_C4OreContainer_Placeable":                         {"Construction", "Polar Products", "Polar"},
-	"BLD_C4PolarFabricator_Placeable":                      {"Construction", "Polar Products", "Polar"},
-	"BLD_C4SandContainer_Placeable":                        {"Construction", "Polar Products", "Polar"},
-	"BLD_C4SchematicContainer_Placeable":                   {"Construction", "Polar Products", "Polar"},
-	"BLD_C4SuperCooler_Placeable":                          {"Construction", "Polar Products", "Polar"},
+	"BLD_WaterTower_Patent":                                {"Water Discipline", "Polar Products", "Polar"},
+	"BLD_AmmoContainer_Patent":                             {"Construction", "Polar Products", "Polar"},
+	"BLD_ComponentsContainer_Patent":                       {"Construction", "Polar Products", "Polar"},
+	"BLD_FastRefinery_Patent":                              {"Construction", "Polar Products", "Polar"},
+	"BLD_IceRefinery_Patent":                               {"Construction", "Polar Products", "Polar"},
+	"BLD_IsotopeGenerator_Patent":                          {"Construction", "Polar Products", "Polar"},
+	"BLD_MedicalContainer_Patent":                          {"Construction", "Polar Products", "Polar"},
+	"BLD_OreContainer_Patent":                              {"Construction", "Polar Products", "Polar"},
+	"BLD_PolarFabricator_Patent":                           {"Construction", "Polar Products", "Polar"},
+	"BLD_SandContainer_Patent":                             {"Construction", "Polar Products", "Polar"},
+	"BLD_SchematicContainer_Patent":                        {"Construction", "Polar Products", "Polar"},
+	"BLD_SuperCooler_Patent":                               {"Construction", "Polar Products", "Polar"},
 	"DA_GRP_ChromiumBuggy":                                 {"Vehicles", "Polar Products", ""},
 	"DA_GRP_ChromiumSandbike":                              {"Vehicles", "Polar Products", ""},
 	"DA_GRP_ExplorationSuit_Choam_06":                      {"Combat", "Plastanium Products", ""},

@@ -35,6 +35,10 @@ var (
 	recipeSuffix  = regexp.MustCompile(`(?i)_?Recipe$`)
 )
 
+// researchLocked is the UnlockedState of an entry the game keeps locked ("ManuallyLocked", the node's m_bIsManuallyBlocked; a 1.6.0.0 save has it on eight Polar buildings).
+// The editor does not buy it: the entry is listed as locked, Unlock research refuses it, and Unlock all research and Unlock all recipes leave it out.
+const researchLocked = "ManuallyLocked"
+
 var researchAliases = map[string]string{"RCP_AssaultRifleRecipe": "Karpov 38"}
 var recipeAliases = map[string]string{"AssaultRifleRecipe": "Karpov 38"}
 
@@ -191,6 +195,7 @@ type ResearchRow struct {
 	Materialized bool   `json:"materialized"` // the recipe or building set the entry unlocks is really there
 	Unlocked     bool   `json:"unlocked"`     // purchased and materialized
 	NeedsRepair  bool   `json:"needsRepair"`  // purchased but its recipe / building set is missing
+	Locked       bool   `json:"locked"`       // the game keeps the entry locked (UnlockedState ManuallyLocked); it has no Unlock
 	Actionable   bool   `json:"actionable"`
 }
 
@@ -250,7 +255,7 @@ func (o *Ops) Research() (any, error) {
 		purchased := st == "Purchased"
 		out = append(out, ResearchRow{ItemKey: key, Name: researchName(key), Category: cat, ProductGroup: researchProductGroup(key, cat), Tab: researchTab(key), Type: researchType(key),
 			State: st, IsNew: truthy(r["nw"]), UnlockKind: kind, UnlockID: id, Purchased: purchased, Materialized: mat, Unlocked: purchased && mat,
-			NeedsRepair: id != "" && purchased && !mat, Actionable: id != ""})
+			NeedsRepair: id != "" && purchased && !mat, Locked: st == researchLocked, Actionable: id != "" && st != researchLocked})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].ItemKey < out[j].ItemKey })
 	rs, err := researchReset(o.S, p.Pawn, p.Controller)
@@ -310,6 +315,9 @@ func (o *Ops) UnlockResearch(a Args) (any, error) {
 		}
 		if len(rows) == 0 {
 			return fmt.Errorf("research key %s is not in this character's research list", key)
+		}
+		if rows[0]["st"] == researchLocked {
+			return fmt.Errorf("%s is locked by the game (UnlockedState %s); the editor does not unlock it", key, researchLocked)
 		}
 		idx, _ := toInt(rows[0]["idx"])
 		already = rows[0]["st"] == "Purchased"

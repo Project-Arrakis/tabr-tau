@@ -10,16 +10,17 @@ import (
 // A character whose research list has entries of the polar chapter of game 1.6.0.0 (keys as the game's tech-tree nodes give them, see research_polar.go),
 // a few older entries the word rules sort, and the recipe list a save has.
 const polarResearchProps = `{"TechKnowledgePlayerComponent":{"m_TechKnowledgePoints":10,"m_TechKnowledge":{"m_TechKnowledgeData":[` +
-	`{"ItemKey":"BLD_B1C4_WaterTower_Placeable","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 0 Water Discipline, Polar
-	`{"ItemKey":"BLD_C4PolarFabricator_Placeable","UnlockedState":"Purchased","bIsNewEntry":false},` + // 1 Construction, Polar
-	`{"ItemKey":"BLD_C4IceRefinery_Placeable","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 2 Construction, Polar
+	`{"ItemKey":"BLD_WaterTower_Patent","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 0 Water Discipline, Polar
+	`{"ItemKey":"BLD_PolarFabricator_Patent","UnlockedState":"Purchased","bIsNewEntry":false},` + // 1 Construction, Polar
+	`{"ItemKey":"BLD_IceRefinery_Patent","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 2 Construction, Polar
 	`{"ItemKey":"RCP_SandbikeHull_Insulated_6_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 3 Vehicles
 	`{"ItemKey":"RCP_TreadwheelGenerator_PolarCap_6_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 4 Vehicles (the word rules say Construction)
 	`{"ItemKey":"DA_GRP_ChromiumBuggy","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 5 Vehicles group
 	`{"ItemKey":"DA_GRP_Insulated_Combat_Choam_Heavy06","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 6 Combat group
 	`{"ItemKey":"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 7 Combat
 	`{"ItemKey":"RCP_B1C4_Unique_Consumable_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 8 Exploration
-	`{"ItemKey":"RCP_T4_Rifle_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true}]}},` + // 9 an older entry
+	`{"ItemKey":"RCP_T4_Rifle_Recipe","UnlockedState":"NotPurchased","bIsNewEntry":true},` + // 9 an older entry
+	`{"ItemKey":"BLD_AmmoContainer_Patent","UnlockedState":"ManuallyLocked","bIsNewEntry":false}]}},` + // 10 an entry the game keeps locked
 	`"CraftingRecipesLibraryActorComponent":{"m_KnownItemRecipes":[` +
 	`{"BaseRecipeId":{"Name":"HealthPackRecipe"},"m_QualityLevel":0,"m_bIsNew":false,"m_NumberOfRecipeUses":1,"m_bIsLimitedUseRecipe":true,"m_Source":"SchematicPickup"}]}}`
 
@@ -43,13 +44,14 @@ func polarRows(t *testing.T, o *Ops) map[string]ResearchRow {
 
 func TestResearchListsThePolarEntriesWithTheirCategoryGroupAndTab(t *testing.T) {
 	by := polarRows(t, polarOps(t))
-	if len(by) != 10 {
+	if len(by) != 11 {
 		t.Fatalf("every entry of the list is a row: %d", len(by))
 	}
 	for key, want := range map[string][4]string{ // category, product group, tab, type
-		"BLD_B1C4_WaterTower_Placeable":                 {"Water Discipline", "Polar Products", "Polar", "Building"},
-		"BLD_C4PolarFabricator_Placeable":               {"Construction", "Polar Products", "Polar", "Building"},
-		"BLD_C4IceRefinery_Placeable":                   {"Construction", "Polar Products", "Polar", "Building"},
+		"BLD_WaterTower_Patent":                         {"Water Discipline", "Polar Products", "Polar", "Building"},
+		"BLD_PolarFabricator_Patent":                    {"Construction", "Polar Products", "Polar", "Building"},
+		"BLD_IceRefinery_Patent":                        {"Construction", "Polar Products", "Polar", "Building"},
+		"BLD_AmmoContainer_Patent":                      {"Construction", "Polar Products", "Polar", "Building"},
 		"RCP_SandbikeHull_Insulated_6_Recipe":           {"Vehicles", "Polar Products", "", "Recipe"},
 		"RCP_TreadwheelGenerator_PolarCap_6_Recipe":     {"Vehicles", "Polar Products", "", "Recipe"},
 		"DA_GRP_ChromiumBuggy":                          {"Vehicles", "Polar Products", "", "Group"},
@@ -67,14 +69,17 @@ func TestResearchListsThePolarEntriesWithTheirCategoryGroupAndTab(t *testing.T) 
 			t.Errorf("%s: category/group/tab/type %v, want %v", key, got, want)
 		}
 	}
-	if w := by["BLD_B1C4_WaterTower_Placeable"]; w.Name != "B1 C4 Water Tower Placeable" || !w.Actionable || w.Purchased || w.Unlocked {
+	if w := by["BLD_WaterTower_Patent"]; w.Name != "Water Tower" || !w.Actionable || w.Purchased || w.Unlocked {
 		t.Errorf("the water tower row: %+v", w)
+	}
+	if l := by["BLD_AmmoContainer_Patent"]; !l.Locked || l.Actionable || l.Purchased || l.State != "ManuallyLocked" {
+		t.Errorf("an entry the game keeps locked is listed as locked with no Unlock: %+v", l)
 	}
 	if g := by["DA_GRP_ChromiumBuggy"]; g.Actionable {
 		t.Errorf("a group marker is not actionable: %+v", g)
 	}
 	// a purchased polar building whose set was never written needs the repair, as any other
-	if f := by["BLD_C4PolarFabricator_Placeable"]; !f.Purchased || f.Materialized || !f.NeedsRepair {
+	if f := by["BLD_PolarFabricator_Patent"]; !f.Purchased || f.Materialized || !f.NeedsRepair {
 		t.Errorf("purchased and missing its set: %+v", f)
 	}
 }
@@ -104,7 +109,7 @@ func TestUnlockResearchOnAPolarRecipeWritesOnlyThatEntryAndAddsTheRecipe(t *test
 
 func TestUnlockResearchOnAPolarBuildingMarksItAndWritesWhatTheUnlockRuleSays(t *testing.T) {
 	o := polarOps(t)
-	const key = "BLD_B1C4_WaterTower_Placeable"
+	const key = "BLD_WaterTower_Patent"
 	kind, id, piece := unlockOf(key)
 	if kind != "building" || id == "" || piece == "" {
 		t.Fatalf("a BLD_ key unlocks a building: %q %q %q", kind, id, piece)
@@ -115,7 +120,10 @@ func TestUnlockResearchOnAPolarBuildingMarksItAndWritesWhatTheUnlockRuleSays(t *
 	if mustOne(t, o, `select json_extract(properties,'`+researchArr+`[0].UnlockedState') st from actors where id=2`)["st"] != "Purchased" {
 		t.Fatal("the entry is marked purchased")
 	}
-	// What is written is what unlockOf says for every BLD_ key, as for the entries of the main tabs (the key of a *_Placeable node is not checked against a real save, see the pull request of #1342).
+	// A BLD_<name>_Patent key gives the set <name>_Patent and the piece <name>_Placeable (the form a 1.6.0.0 save has for these entries and for the sets it learns: IceRefinery_Patent, WaterTower_Patent).
+	if id != "WaterTower_Patent" || piece != "WaterTower_Placeable" {
+		t.Fatalf("set %q piece %q", id, piece)
+	}
 	if mustOne(t, o, `select count(*) c from building_progression_learned_building_sets where character_id=1 and learned_building_set=?`, id)["c"].(int64) != 1 ||
 		mustOne(t, o, `select count(*) c from building_progression_new_buildable_pieces where character_id=1 and new_buildable_piece=?`, piece)["c"].(int64) != 1 {
 		t.Fatal("the set and its piece are written once")
@@ -135,6 +143,33 @@ func TestUnlockResearchRefusesAPolarGroupMarker(t *testing.T) {
 	}
 	if o.S.Dirty() {
 		t.Fatal("a refusal must not change the save")
+	}
+}
+
+// An entry the game keeps locked (UnlockedState ManuallyLocked) is not bought by Unlock research, Unlock all research or Unlock all recipes, and the save is not touched by the refusal.
+func TestUnlockResearchLeavesAnEntryTheGameKeepsLocked(t *testing.T) {
+	o := polarOps(t)
+	if _, err := o.UnlockResearch(Args{"item_key": "BLD_AmmoContainer_Patent"}); err == nil || !strings.Contains(err.Error(), "locked by the game") {
+		t.Fatalf("a locked entry must be refused: %v", err)
+	}
+	if o.S.Dirty() {
+		t.Fatal("a refusal must not change the save")
+	}
+	if _, err := o.UnlockAllResearch(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.UnlockAllRecipes(); err != nil {
+		t.Fatal(err)
+	}
+	by := polarRows(t, o)
+	if l := by["BLD_AmmoContainer_Patent"]; l.State != "ManuallyLocked" || l.Purchased {
+		t.Fatalf("Unlock all must leave it locked: %+v", l)
+	}
+	if mustOne(t, o, `select count(*) c from building_progression_learned_building_sets where learned_building_set='AmmoContainer_Patent'`)["c"].(int64) != 0 {
+		t.Fatal("no set is written for a locked entry")
+	}
+	if !by["BLD_WaterTower_Patent"].Purchased || !by["RCP_SandbikeHull_Insulated_6_Recipe"].Purchased {
+		t.Fatal("the other entries are bought")
 	}
 }
 
@@ -175,7 +210,7 @@ func TestGameResearchTableIsWellFormed(t *testing.T) {
 		}
 	}
 	if polar != 12 {
-		t.Errorf("the Polar tab has %d entries in the table; 11 buildings of Construction/Chapter4 and the water tower are expected", polar)
+		t.Errorf("the Polar tab has %d entries in the table; the 11 buildings of Construction/Chapter4 and the water tower are expected", polar)
 	}
 }
 
@@ -183,7 +218,7 @@ func TestGameResearchTableIsWellFormed(t *testing.T) {
 func TestPolarResearchRowsOnEveryLayout(t *testing.T) {
 	for _, l := range testsave.Layouts {
 		o := &Ops{S: testsave.PlayerWithSQLIn(t, l, `update actors set properties=jsonb('`+polarResearchProps+`') where id=2;`)}
-		if by := polarRows(t, o); len(by) != 10 || by["BLD_B1C4_WaterTower_Placeable"].Tab != "Polar" {
+		if by := polarRows(t, o); len(by) != 11 || by["BLD_WaterTower_Patent"].Tab != "Polar" {
 			t.Errorf("layout %s: %d rows", l, len(by))
 		}
 	}

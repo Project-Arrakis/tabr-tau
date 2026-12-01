@@ -1076,28 +1076,31 @@ test('Research and Crafting: categories, filter, hostile names as text, and Unlo
 test('Research: the Polar tab is one button before Uniques, keeps its own categories, and Unlock posts the polar key (#1342)', async () => {
   const rr = (o) => ({ itemKey: 'RCP_X', name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, actionable: true, ...o });
   const research = { rows: [rr({ itemKey: 'RCP_Rifle', name: 'Rifle' }),
-    rr({ itemKey: 'BLD_B1C4_WaterTower_Placeable', name: 'B1 C4 Water Tower Placeable', category: 'Water Discipline', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', unlockKind: 'building', unlockId: 'B1C4_WaterTower_Placeable_Patent' }),
-    rr({ itemKey: 'BLD_C4IceRefinery_Placeable', name: 'C4 Ice Refinery Placeable', category: 'Construction', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', unlockKind: 'building', unlockId: 'C4IceRefinery_Placeable_Patent' }),
+    rr({ itemKey: 'BLD_WaterTower_Patent', name: 'Water Tower', category: 'Water Discipline', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', unlockKind: 'building', unlockId: 'WaterTower_Patent' }),
+    rr({ itemKey: 'BLD_IceRefinery_Patent', name: 'Ice Refinery', category: 'Construction', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', unlockKind: 'building', unlockId: 'IceRefinery_Patent' }),
+    rr({ itemKey: 'BLD_AmmoContainer_Patent', name: 'Ammo Container', category: 'Construction', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', state: 'ManuallyLocked', locked: true, actionable: false, unlockKind: 'building', unlockId: 'AmmoContainer_Patent' }),
     rr({ itemKey: 'RCP_SandbikeHull_Insulated_6_Recipe', name: 'Sandbike Hull Insulated 6', category: 'Vehicles', productGroup: 'Polar Products' })] };
   const ui = await boot({ get: { '/api/player/research': research }, post: { '/api/player/research/unlock': { ok: true, alreadyPurchased: false } } });
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:research"]'); await ui.settle();
   const strip = [...ui.doc.querySelectorAll('[data-rscat]')].map((b) => b.dataset.rscat);
   assert.ok(strip.indexOf('Polar') > 0 && strip.indexOf('Polar') == strip.indexOf('Uniques') - 1, 'Polar sits just before Uniques: ' + strip.join('|'));
-  assert.equal(ui.doc.querySelector('[data-rscat="Polar"]').textContent, 'Polar (2)');
+  assert.equal(ui.doc.querySelector('[data-rscat="Polar"]').textContent, 'Polar (3)');
   assert.equal(ui.doc.querySelector('[data-rscat="Water Discipline"]').textContent, 'Water Discipline (0)', 'a Polar entry is counted under the Polar button only');
   assert.equal(ui.doc.querySelector('[data-rscat="Construction"]').textContent, 'Construction (0)');
-  assert.equal(ui.doc.querySelector('[data-rscat=""]').textContent, 'All (4)');
+  assert.equal(ui.doc.querySelector('[data-rscat=""]').textContent, 'All (5)');
   ui.click('[data-rscat="Polar"]'); await ui.settle();
-  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 2);
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 3);
+  assert.equal(ui.doc.querySelectorAll('[data-act="rsUnlock"]').length, 2, 'an entry the game keeps locked has no Unlock');
+  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('Locked by the game'));
   assert.ok(ui.doc.querySelector('#rsPCat'), 'the Polar view has its own category filter');
   assert.deepEqual([...ui.doc.querySelectorAll('#rsPCat option')].map((o) => o.textContent), ['All Polar categories', 'Construction', 'Water Discipline']);
   const sel = ui.doc.querySelector('#rsPCat'); sel.value = 'Water Discipline';
   sel.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
   assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);
-  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('B1 C4 Water Tower Placeable'));
+  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('Water Tower'));
   ui.click('[data-act="rsUnlock"]'); await ui.settle();
-  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: 'BLD_B1C4_WaterTower_Placeable' }]);
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: 'BLD_WaterTower_Patent' }]);
   ui.click('[data-rscat="Vehicles"]'); await ui.settle();
   assert.equal(ui.doc.querySelector('#rsPCat'), null, 'the Polar category filter is only on the Polar view');
   assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);

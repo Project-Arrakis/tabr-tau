@@ -541,8 +541,8 @@ func (o *Ops) UnlockAllResearch() (any, error) {
 		for _, r := range rows {
 			key, _ := r["k"].(string)
 			kind, id, piece := unlockOf(key)
-			if key == "" || id == "" {
-				continue
+			if key == "" || id == "" || r["st"] == researchLocked {
+				continue // a group marker, or an entry the game keeps locked (researchLocked)
 			}
 			did := false
 			switch kind {
@@ -597,7 +597,7 @@ func (o *Ops) UnlockAllRecipes() (any, error) {
 	var added int
 	if _, err := o.S.Mutate("unlock all crafting recipes", func(m *save.Mut) error {
 		rows, err := m.Query(`select json_extract(i.value,'$.ItemKey') k from actors a, json_each(a.properties,'`+researchArr+`') i
-			where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\'`, p.Pawn)
+			where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\' and coalesce(json_extract(i.value,'$.UnlockedState'),'')<>?`, p.Pawn, researchLocked)
 		if err != nil {
 			return err
 		}
