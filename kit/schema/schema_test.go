@@ -226,6 +226,16 @@ func TestThePatchesOf1600(t *testing.T) {
 		}
 		seen[p] = true
 	}
+	// The order: the game's order cannot be derived from the DDL (it holds no rows) or from the numbers in the names (they are not increasing), so the list is pinned as it was
+	// read from the save's applied_patches. A change of the order has to be made on purpose, here too.
+	wantOrder := []string{"DA_20679_UpdateVehicleModules", "DA_18658_SpawnerNullActorMarkerReapply", "DA_20682_AddRecoveryDurabilityCost", "DA_22560_AddVendorRolledQuality",
+		"DA_26934_AddTravelReturnInfoDimension", "DA_23405_AddPersistentLootLifetimes", "DA_21693_EraseDeepDesertSurveys", "DA_27237_AddMissingMapNames",
+		"DA_25868_AddInventoryVehicleModuleIdIndex", "DA_25996_AddPlayerFactionReputationForeignKeys"}
+	for i, p := range wantOrder {
+		if Patches1600[i] != p {
+			t.Errorf("patch %d is %s, want %s", i, Patches1600[i], p)
+		}
+	}
 	for _, p := range []string{"DA_22560_AddVendorRolledQuality", "DA_20682_AddRecoveryDurabilityCost", "DA_26934_AddTravelReturnInfoDimension", "DA_23405_AddPersistentLootLifetimes",
 		"DA_25868_AddInventoryVehicleModuleIdIndex", "DA_25996_AddPlayerFactionReputationForeignKeys", "DA_20679_UpdateVehicleModules"} {
 		if !seen[p] {

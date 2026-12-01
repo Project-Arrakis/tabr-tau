@@ -195,6 +195,9 @@ func toMapNameID(t testing.TB, db *sql.DB) {
 // a table whose definition differs from the new one is copied aside, dropped, made again from the game's own new definition and filled from the copy (a column the old table
 // lacks takes the default of the new one; the sequence of an AUTOINCREMENT table is kept), the three new tables are made, and the new index is created. A table the older layout has and
 // the save lacks (a test removed it on purpose) stays missing. Nothing else of the database is touched. Foreign keys are off, as in every builder here.
+//
+// A test that changes the definition of a table the layout rebuilds (vehicle_modules, vendor_stock_state, recovered_vehicles, travel_return_info, player_faction_reputation), or adds an
+// index or trigger on one, would lose the change in this layout: the conversion fails the test with a message saying so (#1339). Such a change is made after the build (Exec).
 func to1600(t testing.TB, db *sql.DB) {
 	t.Helper()
 	norm := func(s string) string { return strings.Join(strings.Fields(s), " ") }
@@ -223,6 +226,10 @@ func to1600(t testing.TB, db *sql.DB) {
 	}
 	for _, o := range have {
 		cur[o.name] = o.sql
+		// an index or a trigger a test added to a table that is made again goes with the old table (#1339)
+		if (o.typ == "index" || o.typ == "trigger") && changes[o.tbl] && !prev[o.name] {
+			t.Fatalf("converting the test save to the layout of 1.6.0.0: the test added the %s %s on %s, which this layout makes again from the game's own DDL, so it would be lost. Make the change after the build instead (testsave.Exec)", o.typ, o.name, o.tbl)
+		}
 	}
 	rebuilt := map[string]bool{}
 	for _, o := range next {
@@ -236,6 +243,10 @@ func to1600(t testing.TB, db *sql.DB) {
 		case !exists:
 			mustExec(o.sql)
 		case changes[o.name]:
+			// a table made again from the game's DDL loses whatever a test changed in its definition (#1339): fail loudly instead of running the test on a table other than the one it altered
+			if before[o.name] != "" && norm(cur[o.name]) != before[o.name] {
+				t.Fatalf("converting the test save to the layout of 1.6.0.0: the test changed the definition of %s, which this layout makes again from the game's own DDL, so the change would be lost. Make the change after the build instead (testsave.Exec)", o.name)
+			}
 			var seq sql.NullInt64
 			if err := db.QueryRow(`select seq from sqlite_sequence where name=?`, o.name).Scan(&seq); err != nil && err != sql.ErrNoRows {
 				t.Fatal(err)

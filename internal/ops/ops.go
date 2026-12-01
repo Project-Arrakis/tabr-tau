@@ -1054,10 +1054,16 @@ func (o *Ops) SetReputation(a Args) (any, error) {
 		return nil, err
 	}
 	if _, err := o.S.Mutate(fmt.Sprintf("faction %d reputation = %d", f, v), func(m *save.Mut) error {
-		name := fmt.Sprintf("faction %d", f)
-		if r, _ := m.One(`select name from factions where id=?`, f); r != nil {
-			name = fmt.Sprint(r["name"])
+		// a faction the save does not list is refused here, in plain words, on every layout (#1339): the table's own foreign keys (game 1.6.0.0 and later) would refuse it too, but
+		// with a message about a dangling reference, and the older layouts have no such key and would write a row that points at nothing
+		r, err := m.One(`select name from factions where id=?`, f)
+		if err != nil {
+			return err
 		}
+		if r == nil {
+			return apierr.Newf(apierr.ErrBadArgument, "There is no faction %d in this save, so no reputation was set. Nothing was changed.", f)
+		}
+		name := fmt.Sprint(r["name"])
 		var was int64
 		if r, _ := m.One(`select reputation_amount from player_faction_reputation where actor_id=? and faction_id=?`, p.Controller, f); r != nil {
 			was, _ = r["reputation_amount"].(int64)

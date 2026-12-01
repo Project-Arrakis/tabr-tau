@@ -40,8 +40,8 @@ func DDLMapNames() string { return ddlMapNames }
 // actor_spawner_actors is created under a quoted name, which changes the stored text and nothing else. Every other table is defined as in DDLMapNames. Since v0.10.0.
 func DDL1600() string { return ddl1600 }
 
-// Patches1600 are the ten patches (the names in applied_patches) that a save written by game 1.6.0.0 has beyond a save of the layout of DDLMapNames, in the order the game
-// applied them. A save that has them has the layout of DDL1600; the tables are what a program compares, the patch names say which game wrote them.
+// Patches1600 are the ten patches (the names in applied_patches) that a save written by game 1.6.0.0 has beyond a save of the layout of DDLMapNames, in the order the
+// applied_patches table of the save the layout was read from gave them (the DDL does not show an order, and the numbers in the names are not one; a test pins the list as written). A save that has them has the layout of DDL1600; the tables are what a program compares, the patch names say which game wrote them.
 var Patches1600 = []string{
 	"DA_20679_UpdateVehicleModules",
 	"DA_18658_SpawnerNullActorMarkerReapply",

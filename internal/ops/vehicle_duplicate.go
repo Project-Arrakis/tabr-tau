@@ -102,6 +102,10 @@ func (o *Ops) DuplicateVehicle(a Args) (any, error) {
 		if src == nil {
 			return apierr.New(apierr.ErrNotFound, "that is not one of your vehicles")
 		}
+		// Polar Cap content is refused by the vehicle's own class as well as by its modules' names (#1339): a T6_Polar vehicle whose modules carry no "polar" in their names is still one
+		if c, _ := src["class"].(string); isPolar(c) {
+			return refusePolar("the vehicle's class " + clip(c))
+		}
 		if err := refuseStored(m.One, id, "duplicated"); err != nil {
 			return err
 		}
@@ -207,7 +211,7 @@ func duplicateEntities(m *save.Mut, from, to int64) error {
 //
 // A save of game 1.6.0.0 or later has vehicle_modules.quality_level (NOT NULL, default 0): the copy takes the reference module's value, so a module of a rolled quality is not
 // copied as quality 0 (#1335). The two statements are written out whole, one for each layout, and the layout is asked inside the edit, so a put-back of the edit onto a file of the
-// other layout finds the answer changed and does not apply it. A module whose template id names the Polar content of 1.6.0.0 is refused (refusePolar).
+// other layout finds the answer changed and does not apply it. A module whose template id names Polar Cap content is refused (refusePolar), as is a vehicle whose class does.
 func duplicateModules(m *save.Mut, from, to int64) (int, error) {
 	rows, err := m.Query(`select id, template_id from vehicle_modules where vehicle_id=? order by id`, from)
 	if err != nil || len(rows) == 0 {
@@ -245,13 +249,16 @@ func moduleQualityColumn(m *save.Mut) (bool, error) {
 	return r != nil, err
 }
 
-// isPolar reports whether a template or module name is Polar content (the five T6_Polar templates and the Polar generator modules that game 1.6.0.0 added, and the PolarCap
-// placeholders before it). The editor has no table for them: the vehicle catalog is of build 1.5.15.0 and the module lists of the new templates need the raw package (#1335).
+// isPolar reports whether a template, module or class name is Polar Cap content (the five T6_Polar templates and the Polar generator modules that game 1.6.0.0 added, and the PolarCap
+// placeholders before it). The editor has no table for them: the vehicle catalog is of build 1.5.15.0 and the module lists of the new templates need the raw package (#1335). A
+// name that contains "polar" in any case is refused, which is the safe direction: it may also refuse a name that only looks like Polar content, never write one that is.
 func isPolar(name string) bool { return strings.Contains(strings.ToLower(name), "polar") }
 
-// refusePolar is the refusal of a request that names Polar content, in plain words. what names it ("the template T6_Polar", "the module ...").
+// refusePolar is the refusal of a request for Polar Cap content, in plain words and the same on every save, whatever its game version: a verbatim copy of such a vehicle would be
+// legitimate on a save of game 1.6.0.0, but the editor cannot tell what the catalog does not hold, so it refuses both copying and building. what names the culprit
+// ("the template X", "the module X", "the vehicle's class X").
 func refusePolar(what string) error {
-	return apierr.Newf(apierr.ErrBadArgument, "%s is Polar content of game 1.6.0.0, which this editor does not have the game's tables for yet, so it will not write it. Nothing was changed.", what)
+	return apierr.Newf(apierr.ErrBadArgument, "This editor cannot copy or build Polar Cap vehicles yet (%s). Nothing was changed.", what)
 }
 
 // duplicateInventories gives the copy empty inventories of the same kinds and sizes, with the component hashes the game looks them up by. An inventory that hangs

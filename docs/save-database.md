@@ -386,10 +386,11 @@ What is recorded about how the game writes the database. Anything not listed is 
 
 ## 9. Layout changes: the older layout and the newer one
 
-### 9.1 The two layouts
+### 9.1 The layouts
 
 - **Older:** the DDL in `kit/schema/schema.sql`, 94 application tables, extracted 2026-09-30.
 - **Newer:** seen in a save copy of 2026-11-11: 97 application tables. It came with a game update shortly before that date; the game build is not recorded here (**U**).
+- **Third (game 1.6.0.0, 2026-12-01):** `kit/schema/schema_1_6_0_0.sql`, 100 application tables; section 9.7. Sections 9.2 to 9.4 compare the first two; the per-table sections below say "same in all three layouts" where the third did not change the table.
 
 The file has no layout stamp (`user_version` and `application_id` are 0). Tell the layouts apart **by column presence**, not by date, version or table count.
 
@@ -427,7 +428,7 @@ In words:
 | `specialization_keystones_map_idx` | `specialization_keystones_map` | `name` | the unique `name` |
 
    Three were added: one on `journey_story_node_cooldown.story_node_id`, one on `landsraad_player_one_time_house_rewards.term_id`, one on `markers.map_name_id`.
-4. **Nothing else changed.** 92 tables have identical CREATE statements in both layouts: `accounts`, `actor_fgl_entities`, `actor_inventories`, `actor_spawner_actors`, `actor_spawners`, `actors`, `applied_patches`, `backup_vehicles`, `base_backup_linked_actors`, `base_backups`, `building_blueprint_instances`, `building_blueprint_pentashields`, `building_blueprint_placeables`, `building_blueprints`, `building_favorites`, `building_instances`, `building_progression_learned_building_sets`, `building_progression_new_buildable_pieces`, `buildings`, `checkpoints`, `communinet_player`, `communinet_player_channels`, `consumed_per_player_lore`, `consumed_temporary_per_player_lore`, `coriolis_cycle`, `dialogue_met_npcs`, `dialogue_taken_nodes`, `dungeon_completion`, `dungeon_completion_players`, `encounters_static`, `factions`, `farm_variables`, `fgl_entities`, `game_events`, `inventories`, `items`, `items_id_sequencer`, `journey_story_node`, `journey_story_node_cooldown`, `journey_tracked_cards`, `landclaim_segments`, `landsraad_decree_rotation`, `landsraad_decree_term`, `landsraad_decree_votes`, `landsraad_decrees`, `landsraad_house_rewards`, `landsraad_simulated_guilds`, `landsraad_task_faction_contributions`, `landsraad_task_player_contributions`, `landsraad_task_progress`, `landsraad_task_progress_player`, `landsraad_task_progress_processed`, `landsraad_task_reveal_state`, `landsraad_task_rewards`, `landsraad_tasks`, `loot_container_items`, `loot_container_timestamps`, `lore_pickups`, `lore_pickups_temporary`, `map_areas`, `overmap_players`, `permission_actor`, `permission_actor_rank`, `placeables`, `player_access_codes`, `player_faction`, `player_faction_reputation`, `player_respawn_locations`, `player_state`, `player_tags`, `player_travel_state`, `player_virtual_currency_balances`, `purchased_specialization_keystones`, `recovered_vehicles`, `resource_nodes`, `resourcefield_state`, `sandstorm_data`, `sandstorm_schedule`, `specialization_keystones_map`, `specialization_refund_id`, `specialization_tracks`, `totem_fuel_update_times`, `totems`, `travel_actor_parent`, `travel_return_info`, `tutorial_per_player`, `tutorials`, `vehicle_module_inventories`, `vehicle_modules`, `vehicles`, `vendor_stock_cycle`, `vendor_stock_state`.
+4. **Nothing else changed.** 92 tables have identical CREATE statements in both layouts (before game 1.6.0.0, see 9.7): `accounts`, `actor_fgl_entities`, `actor_inventories`, `actor_spawner_actors`, `actor_spawners`, `actors`, `applied_patches`, `backup_vehicles`, `base_backup_linked_actors`, `base_backups`, `building_blueprint_instances`, `building_blueprint_pentashields`, `building_blueprint_placeables`, `building_blueprints`, `building_favorites`, `building_instances`, `building_progression_learned_building_sets`, `building_progression_new_buildable_pieces`, `buildings`, `checkpoints`, `communinet_player`, `communinet_player_channels`, `consumed_per_player_lore`, `consumed_temporary_per_player_lore`, `coriolis_cycle`, `dialogue_met_npcs`, `dialogue_taken_nodes`, `dungeon_completion`, `dungeon_completion_players`, `encounters_static`, `factions`, `farm_variables`, `fgl_entities`, `game_events`, `inventories`, `items`, `items_id_sequencer`, `journey_story_node`, `journey_story_node_cooldown`, `journey_tracked_cards`, `landclaim_segments`, `landsraad_decree_rotation`, `landsraad_decree_term`, `landsraad_decree_votes`, `landsraad_decrees`, `landsraad_house_rewards`, `landsraad_simulated_guilds`, `landsraad_task_faction_contributions`, `landsraad_task_player_contributions`, `landsraad_task_progress`, `landsraad_task_progress_player`, `landsraad_task_progress_processed`, `landsraad_task_reveal_state`, `landsraad_task_rewards`, `landsraad_tasks`, `loot_container_items`, `loot_container_timestamps`, `lore_pickups`, `lore_pickups_temporary`, `map_areas`, `overmap_players`, `permission_actor`, `permission_actor_rank`, `placeables`, `player_access_codes`, `player_faction`, `player_faction_reputation`, `player_respawn_locations`, `player_state`, `player_tags`, `player_travel_state`, `player_virtual_currency_balances`, `purchased_specialization_keystones`, `recovered_vehicles`, `resource_nodes`, `resourcefield_state`, `sandstorm_data`, `sandstorm_schedule`, `specialization_keystones_map`, `specialization_refund_id`, `specialization_tracks`, `totem_fuel_update_times`, `totems`, `travel_actor_parent`, `travel_return_info`, `tutorial_per_player`, `tutorials`, `vehicle_module_inventories`, `vehicle_modules`, `vehicles`, `vendor_stock_cycle`, `vendor_stock_state`.
 5. `sqlite_stat1` exists in the newer save and in the first real sample (the first sample had 96 tables with it; the kit DDL lists application tables only), so it is not part of the change.
 6. `applied_patches` has more rows in the newer save than in the first sample (35 against 25: counts only; the names were not read).
 
@@ -471,7 +472,7 @@ To add a marker in the newer layout, insert the map into `map_names` first (its 
 
 ### 9.5 State of the editor
 
-The editor and its `kit/schema` still carry the older layout: the three marker reads (the Saved map, Go to a place, area names) ask for `markers.map_name`, so on a newer-layout save they fail when used; nothing else the editor touches differs. Tracked in issue #588.
+The editor and its `kit/schema` know all three layouts (`save.KnownSchema`, `save.KnownSchemaMapNames`, `save.KnownSchema1600`; `schema.DDL()`, `DDLMapNames()`, `DDL1600()`). The marker reads decide by the columns of `markers`, and the writes that depend on the third layout decide by the columns of `vehicle_modules` (issues #588, #1335).
 
 ### 9.6 Checklist for the next game update
 
@@ -485,11 +486,13 @@ The editor and its `kit/schema` still carry the older layout: the three marker r
 
 A third layout: `kit/schema/schema_1_6_0_0.sql` (`schema.DDL1600()`, evidence copy `docs/evidence/single-player-schema-1-6-0-0.ddl.sql`), 100 application tables, written after ten new patches (`schema.Patches1600`). Against the layout of 9.1:
 
-- `vehicle_modules.quality_level` (INTEGER NOT NULL DEFAULT 0). Every one of the 220 modules in the copy studied has 0.
+- `vehicle_modules.quality_level` (INTEGER NOT NULL DEFAULT 0). Every module in the copy studied had 0.
 - `vendor_stock_state.quality_level` (INTEGER NOT NULL DEFAULT 0), now the fourth column of the primary key `(vendor_id, player_id, template_id, quality_level)`; `amount_bought` moved after it.
 - `recovered_vehicles.recovery_durability_cost` (REAL NOT NULL DEFAULT 0.15); `travel_return_info.dimension` (INTEGER, nullable).
 - `player_faction_reputation.actor_id` and `.faction_id` are now foreign keys (to `actors` and `factions`, ON DELETE CASCADE).
 - New tables `persistent_loot_lifetimes` (`actor_id` PK to `actors`, `despawn_farm_uptime`), `vendor_quality_roll_cycle` (`vendor_id` PK, `cycle_start_timestamp`) and `vendor_quality_roll_state` (PK `(vendor_id, template_id, quality_level)`); new index `inventory_vehicle_module_id_idx`. The patch list also has `DA_21693_EraseDeepDesertSurveys` and `DA_27237_AddMissingMapNames` (`map_names` gains `PolarCap_1`), which change rows, not the layout.
+
+The five tables the layout changed are marked in their own sections below; the three new tables have no section of their own and are described here only. No row counts of the studied copy are published here.
 
 Tell it from the layout of 9.1 by `pragma table_info('vehicle_modules')` having `quality_level` (the editor does, `Save.VehicleModulesHaveQuality`). What the editor's writes do on it is in `docs/design/2026-12-01-save-layout-1-6-0-0.md`.
 
@@ -521,7 +524,7 @@ Every table of the newer layout with every column. "Evidence" is the tag of sect
 
 #### `accounts`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The account the single character belongs to. Identity columns (`funcom_id`, `platform_id`, `platform_name`) hold platform identifiers; `user` is unique.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. The account the single character belongs to. Identity columns (`funcom_id`, `platform_id`, `platform_name`) hold platform identifiers; `user` is unique.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -536,7 +539,7 @@ Relations and rules: Parent of `player_state` (one character per account: `playe
 
 #### `checkpoints`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Named progress tags of an account (checkpoint names the game has recorded).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Named progress tags of an account (checkpoint names the game has recorded).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -549,7 +552,7 @@ Relations and rules: Primary key (`account_id`, `tag`); `account_id` references 
 
 #### `communinet_player`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Communinet (radio) state of an account: whether it is active and the selected channel.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Communinet (radio) state of an account: whether it is active and the selected channel.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -561,7 +564,7 @@ Relations and rules: `account_id` is the primary key and references `accounts.id
 
 #### `communinet_player_channels`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The Communinet channels of an account and whether each is tuned.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The Communinet channels of an account and whether each is tuned.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -575,7 +578,7 @@ Relations and rules: Primary key (`account_id`, `channel_name`); `account_id` re
 
 #### `overmap_players`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The character's place on the overmap and whether it has the polar PSU.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The character's place on the overmap and whether it has the polar PSU.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -589,7 +592,7 @@ Relations and rules: `player_id` is the primary key and references `actors.id` (
 
 #### `player_access_codes`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Access codes a character holds, with a type and a resettable flag.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Access codes a character holds, with a type and a resettable flag.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -604,7 +607,7 @@ Relations and rules: Primary key (`character_id`, `access_code`, `access_code_ty
 
 #### `player_respawn_locations`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Respawn points of a character: a group, a locator place or actor, the map and dimension, and when it was last used.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Respawn points of a character: a group, a locator place or actor, the map and dimension, and when it was last used.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -631,7 +634,7 @@ Relations and rules: Primary key (`id` BLOB, `character_id`); `character_id` ref
 
 #### `player_state`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The character: name, the three actor ids that make it up, life and online state, death place, login times and more.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. The character: name, the three actor ids that make it up, life and online state, death place, login times and more.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -668,7 +671,7 @@ Relations and rules: AUTOINCREMENT `id`; `account_id` is UNIQUE and references `
 
 #### `player_travel_state`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Travel login target per platform id.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Travel login target per platform id.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -679,7 +682,7 @@ Relations and rules: `fls_id` primary key, no foreign key.
 
 #### `player_virtual_currency_balances`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The wallets of a controller: a balance per currency id (currency 0 is Solari, which the game shows; Solari coin items in the backpack are a different thing).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The wallets of a controller: a balance per currency id (currency 0 is Solari, which the game shows; Solari coin items in the backpack are a different thing).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -693,7 +696,7 @@ Relations and rules: Primary key (`player_controller_id`, `currency_id`); `playe
 
 #### `travel_actor_parent`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Links a travelling actor to its parent actor and whether it started the travel.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Links a travelling actor to its parent actor and whether it started the travel.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -705,7 +708,7 @@ Relations and rules: `id` primary key references `actors.id`; `parent_id` refere
 
 #### `travel_return_info`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Where a controller returns to after a trip: map, place and turn.
+STRICT, WITHOUT ROWID; same in the older and the newer layout (9.1), changed in the layout of game 1.6.0.0 (9.7); evidence I. Where a controller returns to after a trip: map, place and turn.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -725,7 +728,7 @@ Relations and rules: `player_controller_id` primary key references `actors.id` (
 
 #### `actor_fgl_entities`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Link between an actor and the entities (component bags) it owns, with the slot each plays (for example the character, a vehicle's actor entity, its inventory entity).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Link between an actor and the entities (component bags) it owns, with the slot each plays (for example the character, a vehicle's actor entity, its inventory entity).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -739,7 +742,7 @@ Relations and rules: `entity_id` is UNIQUE: one entity belongs to at most one ac
 
 #### `actor_spawner_actors`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Which actor a spawner currently has spawned (one row per spawner).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Which actor a spawner currently has spawned (one row per spawner).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -750,7 +753,7 @@ Relations and rules: `spawner_id` is the primary key and references `actor_spawn
 
 #### `actor_spawners`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence I. Named spawners of a map and dimension (the game's persistent spawn points).
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence I. Named spawners of a map and dimension (the game's persistent spawn points).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -765,7 +768,7 @@ Relations and rules: Unique on (`map`, `name`, `dimension_index`). `actor_spawne
 
 #### `actors`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. Every persistent object of the world: characters (pawn, controller, player state), vehicles, buildings, placeables, totems, simulated Landsraad guilds and more. The class, the place and two JSON documents.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. Every persistent object of the world: characters (pawn, controller, player state), vehicles, buildings, placeables, totems, simulated Landsraad guilds and more. The class, the place and two JSON documents.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -792,7 +795,7 @@ Relations and rules: Hub of the schema: most tables reference `actors.id`. `id` 
 
 #### `fgl_entities`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Entities: a 64-bit id and a JSONB document of components (health, level and skills, fuel, water storage, power, vehicle state...). The save keeps most gameplay numbers here.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Entities: a 64-bit id and a JSONB document of components (health, level and skills, fuel, water storage, power, vehicle state...). The save keeps most gameplay numbers here.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -805,7 +808,7 @@ Relations and rules: `entity_id` is the primary key with `CHECK(entity_id != 0)`
 
 #### `game_events`
 
-STRICT; same in both layouts; evidence I. A log of game events per actor: universe time, map, partition, event type, place and a custom data blob, with a flag for events shown to the player.
+STRICT; same in all three layouts (9.1); evidence I. A log of game events per actor: universe time, map, partition, event type, place and a custom data blob, with a flag for events shown to the player.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -828,7 +831,7 @@ Relations and rules: `actor_id` references `actors.id` (cascade). Index on `acto
 
 #### `actor_inventories`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Marks an inventory as a component inventory of an actor and gives the hash of the component's name (which component of the actor it is).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Marks an inventory as a component inventory of an actor and gives the hash of the component's name (which component of the actor it is).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -841,7 +844,7 @@ Relations and rules: `inventory_id` is the primary key and references `inventori
 
 #### `inventories`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. A container of items. It belongs to an actor, an item, or a vehicle module, with a kind (`inventory_type`) and optional limits on item count and volume.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. A container of items. It belongs to an actor, an item, or a vehicle module, with a kind (`inventory_type`) and optional limits on item count and volume.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -859,7 +862,7 @@ Relations and rules: `CHECK(actor_id IS NOT NULL OR item_id IS NOT NULL OR vehic
 
 #### `items`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. One row per item stack: the inventory it is in, stack size, slot, template id, acquisition time, quality and a stats document.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. One row per item stack: the inventory it is in, stack size, slot, template id, acquisition time, quality and a stats document.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -880,7 +883,7 @@ Relations and rules: `inventory_id` references `inventories.id` (cascade). `stac
 
 #### `items_id_sequencer`
 
-STRICT; same in both layouts; evidence V. The game's own counter for the next item id (a single `next_id`).
+STRICT; same in all three layouts (9.1); evidence V. The game's own counter for the next item id (a single `next_id`).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -892,7 +895,7 @@ Relations and rules: No primary key; one row. Must stay above the largest `items
 
 #### `backup_vehicles`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The character's vehicle backup: the vehicles the game put away for later (their actor `state` is 2).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The character's vehicle backup: the vehicles the game put away for later (their actor `state` is 2).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -906,7 +909,7 @@ Relations and rules: `character_id` references `player_state.id`, `vehicle_id` r
 
 #### `recovered_vehicles`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Vehicles stored for recovery (actor `state` 4): the character, the time stored, the chassis durability, an optional name and customization.
+STRICT, WITHOUT ROWID; same in the older and the newer layout (9.1), changed in the layout of game 1.6.0.0 (9.7); evidence V. Vehicles stored for recovery (actor `state` 4): the character, the time stored, the chassis durability, an optional name and customization.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -925,7 +928,7 @@ Relations and rules: Primary key (`character_id`, `vehicle_id`); `vehicle_id` is
 
 #### `vehicle_module_inventories`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Marks an inventory as a vehicle module's inventory and gives its kind.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Marks an inventory as a vehicle module's inventory and gives its kind.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -936,7 +939,7 @@ Relations and rules: `inventory_id` primary key references `inventories.id` (cas
 
 #### `vehicle_modules`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The parts of a vehicle: one row per module with the module template id and a JSONB stats document (durability, weapon stats, customization swatch).
+STRICT, AUTOINCREMENT; same in the older and the newer layout (9.1), changed in the layout of game 1.6.0.0 (9.7); evidence V. The parts of a vehicle: one row per module with the module template id and a JSONB stats document (durability, weapon stats, customization swatch).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -951,7 +954,7 @@ Relations and rules: AUTOINCREMENT `id`; `vehicle_id` references `vehicles.id` (
 
 #### `vehicles`
 
-ordinary rowid table (not STRICT); same in both layouts; evidence V. Marks an actor as a vehicle.
+ordinary rowid table (not STRICT); same in all three layouts (9.1); evidence V. Marks an actor as a vehicle.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -963,7 +966,7 @@ Relations and rules: Not STRICT. `id` is the primary key and references `actors.
 
 #### `base_backup_linked_actors`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The actors that belong to one base backup (a base the game's pick-up tool took).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The actors that belong to one base backup (a base the game's pick-up tool took).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -976,7 +979,7 @@ Relations and rules: Primary key (`id`, `actor_id`); `id` references `base_backu
 
 #### `base_backups`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. One row per base the game's pick-up tool took: the owner, the name and who edited it last. Nothing else of the base moves: the buildings and placeables keep their rows.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. One row per base the game's pick-up tool took: the owner, the name and who edited it last. Nothing else of the base moves: the buildings and placeables keep their rows.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -991,7 +994,7 @@ Relations and rules: `player_id` references `actors.id` (cascade; the player id 
 
 #### `building_blueprint_instances`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The building pieces of a Solido blueprint: type, place (x, y, z, yaw), whether it provides stability, health, hologram flag.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The building pieces of a Solido blueprint: type, place (x, y, z, yaw), whether it provides stability, health, hologram flag.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1012,7 +1015,7 @@ Relations and rules: Primary key (`building_blueprint_id`, `instance_id`); `buil
 
 #### `building_blueprint_pentashields`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The pentashield placeables of a blueprint with their three integer scales.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The pentashield placeables of a blueprint with their three integer scales.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1028,7 +1031,7 @@ Relations and rules: Primary key (`building_blueprint_id`, `placeable_id`); refe
 
 #### `building_blueprint_placeables`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The placeables of a blueprint: type and six named transform numbers (x, y, z, yaw, pitch, roll), hologram flag.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The placeables of a blueprint: type and six named transform numbers (x, y, z, yaw, pitch, roll), hologram flag.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1049,7 +1052,7 @@ Relations and rules: Primary key (`building_blueprint_id`, `placeable_id`); refe
 
 #### `building_blueprints`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence I. A Solido blueprint: the backpack item that carries it, the character, and a map name that the console records as unexplained.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence I. A Solido blueprint: the backpack item that carries it, the character, and a map name that the console records as unexplained.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1064,7 +1067,7 @@ Relations and rules: `item_id` references `items.id` (cascade) and may be NULL; 
 
 #### `building_instances`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The pieces of a building (foundations, walls, floors...): one row per piece with type, place, turn, owner entity, flags, health, shelter, sand buildup and who placed it.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The pieces of a building (foundations, walls, floors...): one row per piece with type, place, turn, owner entity, flags, health, shelter, sand buildup and who placed it.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1091,7 +1094,7 @@ Relations and rules: Primary key (`building_id`, `instance_id`); `building_id` r
 
 #### `buildings`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Marks an actor as a building and names its owner id.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Marks an actor as a building and names its owner id.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1102,7 +1105,7 @@ Relations and rules: `id` is the primary key and references `actors.id` (cascade
 
 #### `landclaim_segments`
 
-STRICT; same in both layouts; evidence V. The extra grid cells of a land claim; the totem's own cell is (0, 0) and is never stored.
+STRICT; same in all three layouts (9.1); evidence V. The extra grid cells of a land claim; the totem's own cell is (0, 0) and is never stored.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1116,7 +1119,7 @@ Relations and rules: Primary key (`totem_id`, `grid_location_x`, `grid_location_
 
 #### `permission_actor`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The permission record of an actor that has an access list: a name, a type, an access level and who edited it. Every base totem and every player vehicle has one.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The permission record of an actor that has an access list: a name, a type, an access level and who edited it. Every base totem and every player vehicle has one.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1131,7 +1134,7 @@ Relations and rules: `actor_id` is the primary key and references `actors.id` (c
 
 #### `permission_actor_rank`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Who has which rank on a permission actor. A row with the character is what makes a vehicle the player's.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Who has which rank on a permission actor. A row with the character is what makes a vehicle the player's.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1145,7 +1148,7 @@ Relations and rules: Primary key (`permission_actor_id`, `player_id`); reference
 
 #### `placeables`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Placed objects that are not building pieces (machines, storage, lights...): health, type, flags and who placed it.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Placed objects that are not building pieces (machines, storage, lights...): health, type, flags and who placed it.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1164,7 +1167,7 @@ Relations and rules: `id` is the primary key and references `actors.id` (cascade
 
 #### `totem_fuel_update_times`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. When a totem's fuel was last updated, on two clocks (farm uptime and universe time).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. When a totem's fuel was last updated, on two clocks (farm uptime and universe time).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1176,7 +1179,7 @@ Relations and rules: `totem_id` primary key references `actors.id` (cascade).
 
 #### `totems`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Claim totems: the vertical level of the claim and the original global place and yaw of the claim.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Claim totems: the vertical level of the claim and the original global place and yaw of the claim.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1194,7 +1197,7 @@ Relations and rules: `id` primary key references `actors.id` (cascade). Cells be
 
 #### `consumed_per_player_lore`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Per actor, a text bit array of the lore pickups (Intel points) taken: one character per `lore_pickups.incremental_id`.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Per actor, a text bit array of the lore pickups (Intel points) taken: one character per `lore_pickups.incremental_id`.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1205,7 +1208,7 @@ Relations and rules: `actor_id` is the primary key and references `actors.id` (c
 
 #### `consumed_temporary_per_player_lore`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The same bit array for the temporary pickups (`lore_pickups_temporary`).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The same bit array for the temporary pickups (`lore_pickups_temporary`).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1216,7 +1219,7 @@ Relations and rules: `actor_id` is the primary key and references `actors.id` (c
 
 #### `lore_pickups`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The lore pickups (Intel points) known to the save: an incremental id and the pickup id.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. The lore pickups (Intel points) known to the save: an incremental id and the pickup id.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1227,7 +1230,7 @@ Relations and rules: AUTOINCREMENT `incremental_id`, UNIQUE `lore_pickup_id`. `i
 
 #### `lore_pickups_temporary`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence I. The same for temporary pickups.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence I. The same for temporary pickups.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1238,7 +1241,7 @@ Relations and rules: AUTOINCREMENT `incremental_id`, UNIQUE `lore_pickup_id`.
 
 #### `map_areas`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The map areas a character has discovered or entered, with times and survey progress blobs.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The map areas a character has discovered or entered, with times and survey progress blobs.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1311,7 +1314,7 @@ Relations and rules: OLDER: primary key (`player_id`, `marker_hash_id`, `dimensi
 
 #### `building_favorites`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The building types a character pinned as favorites in the build menu, by position.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The building types a character pinned as favorites in the build menu, by position.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1325,7 +1328,7 @@ Relations and rules: Primary key (`character_id`, `favorite_index`); `character_
 
 #### `building_progression_learned_building_sets`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The building sets a character has learned (part of research).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The building sets a character has learned (part of research).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1338,7 +1341,7 @@ Relations and rules: Primary key (`character_id`, `learned_building_set`); `char
 
 #### `building_progression_new_buildable_pieces`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The building pieces a character learned that are still flagged new in the build menu.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The building pieces a character learned that are still flagged new in the build menu.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1351,7 +1354,7 @@ Relations and rules: Primary key (`character_id`, `new_buildable_piece`); `chara
 
 #### `dialogue_met_npcs`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. NPCs the character has spoken to, by name.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. NPCs the character has spoken to, by name.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1364,7 +1367,7 @@ Relations and rules: Primary key (`player_id`, `npc_name`); `player_id` referenc
 
 #### `dialogue_taken_nodes`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Dialogue nodes the character has taken.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Dialogue nodes the character has taken.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1377,7 +1380,7 @@ Relations and rules: Primary key (`player_id`, `node_id`); `player_id` reference
 
 #### `dungeon_completion`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence I. A completed dungeon run: dungeon id, difficulty, duration in milliseconds and number of players.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence I. A completed dungeon run: dungeon id, difficulty, duration in milliseconds and number of players.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1393,7 +1396,7 @@ Relations and rules: AUTOINCREMENT `completion_id`. Index on `dungeon_id`. `dung
 
 #### `dungeon_completion_players`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The players of each dungeon completion.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The players of each dungeon completion.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1406,7 +1409,7 @@ Relations and rules: Primary key (`player_id`, `completion_id`); references `act
 
 #### `journey_story_node`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The Journey (story and tutorial card) nodes a character has reached, with completion and reveal condition states and a pending-reward flag.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The Journey (story and tutorial card) nodes a character has reached, with completion and reveal condition states and a pending-reward flag.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1426,7 +1429,7 @@ Relations and rules: Primary key (`character_id`, `story_node_id`); `character_i
 
 #### `journey_story_node_cooldown`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Cooldowns of journey nodes (time to expire per node).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Cooldowns of journey nodes (time to expire per node).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1440,7 +1443,7 @@ Relations and rules: Primary key (`character_id`, `story_node_id`); `character_i
 
 #### `journey_tracked_cards`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The Journey card and the Landsraad card a player tracks.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The Journey card and the Landsraad card a player tracks.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1452,7 +1455,7 @@ Relations and rules: `player_id` is the primary key and references `actors.id` (
 
 #### `player_tags`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Tags a character carries (flags the game and the Journey use, for example completed steps).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Tags a character carries (flags the game and the Journey use, for example completed steps).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1465,7 +1468,7 @@ Relations and rules: Primary key (`character_id`, `tag`); `character_id` referen
 
 #### `purchased_specialization_keystones`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The specialization keystones a character has bought.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The specialization keystones a character has bought.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1478,7 +1481,7 @@ Relations and rules: Primary key (`player_id`, `keystone_id`); references `actor
 
 #### `specialization_keystones_map`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The keystones by name with an integer id.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. The keystones by name with an integer id.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1489,7 +1492,7 @@ Relations and rules: AUTOINCREMENT `id`, UNIQUE `name`.
 
 #### `specialization_refund_id`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. A refund id per player.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. A refund id per player.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1500,7 +1503,7 @@ Relations and rules: `player_id` primary key references `actors.id` (cascade).
 
 #### `specialization_tracks`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Experience and level per specialization track of a character.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Experience and level per specialization track of a character.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1515,7 +1518,7 @@ Relations and rules: Primary key (`player_id`, `track_type`); `player_id` refere
 
 #### `tutorial_per_player`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The state of each tutorial for a character.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The state of each tutorial for a character.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1529,7 +1532,7 @@ Relations and rules: Primary key (`player_id`, `tutorial_id`); references `actor
 
 #### `tutorials`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The tutorials by name with an integer id.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. The tutorials by name with an integer id.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1542,7 +1545,7 @@ Relations and rules: AUTOINCREMENT `id`, UNIQUE `name`.
 
 #### `factions`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The factions of the game (a name each; Neutral, Atreides and Harkonnen are the ones a character can hold).
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. The factions of the game (a name each; Neutral, Atreides and Harkonnen are the ones a character can hold).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1553,7 +1556,7 @@ Relations and rules: AUTOINCREMENT `id`, UNIQUE `name`. Referenced by `player_fa
 
 #### `landsraad_decree_rotation`
 
-STRICT; same in both layouts; evidence I. The decrees in the current rotation (a list of decree ids).
+STRICT; same in all three layouts (9.1); evidence I. The decrees in the current rotation (a list of decree ids).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1563,7 +1566,7 @@ Relations and rules: `decree_id` references `landsraad_decrees.id` (cascade). No
 
 #### `landsraad_decree_term`
 
-STRICT; same in both layouts; evidence V. A Landsraad term: its start and end on the farm clock, the reigning and winning factions, the active and elected decrees, and bookkeeping counters.
+STRICT; same in all three layouts (9.1); evidence V. A Landsraad term: its start and end on the farm clock, the reigning and winning factions, the active and elected decrees, and bookkeeping counters.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1584,7 +1587,7 @@ Relations and rules: `term_id` is the primary key. References `factions` (reigni
 
 #### `landsraad_decree_votes`
 
-STRICT; same in both layouts; evidence I. Votes on decrees: decree, guild, player and influence.
+STRICT; same in all three layouts (9.1); evidence I. Votes on decrees: decree, guild, player and influence.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1599,7 +1602,7 @@ Relations and rules: `decree_id` references `landsraad_decrees.id` (cascade); `p
 
 #### `landsraad_decrees`
 
-STRICT, AUTOINCREMENT; same in both layouts; evidence V. The decrees by name, with version, a disabled flag and a weight.
+STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. The decrees by name, with version, a disabled flag and a weight.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1613,7 +1616,7 @@ Relations and rules: AUTOINCREMENT `id`, UNIQUE `decree_name`. Referenced by the
 
 #### `landsraad_house_rewards`
 
-STRICT; same in both layouts; evidence V. Per player and house, the reward tiers delivered: amount, template and a last-updated time on the farm clock.
+STRICT; same in all three layouts (9.1); evidence V. Per player and house, the reward tiers delivered: amount, template and a last-updated time on the farm clock.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1659,7 +1662,7 @@ Relations and rules: Primary key (`player_id`, `house_name`, `template_id`); `pl
 
 #### `landsraad_simulated_guilds`
 
-STRICT; same in both layouts; evidence V. The simulated guilds that fill the Landsraad board in single player: an actor each and an identifier.
+STRICT; same in all three layouts (9.1); evidence V. The simulated guilds that fill the Landsraad board in single player: an actor each and an identifier.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1670,7 +1673,7 @@ Relations and rules: `guild_actor_id` references `actors.id` (cascade); `guild_i
 
 #### `landsraad_task_faction_contributions`
 
-STRICT; same in both layouts; evidence V. A faction's contribution amount to a task.
+STRICT; same in all three layouts (9.1); evidence V. A faction's contribution amount to a task.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1684,7 +1687,7 @@ Relations and rules: Primary key (`faction_id`, `task_id`), also UNIQUE (`task_i
 
 #### `landsraad_task_player_contributions`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. A player's (or simulated guild's) contribution to a task for a faction.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. A player's (or simulated guild's) contribution to a task for a faction.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1699,7 +1702,7 @@ Relations and rules: Primary key (`player_id`, `faction_id`, `task_id`); referen
 
 #### `landsraad_task_progress`
 
-STRICT; same in both layouts; evidence I. Progress events of a task: faction, guild and player progress with a timestamp.
+STRICT; same in all three layouts (9.1); evidence I. Progress events of a task: faction, guild and player progress with a timestamp.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1717,7 +1720,7 @@ Relations and rules: `id` primary key; references `factions.id` and `landsraad_t
 
 #### `landsraad_task_progress_player`
 
-STRICT; same in both layouts; evidence I. Ties a progress row to the player it came from.
+STRICT; same in all three layouts (9.1); evidence I. Ties a progress row to the player it came from.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1730,7 +1733,7 @@ Relations and rules: `progress_id` primary key references `landsraad_task_progre
 
 #### `landsraad_task_progress_processed`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. How far the game has processed the progress table (a single row).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. How far the game has processed the progress table (a single row).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1743,7 +1746,7 @@ Relations and rules: `CHECK (id = 1)`: one row.
 
 #### `landsraad_task_reveal_state`
 
-STRICT; same in both layouts; evidence I. Whether a task is revealed to a faction, and when (farm clock).
+STRICT; same in all three layouts (9.1); evidence I. Whether a task is revealed to a faction, and when (farm clock).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1758,7 +1761,7 @@ Relations and rules: Primary key (`task_id`, `faction_id`); references `landsraa
 
 #### `landsraad_task_rewards`
 
-STRICT; same in both layouts; evidence V. The reward tiers of a task: threshold, item template and amount.
+STRICT; same in all three layouts (9.1); evidence V. The reward tiers of a task: threshold, item template and amount.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1773,7 +1776,7 @@ Relations and rules: `task_id` references `landsraad_tasks.id` (cascade); `thres
 
 #### `landsraad_tasks`
 
-STRICT; same in both layouts; evidence V. The board of a term: one task per house with its board position, goal, completion state, winning faction and completion time.
+STRICT; same in all three layouts (9.1); evidence V. The board of a term: one task per house with its board position, goal, completion state, winning faction and completion time.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1793,7 +1796,7 @@ Relations and rules: `id` primary key; `term_id` references `landsraad_decree_te
 
 #### `player_faction`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The faction of a character and when it was changed (UTC microseconds).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The faction of a character and when it was changed (UTC microseconds).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1805,7 +1808,7 @@ Relations and rules: `actor_id` primary key references `actors.id`; `faction_id`
 
 #### `player_faction_reputation`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Reputation per actor and faction.
+STRICT, WITHOUT ROWID; same in the older and the newer layout (9.1), changed in the layout of game 1.6.0.0 (9.7); evidence V. Reputation per actor and faction.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1821,7 +1824,7 @@ Relations and rules: Primary key (`actor_id`, `faction_id`) with no foreign keys
 
 #### `coriolis_cycle`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The Coriolis storm cycle: one row, replaced at each cycle, with start and end on the farm clock and the cycle index.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The Coriolis storm cycle: one row, replaced at each cycle, with start and end on the farm clock and the cycle index.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1836,7 +1839,7 @@ Relations and rules: One row (`onerow_id` primary key with a CHECK). `start_date
 
 #### `encounters_static`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. Static encounters by map, package and actor name, with a waiting-for-reset flag.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Static encounters by map, package and actor name, with a waiting-for-reset flag.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1852,7 +1855,7 @@ Relations and rules: Primary key (`map_name`, `package_name`, `actor_name`). The
 
 #### `farm_variables`
 
-STRICT; same in both layouts; evidence V. The world's clock inputs: when the world was created, when it was last active, and how long it has been down, all in Unix microseconds, plus a farm id.
+STRICT; same in all three layouts (9.1); evidence V. The world's clock inputs: when the world was created, when it was last active, and how long it has been down, all in Unix microseconds, plus a farm id.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1868,7 +1871,7 @@ Relations and rules: One row (`one_row` = 1 CHECK). Farm clock in seconds = (`un
 
 #### `loot_container_items`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. The items currently held by loot containers, by container unique id: template, stack, volume and quality numbers, durability percentages, a stats blob and priority.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The items currently held by loot containers, by container unique id: template, stack, volume and quality numbers, durability percentages, a stats blob and priority.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1889,7 +1892,7 @@ Relations and rules: Primary key (`unique_id`, `template_id`); no foreign keys. 
 
 #### `loot_container_timestamps`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence I. When each loot container resets (`target_reset_timestamp`).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. When each loot container resets (`target_reset_timestamp`).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1900,7 +1903,7 @@ Relations and rules: `unique_id` primary key. Which clock the timestamp is on is
 
 #### `resource_nodes`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. Harvested resource nodes per map and resource, with the time they come back.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. Harvested resource nodes per map and resource, with the time they come back.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1915,7 +1918,7 @@ Relations and rules: Primary key (`map`, `resource_id`, `node_index`); no foreig
 
 #### `resourcefield_state`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The active spice fields: a field id that encodes the field's place, the map and dimension, the spawn time (farm clock) and the yield left.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The active spice fields: a field id that encodes the field's place, the map and dimension, the spawn time (farm clock) and the yield left.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1931,7 +1934,7 @@ Relations and rules: Primary key (`field_id`, `map`, `dimension_index`); no fore
 
 #### `sandstorm_data`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. The current or last sandstorm of a map: start and end place and start and end time on the farm clock.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. The current or last sandstorm of a map: start and end place and start and end time on the farm clock.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1949,7 +1952,7 @@ Relations and rules: `map` primary key (TEXT). Stored as one row per map.
 
 #### `sandstorm_schedule`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. When the next storm spawns on each map (farm clock seconds).
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. When the next storm spawns on each map (farm clock seconds).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1960,7 +1963,7 @@ Relations and rules: `map` primary key.
 
 #### `vendor_stock_cycle`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. When a player last interacted with each vendor's stock cycle.
+STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence V. When a player last interacted with each vendor's stock cycle.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1974,7 +1977,7 @@ Relations and rules: Primary key (`vendor_id`, `player_id`); `player_id` referen
 
 #### `vendor_stock_state`
 
-STRICT, WITHOUT ROWID; same in both layouts; evidence V. How much of each item a player has bought from each vendor.
+STRICT, WITHOUT ROWID; same in the older and the newer layout (9.1), changed in the layout of game 1.6.0.0 (9.7); evidence V. How much of each item a player has bought from each vendor.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -1991,7 +1994,7 @@ Relations and rules: Primary key (`vendor_id`, `player_id`, `template_id`); `pla
 
 #### `applied_patches`
 
-ordinary rowid table (not STRICT); same in both layouts; evidence V. The game's list of data patches it has applied to this save, by name. The date column is a counter, not a clock.
+ordinary rowid table (not STRICT); same in all three layouts (9.1); evidence V. The game's list of data patches it has applied to this save, by name. The date column is a counter, not a clock.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -2002,7 +2005,7 @@ Relations and rules: Not STRICT. `name` is the primary key and `date` is UNIQUE.
 
 #### `sqlite_sequence`
 
-ordinary rowid table (not STRICT); same in both layouts; evidence V. SQLite's own counter table for AUTOINCREMENT tables: the largest id each such table has ever used.
+ordinary rowid table (not STRICT); same in all three layouts (9.1); evidence V. SQLite's own counter table for AUTOINCREMENT tables: the largest id each such table has ever used.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|

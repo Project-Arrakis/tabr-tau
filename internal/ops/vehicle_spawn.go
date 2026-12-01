@@ -116,6 +116,22 @@ type spawnPlace struct {
 	x, y, z float64
 }
 
+// refusePolarTemplate refuses a catalog template that has a Polar Cap module among its default modules (#1339). The request's template name and its slot overrides are checked by
+// name; this is the third way in, for a catalog made again from a newer build that names such a template or module without "polar" in the name the request typed.
+func refusePolarTemplate(t vehicles.Template) error {
+	slots := make([]string, 0, len(t.Modules))
+	for slot := range t.Modules {
+		slots = append(slots, slot)
+	}
+	sort.Strings(slots)
+	for _, slot := range slots {
+		if isPolar(t.Modules[slot]) {
+			return refusePolar("the module " + clip(t.Modules[slot]) + " of the template " + clip(t.Name))
+		}
+	}
+	return nil
+}
+
 // spawnSpecFrom reads and checks a request: args "class", "template", "uniques" ({slot: module id}; "" empties an optional slot), "fuel" (0 to 1, default 1), "place"
 // ({map, x, y, z}; default next to the character) and "items" ([{template_id, quantity, quality}]).
 func (o *Ops) spawnSpecFrom(a Args) (*spawnSpec, error) {
@@ -132,6 +148,9 @@ func (o *Ops) spawnSpecFrom(a Args) (*spawnSpec, error) {
 	t, ok := cls.Template(tname)
 	if !ok {
 		return nil, apierr.Newf(apierr.ErrBadArgument, "%s has no template %q: pick one from the list", cls.Label, clip(tname))
+	}
+	if err := refusePolarTemplate(t); err != nil {
+		return nil, err
 	}
 	sp.template = t
 	for slot, id := range t.Modules {
