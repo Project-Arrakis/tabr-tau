@@ -434,8 +434,10 @@ func checkSharedUnlockIDList(t *testing.T, ids []string) {
 	}
 }
 
-func TestUnlockingAListCountsTwoStoreBuggyCosmeticsThatUnlockTheSameId(t *testing.T) {
-	checkSharedUnlockIDList(t, []string{"MTX_HeavyRacerBuggy_MeshCustomization", "MTX_Kirab_Buggy_Variant"})
+// The pair was the Heavy Racer Buggy and the Kirab Buggy cosmetics until the game's tables of 2026-12-01 (1.6.0.0, #1334) gave the Kirab one its own customization id; now
+// Caladan coat's set variant and its top share one (no other pair of store cosmetics in the tables still does).
+func TestUnlockingAListCountsTwoStoreCosmeticsThatUnlockTheSameId(t *testing.T) {
+	checkSharedUnlockIDList(t, []string{"MTX_Atre_CaladanTrenchcoat_SetVariant", "MTX_Atre_CaladanTrenchcoat_SetVariant_Top"})
 }
 
 func TestUnlockingAListCountsTheCaladanCoatAndItsTwoParts(t *testing.T) {

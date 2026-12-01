@@ -17,6 +17,7 @@ Backward compatible: `schema.DDL()` and every other name of every package are un
 - `durable`: new `Options.BeforeRetry func(n int) error`, called before every try of the rename after the first; a non-nil error stops the tries without another rename and is returned as it is. A nil value changes nothing. A caller uses it to check again that what it decided on before the first try still holds (the editor compares the save file's hash before each retry of a held rename).
 - A program that reads saves of both layouts decides by the columns of `markers` (`pragma table_info(markers)` has `map_name_id` or `map_name`), never by a game version. Saves of the old layout still exist, in backups and on machines where the game has not been updated.
 - Not here: the rule for reading a marker's map in either layout. The editor does it with a table expression that joins `map_names` and gives `map_name` back; another program does it with the map id as a parameter. Each stays with its program.
+- `gamedata/fillables`: the snapshot is made again from the game's table of 2026-12-01 (Steam build 26983797, game 1.6.0.0): 60 rows, two more than before (`ExplorationSuit_Choam_06_Top` and `ExplorationSuit_Choam_06_Unique_Top`, water, 500, not containers); the 58 rows it had are unchanged. Only values and rows change (data after a game patch), no name or field. Refs #1334.
 
 ## v0.9.0 (2026-11-08)
 

@@ -40,6 +40,8 @@ var gameWaterCapacity = map[string]float64{
 var gameSuitCapacity = map[string]float64{
 	"AdvancedStillsuit":                    500,
 	"Combat_Nati_FremenExile04_Top":        500,
+	"ExplorationSuit_Choam_06_Top":         500, // the game's table of 2026-12-01 (1.6.0.0, #1334) added these two
+	"ExplorationSuit_Choam_06_Unique_Top":  500,
 	"SimpleStillsuit":                      500,
 	"Stillsuit_Choam_01_Top":               500,
 	"Stillsuit_Choam_02_Top":               500,
