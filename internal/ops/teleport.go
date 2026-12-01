@@ -36,6 +36,8 @@ type Destination struct {
 	OtherMap bool     `json:"otherMap,omitempty"` // the place is on a map other than the one the character is on now: no distance is given, and the page shows the warning about a move between maps
 	OffList  bool     `json:"offList,omitempty"`  // the place is not a place of the map the list is for (a hub that is another map than the one listed, #825): the page counts it apart and lists it under Other maps. It differs from OtherMap when the character stands in a hub and another map is listed
 	Facing   *float64 `json:"facing,omitempty"`
+	// Unconfirmed: X, Y, Z is a point computed from level data that nobody has been seen to stand at or arrive at (an arrival point or a Deep Desert taxi standing point whose "observed" is false); the page says so (#617)
+	Unconfirmed bool `json:"unconfirmed,omitempty"`
 }
 
 // TravelMap is a map the character can be moved to: the two the console offers for an offline player (Hagga Basin and the Deep Desert).
@@ -120,7 +122,7 @@ func (o *Ops) Destinations(q, dest string) (any, error) {
 		if q != "" && !strings.Contains(strings.ToLower(r.label), q) && !strings.Contains(strings.ToLower(r.display), q) && !strings.Contains(strings.ToLower(r.alias), q) {
 			continue
 		}
-		d := Destination{Group: r.group, Label: r.label, Display: r.display, Detail: r.detail, X: fx, Y: fy, Z: fz, Arrival: r.arrival, Map: r.onMap, OtherMap: r.onMap != "" && r.onMap != cur, OffList: r.onMap != "" && r.onMap != mp}
+		d := Destination{Group: r.group, Label: r.label, Display: r.display, Detail: r.detail, X: fx, Y: fy, Z: fz, Arrival: r.arrival, Unconfirmed: r.unconfirmed, Map: r.onMap, OtherMap: r.onMap != "" && r.onMap != cur, OffList: r.onMap != "" && r.onMap != mp}
 		onCur := (r.onMap == "" && same) || (r.onMap != "" && r.onMap == cur) // the place is on the map the character is on
 		if onCur {
 			d.Distance = flatDistance(fx, fy, px, py)

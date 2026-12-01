@@ -342,8 +342,12 @@ type placeRow struct {
 	display, detail          string // display is what the page shows (no ids), detail the ids for its tooltip; display is empty when it is the label (#618). The label is not changed: the page keeps a chosen place by its group and label
 	x, y, z                  any
 	arrival                  bool   // x, y, z are the game's arrival point for the place, not the marker's position (#515)
+	unconfirmed              bool   // the point was computed from level data and never seen in use ("observed": false in the data file; #617)
 	onMap                    string // the map the place is on when that is not the map the list is for (a hub, #521); "" for a place on the list's own map
 }
+
+// neverSeen is true when a data file says, with "observed": false, that nobody has been seen at the point; a file that says nothing is not read as false.
+func neverSeen(observed *bool) bool { return observed != nil && !*observed }
 
 // useArrival puts the arrival point in place of the marker's position. A marker with no position in the save is still left out (the place is not in this save as a place), so
 // a row whose marker has no numbers keeps them and the caller drops it.
@@ -355,6 +359,7 @@ func (r *placeRow) useArrival(a arrivalPoint) {
 	}
 	r.x, r.y, r.z = a.X, a.Y, a.Z
 	r.arrival = true
+	r.unconfirmed = neverSeen(a.Observed)
 }
 
 // groupsOf are the headings that have a place in the list, in the order the page shows them.
