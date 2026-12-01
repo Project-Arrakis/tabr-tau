@@ -1219,19 +1219,21 @@ function skillsList() {
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
 // missing shows Repair unlock.
-let RS = null, RSRESET = { entries: 0, recipes: 0, sets: 0 }, CR = null, rsCat = '', rsGroup = '', rsQ = '', crCat = '', crQ = '';
-const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Augmentations', 'Uniques', 'Essentials'];
+let RS = null, RSRESET = { entries: 0, recipes: 0, sets: 0 }, CR = null, rsCat = '', rsPCat = '', rsGroup = '', rsQ = '', crCat = '', crQ = '';
+const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Augmentations', 'Polar', 'Uniques', 'Essentials'];
+// The Polar tab of game 1.6.0.0 is one button: its entries keep their own category (a second filter) and are not counted under the main buttons.
+const rsIn = (r, c) => (c == 'Polar' ? r.tab == 'Polar' : r.category == c && r.tab != 'Polar');
 const LISTMAX = 400;
 function researchList() {
   if (!RS || !$('#rsout')) return;
-  const inCat = RS.filter((r) => !rsCat || r.category == rsCat);
+  const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat)).filter((r) => rsCat != 'Polar' || !rsPCat || r.category == rsPCat);
   const groups = [...new Set(inCat.map((r) => r.productGroup))].sort();
   const words = rsQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => [r.name, r.itemKey, r.type, r.productGroup].join(' ').toLowerCase().includes(w)));
   const done = RS.filter((r) => r.unlocked).length;
   const rsFiltered = !!(rsQ.trim() || rsGroup);
-  setHTML($('#rshead'), html`<div class="sub"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.map((c) => html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}">${c} (${RS.filter((r) => r.category == c).length})</button>`)}</div>
-    <div class="row">${rsCat ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
+  setHTML($('#rshead'), html`<div class="sub"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.filter((c) => c != 'Polar' || RS.some((r) => r.tab == 'Polar')).map((c) => html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}">${c} (${RS.filter((r) => rsIn(r, c)).length})</button>`)}</div>
+    <div class="row">${rsCat == 'Polar' ? html`<select id="rsPCat" aria-label="Category on the Polar tab"><option value="">All Polar categories</option>${[...new Set(RS.filter((r) => r.tab == 'Polar').map((r) => r.category))].sort().map((g) => html`<option ${g == rsPCat ? 'selected' : ''}>${g}</option>`)}</select>` : ''}${rsCat ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
     <input id="rsq" aria-label="Filter the research" placeholder="Filter by name, key, type or group" size="34" value="${rsQ}"><button class="b sec d-btn" data-act="rsfilter">Filter</button><button class="b sec d-btn" data-act="rsclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'entry', 'entries', rsFiltered)}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${done} of ${RS.length} entries unlocked in all.</span></div>
     <div class="row">${RSRESET.entries ? tip('rsresetnote', `Puts the research back to what a new character has: every bought entry except the four a new character starts with goes back to not bought, and the ${nn(RSRESET.recipes, 'recipe', 'recipes')} and ${nn(RSRESET.sets, 'building set', 'building sets')} they gave are taken out again. After a typed confirmation, in one edit. Intel is not given back.`, html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote">Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button>`) : html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote" disabled>Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button><span class="mut" id="rsresetnote">Nothing to reset: no entry beyond the four a new character starts with is bought.</span>`}</div>`);
@@ -1247,7 +1249,7 @@ function craftingList() {
   const words = crQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => words.every((w) => [r.name, r.recipeId, r.category, r.source].join(' ').toLowerCase().includes(w)));
   const known = CR.filter((r) => r.known).length;
-  setHTML($('#crhead'), html`<div class="sub"><button data-crcat="" class="${crCat == '' ? 'on' : ''}">All (${CR.length})</button>${RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques').map((c) => html`<button data-crcat="${c}" class="${crCat == c ? 'on' : ''}">${c} (${CR.filter((r) => r.category == c).length})</button>`)}</div>
+  setHTML($('#crhead'), html`<div class="sub"><button data-crcat="" class="${crCat == '' ? 'on' : ''}">All (${CR.length})</button>${RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != 'Polar').map((c) => html`<button data-crcat="${c}" class="${crCat == c ? 'on' : ''}">${c} (${CR.filter((r) => r.category == c).length})</button>`)}</div>
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known} of ${CR.length} known.</span></div>`);
   setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => html`<span title="${r.recipeId}">${r.name}</span>${r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : ''}` }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
@@ -3713,7 +3715,7 @@ const A = {
     act(async () => { const r = await api('/api/bases/claim/apply', body); LC = null; toast((r.levelRaised && !r.added ? `Land claim: vertical level raised to ${r.level}` : `Land claim: ${r.added} cell${r.added === 1 ? '' : 's'} added` + (r.levelRaised ? `, vertical level ${r.level}` : '')) + NOT_SAVED); }, null);
   },
   rsfilter: () => { rsQ = val('rsq'); researchList(); },
-  rsclear: () => { rsQ = ''; rsGroup = ''; researchList(); },
+  rsclear: () => { rsQ = ''; rsGroup = ''; rsPCat = ''; researchList(); },
   rsUnlock: (d) => act(async () => { const r = await api('/api/player/research/unlock', { item_key: d.key }); toast((r.repaired ? 'Unlock repaired' : r.alreadyPurchased ? 'Already purchased' : 'Research unlocked') + NOT_SAVED); }, null),
   crfilter: () => { crQ = val('crq'); craftingList(); },
   crclear: () => { crQ = ''; craftingList(); },
@@ -3903,7 +3905,7 @@ document.addEventListener('click', (e) => {
   const cf = e.target.closest('[data-ctf]');
   if (cf) { ctFilter = cf.dataset.ctf; catalogList(); return; }
   const rc = e.target.closest('[data-rscat]');
-  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; researchList(); return; }
+  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; rsPCat = ''; researchList(); return; }
   const cc = e.target.closest('[data-crcat]');
   if (cc) { crCat = cc.dataset.crcat; craftingList(); return; }
   const sg = e.target.closest('[data-skgrp]');
@@ -3951,6 +3953,7 @@ document.addEventListener('change', (e) => {
     return;
   }
   if (t.id == 'rsGrp') { rsGroup = t.value; researchList(); return; }
+  if (t.id == 'rsPCat') { rsPCat = t.value; rsGroup = ''; researchList(); return; }
   if (t.id == 'tmap') { tmapSync(); goPlaces(true); return; }
   if (t.id == 'tdsel') { const d = t.value === '' ? null : TD[+t.value]; GO.pick = d ? +t.value : null; if (d) { goSet('tx', Math.round(d.x)); goSet('ty', Math.round(d.y)); goSet('tz', Math.round(d.z)); } goNote(); return; }
   if (t.id == 'lcLvl' && LC) { LC.level = +t.value; claimEditorDraw(); return; }

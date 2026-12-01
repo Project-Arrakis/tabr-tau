@@ -90,6 +90,9 @@ func anyOf(s string, words ...string) bool {
 }
 
 func researchCategory(key string) string {
+	if n, ok := gameResearch[key]; ok {
+		return n.category
+	}
 	v := strings.ToLower(key)
 	switch {
 	case anyOf(v, "unique", "recyclerdummy"):
@@ -111,6 +114,9 @@ func researchCategory(key string) string {
 }
 
 func researchProductGroup(key, category string) string {
+	if n, ok := gameResearch[key]; ok {
+		return n.group
+	}
 	v := strings.ToLower(key)
 	switch {
 	case anyOf(v, "t6", "plastanium", "regis"):
@@ -132,6 +138,9 @@ func researchProductGroup(key, category string) string {
 	}
 	return "Salvage Products"
 }
+
+// researchTab is the Research screen's tab an entry sits on when it is not one of the main ones: "Polar" for the entries of the polar chapter (game 1.6.0.0), else "".
+func researchTab(key string) string { return gameResearch[key].tab }
 
 func recipeCategory(id string) string {
 	v := strings.ToLower(id)
@@ -172,6 +181,7 @@ type ResearchRow struct {
 	Name         string `json:"name"`
 	Category     string `json:"category"`
 	ProductGroup string `json:"productGroup"`
+	Tab          string `json:"tab,omitempty"` // "Polar" for the entries of the polar tab (game 1.6.0.0); empty on the main tabs
 	Type         string `json:"type"`
 	State        string `json:"state"`
 	IsNew        bool   `json:"isNew"`
@@ -238,7 +248,7 @@ func (o *Ops) Research() (any, error) {
 		}
 		cat := researchCategory(key)
 		purchased := st == "Purchased"
-		out = append(out, ResearchRow{ItemKey: key, Name: researchName(key), Category: cat, ProductGroup: researchProductGroup(key, cat), Type: researchType(key),
+		out = append(out, ResearchRow{ItemKey: key, Name: researchName(key), Category: cat, ProductGroup: researchProductGroup(key, cat), Tab: researchTab(key), Type: researchType(key),
 			State: st, IsNew: truthy(r["nw"]), UnlockKind: kind, UnlockID: id, Purchased: purchased, Materialized: mat, Unlocked: purchased && mat,
 			NeedsRepair: id != "" && purchased && !mat, Actionable: id != ""})
 	}
