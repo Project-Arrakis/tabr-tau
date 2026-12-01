@@ -1,8 +1,8 @@
 // Package layoutroll changes which Deep Desert layout the single-player game loads, by writing the game's own layout setting into the user's Game.ini (#1141).
 //
 // The layout is not in the save. The game picks it at launch from the line m_WorldLayoutsPerWorld=(... WorldLayoutIndexInSingleplayer=<n> ...) of its own DefaultGame.ini, and the
-// same whole line in the user's Saved\Config\Windows\Game.ini overrides it. This package only edits that one number in that one line of that one file (or, when the line is not
-// there yet, adds the whole line), after a backup, and never while the game is running. It does not read or write a save.
+// same whole line in the user's Saved\Config\Windows\Game.ini overrides it. This package only edits that one number in that one line of that one file, after a backup, and never
+// while the game is running. It never adds the line: a Game.ini without it is refused with a message that says how to get it in (#1166). It does not read or write a save.
 //
 // ini.go holds the pure part: finding the line and changing the number. roll.go holds the part that touches files.
 package layoutroll
@@ -10,6 +10,7 @@ package layoutroll
 import (
 	"crypto/rand"
 	_ "embed"
+	"errors"
 	"fmt"
 	"math/big"
 	"regexp"
@@ -30,8 +31,8 @@ const (
 )
 
 // lineTemplate is the whole line, as the game's DefaultGame.ini has it (the list of every layout's data and the index in the last place), with DefaultIndex as the number. It is
-// written into Game.ini only when Game.ini has no such line yet. It was read from the game as measured on 2026-10-27; a game update that changes the list of layouts makes it stale,
-// which is why a line that is already in Game.ini is only ever edited in its one number and never replaced.
+// never written into Game.ini (#1166): it is only counted, to say how many layouts the game lists when Game.ini has no line (knownLayouts). It was read from the game as measured on
+// 2026-10-27; a game update that changes the list of layouts makes it stale, which is why nothing is written from it and a line that is already in Game.ini is only ever edited in its one number.
 //
 //go:embed worldlayouts-line.txt
 var lineTemplate string
@@ -157,11 +158,15 @@ func CurrentIndex(text string) (idx int, present bool, err error) {
 	return n, true, nil
 }
 
-// SetIndex returns text with the layout number set to idx (0 to 11). Everything else in the text stays byte for byte as it was: when the line is there only the digits of its number
-// change; when the line is missing the whole line is added under its section (the section is added at the end when it is missing too), with the file's own line ends.
-func SetIndex(text string, idx int) (string, error) { return setIndex(text, idx, lineTemplate) }
+// errNoLine is the refusal when Game.ini has no layout line (#1166). The program never adds the line: the built-in copy of it can be stale after a game update and would then override the
+// game's new list of layouts for every world. The text says what is missing and where the help page tells how to get it in.
+var errNoLine = errors.New("the file Game.ini has no " + Key + " line, and this program does not add it. The line has to be in Game.ini already: it is the game's own layout setting, and it is in Game.ini " +
+	"after the layout has been changed by hand once. The program then only changes the one number in it. Otherwise copy the line from the game's own default layout setting " +
+	"into Game.ini under [" + Section + "]. See \"The line in Game.ini\" in docs/help/deep-desert-layout-roll.md")
 
-func setIndex(text string, idx int, template string) (string, error) {
+// SetIndex returns text with the layout number set to idx (0 to 11). Everything else in the text stays byte for byte as it was: only the digits of the number in the line change. A text with
+// no layout line is an error (errNoLine) and nothing is returned: the line is never added.
+func SetIndex(text string, idx int) (string, error) {
 	if idx < MinIndex || idx > MaxIndex {
 		return "", fmt.Errorf("layout %d is outside %d to %d", idx, MinIndex, MaxIndex)
 	}
@@ -170,60 +175,20 @@ func setIndex(text string, idx int, template string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if f.at >= 0 {
-		key, v, _ := keyOf(ls[f.at].text)
-		if m := indexPattern.FindAllStringSubmatchIndex(v, -1); len(m) != 1 {
-			return "", fmt.Errorf("the %s line in Game.ini does not hold WorldLayoutIndexInSingleplayer exactly once; nothing is changed", key)
-		}
-		// replace the digits inside the original line text, so spacing and everything else stays as written
-		line := ls[f.at].text
-		eq := strings.IndexByte(line, '=')
-		head, rest := line[:eq+1], line[eq+1:]
-		loc := indexPattern.FindStringSubmatchIndex(rest)
-		ls[f.at].text = head + rest[:loc[4]] + strconv.Itoa(idx) + rest[loc[5]:]
-		return joinLines(ls), nil
+	if f.at < 0 {
+		return "", errNoLine
 	}
-	line, err := templateLine(template, idx)
-	if err != nil {
-		return "", err
+	key, v, _ := keyOf(ls[f.at].text)
+	if m := indexPattern.FindAllStringSubmatchIndex(v, -1); len(m) != 1 {
+		return "", fmt.Errorf("the %s line in Game.ini does not hold WorldLayoutIndexInSingleplayer exactly once; nothing is changed", key)
 	}
-	eol := "\r\n" // a file the game writes on Windows; a file that already has line ends keeps its own
-	switch {
-	case f.header >= 0 && ls[f.header].eol != "":
-		eol = ls[f.header].eol
-	case strings.Contains(text, "\r\n"):
-		eol = "\r\n"
-	case strings.Contains(text, "\n"):
-		eol = "\n"
-	}
-	if f.header >= 0 {
-		if ls[f.header].eol == "" {
-			ls[f.header].eol = eol
-		}
-		out := append([]iniLine{}, ls[:f.header+1]...)
-		out = append(out, iniLine{line, eol})
-		out = append(out, ls[f.header+1:]...)
-		return joinLines(out), nil
-	}
-	if n := len(ls); n > 0 && ls[n-1].eol == "" {
-		ls[n-1].eol = eol
-	}
-	if len(ls) > 0 {
-		ls = append(ls, iniLine{"", eol})
-	}
-	ls = append(ls, iniLine{"[" + Section + "]", eol}, iniLine{line, eol})
+	// replace the digits inside the original line text, so spacing and everything else stays as written
+	line := ls[f.at].text
+	eq := strings.IndexByte(line, '=')
+	head, rest := line[:eq+1], line[eq+1:]
+	loc := indexPattern.FindStringSubmatchIndex(rest)
+	ls[f.at].text = head + rest[:loc[4]] + strconv.Itoa(idx) + rest[loc[5]:]
 	return joinLines(ls), nil
-}
-
-// templateLine returns the template with its number set to idx. The template must be one line that starts with the key and holds the number exactly once.
-func templateLine(template string, idx int) (string, error) {
-	t := strings.TrimSpace(template)
-	k, v, ok := keyOf(t)
-	if !ok || k != Key || strings.ContainsAny(t, "\r\n") || len(indexPattern.FindAllStringIndex(v, -1)) != 1 {
-		return "", fmt.Errorf("the built-in layout line is not usable (a bug); nothing is changed")
-	}
-	loc := indexPattern.FindStringSubmatchIndex(t)
-	return t[:loc[4]] + strconv.Itoa(idx) + t[loc[5]:], nil
 }
 
 // Pick chooses the layout of a roll: one of the vetted layouts (#1219), never the current one and never one outside 0 to 11. intn is the random source (intn(n) is in [0, n)); a test passes

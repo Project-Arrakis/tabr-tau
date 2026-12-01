@@ -31,7 +31,7 @@ func TestLayoutRollRefusedByTheEditorsLockIsAnErrorAndLeavesALogLine(t *testing.
 	if _, serr := os.Stat(o.StatePath); serr == nil {
 		t.Fatal("the state file was written by a refused run")
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != "[A]\r\nx=1\r\n" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "Game.ini")); string(b) != layoutTestIni {
 		t.Fatal("Game.ini was written")
 	}
 }

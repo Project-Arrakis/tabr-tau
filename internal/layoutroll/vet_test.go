@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -219,17 +220,29 @@ func TestVetSetWhenGameIniAlreadySetsItWritesNothing(t *testing.T) {
 	}
 }
 
-func TestVetSetAddsTheLineWhenGameIniHasNone(t *testing.T) {
-	e := newEnv(t, "[A]\r\nx=1\r\n")
+// A Game.ini without the layout line is refused by vet N too (#1166): the line is never added, and nothing is written, backed up or made.
+func TestVetSetRefusesWhenGameIniHasNoLineAndWritesNothing(t *testing.T) {
+	ini := "[A]\r\nx=1\r\n"
+	e := newEnv(t, ini)
+	before := e.files()
+	save := e.saveHash()
 	r, err := VetSet(e.opts(), 6)
-	if err != nil || !r.Wrote {
+	if !errors.Is(err, errNoLine) || r.Wrote || !strings.HasPrefix(err.Error(), "not changed: ") {
 		t.Fatalf("%+v %v", r, err)
 	}
-	if got, present, err := CurrentIndex(e.ini()); err != nil || !present || got != 6 {
-		t.Fatalf("%d %v %v", got, present, err)
+	if !reflect.DeepEqual(before, e.files()) || len(e.backups()) != 0 || e.saveHash() != save {
+		t.Fatal("a refused vet wrote or backed up")
 	}
-	if !strings.HasPrefix(e.ini(), "[A]\r\nx=1\r\n") || len(e.backups()) != 1 {
-		t.Fatalf("%q", e.ini())
+	if e.checks != 0 {
+		t.Fatal("the game check ran before the refusal")
+	}
+	// no Game.ini at all: it is not created
+	e = newEnv(t, "")
+	if _, err := VetSet(e.opts(), 6); !errors.Is(err, errNoLine) {
+		t.Fatalf("%v", err)
+	}
+	if len(e.files()) != 0 {
+		t.Fatalf("a file was made: %v", e.files())
 	}
 }
 

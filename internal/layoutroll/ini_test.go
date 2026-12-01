@@ -1,8 +1,8 @@
 package layoutroll
 
 import (
+	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -21,23 +21,8 @@ func lineWith(n string) string {
 // testLayouts is how many layouts the stand-in line lists (the game's own list, and the built-in line, hold 18).
 const testLayouts = 18
 
-func TestTheBuiltInLineIsUsable(t *testing.T) {
-	for i := MinIndex; i <= MaxIndex; i++ {
-		got, err := templateLine(lineTemplate, i)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, v, _ := keyOf(got)
-		if m := indexPattern.FindAllStringSubmatch(v, -1); len(m) != 1 || m[0][2] != strconv.Itoa(i) {
-			t.Fatalf("layout %d: the number is not set once: %v", i, m)
-		}
-		// nothing but the number differs from the template
-		a := strings.Replace(got, "IndexInSingleplayer="+strconv.Itoa(i), "IndexInSingleplayer=N", 1)
-		b := strings.Replace(strings.TrimSpace(lineTemplate), "IndexInSingleplayer="+strconv.Itoa(DefaultIndex), "IndexInSingleplayer=N", 1)
-		if a != b {
-			t.Fatalf("layout %d: the line differs from the template in more than the number", i)
-		}
-	}
+func TestTheBuiltInLineIsUsableForCounting(t *testing.T) {
+	// the built-in line is never written (#1166); it is only counted when Game.ini has no line (knownLayouts)
 	if !strings.HasPrefix(lineTemplate, Key+"=") || strings.ContainsAny(strings.TrimSpace(lineTemplate), "\r\n") {
 		t.Fatal("the built-in line is not one line")
 	}
@@ -85,51 +70,26 @@ func TestSetIndexKeepsOddSpacingAndNoFinalLineEnd(t *testing.T) {
 	}
 }
 
-func TestSetIndexAddsTheLineUnderItsSection(t *testing.T) {
-	for _, eol := range []string{"\n", "\r\n"} {
-		in := "[A]" + eol + "x=1" + eol + sec + eol + "other=2" + eol + "[B]" + eol + "y=3" + eol
+func TestSetIndexRefusesWhenTheLineIsMissingAndWritesNothing(t *testing.T) {
+	for name, in := range map[string]string{
+		"empty file":                      "",
+		"no section":                      "[A]\r\nx=1",
+		"no section, LF":                  "[A]\nx=1\n",
+		"the section without the line":    "[A]\nx=1\n" + sec + "\nother=2\n[B]\ny=3\n",
+		"a header with no line end":       "[A]\nx=1\n" + sec,
+		"the section twice, no line":      sec + "\nA=1\n[Mid]\nB=2\n" + sec + "\nC=3\n",
+		"the line only under another one": "[/Script/Other.Thing]\n" + lineWith("2") + "\n",
+	} {
 		got, err := SetIndex(in, 3)
-		if err != nil {
-			t.Fatal(err)
-		}
-		want := "[A]" + eol + "x=1" + eol + sec + eol + lineOf(3) + eol + "other=2" + eol + "[B]" + eol + "y=3" + eol
-		if got != want {
-			t.Fatalf("eol %q: line is not added right under the header:\n%q", eol, got[:min(len(got), 200)])
-		}
-		if i, present, err := CurrentIndex(got); err != nil || !present || i != 3 {
-			t.Fatalf("read back %d %v %v", i, present, err)
+		if !errors.Is(err, errNoLine) || got != "" {
+			t.Errorf("%s: want the refusal and no text, got %q, %v", name, got[:min(len(got), 60)], err)
 		}
 	}
-}
-
-func lineOf(n int) string {
-	l, _ := templateLine(lineTemplate, n)
-	return l
-}
-
-func TestSetIndexAddsTheSectionAtTheEnd(t *testing.T) {
-	// no final line end, CRLF file
-	got, err := SetIndex("[A]\r\nx=1", 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "[A]\r\nx=1\r\n\r\n" + sec + "\r\n" + lineOf(0) + "\r\n"; got != want {
-		t.Fatalf("got %q", got[:min(len(got), 120)])
-	}
-	// LF file
-	got, _ = SetIndex("[A]\nx=1\n", 5)
-	if want := "[A]\nx=1\n\n" + sec + "\n" + lineOf(5) + "\n"; got != want {
-		t.Fatalf("got %q", got[:min(len(got), 120)])
-	}
-	// empty file: Windows line ends, only the section and the line
-	got, _ = SetIndex("", 2)
-	if want := sec + "\r\n" + lineOf(2) + "\r\n"; got != want {
-		t.Fatalf("got %q", got[:min(len(got), 120)])
-	}
-	// a header with no line end at the end of the file
-	got, _ = SetIndex("[A]\nx=1\n"+sec, 6)
-	if want := "[A]\nx=1\n" + sec + "\n" + lineOf(6) + "\n"; got != want {
-		t.Fatalf("got %q", got[:min(len(got), 120)])
+	// what the refusal says: what is missing, that it is not added, and where to read how
+	for _, want := range []string{Key, "does not add it", "docs/help/deep-desert-layout-roll.md", "The line in Game.ini"} {
+		if !strings.Contains(errNoLine.Error(), want) {
+			t.Errorf("the refusal does not say %q: %v", want, errNoLine)
+		}
 	}
 }
 
@@ -144,10 +104,9 @@ func TestTheSameKeyUnderAnotherSectionIsNotThisSetting(t *testing.T) {
 	if got != want {
 		t.Fatal("the line under the other section changed or the wrong line was edited")
 	}
-	// only under another section: the section is added, the other line stays
-	got, _ = SetIndex(other, 1)
-	if !strings.HasPrefix(got, other) || !strings.Contains(got, sec+"\n"+lineOf(1)+"\n") {
-		t.Fatal("the layout section was not added after the other one")
+	// only under another section: the layout line is not there, so nothing is written and the other line stays as it is
+	if got, err := SetIndex(other, 1); !errors.Is(err, errNoLine) || got != "" {
+		t.Fatalf("a line under another section was taken for this setting: %q, %v", got, err)
 	}
 	if i, present, _ := CurrentIndex(other); present || i != DefaultIndex {
 		t.Fatalf("a line under another section counted: %d %v", i, present)
@@ -162,12 +121,6 @@ func TestTheSectionWrittenTwiceHasTheLineEditedInTheOneThatHasIt(t *testing.T) {
 	}
 	if want := strings.Replace(in, "=3)))", "=8)))", 1); got != want {
 		t.Fatal("wrong edit")
-	}
-	// and a missing line is added under the first header
-	in = sec + "\nA=1\n[Mid]\nB=2\n" + sec + "\nC=3\n"
-	got, _ = SetIndex(in, 8)
-	if want := sec + "\n" + lineOf(8) + "\nA=1\n[Mid]\nB=2\n" + sec + "\nC=3\n"; got != want {
-		t.Fatal("not added under the first header")
 	}
 }
 
@@ -199,12 +152,6 @@ func TestFormsThatAreNotEditedAreRefused(t *testing.T) {
 	}
 	if _, err := SetIndex(sec+"\n", -1); err == nil {
 		t.Error("-1 was accepted")
-	}
-	if _, err := setIndex("", 1, "Other=(WorldLayoutIndexInSingleplayer=1)"); err == nil {
-		t.Error("a template for another key was used")
-	}
-	if _, err := setIndex("", 1, Key+"=(A=1)"); err == nil {
-		t.Error("a template with no number was used")
 	}
 }
 

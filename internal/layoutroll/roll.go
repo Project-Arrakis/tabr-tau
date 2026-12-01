@@ -128,11 +128,18 @@ func Roll(o Options) (Result, error) {
 		r.say("note: %v (ignored because of --force)", err)
 		st = state{}
 	}
-	if present {
-		r.say("Game.ini now sets layout %d.", cur)
-	} else {
-		r.say("Game.ini has no layout line, so the game uses its own default, layout %d.", cur)
+	// the line is never added (#1166): a Game.ini without it is refused here, before the vetted list, the guards, the backup, the save and Game.ini are touched
+	if !present {
+		if !o.DryRun {
+			if o.lockHeld {
+				saveRun(o.StatePath, st, now, "not changed: "+errNoLine.Error())
+			} else {
+				noteRefusal(o, now, "layout roll refused: "+errNoLine.Error()+": nothing changed")
+			}
+		}
+		return r, fmt.Errorf("not changed: %w", errNoLine)
 	}
+	r.say("Game.ini now sets layout %d.", cur)
 	if st.LastRun != nil {
 		r.say("Last run: %s, %s.", st.LastRun.At.Local().Format("2006-01-02 15:04"), st.LastRun.Outcome)
 	}
@@ -175,7 +182,7 @@ func Roll(o Options) (Result, error) {
 	var next int
 	if o.Set != nil {
 		next = *o.Set
-		if next == cur && present {
+		if next == cur {
 			r.say("Nothing to do: Game.ini already sets layout %d.", cur)
 			return r, nil
 		}
@@ -188,7 +195,7 @@ func Roll(o Options) (Result, error) {
 	if err != nil {
 		return r, err
 	}
-	// the edit is checked in memory before anything is written: it must read back as the layout asked for, and nothing but the number (or the added line) may differ
+	// the edit is checked in memory before anything is written: it must read back as the layout asked for, and nothing but the number may differ
 	if got, _, err := CurrentIndex(text); err != nil || got != next {
 		return r, fmt.Errorf("the edited text does not read back as layout %d (a bug); nothing is changed", next)
 	}
@@ -238,7 +245,7 @@ func Roll(o Options) (Result, error) {
 		if o.Set == nil {
 			pick = " (a random pick; a real run picks again)"
 		}
-		r.say("Dry run: would change Game.ini from layout %d to layout %d%s (%s).", cur, next, pick, describe(present, existed))
+		r.say("Dry run: would change Game.ini from layout %d to layout %d%s (%s).", cur, next, pick, describe())
 		r.say("Dry run: would first copy Game.ini to %s<time>%s beside it (the newest %d copies are kept).", backupPrefix, backupSuffix, KeepBackups)
 		r.say("Nothing was written. The game must be restarted for a new layout to apply.")
 		return r, nil
@@ -316,7 +323,7 @@ func Roll(o Options) (Result, error) {
 		return r, fmt.Errorf("the file Game.ini was written but does not read back as layout %d; look at it before the game starts%s", next, backupNote(backup))
 	}
 	r.Wrote = true
-	r.say("Changed Game.ini from layout %d to layout %d (%s) and read it back to check it.", cur, next, describe(present, existed))
+	r.say("Changed Game.ini from layout %d to layout %d (%s) and read it back to check it.", cur, next, describe())
 	r.say("Restart the game for it to apply. A base stands on different terrain on each layout.")
 	pickNote := ""
 	if o.Set == nil {
@@ -348,15 +355,7 @@ func Roll(o Options) (Result, error) {
 	return r, nil
 }
 
-func describe(present, existed bool) string {
-	switch {
-	case present:
-		return "only the number in the existing line changes"
-	case existed:
-		return "the layout line is added; the rest of the file stays as it is"
-	}
-	return "Game.ini does not exist and is created with only that line"
-}
+func describe() string { return "only the number in the existing line changes" }
 
 func backupNote(backup string) string {
 	if backup == "" {
