@@ -1,6 +1,7 @@
 package notices
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -146,5 +147,43 @@ func TestItemCatalogNoticeNamesTheRefresh(t *testing.T) {
 		if !strings.Contains(Text, must) {
 			t.Errorf("expected %q in the item catalog notice", must)
 		}
+	}
+}
+
+// The marker pictures in the Live Map's icon folder are counted in the notices and the README, and the 36 that are the game's own interface textures
+// (not copied from the console) are named as such, so adding a picture without updating the counts fails here (audit TAU-D01-1, #1324).
+func TestMarkerPictureCountsMatchTheFolder(t *testing.T) {
+	entries, err := os.ReadDir("../web/static/maps/icons")
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := 0
+	for _, e := range entries {
+		if !e.IsDir() {
+			total++
+		}
+	}
+	const fromGame = 36 // the hub pictures (#1314) and the four of #1307; the rest, total - 36, are copied from the console
+	if total <= fromGame {
+		t.Fatalf("the icon folder holds %d pictures; expected more than the %d taken from the game", total, fromGame)
+	}
+	text := strings.ReplaceAll(Text, "\r\n", "\n")
+	for _, must := range []string{
+		fmt.Sprintf("and %d marker pictures (`internal/web/static/maps/icons/`). Of these, %d (", total, total-fromGame),
+		fmt.Sprintf("**The other %d marker pictures are not from the console.**", fromGame),
+	} {
+		if !strings.Contains(text, must) {
+			t.Errorf("the icon folder holds %d pictures but THIRD-PARTY-NOTICES.md does not say %q", total, must)
+		}
+	}
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fmt.Sprintf("two map pictures and %d marker icons", total); !strings.Contains(string(readme), want) {
+		t.Errorf("the icon folder holds %d pictures but README.md does not say %q", total, want)
+	}
+	if want := fmt.Sprintf("%d of the icons", total-fromGame); !strings.Contains(string(readme), want) {
+		t.Errorf("README.md does not say %q", want)
 	}
 }
