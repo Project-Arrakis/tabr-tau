@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Project-Arrakis/tabr-tau/internal/config"
 	"github.com/Project-Arrakis/tabr-tau/internal/save"
 	"github.com/Project-Arrakis/tabr-tau/kit/durable"
 )
@@ -367,7 +368,7 @@ func backupNote(backup string) string {
 // plainFolder refuses a config folder that is missing, is not a folder, or is a link (a link would send the write and the backups somewhere else).
 func plainFolder(dir string) error {
 	if dir == "" {
-		return errors.New("no game config folder is known (LOCALAPPDATA is not set or is not a full path); pass --config")
+		return errors.New(config.NoFolderMessage)
 	}
 	st, err := os.Lstat(dir)
 	if err != nil {

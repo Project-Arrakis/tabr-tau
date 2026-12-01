@@ -1559,6 +1559,9 @@ func (s *Server) grantSettings() ops.GrantSettings {
 		}
 	}
 	switch {
+	case unreadable && s.Cfg.Path == "":
+		// no folder is known, so there is no file to fall back on: fail closed and say how to name the folder
+		g.Problem = "The Landsraad amounts cannot be worked out: " + config.NoFolderMessage + ". Nothing was changed."
 	case unreadable:
 		g.Problem = "ServerCustomSettings.ini could not be read, so the Landsraad amounts cannot be worked out. Nothing was changed."
 	case len(problems) > 0:
