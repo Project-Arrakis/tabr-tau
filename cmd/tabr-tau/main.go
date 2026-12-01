@@ -292,7 +292,7 @@ func runCommand(args []string, cfgDir, savePath string) error {
 		if len(args) != 3 {
 			return fmt.Errorf("usage: decode <save> <out.sqlite>")
 		}
-		b, err := os.ReadFile(args[1])
+		b, err := savefile.ReadCapped(args[1]) // refuses a file over the limit from its size, before reading it
 		if err != nil {
 			return err
 		}
@@ -305,7 +305,7 @@ func runCommand(args []string, cfgDir, savePath string) error {
 		if len(args) != 3 {
 			return fmt.Errorf("usage: encode <in.sqlite> <out.db>")
 		}
-		b, err := os.ReadFile(args[1])
+		b, err := savefile.ReadCapped(args[1])
 		if err != nil {
 			return err
 		}
