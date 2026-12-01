@@ -10,7 +10,7 @@ import (
 	"github.com/Project-Arrakis/tabr-tau/internal/save"
 )
 
-// Layout is one of the two table layouts the game's save has had (#588).
+// Layout is one of the table layouts the game's save has had (#588, #1335).
 type Layout int
 
 const (
@@ -18,20 +18,38 @@ const (
 	LayoutMapName Layout = iota
 	// LayoutMapNameID is the layout since: map_name_id and a map_names table in their place, two Landsraad reward tables, a few other indexes (save.KnownSchemaMapNames).
 	LayoutMapNameID
+	// Layout1600 is the layout of game 1.6.0.0 (2026-12-01): LayoutMapNameID plus vehicle_modules.quality_level, vendor_stock_state.quality_level in its primary key,
+	// recovered_vehicles.recovery_durability_cost, travel_return_info.dimension, foreign keys on player_faction_reputation, three new tables and one new index (save.KnownSchema1600).
+	Layout1600
 )
 
-// Layouts is both layouts, in the order of the game's history.
-var Layouts = []Layout{LayoutMapName, LayoutMapNameID}
+// Layouts is every layout, in the order of the game's history.
+var Layouts = []Layout{LayoutMapName, LayoutMapNameID, Layout1600}
 
 func (l Layout) String() string {
-	if l == LayoutMapNameID {
+	switch l {
+	case LayoutMapNameID:
+		return "map_name_id"
+	case Layout1600:
+		return "1_6_0_0"
+	}
+	return "map_name"
+}
+
+// MapNameIDs reports whether the layout has markers.map_name_id and the map_names table (every layout since LayoutMapNameID).
+func (l Layout) MapNameIDs() bool { return l >= LayoutMapNameID }
+
+// MarkersColumn is the column of markers that names the map in this layout.
+func (l Layout) MarkersColumn() string {
+	if l.MapNameIDs() {
 		return "map_name_id"
 	}
 	return "map_name"
 }
 
-// EnvLayout names the environment variable that picks the layout of every save a test builds without naming one: "map_names" (or "map_name_id") for the newer layout,
-// anything else for the older. CI runs the editor's packages once with it set, so that every test that builds a save also runs against the newer layout.
+// EnvLayout names the environment variable that picks the layout of every save a test builds without naming one: "map_names" (or "map_name_id") for the layout of November 2026,
+// "1.6.0.0" (or "1_6_0_0") for the layout of game 1.6.0.0, anything else for the oldest. CI runs the editor's packages once with each, so that every test that builds a save
+// also runs against the newer layouts.
 const EnvLayout = "TABR_TEST_LAYOUT"
 
 // DefaultLayout is the layout of a save built without naming one.
@@ -39,14 +57,19 @@ func DefaultLayout() Layout {
 	switch strings.ToLower(os.Getenv(EnvLayout)) {
 	case "map_names", "map_name_id":
 		return LayoutMapNameID
+	case "1.6.0.0", "1_6_0_0":
+		return Layout1600
 	}
 	return LayoutMapName
 }
 
 // SchemaFor returns the real DDL of a layout.
 func SchemaFor(l Layout) string {
-	if l == LayoutMapNameID {
+	switch l {
+	case LayoutMapNameID:
 		return save.KnownSchemaMapNames
+	case Layout1600:
+		return save.KnownSchema1600
 	}
 	return save.KnownSchema
 }
@@ -166,6 +189,118 @@ func toMapNameID(t testing.TB, db *sql.DB) {
 	mustExec(insertConverted("player_markers", "zz_player_markers", db, t))
 	mustExec(`drop table zz_markers`)
 	mustExec(`drop table zz_player_markers`)
+}
+
+// to1600 converts a database that has the layout of LayoutMapNameID, and whatever a test added to it, to the layout of game 1.6.0.0 in place, the way the game's ten patches did:
+// a table whose definition differs from the new one is copied aside, dropped, made again from the game's own new definition and filled from the copy (a column the old table
+// lacks takes the default of the new one; the sequence of an AUTOINCREMENT table is kept), the three new tables are made, and the new index is created. A table the older layout has and
+// the save lacks (a test removed it on purpose) stays missing. Nothing else of the database is touched. Foreign keys are off, as in every builder here.
+func to1600(t testing.TB, db *sql.DB) {
+	t.Helper()
+	norm := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	// the tables the layout changes: the ones whose definition differs between the layout before it and this one. Any other table is left exactly as the test made it.
+	prev, next, changes := map[string]bool{}, objectsOfDDL(t, save.KnownSchema1600), map[string]bool{}
+	before := map[string]string{}
+	for _, o := range objectsOfDDL(t, save.KnownSchemaMapNames) {
+		prev[o.name] = true
+		before[o.name] = norm(o.sql)
+	}
+	for _, o := range next {
+		if o.typ == "table" && before[o.name] != norm(o.sql) {
+			changes[o.name] = true
+		}
+	}
+	mustExec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(q, args...); err != nil {
+			t.Fatalf("converting the test save to the layout of 1.6.0.0: %v\n%s", err, q)
+		}
+	}
+	cur := map[string]string{}
+	have, err := objectsOf(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range have {
+		cur[o.name] = o.sql
+	}
+	rebuilt := map[string]bool{}
+	for _, o := range next {
+		if o.typ != "table" {
+			continue
+		}
+		_, exists := cur[o.name]
+		switch {
+		case !exists && prev[o.name]:
+			// a table the test removed on purpose stays missing
+		case !exists:
+			mustExec(o.sql)
+		case changes[o.name]:
+			var seq sql.NullInt64
+			if err := db.QueryRow(`select seq from sqlite_sequence where name=?`, o.name).Scan(&seq); err != nil && err != sql.ErrNoRows {
+				t.Fatal(err)
+			}
+			oldCols := columnsOf(t, db, o.name)
+			tmp := "zz1600_" + o.name
+			mustExec(`create temp table "` + tmp + `" as select * from "` + o.name + `"`)
+			mustExec(`drop table "` + o.name + `"`)
+			mustExec(o.sql)
+			var common []string
+			for _, c := range columnsOf(t, db, o.name) {
+				for _, oc := range oldCols {
+					if oc == c {
+						common = append(common, `"`+c+`"`)
+					}
+				}
+			}
+			list := strings.Join(common, ",")
+			mustExec(`insert into "` + o.name + `"(` + list + `) select ` + list + ` from "` + tmp + `"`) // nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query (test-only; names come from the embedded DDL)
+			mustExec(`drop table "` + tmp + `"`)
+			if seq.Valid {
+				if res, err := db.Exec(`update sqlite_sequence set seq=max(seq,?) where name=?`, seq.Int64, o.name); err != nil {
+					t.Fatal(err)
+				} else if n, _ := res.RowsAffected(); n == 0 {
+					mustExec(`insert into sqlite_sequence(name,seq) values(?,?)`, o.name, seq.Int64)
+				}
+			}
+			rebuilt[o.name] = true
+		}
+	}
+	have, err = objectsOf(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cur = map[string]string{}
+	for _, o := range have {
+		cur[o.name] = o.sql
+	}
+	for _, o := range next {
+		// an index of a table that was made again went with the old one; one the older layout lacks is new
+		if o.typ == "index" && cur[o.name] == "" && (!prev[o.name] || rebuilt[o.tbl]) {
+			if _, tableThere := cur[o.tbl]; tableThere {
+				mustExec(o.sql)
+			}
+		}
+	}
+}
+
+// columnsOf lists the columns of a table, in order.
+func columnsOf(t testing.TB, db *sql.DB, table string) []string {
+	t.Helper()
+	rs, err := db.Query(`select name from pragma_table_info(?) order by cid`, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rs.Close()
+	var out []string
+	for rs.Next() {
+		var c string
+		if err := rs.Scan(&c); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 // insertConverted is the statement that copies the rows of the temporary copy of an older-layout table (tmp) into the newer-layout table (table), column by column, with the id of the

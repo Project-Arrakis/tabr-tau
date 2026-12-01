@@ -126,6 +126,9 @@ func (o *Ops) spawnSpecFrom(a Args) (*spawnSpec, error) {
 	}
 	sp := &spawnSpec{classKey: key, class: cls, fuel: 1, modules: map[string]string{}}
 	tname := a.Str("template")
+	if isPolar(tname) { // the five T6_Polar templates of game 1.6.0.0 are not in the editor's tables (#1335): refuse by name, whatever the catalog holds
+		return nil, refusePolar("the template " + clip(tname))
+	}
 	t, ok := cls.Template(tname)
 	if !ok {
 		return nil, apierr.Newf(apierr.ErrBadArgument, "%s has no template %q: pick one from the list", cls.Label, clip(tname))
@@ -162,6 +165,9 @@ func (o *Ops) spawnSpecFrom(a Args) (*spawnSpec, error) {
 					sp.changed = append(sp.changed, map[string]any{"slot": slot, "from": from, "to": ""})
 				}
 				continue
+			}
+			if isPolar(want) { // the Polar generator modules of game 1.6.0.0 (and the PolarCap placeholders) are not in the editor's tables (#1335)
+				return nil, refusePolar("the module " + clip(want))
 			}
 			id, ok := vehicles.ResolveModule(sp.classKey, want)
 			if !ok {

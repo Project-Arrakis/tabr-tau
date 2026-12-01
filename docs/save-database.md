@@ -481,6 +481,18 @@ The editor and its `kit/schema` still carry the older layout: the three marker r
 4. Re-read this page's invariants for any table that changed.
 5. Check `applied_patches` (a count is enough) as an early hint that the game patched the save.
 
+### 9.7 The layout of game 1.6.0.0 (2026-12-01, #1335)
+
+A third layout: `kit/schema/schema_1_6_0_0.sql` (`schema.DDL1600()`, evidence copy `docs/evidence/single-player-schema-1-6-0-0.ddl.sql`), 100 application tables, written after ten new patches (`schema.Patches1600`). Against the layout of 9.1:
+
+- `vehicle_modules.quality_level` (INTEGER NOT NULL DEFAULT 0). Every one of the 220 modules in the copy studied has 0.
+- `vendor_stock_state.quality_level` (INTEGER NOT NULL DEFAULT 0), now the fourth column of the primary key `(vendor_id, player_id, template_id, quality_level)`; `amount_bought` moved after it.
+- `recovered_vehicles.recovery_durability_cost` (REAL NOT NULL DEFAULT 0.15); `travel_return_info.dimension` (INTEGER, nullable).
+- `player_faction_reputation.actor_id` and `.faction_id` are now foreign keys (to `actors` and `factions`, ON DELETE CASCADE).
+- New tables `persistent_loot_lifetimes` (`actor_id` PK to `actors`, `despawn_farm_uptime`), `vendor_quality_roll_cycle` (`vendor_id` PK, `cycle_start_timestamp`) and `vendor_quality_roll_state` (PK `(vendor_id, template_id, quality_level)`); new index `inventory_vehicle_module_id_idx`. The patch list also has `DA_21693_EraseDeepDesertSurveys` and `DA_27237_AddMissingMapNames` (`map_names` gains `PolarCap_1`), which change rows, not the layout.
+
+Tell it from the layout of 9.1 by `pragma table_info('vehicle_modules')` having `quality_level` (the editor does, `Save.VehicleModulesHaveQuality`). What the editor's writes do on it is in `docs/design/2026-12-01-save-layout-1-6-0-0.md`.
+
 ## 10. JSON documents inside tables
 
 Keys that programs use (the game's identifiers; no value of a save):

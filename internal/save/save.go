@@ -35,17 +35,18 @@ type Row = map[string]any
 type Save struct {
 	Path string
 
-	mu         sync.Mutex
-	work       string // decoded working copy on disk
-	db         *sql.DB
-	rdb        *sql.DB        // separate read-only connection for the SQL console
-	blocked    string         // why writes are refused (unknown database objects), or ""
-	schemaDiff string         // a warning that some table is not defined as the editor expects (DBA-16); never blocks
-	mapNameIDs bool           // markers carries map_name_id (the game's newer layout, #588) and not map_name; decided from the columns when the save was loaded
-	fkBase     map[string]int // dangling references present before the current edit (see Mutate)
-	diskHash   [32]byte
-	diskSize   int64 // size and modification time of the file when diskHash was taken: a cheap first test for "changed on disk"
-	diskMod    time.Time
+	mu            sync.Mutex
+	work          string // decoded working copy on disk
+	db            *sql.DB
+	rdb           *sql.DB        // separate read-only connection for the SQL console
+	blocked       string         // why writes are refused (unknown database objects), or ""
+	schemaDiff    string         // a warning that some table is not defined as the editor expects (DBA-16); never blocks
+	moduleQuality bool           // vehicle_modules has the column quality_level (game 1.6.0.0); decided from the columns when the save was loaded
+	mapNameIDs    bool           // markers carries map_name_id (the game's newer layout, #588) and not map_name; decided from the columns when the save was loaded
+	fkBase        map[string]int // dangling references present before the current edit (see Mutate)
+	diskHash      [32]byte
+	diskSize      int64 // size and modification time of the file when diskHash was taken: a cheap first test for "changed on disk"
+	diskMod       time.Time
 
 	// the size and modification time of a file already found to differ from the one loaded: the status poll asks again every few seconds, and reading and hashing a large
 	// save each time made the answer slow, which is when a refresh decided from it could be out of date
@@ -130,6 +131,13 @@ var KnownSchema = schema.DDL()
 // docs/evidence/single-player-schema-map-names.ddl.sql): markers.map_name_id and the map_names table in place of markers.map_name, and two Landsraad reward tables (#588).
 // The editor reads saves of both layouts (markers.go); KnownSchema stays the one its tests build saves from unless a test asks for this one.
 var KnownSchemaMapNames = schema.DDLMapNames()
+
+// KnownSchema1600 is the DDL of the layout of game 1.6.0.0 (2026-12-01, kit/schema/schema_1_6_0_0.sql; its evidence copy is docs/evidence/single-player-schema-1-6-0-0.ddl.sql), read
+// from a copy of a real save that the game wrote with its ten new patches (schema.Patches1600): vehicle_modules.quality_level, vendor_stock_state.quality_level (now the fourth
+// column of its primary key), recovered_vehicles.recovery_durability_cost, travel_return_info.dimension, foreign keys on player_faction_reputation, three new tables
+// (persistent_loot_lifetimes, vendor_quality_roll_cycle, vendor_quality_roll_state) and one new index (#1335). The editor's writes to the tables that changed were reviewed
+// against it (docs/design/2026-12-01-save-layout-1-6-0-0.md).
+var KnownSchema1600 = schema.DDL1600()
 
 // WriteBlocked reports why this save is read-only, or "" when edits are allowed. A save carrying triggers, views
 // or virtual tables the editor does not know could run hidden logic whenever an ordinary edit touches a table, and
@@ -315,6 +323,7 @@ func (s *Save) load() error {
 	blocked := fingerprint(db)
 	note := schemaNote(db)
 	byID := markersHaveMapNameID(db)
+	quality := tableHasColumn(db, "vehicle_modules", "quality_level")
 	base, fkErr := fkCounts(db)
 	if fkErr != nil && blocked == "" { // never hide a more specific reason (unknown database objects)
 		blocked = "the save's foreign-key state could not be read: " + fkErr.Error()
@@ -329,7 +338,7 @@ func (s *Save) load() error {
 	}
 	s.work, s.db, s.rdb = work, db, rdb
 	s.rev++
-	s.blocked, s.fkBase, s.schemaDiff, s.mapNameIDs = blocked, base, note, byID
+	s.blocked, s.fkBase, s.schemaDiff, s.mapNameIDs, s.moduleQuality = blocked, base, note, byID, quality
 	s.diskHash = hashOf(blob)
 	s.diskSize, s.diskMod = 0, time.Time{}
 	s.changedSize, s.changedMod = 0, time.Time{}

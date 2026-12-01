@@ -34,11 +34,11 @@ func tableDefinitions(db interface {
 }
 
 // The game changed the layout of its save in an update of early November 2026 (markers.map_name became markers.map_name_id with a map_names table, and two Landsraad
-// tables appeared, #588). The editor knows both layouts, KnownSchema (before) and KnownSchemaMapNames (since), and compares a save with each: a save is known when it matches
-// either one exactly, and otherwise the note names the differences from the layout it is nearest to.
+// tables appeared, #588), and again in game 1.6.0.0 of 2026-12-01 (#1335). The editor knows three layouts, KnownSchema, KnownSchemaMapNames and KnownSchema1600, and compares a save with each: a save is known when it matches
+// one exactly, and otherwise the note names the differences from the layout it is nearest to.
 var knownTables = sync.OnceValues(func() ([]map[string]string, error) {
 	var out []map[string]string
-	for _, ddl := range []string{KnownSchema, KnownSchemaMapNames} {
+	for _, ddl := range []string{KnownSchema, KnownSchemaMapNames, KnownSchema1600} {
 		db, err := sql.Open("sqlite", ":memory:")
 		if err != nil {
 			return nil, err
@@ -59,8 +59,8 @@ var knownTables = sync.OnceValues(func() ([]map[string]string, error) {
 })
 
 // schemaNote says, in a sentence for the person, which tables of db are not defined as in the game's schema the editor was built against, or "" when all are (or when the
-// comparison could not be made: the fingerprint reports a save that cannot be read, and a note that cannot be trusted is not shown). The editor knows two layouts of the
-// game's save; a save that matches either gives "", and any other save is described by its differences from the layout with fewer of them.
+// comparison could not be made: the fingerprint reports a save that cannot be read, and a note that cannot be trusted is not shown). The editor knows three layouts of the
+// game's save; a save that matches any of them gives "", and any other save is described by its differences from the layout with fewer of them.
 func schemaNote(db *sql.DB) string {
 	layouts, err := knownTables()
 	if err != nil {
