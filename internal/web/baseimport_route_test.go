@@ -179,6 +179,10 @@ func TestImportRoutesTakeAFileLargerThanOtherRoutesButNotWithoutLimit(t *testing
 	if w.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("over the request limit: %d %.200s", w.Code, w.Body.String())
 	}
+	// the sentence names this route's own limit (40 MiB), not the 4 MiB of the other routes
+	if m := decodeBody(t, w); m["code"] != "too_large" || !strings.Contains(m["error"].(string), "40 MiB") || strings.Contains(m["error"].(string), "4 MiB at") {
+		t.Fatalf("over the request limit: the answer must say 40 MiB: %v", m)
+	}
 	// other routes keep their 4 MiB
 	w = postEdit(t, s, "/api/kits/import", `{"text":"`+big+`"}`)
 	if w.Code != http.StatusRequestEntityTooLarge {
