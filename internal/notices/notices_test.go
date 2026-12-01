@@ -144,7 +144,7 @@ func TestEveryModuleHasItsLicenceText(t *testing.T) {
 
 // The item catalog notice names the commits and blobs the file was copied from (#405).
 func TestItemCatalogNoticeNamesTheRefresh(t *testing.T) {
-	for _, must := range []string{"82548d72", "ecffc834", "v1.4.52", "MTX_IxianTotem_Patent", "1bde840c", "a9d50345", "739ecaef", "v1.4.54"} {
+	for _, must := range []string{"82548d72", "ecffc834", "v1.4.52", "MTX_IxianTotem_Patent", "1bde840c", "a9d50345", "739ecaef", "v1.4.54", "cc4fd0ed", "394b71bc", "3a6c8fc9", "7fef31c8", "v1.4.71"} {
 		if !strings.Contains(Text, must) {
 			t.Errorf("expected %q in the item catalog notice", must)
 		}
