@@ -28,6 +28,9 @@ type AutoJob struct {
 	// run does the job inside the shared edit m for the character c. did says what it changed in a few words ("" when nothing needed doing); note is a
 	// fact worth showing that is not a change ("this save has no hydration record").
 	run func(m *save.Mut, c player) (did, note string, err error)
+	// after, when set, runs once the pass's edit has been made, for a job that ran, and returns a note ("" for none). It reads the working copy outside the edit, so what it reads is
+	// not part of the edit's record: a note about what the job left alone must not make the put-back of the whole pass depend on that set staying the same (#1343).
+	after func(o *Ops, c player) (note string, err error)
 	// noChar is true for a job that needs no character (base water and power belong to the save, not to the person).
 	noChar bool
 }
@@ -68,15 +71,14 @@ func AutoJobs() []AutoJob {
 				if err != nil {
 					return "", "", err
 				}
-				// the parts a repair leaves alone are said, as the manual repair says them (withoutKnownMax): a graded module of game 1.6.0.0 has no known full durability (#1341)
-				note, err := repairSkippedNote(m, c.Controller)
-				if err != nil {
-					return "", "", err
-				}
 				if n == 0 {
-					return "", note, nil
+					return "", "", nil
 				}
-				return many(int(n), "vehicle part repaired", "vehicle parts repaired"), note, nil
+				return many(int(n), "vehicle part repaired", "vehicle parts repaired"), "", nil
+			},
+			// the parts a repair leaves alone are said, as the manual repair says them (withoutKnownMax): a graded module of game 1.6.0.0 has no known full durability (#1341)
+			after: func(o *Ops, c player) (string, error) {
+				return repairSkippedNote(o.S.Query, c.Controller, o.S.VehicleModulesHaveQuality())
 			}},
 		{ID: "repair-gear", Label: "Repair worn equipment, loadout and backpack", Key: "autoRepairGear", Default: true, Ready: true, noun: "worn equipment, loadout and backpack", repairs: true,
 			Desc: "Repairs what you wear, your loadout and the items in your backpack.",
@@ -130,27 +132,28 @@ func AutoJobs() []AutoJob {
 }
 
 // repairSkippedNote is the sentence for the vehicle parts the repair job leaves alone because their full durability is not known (a graded module, a scrap-tier one, a template the
-// tables do not cover): the same count and template names as withoutKnownMax and withoutKnownMaxTemplates of the manual repair, counted inside the pass's edit under the layout the
-// edit asks for. It is empty when there are none. The pass shows it after "Not done:".
-func repairSkippedNote(m *save.Mut, controller int64) (string, error) {
-	quality, err := moduleQualityColumn(m)
-	if err != nil {
-		return "", err
-	}
+// tables do not cover): the same count and template names as withoutKnownMax and withoutKnownMaxTemplates of the manual repair. query is the session's own query, called after the
+// pass's edit has been made and not inside it: what an edit reads is recorded in it and compared when it is put back, so a note read inside the edit could hold the whole pass
+// (water, power, gear and repair) because the set of parts left alone had changed (#1343). quality is whether the save has vehicle_modules.quality_level. It is empty when there are
+// none. The pass shows it after "Not done:".
+func repairSkippedNote(query func(string, ...any) ([]save.Row, error), controller int64, quality bool) (string, error) {
 	max := moduleMaxSQL(quality)
-	r, err := m.One(`select count(*) c`+repairScopeSQL+` and `+max+` is null`, controller, 0, 0)
-	if err != nil || r == nil {
+	rows, err := query(`select count(*) c`+repairScopeSQL+` and `+max+` is null`, controller, 0, 0)
+	if err != nil || len(rows) == 0 {
 		return "", err
 	}
-	n, _ := toFloat(r["c"])
+	n, _ := toFloat(rows[0]["c"])
 	if n == 0 {
 		return "", nil
 	}
-	templates, err := templatesWithoutKnownMax(m.Query, controller, 0, max)
+	templates, err := templatesWithoutKnownMax(query, controller, 0, max)
 	if err != nil {
 		return "", err
 	}
-	text := many(int(n), "vehicle part has", "vehicle parts have") + " no known maximum and " + map[bool]string{true: "was", false: "were"}[n == 1] + " left alone"
+	text := "1 vehicle part has no known maximum and was left alone"
+	if n != 1 {
+		text = fmt.Sprintf("%d vehicle parts have no known maximum and were left alone", int(n))
+	}
 	if len(templates) > 0 {
 		text += " (" + strings.Join(templates, ", ") + ")"
 	}
@@ -256,6 +259,19 @@ func (o *Ops) runAutoJobs(desc string, jobs []AutoJob, on func(AutoJob) bool) (A
 	})
 	if err != nil {
 		return AutoPass{}, err
+	}
+	// notes that are read after the edit, outside it (a job's `after`): they are advice, so a read that fails leaves the note out rather than calling an applied pass a failure
+	ran := map[string]bool{}
+	for _, id := range out.Ran {
+		ran[id] = true
+	}
+	for _, j := range todo {
+		if j.after == nil || !ran[j.ID] {
+			continue
+		}
+		if note, err := j.after(o, c); err == nil && note != "" {
+			out.Notes = append(out.Notes, note)
+		}
 	}
 	out.Changed = n > 0
 	if !out.Changed { // no row changed: whatever a job said, nothing was done

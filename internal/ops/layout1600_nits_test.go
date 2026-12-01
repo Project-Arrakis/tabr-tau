@@ -2,6 +2,8 @@ package ops
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -218,4 +220,92 @@ func TestTheLayoutMismatchRefusalIsOnePlainSentence(t *testing.T) {
 	if r := []rune(err.Error()); r[0] < 'A' || r[0] > 'Z' || !strings.HasSuffix(err.Error(), ". Nothing was changed.") {
 		t.Errorf("a capital letter, and the end \". Nothing was changed.\": %q", err)
 	}
+}
+
+// Item 5 of the review of #1343: the wording of the left-alone note is pinned for one part and for two, as a whole sentence (a wrong "has"/"have" or "was"/"were" fails it).
+func TestTheLeftAloneNoteHasTheRightWordsForOnePartAndForTwo(t *testing.T) {
+	const world = `
+insert into actors(id,class,map) values (201,'c','HaggaBasin');
+insert into vehicles(id) values (201);
+insert into permission_actor(actor_id,actor_name,actor_type,access_level,is_child) values (201,'mine',2,3,0);
+insert into permission_actor_rank(permission_actor_id,player_id,rank) values (201,1,1);
+insert into vehicle_modules(id,vehicle_id,template_id,stats) values
+  (1,201,'SandbikeEngine_4',jsonb('{"FVehicleModuleDurabilityStats":[[],{"CurrentDurability":10.0}]}')),
+  (2,201,'SandbikeEngine_5',jsonb('{"FVehicleModuleDurabilityStats":[[],{"CurrentDurability":10.0}]}')),
+  (3,201,'SandbikeEngine_6',jsonb('{"FVehicleModuleDurabilityStats":[[],{"CurrentDurability":10.0}]}'));`
+	o := &Ops{S: testsave.PlayerWithSQLIn(t, testsave.Layout1600, world)}
+	testsave.Exec(t, o.S, `update vehicle_modules set quality_level=id where id in (2,3)`)
+	onlyRepair := func(j AutoJob) bool { return j.ID == "repair-vehicles" }
+	p, err := o.RunAutoPass(onlyRepair)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Notes) != 1 || p.Notes[0] != "2 vehicle parts have no known maximum and were left alone (SandbikeEngine_5, SandbikeEngine_6)" {
+		t.Fatalf("two parts: %v", p.Notes)
+	}
+	testsave.Exec(t, o.S, `update vehicle_modules set quality_level=0 where id=3`)
+	p, err = o.RunAutoPass(onlyRepair)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Notes) != 1 || p.Notes[0] != "1 vehicle part has no known maximum and was left alone (SandbikeEngine_5)" {
+		t.Fatalf("one part: %v", p.Notes)
+	}
+}
+
+// Review of #1343: the left-alone note is read outside the automatic pass's edit, so what it reads is not in the edit's record. A pass queued while one part was left alone is still
+// put back onto a file in which another part is left alone too (the set it names changed); read inside the edit, the changed set held the whole pass (water, power, gear and
+// repair) with "the game changed what it was worked out from". The note is the one of the file the pass was put back onto.
+func TestTheAutomaticPassIsStillPutBackWhenTheLeftAloneSetChanged(t *testing.T) {
+	const base = `
+insert into actors(id,class,map) values (201,'c','HaggaBasin');
+insert into vehicles(id) values (201);
+insert into permission_actor(actor_id,actor_name,actor_type,access_level,is_child) values (201,'mine',2,3,0);
+insert into permission_actor_rank(permission_actor_id,player_id,rank) values (201,1,1);
+insert into vehicle_modules(id,vehicle_id,template_id,stats) values
+  (1,201,'SandbikeEngine_4',jsonb('{"FVehicleModuleDurabilityStats":[[],{"CurrentDurability":10.0}]}')),
+  (2,201,'SandbikeEngine_5',jsonb('{"FVehicleModuleDurabilityStats":[[],{"CurrentDurability":10.0}]}'))`
+	o := &Ops{S: testsave.PlayerWithSQLIn(t, testsave.Layout1600, base+";")}
+	testsave.Exec(t, o.S, `update vehicle_modules set quality_level=2 where id=2`)
+	o.S.Flush() // the file the pass starts from has the graded part
+	o.S.EnableJournal(filepath.Join(t.TempDir(), "pending.json"))
+	p, err := o.RunAutoPass(func(j AutoJob) bool { return j.ID == "repair-vehicles" })
+	if err != nil || !o.S.Dirty() || len(p.Notes) != 1 || !strings.HasPrefix(p.Notes[0], "1 vehicle part has") {
+		t.Fatalf("queued with one part left alone: %v %v %v", p.Notes, o.S.Dirty(), err)
+	}
+	// the game writes its file with a second part that is left alone
+	other := testsave.PlayerWithSQLIn(t, testsave.Layout1600, base+`,
+  (3,201,'SandbikeEngine_6',jsonb('{"FVehicleModuleDurabilityStats":[[],{"CurrentDurability":10.0}]}'));`)
+	testsave.Exec(t, other, `update vehicle_modules set quality_level=id where id in (2,3)`)
+	other.Flush()
+	data, err := os.ReadFile(other.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(o.S.Path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := o.S.Rebase()
+	if err != nil || r == nil || r.Applied != 1 || len(r.Conflicts) != 0 {
+		t.Fatalf("the pass is put back although the set left alone changed: %+v %v", r, err)
+	}
+	if got := mustOne(t, o, `select json_extract(stats,'$.FVehicleModuleDurabilityStats[1].CurrentDurability') c from vehicle_modules where id=1`)["c"].(float64); got != 1000 {
+		t.Fatalf("the repair is in the put-back file: %v", got)
+	}
+}
+
+// Review of #1343: Duplicate vehicle refuses a class that ends in "." (no blueprint name to match), so the check fails closed; a class with a name is as before.
+func TestDuplicateVehicleRefusesAClassWithNoBlueprintName(t *testing.T) {
+	class := realClassFolder + "BP_Sandbike_CHOAM."
+	inEveryLayout(t, duplicateWorld+`update actors set class='`+class+`' where id=201;`, func(t *testing.T, o *Ops, l testsave.Layout) {
+		before := vehicleRowsDump(t, o, 201)
+		_, err := o.DuplicateVehicle(Args{"id": 201.0})
+		wantRefusal(t, err, apierr.ErrBadArgument, "a class with no blueprint name")
+		if !strings.Contains(err.Error(), "no blueprint name") || !strings.HasSuffix(err.Error(), "Nothing was changed.") {
+			t.Errorf("the refusal says why: %q", err)
+		}
+		if o.S.Dirty() || vehicleRowsDump(t, o, 201) != before {
+			t.Fatal("a refused Duplicate must not change the save")
+		}
+	})
 }
