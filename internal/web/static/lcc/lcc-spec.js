@@ -81,11 +81,14 @@
       const level = derived !== null ? derived : stored === null ? null : Math.floor(stored);
       const mismatch = derived !== null && stored !== null && Math.floor(stored) !== derived;
       const keyComplete = total > 0 && owned >= total;
+      // the keystones of this specialization, earned or not (#1379): the list behind the two counts, as the save's keystone list holds them; null when the answer has none
+      const keyList = Array.isArray(r.keystones) ? r.keystones.filter((k) => k && typeof k.id === 'string' && k.id).map((k) => ({ id: k.id, name: typeof k.name === 'string' ? k.name.trim() : '', earned: k.earned === true })) : null;
+      const keyNotInSave = isInt(r.keystonesNotInSave) && r.keystonesNotInSave > 0 ? r.keystonesNotInSave : 0;
       const own = Array.isArray(houses) ? houses.filter((h) => h && key(h.line) === k).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
       out.rows.push({
         track: r.track, key: k, label: LABEL[k] || r.track, known, number: known ? r.number : null, xp, level, storedLevel: stored, levelMismatch: mismatch,
         capped, toNext: derived !== null && !capped ? xpToNext(xp) : null, toCap: xp !== null ? Math.max(0, out.maxXp - xp) : null,
-        keyOwned: owned, keyTotal: total, keyKnown: total > 0, keyComplete, full: capped && keyComplete,
+        keyOwned: owned, keyTotal: total, keyKnown: total > 0, keyComplete, full: capped && keyComplete, keyList, keyNotInSave,
         kind: !known ? 'unresolved' : capped && keyComplete ? 'full' : capped ? 'cap' : keyComplete ? 'keys' : 'progress',
         houses: own,
       });
@@ -127,7 +130,7 @@
 
   // ---- the page ----------------------------------------------------------------------------------------------------------------------------------------------------------------
   // sel is the chosen specialization; xp holds what was typed in the XP field of each specialization, so choosing another lane and coming back, or drawing the view again, does not put 1000 back (#899)
-  const state = { sel: 'crafting', xp: {} };
+  const state = { sel: 'crafting', xp: {}, keysOpen: false };
   const doc = () => root.document;
   function el(tag, cls, text, attrs) {
     const e = doc().createElement(tag);
@@ -222,7 +225,7 @@
     add(st, line('KEYSTONES', keysText(r), 'lcs-keys'),
       bar('lcc-sp-keybar', r.keyKnown ? pctOf(r.keyOwned, r.keyTotal) : 0, 'Keystones purchased on the selected specialization', r.keyOwned, r.keyKnown ? r.keyTotal : 0)); // "XP cap and keystones are independent" is in the Help tab (#980)
     add(g, plate, st);
-    add(d, g);
+    add(d, g, keyListOf(r));
 
     const wp = el('div', 'lcc-sp-scale');
     add(wp, add(el('div', 'lcc-sp-scale-h'), el('span', 'lcc-sp-k', 'LEVEL SCALE', { title: 'Reference marks along the 100 levels. They are not unlock levels.' })));
@@ -234,6 +237,32 @@
     }
     add(wp, row);
     return add(d, wp); // no row of three fact tiles (#1053): the Houses are the panel below, the XP ceiling the bar's own end, the keystones the bar above
+  }
+
+  // The keystones of the selected specialization, each marked earned or not earned (#1379). Read only: it draws what the answer holds. The list is the one the two counts above count, so
+  // it is as long as the total and has as many earned entries as the owned count. A keystone the game has a name for shows the name, with its id under it (the game gives many
+  // keystones one name); one it has none for shows its id alone. The words say earned or not earned, never a colour alone.
+  function keyListOf(r) {
+    if (!r.keyList) return null;
+    const n = r.keyList.length, got = r.keyList.filter((k) => k.earned).length;
+    const d = el('details', 'lcc-sp-kl', '', { id: 'lcs-keylist', 'data-track': r.key });
+    if (state.keysOpen) d.open = true;
+    d.addEventListener('toggle', () => { state.keysOpen = d.open; });
+    add(d, el('summary', 'lcc-sp-kl-sum', n ? 'KEYSTONE LIST · ' + got + ' EARNED · ' + (n - got) + ' NOT EARNED' : 'KEYSTONE LIST · NONE IN THIS SAVE', { id: 'lcs-keylist-sum' }));
+    if (!n) add(d, el('p', 'lcc-sp-note', 'The save’s keystone list holds no keystone for this specialization.', { id: 'lcs-keylist-none' }));
+    else {
+      const ul = el('ul', 'lcc-sp-kl-list', '', { 'aria-label': 'Keystones of ' + r.label });
+      for (const k of r.keyList) {
+        const li = el('li', 'lcc-sp-kl-row', '', { 'data-earned': k.earned ? 'true' : 'false', 'data-id': k.id });
+        add(li, el('span', 'lcc-sp-kl-mark', k.earned ? '✓' : '○', { 'aria-hidden': 'true' }),
+          add(el('span', 'lcc-sp-kl-what'), el('strong', 'lcc-sp-kl-name', k.name || k.id), k.name ? el('small', 'lcc-sp-kl-id', k.id) : null),
+          el('span', 'lcc-sp-kl-state', k.earned ? 'Earned' : 'Not earned'));
+        add(ul, li);
+      }
+      add(d, ul);
+    }
+    if (r.keyNotInSave) add(d, el('p', 'lcc-sp-kl-note', 'The game lists ' + r.keyNotInSave + (r.keyNotInSave === 1 ? ' more keystone' : ' more keystones') + ' for this specialization that this save’s keystone list does not hold. ' + (r.keyNotInSave === 1 ? 'It is' : 'They are') + ' not counted above.', { id: 'lcs-keylist-more' }));
+    return d;
   }
 
   function opsOf(vm, r) {

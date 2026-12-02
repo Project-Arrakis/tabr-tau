@@ -57,7 +57,7 @@ These console features are not in tabr-tau, and the page no longer shows a disab
 | **Processed Ice in backpack** | The Processed Ice (item `ProcessedIce`) in the character's backpack stacks, a total that is read only: it is an item the game lists with its currencies (new in game 1.6.0.0) but not a wallet balance, and this page only shows it. Shown as 0 when there is none. |
 | **Intel** | The points that pay for the research tree (capped at 2,779). |
 | **Journey node** | One step of the Story, Contract, Codex or Tutorial lists. |
-| **Specialization track** | One of the five tracks (Combat, Crafting, Exploration, Gathering, Sabotage) with its XP, level and keystones. |
+| **Specialization track** | One of the five tracks (Combat, Crafting, Exploration, Gathering, Sabotage) with its XP, level and keystones. The dossier lists the keystones of the chosen track, earned or not earned. |
 | **Grade** | The quality level of an item, 0 to 5. |
 
 ## How saving works

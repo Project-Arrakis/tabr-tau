@@ -24,3 +24,5 @@ internal/web/static/lcc/art/**/*.svg text eol=lf
 internal/layoutroll/worldlayouts-line.txt text eol=lf
 # cold.json is hashed byte for byte by a test (and made again byte for byte by tools/coldstatsgen), so it is LF in every checkout.
 internal/catalog/cold.json text eol=lf
+# keystones.json is hashed byte for byte by a test (and made again byte for byte by tools/keystonesgen), so it is LF in every checkout.
+internal/catalog/keystones.json text eol=lf
