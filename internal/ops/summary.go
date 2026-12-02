@@ -79,6 +79,8 @@ func (o *Ops) Summary() (any, error) {
 		// and no protection value, so none is shown.
 		"cold": coldNumber(gas["cold"], gas["coldtype"]), "frostbiteStacks": coldNumber(gas["frostbite"], gas["frosttype"]),
 	}
+	// An estimate of the stage the level is in (see coldStage); nil for no record and for a level under the first threshold.
+	out["vitals"].(map[string]any)["coldStage"] = coldStage(out["vitals"].(map[string]any)["cold"])
 
 	// Two different balances: the virtual currency (Solari in wallet is id 0, the secondary wallet id 1) and the Solari item
 	// stacks in the backpack. Both are shown, under those names everywhere on the page.
@@ -104,8 +106,8 @@ func (o *Ops) Summary() (any, error) {
 	}
 	tiles = append(tiles[:1], append([]map[string]any{{"label": "Solari in backpack", "balance": o.solari(p)}}, tiles[1:]...)...)
 	// Processed Ice is the Ice entry of the game's currency table (1.6.0.0) but not a wallet balance: it is an item, counted from the
-	// backpack stacks like Blood Marks. Always shown, 0 when there is none.
-	tiles = append(tiles, map[string]any{"label": "Processed Ice in backpack", "balance": o.processedIce(p)})
+	// stacks the character carries (every inventory of the pawn, the way Solari in backpack is counted). Always shown, 0 when there is none.
+	tiles = append(tiles, map[string]any{"label": "Processed Ice carried", "balance": o.processedIce(p)})
 	out["currency"] = tiles
 	return out, nil
 }
@@ -131,13 +133,32 @@ func coldNumber(v, kind any) any {
 	return nil
 }
 
+// coldStage names the stage a saved cold level reaches, as an ESTIMATE: under 33 none (nil), from 33 "Cold", from 70 "Deep Cold", from 100 "Frostbite". The saved level is in
+// absolute units (a character after a cold session held 10.555532); that the bar's maximum is 100 is plausible but not proven, because the save holds no ColdLevelMax.
+// So the thresholds are guesses on that scale: the page says "estimate" in a tooltip and shows no percent. nil (no stage shown) for no record.
+func coldStage(cold any) any {
+	c, ok := cold.(float64)
+	switch {
+	case !ok:
+		return nil
+	case c >= 100:
+		return "Frostbite"
+	case c >= 70:
+		return "Deep Cold"
+	case c >= 33:
+		return "Cold"
+	}
+	return nil
+}
+
 // processedIceTemplate is the item behind the Ice entry of the game's currency table (DT_Currencies, game 1.6.0.0); the game does not show it in the wallet.
 const processedIceTemplate = "ProcessedIce"
 
-// processedIce is the sum of every ProcessedIce stack in the character's backpack (the same inventory Blood Marks are counted in), 0 when there is none. Read only.
+// processedIce is the sum of every ProcessedIce stack in any inventory of the pawn (backpack, loadout and the rest: no inventory_type filter, the same query as the Solari
+// item stacks, because the game spends its Ice currency from everywhere the player carries items), 0 when there is none. Another character's stacks do not count. Read only.
 func (o *Ops) processedIce(p player) int64 {
 	r, _ := o.S.One(`select coalesce(sum(i.stack_size),0) n from items i join inventories v on v.id=i.inventory_id
-		where v.actor_id=? and v.inventory_type=0 and i.template_id=?`, p.Pawn, processedIceTemplate)
+		where v.actor_id=? and i.template_id=?`, p.Pawn, processedIceTemplate)
 	n, _ := r["n"].(int64)
 	return n
 }

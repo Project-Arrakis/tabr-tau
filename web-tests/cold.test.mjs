@@ -67,3 +67,25 @@ test('an inventory item with cold stats names them in its tooltip; the others ke
     'SolarisCoin']);
   ui.dom.window.close();
 });
+
+test('the cold stage sits next to the number as an estimate in a tooltip, never as a percent; no stage and no record stay plain', async () => {
+  let ui = await boot({ get: { '/api/player/summary': SUMMARY({ ...VITALS, cold: 72.5, coldStage: 'Deep Cold', frostbiteStacks: 1 }) } });
+  await open(ui);
+  assert.equal(line(ui, 'Cold'), '72.5 (Deep Cold), 1 frostbite stack');
+  const kv = [...ui.doc.querySelectorAll('#sumcard .kv')].find((k) => k.querySelector('b').textContent.trim() === 'Cold');
+  const tip = kv.querySelector('span[title]');
+  assert.ok(tip && /estimate/i.test(tip.title), 'the stage carries a tooltip that says estimate');
+  assert.ok(!/%/.test(kv.textContent), 'no percent is shown');
+  ui.dom.window.close();
+  await closeAll();
+  ui = await boot({ get: { '/api/player/summary': SUMMARY({ ...VITALS, cold: 10.555532, coldStage: null, frostbiteStacks: 0 }) } });
+  await open(ui);
+  assert.equal(line(ui, 'Cold'), '10.6');
+  assert.equal(ui.doc.querySelectorAll('#sumcard .kv span[title]').length, 0, 'no stage, no tooltip');
+  ui.dom.window.close();
+  await closeAll();
+  ui = await boot({ get: { '/api/player/summary': SUMMARY({ ...VITALS, cold: null, coldStage: null, frostbiteStacks: null }) } });
+  await open(ui);
+  assert.equal(line(ui, 'Cold'), '-');
+  ui.dom.window.close();
+});

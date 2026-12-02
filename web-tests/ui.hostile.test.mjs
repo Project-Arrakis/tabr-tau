@@ -135,12 +135,12 @@ test('the Player Summary shows what the save holds, above the Player tabs', asyn
     skillPoints: { unspent: 5, total: 35 }, intel: { points: 300, max: 2779 },
     vitals: { health: 112.5, healthMinMax: 150, hydration: 52.5, maxHydration: 100, spiceAddiction: 0, maxSpiceAddiction: 10 },
     identity: { platform: 'Steam', platformId: 'P1', funcomId: 'F1', flsId: 'L1' }, ids: { actor: 2, account: 1, controller: 1, playerState: 3 },
-    currency: [{ label: 'Solari in wallet', balance: 250000 }, { label: 'Solari in backpack', balance: 40000 }, { label: 'House credit in wallet', balance: 0 }, { label: 'Processed Ice in backpack', balance: 3700 }],
+    currency: [{ label: 'Solari in wallet', balance: 250000 }, { label: 'Solari in backpack', balance: 40000 }, { label: 'House credit in wallet', balance: 0 }, { label: 'Processed Ice carried', balance: 3700 }],
   };
   const ui = await boot({ get: { '/api/player/summary': summary } });
   ui.click('[data-tab="player"]'); await ui.settle();
   const text = ui.doc.querySelector('#main').textContent;
-  for (const want of ['Player summary', 'Harkonnen', '36', '20,000', '5 unspent, 35 earned', '300 of 2,779', '112.5 (max 150 or more)', '52.5 of 100', 'Steam ID', 'Solari in wallet', '250,000', 'Solari in backpack', '40,000', 'House credit in wallet', 'Processed Ice in backpack', '3,700']) {
+  for (const want of ['Player summary', 'Harkonnen', '36', '20,000', '5 unspent, 35 earned', '300 of 2,779', '112.5 (max 150 or more)', '52.5 of 100', 'Steam ID', 'Solari in wallet', '250,000', 'Solari in backpack', '40,000', 'House credit in wallet', 'Processed Ice carried', '3,700']) {
     assert.ok(text.includes(want), `the summary should show ${want}`);
   }
   assert.ok(ui.doc.querySelector('[data-sub="player:bases"]'), 'the Player tabs are still there');
