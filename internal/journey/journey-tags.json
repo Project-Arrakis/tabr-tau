@@ -970,7 +970,231 @@
     "DA_SQ_VermiliusGap.Treasure.GearingUp.CraftCompactor": "Fabricate a Static Compactor",
     "DA_SQ_VermiliusGap.Treasure.LocateUnbury": "Locate and unbury a treasure",
     "DA_SQ_VermiliusGap.Treasure.LocateUnbury.LocateTreasure": "Use the Handheld Scanner to locate a treasure on open sand",
-    "DA_SQ_VermiliusGap.Treasure.LocateUnbury.UnburyTreasure": "Unbury a treasure on open sand using a Static Compactor"
+    "DA_SQ_VermiliusGap.Treasure.LocateUnbury.UnburyTreasure": "Unbury a treasure on open sand using a Static Compactor",
+    "DA_SQ_PolarCap": "Polar Cap",
+    "DA_SQ_PolarCap.PolarRecycling": "Recycling is Life",
+    "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources": "Recycling for Resources",
+    "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources.HarvestPlastic": "Harvest Salvaged Plastic",
+    "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources.ConstructRecycler": "Construct or interact with a Recycler in the Polar Cap",
+    "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources.RecyclePlastic": "Recycle plastic into a Silicone Block",
+    "DA_SQ_PolarCap.PolarExploration": "Exploring the Polar Cap",
+    "DA_SQ_PolarCap.PolarExploration.TundraEast": "Shakkad's Concession",
+    "DA_SQ_PolarCap.PolarExploration.TundraEast.SurveyEast": "Survey Shakkad's Concession",
+    "DA_SQ_PolarCap.PolarExploration.TundraEast.WatershipperBaseEast": "Travel to a Water Shipper outpost",
+    "DA_SQ_PolarCap.PolarExploration.TundraEast.CaveEast": "Travel to a cave",
+    "DA_SQ_PolarCap.PolarExploration.TundraWest": "Polar Tundra",
+    "DA_SQ_PolarCap.PolarExploration.TundraWest.SurveyWest": "Survey the Polar Tundra",
+    "DA_SQ_PolarCap.PolarExploration.TundraWest.WaterShipperBaseWest": "Travel to a Water Shipper outpost",
+    "DA_SQ_PolarCap.PolarExploration.TundraWest.CaveWest": "Travel to a cave",
+    "DA_SQ_PolarCap.PolarExploration.IceCap": "Ice Cap",
+    "DA_SQ_PolarCap.PolarExploration.IceCap.SurveyIceCap": "Survey the Ice Cap",
+    "DA_SQ_PolarCap.PolarExploration.IceCap.WatershipperBaseIceCap": "Travel to a Water Shipper outpost",
+    "DA_SQ_PolarCap.PolarExploration.IceCap.WallOutpostIceCap": "Travel to an Icewall Tower",
+    "DA_SQ_PolarCap.PolarExploration.IceCap.CheckpointIceCap": "Travel to a Polar Checkpoint",
+    "DA_SQ_PolarCap.PolarBuggy": "Cold Conveyance",
+    "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy": "Insulated Travel",
+    "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.FabricateBuggyPolarPSU": "Fabricate a Buggy Polar PSU",
+    "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.FabricateBuggyPolarCockpit": "Fabricate an Insulated Buggy Cockpit",
+    "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.ConstructBuggyPolarPSU": "Construct a Buggy Polar PSU",
+    "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.ConstructBuggyPolarCockpit": "Construct an Insulated Buggy Cockpit ",
+    "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.DrivePolarBuggy": "Drive a buggy built for the cold",
+    "DA_SQ_PolarCap.PolarBuggy.BuggyWaterTransport": "Water Transport By Buggy",
+    "DA_SQ_PolarCap.PolarBuggy.BuggyWaterTransport.FabricateBuggyWaterStorage": "Fabricate a Buggy Water Storage",
+    "DA_SQ_PolarCap.PolarBuggy.BuggyWaterTransport.ConstructBuggyWaterStorage": "Construct a Buggy Water Storage",
+    "DA_SQ_PolarCap.PolarColdGear": "Battling the Cold",
+    "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit": "Warmth in Layers",
+    "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit.ResearchPolarStillsuit": "Research the Insulated Stillsuit",
+    "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit.FabricatePolarStillsuit": "Fabricate a full Insulated Stillsuit",
+    "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit.EquipPolarStillsuit": "Equip the full Insulated Stillsuit",
+    "DA_SQ_PolarCap.PolarColdGear.HeatPacks": "Advanced Heat",
+    "DA_SQ_PolarCap.PolarColdGear.HeatPacks.ResearchHeatPack": "Research the Potent Thermo-cap",
+    "DA_SQ_PolarCap.PolarColdGear.HeatPacks.FabricateHeatPack": "Fabricate a Potent Thermo-cap",
+    "DA_SQ_PolarCap.PolarColdGear.HeatPacks.ConsumeHeatPack": "Consume a Potent Thermo-cap",
+    "DA_SQ_PolarCap.PolarMining": "Ice Mining",
+    "DA_SQ_PolarCap.PolarMining.IceMining": "A Cold Harvest",
+    "DA_SQ_PolarCap.PolarMining.IceMining.FabricatePolarMiningLaser": "Fabricate a Buggy Ice Cutteray",
+    "DA_SQ_PolarCap.PolarMining.IceMining.EnterIceCap": "Travel to the Ice Cap",
+    "DA_SQ_PolarCap.PolarMining.IceMining.GoPastCheckpoint": "Go past a Polar checkpoint",
+    "DA_SQ_PolarCap.PolarMining.IceMining.HarvestIce": "Harvest Ice using your buggy's turret",
+    "DA_SQ_PolarCap.PolarMining.IceProcessing": "A Cold Process",
+    "DA_SQ_PolarCap.PolarMining.IceProcessing.ConstructIceRefinery": "Construct or interact with an Ice Refinery",
+    "DA_SQ_PolarCap.PolarMining.IceProcessing.ConstructWaterTower": "Construct or interact with a Water Tower",
+    "DA_SQ_PolarCap.PolarMining.IceProcessing.RefineIce": "Refine Water from Ice",
+    "DA_SQ_PolarCap.PolarTreasure": "Frozen Treasure",
+    "DA_SQ_PolarCap.PolarTreasure.FindPolarTreasure": "Treasure Hunting in no man’s land",
+    "DA_SQ_PolarCap.PolarTreasure.FindPolarTreasure.ScanPolarTreasure": "Use a Scanner to hunt for buried treasure in the area between the tundra and the ice cap",
+    "DA_SQ_PolarCap.PolarTreasure.FindPolarTreasure.UnburyPolarTreasure": "Unearth a treasure using a Static Compactor",
+    "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation": "Vehicle Upgrade",
+    "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation.AcquireVehicleAugemnt": "Acquire a vehicle Augment Schematic",
+    "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation.FabricateVehicleAugment": "Fabricate a vehicle augment in an Advanced Vehicle Fabricator",
+    "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation.AddAugmentVehicle": "Add an augment to a unique vehicle PSU",
+    "DA_SQ_PolarCap.PolarOrnithopter": "Flying the Frigid Skies",
+    "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni": "Insulated Flight",
+    "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.FabricatePolarOrniPSU": "Fabricate an Ornithopter Polar PSU",
+    "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.FabricatePolarOrniCockpit": "Fabricate an Insulated Ornithopter Cockpit ",
+    "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.AssemblePolarOrniPSU": "Construct an Ornithopter Polar PSU",
+    "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.AssemblePolarOrniCockpit": "Construct an Insulated Ornithopter Cockpit",
+    "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.FlyPolarOrni": "Fly an Ornithopter built for the cold",
+    "DA_SQ_PolarCap.PolarStorage": "Specialized Storage",
+    "DA_SQ_PolarCap.PolarStorage.TradingIce": "Trading Ice for Patents",
+    "DA_SQ_PolarCap.PolarStorage.TradingIce.RefineIce": "Refine Glacial Ice into Processed Ice in an Ice Refinery (8000)",
+    "DA_SQ_PolarCap.PolarStorage.TradingIce.EnterTradepost": "Travel to the Breakers Yard Tradepost",
+    "DA_SQ_PolarCap.PolarStorage.TradingIce.BuyStorage": "Buy any specialized storage container schematic from Xingow in Breakers Yard",
+    "DA_SQ_PolarCap.PolarStorage.TradingIce.ConstructStorage": "Construct or interact with any specialized storage container",
+    "DA_SQ_WaterWars": "Blood and Ice",
+    "DA_SQ_WaterWars.PreludeToWaterWars": "Whispers of Thirst",
+    "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission": "Chasing Rumors",
+    "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.1": "Travel to a tradepost or settlement",
+    "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.CompleteContract": "Take the contract \"Well trained hands\" from the Contract Board",
+    "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.MeetElara": "Meet Elara at Hannivar's in Harko Village",
+    "DA_SQ_WaterWars.GainAccess": "The Water Crisis",
+    "DA_SQ_WaterWars.GainAccess.GetMission": "Going with the Flow",
+    "DA_SQ_WaterWars.GainAccess.GetMission.MeetPilot": "Meet Clairby at the Crossroads and travel to the Polar Sink",
+    "DA_SQ_WaterWars.FirstContact": "Ripples of War",
+    "DA_SQ_WaterWars.FirstContact.ReachTradepost": "Journey to Breakers Yard",
+    "DA_SQ_WaterWars.FirstContact.ReachTradepost.Get out of the cave": "Find the way out of the cave",
+    "DA_SQ_WaterWars.FirstContact.ReachTradepost.StayWarm": "Warm yourself at the campfire before leaving the cave",
+    "DA_SQ_WaterWars.FirstContact.ReachTradepost.EnterTradepost": "Cross the tundra, avoid freezing, and reach the tradepost",
+    "DA_SQ_WaterWars.FirstContact.FindHelp": "A Splash of Help",
+    "DA_SQ_WaterWars.FirstContact.FindHelp.TalkToVendor": "Talk to Tekna",
+    "DA_SQ_WaterWars.SettlingIn": "A Moat Against the Cold",
+    "DA_SQ_WaterWars.SettlingIn.BuildAndEquip": "A Trickle of Safety",
+    "DA_SQ_WaterWars.SettlingIn.BuildAndEquip.BuildABase": "Build and power a base on the Polar Cap",
+    "DA_SQ_WaterWars.SettlingIn.BuildAndEquip.Fabricator": "Construct or interact with a Polar Fabricator",
+    "DA_SQ_WaterWars.SettlingIn.BuildAndEquip.CraftGear": "Equip a full set of insulated Water Shipper heavy or scout armor",
+    "DA_SQ_WaterWars.NoMansLand": "Drip-fed directions",
+    "DA_SQ_WaterWars.NoMansLand.LuvennesCamp": "Luvenne's Camp",
+    "DA_SQ_WaterWars.NoMansLand.LuvennesCamp.GetWreckCoordinates": "Return and speak to Tekna at Breakers Yard",
+    "DA_SQ_WaterWars.NoMansLand.LuvennesCamp.GoToWreck": "Explore the old shipwreck and search for signs of Luvenne",
+    "DA_SQ_WaterWars.NoMansLand.LuvennesCamp.SearchCamp": "Search the abandoned camp for information",
+    "DA_SQ_WaterWars.NoMansLand.FollowTrail": "The Trail of Tears",
+    "DA_SQ_WaterWars.NoMansLand.FollowTrail.SearchWreck": "Search for more signs of Luvenne in the shipwreck",
+    "DA_SQ_WaterWars.NoMansLand.FollowTrail.TalkToStranger": "Talk to the stranger",
+    "DA_SQ_WaterWars.TheCrash": "A Maelstrom of Trouble",
+    "DA_SQ_WaterWars.TheCrash.CrashSite": "Falling from the Sky",
+    "DA_SQ_WaterWars.TheCrash.CrashSite.GoToCrashSite": "Investigate the Ornithopter Crash Site",
+    "DA_SQ_WaterWars.TheCrash.CrashSite.InvestigateSite": "Search the crashsite for signs of Luvenne",
+    "DA_SQ_WaterWars.TheCrash.CrashSite.TalkToTekna": "Return and talk to Tekna at Breakers Yard",
+    "DA_SQ_WaterWars.TheMansion": "The Summer Mansion",
+    "DA_SQ_WaterWars.TheMansion.Prepare": "Pooling resources",
+    "DA_SQ_WaterWars.TheMansion.Prepare.BuildBike": "Acquire a Sandbike Polar PSU",
+    "DA_SQ_WaterWars.TheMansion.Prepare.GoToMeet": "Talk to Cyro the Water Shipper at Breakers Yard",
+    "DA_SQ_WaterWars.TheMansion.Infiltrate": "Seeping through the Cracks",
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.GoToMansion": "Travel to Bewt Mansion",
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.GetKey": "Locate the ID band to access the inner courtyard",
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.EnterDoor": "Find Lingar Bewt's office",
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.SearchOffice": "Search the office for information about Luvenne",
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.LingarTrigger": "Use Lingar's credential to unlock the side room",
+    "DA_SQ_WaterWars.TheMansion.Jailbreak": "Sipping Freedom",
+    "DA_SQ_WaterWars.TheMansion.Jailbreak.TalkToMelena": "Talk to the visitor",
+    "DA_SQ_WaterWars.TheMansion.Jailbreak.GetOut": "Examine the corpse in the cell",
+    "DA_SQ_WaterWars.TheMansion.Jailbreak.ReturnToTekna": "Return and talk to Tekna at Breakers Yard",
+    "DA_SQ_WaterWars.TheMansion.Jailbreak.TalkToRami": "Talk to Rami downstairs at Breakers Yard",
+    "DA_SQ_WaterWars.TheWall": "The Ice Must Flow",
+    "DA_SQ_WaterWars.TheWall.Prepare": "The Gates of Hel",
+    "DA_SQ_WaterWars.TheWall.Prepare.GoToGate": "Travel to the Watchtowers leading to the Ice Cap",
+    "DA_SQ_WaterWars.TheWall.Prepare.GateAccess": "Reroute gate access from the watchtower using Lingar's credentials",
+    "DA_SQ_WaterWars.TheWall.Prepare.ScanYourself": "Interact with the Gene Snooper to capture your biometric signature",
+    "DA_SQ_WaterWars.TheWall.Prepare.OpenGate": "Unlock the gates with your override signature",
+    "DA_SQ_WaterWars.TheIceCap": "The Frozen Heart",
+    "DA_SQ_WaterWars.TheIceCap.ReachFacility": "Find the Facility",
+    "DA_SQ_WaterWars.TheIceCap.ReachFacility.GoToCheckpoint": "Pass through the Water Shippers Access Point",
+    "DA_SQ_WaterWars.TheIceCap.ReachFacility.TunnelPartOne": "Proceed through the tunnels",
+    "DA_SQ_WaterWars.TheIceCap.ReachFacility.TunnelPartTwo": "Continue deeper into the tunnels",
+    "DA_SQ_WaterWars.TheIceCap.ReachFacility.GoToControlRoom": "Locate the control room outside the Facility",
+    "DA_SQ_WaterWars.TheIceCap.ReachFacility.RerouteFacilityAccess": "Override the doors to the Facility",
+    "DA_SQ_WaterWars.TheFacility": "The Facility",
+    "DA_SQ_WaterWars.TheFacility.GoDeeper": "A Wellspring of Hope",
+    "DA_SQ_WaterWars.TheFacility.GoDeeper.EnterFacility": "Enter the Facility",
+    "DA_SQ_WaterWars.TheFacility.GoDeeper.Progress": "Explore the Facility and search for information on the killswitch",
+    "DA_SQ_WaterWars.TheFacility.GoDeeper.TalkToSlave": "Talk to the prisoner",
+    "DA_SQ_WaterWars.TheFacility.GoDeeper.ScientistsOffice": "Search the Facility for the research office",
+    "DA_SQ_WaterWars.TheFacility.GoDeeper.PurgeCode": "Search the research office for details on how to alter the transmission",
+    "DA_SQ_WaterWars.TheFacility.StopLingar": "Against the Current",
+    "DA_SQ_WaterWars.TheFacility.StopLingar.LocateRoom": "Catch up to Lingar Bewt before he activates the killswitch transmitter",
+    "DA_SQ_WaterWars.TheFacility.StopLingar.KillLingar": "Kill Lingar Bewt and his bodyguards",
+    "DA_SQ_WaterWars.TheFacility.StopLingar.TransmitterChoice": "Trigger the transmitter purge and free the Blackfingers",
+    "DA_SQ_WaterWars.TheFacility.StopLingar.ExitFacility": "Leave the Facility",
+    "DA_SQ_WaterWars.TheEnd": "A Crisis Averted",
+    "DA_SQ_WaterWars.TheEnd.Reconvene": "Return to Breakers Yard",
+    "DA_SQ_WaterWars.TheEnd.Reconvene.GoToTradepost": "Return to Breakers Yard",
+    "DA_SQ_WaterWars.TheEnd.Reconvene.TalkToTekna": "Talk to Tekna",
+    "DA_SQ_WaterWars.TheEnd.Reconvene.TalkToRami": "Talk to Rami",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides": "The Janus Deception",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.GetCall_Atreides": "Wait to be contacted",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.GetCall_Atreides.ReachBase_Atreides": "Travel to your base",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides": "A New Assignment",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.TalkToSponsor_Atreides": "Speak to Thufir Hawat in Arrakeen",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.ReachLandingPad_Atreides": "Intercept the Face Dancer at the Arrakeen landing pad",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.TalkToPilot_Atreides": "Question the 'thopter pilot",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.ReturnToSponsor_Atreides": "Share your findings with Thufir Hawat",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.CompleteContract_Atreides": "Complete Elara's contract, “Well trained Hands”",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.GainAccess_Atreides": "Gain access to the Polar Cap",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides": "Follow the Doppelgänger",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.GoToPolarSink_Atreides": "Make your way to the Polar Sink",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.AskAround_Atreides": "Ask around Breakers Yard about the Face Dancer",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.FollowTrail_Atreides": "Follow the Face Dancer towards the shipwreck",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.ScanTrail_Atreides": "Scan the area for signs of the Face Dancer",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.InteractWithTrail_Atreides": "Look for signs of the Face Dancer",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.FollowTrail2_Atreides": "Go to Cliff Manor",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.ExploreShipwreck_Atreides": "Find a way into the structure",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.MoveShelf_Atreides": "Search the lower levels for clues on the Face Dancer's location",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.ExploreHideout_Atreides": "Search the Face Dancer's hideout",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.CompleteTheCrash_Atreides": "Complete the Blood and Ice Journey, “A Moat Against the Cold”",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.TalkToIntermediary_Atreides": "Confront Cyro Pleth at Breakers Yard",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides": "Find the stolen spice",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ExploreMansion_Atreides": "Travel to Bewt's Mansion",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindConsole_Atreides": "Find a console to access the mansion records",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.GainAccessToCell_Atreides": "Access the mansion records to find the prison location",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ExploreMansion2_Atreides": "Find the prison entrance",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindCell_Atreides": "Reach the prison cells",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ExploreCell_Atreides": "Investigate the Face Dancer's cell",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.RecoverIDBand_Atreides": "Recover Cyro Pleth's ID band",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.GiveEvidence_Atreides": "Return the evidence to Cyro Pleth at Breakers Yard",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindCave_Atreides": "Locate the cave",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindCave2_Atreides": "Find and climb the hidden ledge",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindSpice_Atreides": "Recover the stolen spice",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ListenToReel_Atreides": "Listen to the shigawire reel",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ReportToSponsor_Atreides": "Report back to Thufir Hawat in Arrakeen",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen": "The Janus Deception",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.GetCall_Harkonnen": "Wait to be contacted",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.GetCall_Harkonnen.ReachBase_Harkonnen": "Travel to your base",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen": "A New Assignment",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.TalkToSponsor_Harkonnen": "Speak to Piter de Vries in Harko Village",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.ReachLandingPad_Harkonnen": "Intercept the Face Dancer at the Harko Village landing pad",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.TalkToPilot_Harkonnen": "Question the 'thopter pilot",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.ReturnToSponsor_Harkonnen": "Share your findings with Piter de Vries",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.CompleteContract_Harkonnen": "Complete Elara's contract, “Well trained Hands”",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.GainAccess_Harkonnen": "Gain access to the Polar Cap",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen": "Follow the Doppelgänger",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.GoToPolarSink_Harkonnen": "Make your way to the Polar Sink",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.AskAround_Harkonnen": "Ask around Breakers Yard about the Face Dancer",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.FollowTrail_Harkonnen": "Follow the Face Dancer towards the shipwreck",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.ScanTrail_Harkonnen": "Scan the area for signs of the Face Dancer",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.InteractWithTrail_Harkonnen": "Look for signs of the Face Dancer",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.FollowTrail2_Harkonnen": "Go to Cliff Manor",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.ExploreShipwreck_Harkonnen": "Find a way into the structure",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.MoveShelf_Harkonnen": "Search the lower levels for clues on the Face Dancer's location",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.ExploreHideout_Harkonnen": "Search the Face Dancer's hideout",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.CompleteTheCrash_Harkonnen": "Complete the Blood and Ice Journey, “A Moat Against the Cold”",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.TalkToIntermediary_Harkonnen": "Confront Cyro Pleth at Breakers Yard",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen": "Find the stolen spice",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ExploreMansion_Harkonnen": "Travel to Bewt's Mansion",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindConsole_Harkonnen": "Find a console to access the mansion records",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.GainAccessToCell_Harkonnen": "Access the mansion records to find the prison location",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ExploreMansion2_Harkonnen": "Find the prison entrance",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindCell_Harkonnen": "Reach the prison cells",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ExploreCell_Harkonnen": "Investigate the Face Dancer's cell",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.RecoverIDBand_Harkonnen": "Recover Cyro Pleth's ID band",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.GiveEvidence_Harkonnen": "Return the evidence to Cyro Pleth at Breakers Yard",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindCave_Harkonnen": "Locate the cave",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindCave2_Harkonnen": "Find and climb the hidden ledge",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindSpice_Harkonnen": "Recover the stolen spice",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ListenToReel_Harkonnen": "Listen to the shigawire reel",
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ReportToSponsor_Harkonnen": "Report back to Piter de Vries in Harko Village",
+    "DA_SQ_OverlandMap.16Update": "Delving Deeper Into the Ice",
+    "DA_SQ_OverlandMap.16Update.TheFacility": "Clear the Facility",
+    "DA_SQ_OverlandMap.16Update.TheFacility.DifficultyCompletion": "Complete the Facility on difficulty 20 or higher"
   },
   "journey_children": {
     "": [
@@ -988,7 +1212,9 @@
       "DA_MQ_TheGreatConventionPt2",
       "DA_SQ_Sheol",
       "DA_FQ_ClimbTheRanks",
-      "DA_SQ_VermiliusGap"
+      "DA_SQ_VermiliusGap",
+      "DA_SQ_PolarCap",
+      "DA_SQ_WaterWars"
     ],
     "DA_DLC_LostHarvest.StrandedDuneMen.InvestigateDistressCall": [
       "DA_DLC_LostHarvest.StrandedDuneMen.InvestigateDistressCall.Listen ToTheCall",
@@ -1233,6 +1459,8 @@
       "DA_FQ_ClimbTheRanks.TransitionToCh3_Hark",
       "DA_FQ_ClimbTheRanks.TransitionToCh3_Atre",
       "DA_FQ_ClimbTheRanks.Rank5To20",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen",
       "DA_FQ_ClimbTheRanks.Rank20_Mission_Harkonnen",
       "DA_FQ_ClimbTheRanks.Rank20_Mission_Atreides",
       "DA_FQ_ClimbTheRanks.BetrayTheAtreides",
@@ -2409,7 +2637,8 @@
       "DA_SQ_OverlandMap.HarkAugmentation",
       "DA_SQ_OverlandMap.Dungeon",
       "DA_SQ_OverlandMap.ScalingUp",
-      "DA_SQ_OverlandMap.14Update"
+      "DA_SQ_OverlandMap.14Update",
+      "DA_SQ_OverlandMap.16Update"
     ],
     "DA_SQ_Sheol.ExploreSheol.SurveyandPOI": [
       "DA_SQ_Sheol.ExploreSheol.SurveyandPOI.SurveySheol",
@@ -2635,6 +2864,351 @@
       "DA_SQ_VermiliusGap.Maintenance",
       "DA_SQ_VermiliusGap.InteriorDecoration",
       "DA_SQ_VermiliusGap.Treasure"
+    ],
+    "DA_SQ_PolarCap": [
+      "DA_SQ_PolarCap.PolarRecycling",
+      "DA_SQ_PolarCap.PolarExploration",
+      "DA_SQ_PolarCap.PolarBuggy",
+      "DA_SQ_PolarCap.PolarColdGear",
+      "DA_SQ_PolarCap.PolarMining",
+      "DA_SQ_PolarCap.PolarTreasure",
+      "DA_SQ_PolarCap.PolarOrnithopter",
+      "DA_SQ_PolarCap.PolarStorage"
+    ],
+    "DA_SQ_PolarCap.PolarRecycling": [
+      "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources"
+    ],
+    "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources": [
+      "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources.HarvestPlastic",
+      "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources.ConstructRecycler",
+      "DA_SQ_PolarCap.PolarRecycling.RecyclePolarResources.RecyclePlastic"
+    ],
+    "DA_SQ_PolarCap.PolarExploration": [
+      "DA_SQ_PolarCap.PolarExploration.TundraEast",
+      "DA_SQ_PolarCap.PolarExploration.TundraWest",
+      "DA_SQ_PolarCap.PolarExploration.IceCap"
+    ],
+    "DA_SQ_PolarCap.PolarExploration.TundraEast": [
+      "DA_SQ_PolarCap.PolarExploration.TundraEast.SurveyEast",
+      "DA_SQ_PolarCap.PolarExploration.TundraEast.WatershipperBaseEast",
+      "DA_SQ_PolarCap.PolarExploration.TundraEast.CaveEast"
+    ],
+    "DA_SQ_PolarCap.PolarExploration.TundraWest": [
+      "DA_SQ_PolarCap.PolarExploration.TundraWest.SurveyWest",
+      "DA_SQ_PolarCap.PolarExploration.TundraWest.WaterShipperBaseWest",
+      "DA_SQ_PolarCap.PolarExploration.TundraWest.CaveWest"
+    ],
+    "DA_SQ_PolarCap.PolarExploration.IceCap": [
+      "DA_SQ_PolarCap.PolarExploration.IceCap.SurveyIceCap",
+      "DA_SQ_PolarCap.PolarExploration.IceCap.WatershipperBaseIceCap",
+      "DA_SQ_PolarCap.PolarExploration.IceCap.WallOutpostIceCap",
+      "DA_SQ_PolarCap.PolarExploration.IceCap.CheckpointIceCap"
+    ],
+    "DA_SQ_PolarCap.PolarBuggy": [
+      "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy",
+      "DA_SQ_PolarCap.PolarBuggy.BuggyWaterTransport"
+    ],
+    "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy": [
+      "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.FabricateBuggyPolarPSU",
+      "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.FabricateBuggyPolarCockpit",
+      "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.ConstructBuggyPolarPSU",
+      "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.ConstructBuggyPolarCockpit",
+      "DA_SQ_PolarCap.PolarBuggy.FabricatePolarBuggy.DrivePolarBuggy"
+    ],
+    "DA_SQ_PolarCap.PolarBuggy.BuggyWaterTransport": [
+      "DA_SQ_PolarCap.PolarBuggy.BuggyWaterTransport.FabricateBuggyWaterStorage",
+      "DA_SQ_PolarCap.PolarBuggy.BuggyWaterTransport.ConstructBuggyWaterStorage"
+    ],
+    "DA_SQ_PolarCap.PolarColdGear": [
+      "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit",
+      "DA_SQ_PolarCap.PolarColdGear.HeatPacks"
+    ],
+    "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit": [
+      "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit.ResearchPolarStillsuit",
+      "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit.FabricatePolarStillsuit",
+      "DA_SQ_PolarCap.PolarColdGear.PolarStillsuit.EquipPolarStillsuit"
+    ],
+    "DA_SQ_PolarCap.PolarColdGear.HeatPacks": [
+      "DA_SQ_PolarCap.PolarColdGear.HeatPacks.ResearchHeatPack",
+      "DA_SQ_PolarCap.PolarColdGear.HeatPacks.FabricateHeatPack",
+      "DA_SQ_PolarCap.PolarColdGear.HeatPacks.ConsumeHeatPack"
+    ],
+    "DA_SQ_PolarCap.PolarMining": [
+      "DA_SQ_PolarCap.PolarMining.IceMining",
+      "DA_SQ_PolarCap.PolarMining.IceProcessing"
+    ],
+    "DA_SQ_PolarCap.PolarMining.IceMining": [
+      "DA_SQ_PolarCap.PolarMining.IceMining.FabricatePolarMiningLaser",
+      "DA_SQ_PolarCap.PolarMining.IceMining.EnterIceCap",
+      "DA_SQ_PolarCap.PolarMining.IceMining.GoPastCheckpoint",
+      "DA_SQ_PolarCap.PolarMining.IceMining.HarvestIce"
+    ],
+    "DA_SQ_PolarCap.PolarMining.IceProcessing": [
+      "DA_SQ_PolarCap.PolarMining.IceProcessing.ConstructIceRefinery",
+      "DA_SQ_PolarCap.PolarMining.IceProcessing.ConstructWaterTower",
+      "DA_SQ_PolarCap.PolarMining.IceProcessing.RefineIce"
+    ],
+    "DA_SQ_PolarCap.PolarTreasure": [
+      "DA_SQ_PolarCap.PolarTreasure.FindPolarTreasure",
+      "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation"
+    ],
+    "DA_SQ_PolarCap.PolarTreasure.FindPolarTreasure": [
+      "DA_SQ_PolarCap.PolarTreasure.FindPolarTreasure.ScanPolarTreasure",
+      "DA_SQ_PolarCap.PolarTreasure.FindPolarTreasure.UnburyPolarTreasure"
+    ],
+    "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation": [
+      "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation.AcquireVehicleAugemnt",
+      "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation.FabricateVehicleAugment",
+      "DA_SQ_PolarCap.PolarTreasure.VehicleAugmentation.AddAugmentVehicle"
+    ],
+    "DA_SQ_PolarCap.PolarOrnithopter": [
+      "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni"
+    ],
+    "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni": [
+      "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.FabricatePolarOrniPSU",
+      "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.FabricatePolarOrniCockpit",
+      "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.AssemblePolarOrniPSU",
+      "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.AssemblePolarOrniCockpit",
+      "DA_SQ_PolarCap.PolarOrnithopter.FabricatePolarOrni.FlyPolarOrni"
+    ],
+    "DA_SQ_PolarCap.PolarStorage": [
+      "DA_SQ_PolarCap.PolarStorage.TradingIce"
+    ],
+    "DA_SQ_PolarCap.PolarStorage.TradingIce": [
+      "DA_SQ_PolarCap.PolarStorage.TradingIce.RefineIce",
+      "DA_SQ_PolarCap.PolarStorage.TradingIce.EnterTradepost",
+      "DA_SQ_PolarCap.PolarStorage.TradingIce.BuyStorage",
+      "DA_SQ_PolarCap.PolarStorage.TradingIce.ConstructStorage"
+    ],
+    "DA_SQ_WaterWars": [
+      "DA_SQ_WaterWars.PreludeToWaterWars",
+      "DA_SQ_WaterWars.GainAccess",
+      "DA_SQ_WaterWars.FirstContact",
+      "DA_SQ_WaterWars.SettlingIn",
+      "DA_SQ_WaterWars.NoMansLand",
+      "DA_SQ_WaterWars.TheCrash",
+      "DA_SQ_WaterWars.TheMansion",
+      "DA_SQ_WaterWars.TheWall",
+      "DA_SQ_WaterWars.TheIceCap",
+      "DA_SQ_WaterWars.TheFacility",
+      "DA_SQ_WaterWars.TheEnd"
+    ],
+    "DA_SQ_WaterWars.PreludeToWaterWars": [
+      "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission"
+    ],
+    "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission": [
+      "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.1",
+      "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.CompleteContract",
+      "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.MeetElara"
+    ],
+    "DA_SQ_WaterWars.GainAccess": [
+      "DA_SQ_WaterWars.GainAccess.GetMission"
+    ],
+    "DA_SQ_WaterWars.GainAccess.GetMission": [
+      "DA_SQ_WaterWars.GainAccess.GetMission.MeetPilot"
+    ],
+    "DA_SQ_WaterWars.FirstContact": [
+      "DA_SQ_WaterWars.FirstContact.ReachTradepost",
+      "DA_SQ_WaterWars.FirstContact.FindHelp"
+    ],
+    "DA_SQ_WaterWars.FirstContact.ReachTradepost": [
+      "DA_SQ_WaterWars.FirstContact.ReachTradepost.Get out of the cave",
+      "DA_SQ_WaterWars.FirstContact.ReachTradepost.StayWarm",
+      "DA_SQ_WaterWars.FirstContact.ReachTradepost.EnterTradepost"
+    ],
+    "DA_SQ_WaterWars.FirstContact.FindHelp": [
+      "DA_SQ_WaterWars.FirstContact.FindHelp.TalkToVendor"
+    ],
+    "DA_SQ_WaterWars.SettlingIn": [
+      "DA_SQ_WaterWars.SettlingIn.BuildAndEquip"
+    ],
+    "DA_SQ_WaterWars.SettlingIn.BuildAndEquip": [
+      "DA_SQ_WaterWars.SettlingIn.BuildAndEquip.BuildABase",
+      "DA_SQ_WaterWars.SettlingIn.BuildAndEquip.Fabricator",
+      "DA_SQ_WaterWars.SettlingIn.BuildAndEquip.CraftGear"
+    ],
+    "DA_SQ_WaterWars.NoMansLand": [
+      "DA_SQ_WaterWars.NoMansLand.LuvennesCamp",
+      "DA_SQ_WaterWars.NoMansLand.FollowTrail"
+    ],
+    "DA_SQ_WaterWars.NoMansLand.LuvennesCamp": [
+      "DA_SQ_WaterWars.NoMansLand.LuvennesCamp.GetWreckCoordinates",
+      "DA_SQ_WaterWars.NoMansLand.LuvennesCamp.GoToWreck",
+      "DA_SQ_WaterWars.NoMansLand.LuvennesCamp.SearchCamp"
+    ],
+    "DA_SQ_WaterWars.NoMansLand.FollowTrail": [
+      "DA_SQ_WaterWars.NoMansLand.FollowTrail.SearchWreck",
+      "DA_SQ_WaterWars.NoMansLand.FollowTrail.TalkToStranger"
+    ],
+    "DA_SQ_WaterWars.TheCrash": [
+      "DA_SQ_WaterWars.TheCrash.CrashSite"
+    ],
+    "DA_SQ_WaterWars.TheCrash.CrashSite": [
+      "DA_SQ_WaterWars.TheCrash.CrashSite.GoToCrashSite",
+      "DA_SQ_WaterWars.TheCrash.CrashSite.InvestigateSite",
+      "DA_SQ_WaterWars.TheCrash.CrashSite.TalkToTekna"
+    ],
+    "DA_SQ_WaterWars.TheMansion": [
+      "DA_SQ_WaterWars.TheMansion.Prepare",
+      "DA_SQ_WaterWars.TheMansion.Infiltrate",
+      "DA_SQ_WaterWars.TheMansion.Jailbreak"
+    ],
+    "DA_SQ_WaterWars.TheMansion.Prepare": [
+      "DA_SQ_WaterWars.TheMansion.Prepare.BuildBike",
+      "DA_SQ_WaterWars.TheMansion.Prepare.GoToMeet"
+    ],
+    "DA_SQ_WaterWars.TheMansion.Infiltrate": [
+      "DA_SQ_WaterWars.TheMansion.Infiltrate.GoToMansion",
+      "DA_SQ_WaterWars.TheMansion.Infiltrate.GetKey",
+      "DA_SQ_WaterWars.TheMansion.Infiltrate.EnterDoor",
+      "DA_SQ_WaterWars.TheMansion.Infiltrate.SearchOffice",
+      "DA_SQ_WaterWars.TheMansion.Infiltrate.LingarTrigger"
+    ],
+    "DA_SQ_WaterWars.TheMansion.Jailbreak": [
+      "DA_SQ_WaterWars.TheMansion.Jailbreak.TalkToMelena",
+      "DA_SQ_WaterWars.TheMansion.Jailbreak.GetOut",
+      "DA_SQ_WaterWars.TheMansion.Jailbreak.ReturnToTekna",
+      "DA_SQ_WaterWars.TheMansion.Jailbreak.TalkToRami"
+    ],
+    "DA_SQ_WaterWars.TheWall": [
+      "DA_SQ_WaterWars.TheWall.Prepare"
+    ],
+    "DA_SQ_WaterWars.TheWall.Prepare": [
+      "DA_SQ_WaterWars.TheWall.Prepare.GoToGate",
+      "DA_SQ_WaterWars.TheWall.Prepare.GateAccess",
+      "DA_SQ_WaterWars.TheWall.Prepare.ScanYourself",
+      "DA_SQ_WaterWars.TheWall.Prepare.OpenGate"
+    ],
+    "DA_SQ_WaterWars.TheIceCap": [
+      "DA_SQ_WaterWars.TheIceCap.ReachFacility"
+    ],
+    "DA_SQ_WaterWars.TheIceCap.ReachFacility": [
+      "DA_SQ_WaterWars.TheIceCap.ReachFacility.GoToCheckpoint",
+      "DA_SQ_WaterWars.TheIceCap.ReachFacility.TunnelPartOne",
+      "DA_SQ_WaterWars.TheIceCap.ReachFacility.TunnelPartTwo",
+      "DA_SQ_WaterWars.TheIceCap.ReachFacility.GoToControlRoom",
+      "DA_SQ_WaterWars.TheIceCap.ReachFacility.RerouteFacilityAccess"
+    ],
+    "DA_SQ_WaterWars.TheFacility": [
+      "DA_SQ_WaterWars.TheFacility.GoDeeper",
+      "DA_SQ_WaterWars.TheFacility.StopLingar"
+    ],
+    "DA_SQ_WaterWars.TheFacility.GoDeeper": [
+      "DA_SQ_WaterWars.TheFacility.GoDeeper.EnterFacility",
+      "DA_SQ_WaterWars.TheFacility.GoDeeper.Progress",
+      "DA_SQ_WaterWars.TheFacility.GoDeeper.TalkToSlave",
+      "DA_SQ_WaterWars.TheFacility.GoDeeper.ScientistsOffice",
+      "DA_SQ_WaterWars.TheFacility.GoDeeper.PurgeCode"
+    ],
+    "DA_SQ_WaterWars.TheFacility.StopLingar": [
+      "DA_SQ_WaterWars.TheFacility.StopLingar.LocateRoom",
+      "DA_SQ_WaterWars.TheFacility.StopLingar.KillLingar",
+      "DA_SQ_WaterWars.TheFacility.StopLingar.TransmitterChoice",
+      "DA_SQ_WaterWars.TheFacility.StopLingar.ExitFacility"
+    ],
+    "DA_SQ_WaterWars.TheEnd": [
+      "DA_SQ_WaterWars.TheEnd.Reconvene"
+    ],
+    "DA_SQ_WaterWars.TheEnd.Reconvene": [
+      "DA_SQ_WaterWars.TheEnd.Reconvene.GoToTradepost",
+      "DA_SQ_WaterWars.TheEnd.Reconvene.TalkToTekna",
+      "DA_SQ_WaterWars.TheEnd.Reconvene.TalkToRami"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.GetCall_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.GetCall_Atreides": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.GetCall_Atreides.ReachBase_Atreides"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.TalkToSponsor_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.ReachLandingPad_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.TalkToPilot_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.ReturnToSponsor_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.CompleteContract_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.Start_Atreides.GainAccess_Atreides"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.GoToPolarSink_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.AskAround_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.FollowTrail_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.ScanTrail_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.InteractWithTrail_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.FollowTrail2_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.ExploreShipwreck_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.MoveShelf_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.ExploreHideout_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.CompleteTheCrash_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.TalkToIntermediary_Atreides"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ExploreMansion_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindConsole_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.GainAccessToCell_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ExploreMansion2_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindCell_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ExploreCell_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.RecoverIDBand_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.GiveEvidence_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindCave_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindCave2_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindSpice_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ListenToReel_Atreides",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ReportToSponsor_Atreides"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.GetCall_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.GetCall_Harkonnen": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.GetCall_Harkonnen.ReachBase_Harkonnen"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.TalkToSponsor_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.ReachLandingPad_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.TalkToPilot_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.ReturnToSponsor_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.CompleteContract_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.Start_Harkonnen.GainAccess_Harkonnen"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.GoToPolarSink_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.AskAround_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.FollowTrail_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.ScanTrail_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.InteractWithTrail_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.FollowTrail2_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.ExploreShipwreck_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.MoveShelf_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.ExploreHideout_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.CompleteTheCrash_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.TalkToIntermediary_Harkonnen"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen": [
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ExploreMansion_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindConsole_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.GainAccessToCell_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ExploreMansion2_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindCell_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ExploreCell_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.RecoverIDBand_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.GiveEvidence_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindCave_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindCave2_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindSpice_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ListenToReel_Harkonnen",
+      "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ReportToSponsor_Harkonnen"
+    ],
+    "DA_SQ_OverlandMap.16Update": [
+      "DA_SQ_OverlandMap.16Update.TheFacility"
+    ],
+    "DA_SQ_OverlandMap.16Update.TheFacility": [
+      "DA_SQ_OverlandMap.16Update.TheFacility.DifficultyCompletion"
     ]
   },
   "journey_node_tags": {
@@ -2984,6 +3558,108 @@
     ],
     "DA_MQ_TheGreatConventionPt2.TheArtOfKanly5.Task4Intro": [
       "Journey.Chapter3.ArtOfKanly.Task4.Progression.Unlocked"
+    ],
+    "DA_SQ_WaterWars": [
+      "Journey.WaterWars.Completed"
+    ],
+    "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.1": [
+      "Journey.WaterWars.ContractAvailable"
+    ],
+    "DA_SQ_WaterWars.PreludeToWaterWars.ANewMission.MeetElara": [
+      "Journey.WaterWars.NPC.ClairbyPC.Visible",
+      "Journey.WaterWars.Intro.CrashCinematic",
+      "Journey.WaterWars.NPC.ClairbyHB.Visible"
+    ],
+    "DA_SQ_WaterWars.FirstContact.ReachTradepost.Get out of the cave": [
+      "Journey.WaterWars.Intro.FindExit.Completed"
+    ],
+    "DA_SQ_WaterWars.FirstContact.ReachTradepost.StayWarm": [
+      "Journey.WaterWars.Tradepost.IntroCine"
+    ],
+    "DA_SQ_WaterWars.FirstContact.FindHelp.TalkToVendor": [
+      "Journey.WaterWars.FabricatorUnlocked"
+    ],
+    "DA_SQ_WaterWars.NoMansLand.LuvennesCamp.GoToWreck": [
+      "Journey.WaterWars.NPC.Rami.ShipwreckVisible"
+    ],
+    "DA_SQ_WaterWars.TheCrash.CrashSite.GoToCrashSite": [
+      "Journey.WaterWars.Crashsite.CluesVisible"
+    ],
+    "DA_SQ_WaterWars.TheCrash.CrashSite.TalkToTekna": [
+      "Journey.WaterWars.Shipwreck.Completed"
+    ],
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.GoToMansion": [
+      "Journey.WaterWars.LingarsOffice.NeedPentaKey"
+    ],
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.GetKey": [
+      "Journey.WaterWars.LingarsOffice.ShowItems"
+    ],
+    "DA_SQ_WaterWars.TheMansion.Infiltrate.LingarTrigger": [
+      "Journey.WaterWars.NPC.MelenaBewt.Visible",
+      "Journey.WaterWars.BewtMansion.LuvenneCellVisible"
+    ],
+    "DA_SQ_WaterWars.TheMansion.Jailbreak.TalkToMelena": [
+      "Journey.WaterWars.BewtMansion.LookingForLuvenne"
+    ],
+    "DA_SQ_WaterWars.TheFacility.GoDeeper.EnterFacility": [
+      "Journey.WaterWars.NPC.EsopeFacility.Visible",
+      "Journey.WaterWars.Facility.BrokenDoors",
+      "Journey.WaterWars.Facility.Active"
+    ],
+    "DA_SQ_WaterWars.TheFacility.StopLingar.TransmitterChoice": [
+      "Journey.FacilityDungeon.Progression.TriggerEndCinematic"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.GetCall_Atreides.ReachBase_Atreides": [
+      "DialogueFlags.Factions.CannotBetray"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.AskAround_Atreides": [
+      "Journey.Faction.PolarCap.CanPickupNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.FollowTrail_Atreides": [
+      "Journey.Faction.PolarCap.CanScanNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.ExploreShipwreck_Atreides": [
+      "Journey.PolarCap.Faction.HideoutNoteUnlocked"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.FindFaceDancer_Atreides.TalkToIntermediary_Atreides": [
+      "Journey.PolarCap.Faction.ShowTleilaxuNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.ExploreMansion_Atreides": [
+      "Journey.PolarCap.Faction.ShowTleilaxuNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Atreides.RecoverSpice_Atreides.FindCave_Atreides": [
+      "Journey.PolarCap.Faction.Interact.CanListenShigawire"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.GetCall_Harkonnen.ReachBase_Harkonnen": [
+      "DialogueFlags.Factions.CannotBetray"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.AskAround_Harkonnen": [
+      "Journey.Faction.PolarCap.CanPickupNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.FollowTrail_Harkonnen": [
+      "Journey.Faction.PolarCap.CanScanNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.ExploreShipwreck_Harkonnen": [
+      "Journey.PolarCap.Faction.HideoutNoteUnlocked"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.FindFaceDancer_Harkonnen.TalkToIntermediary_Harkonnen": [
+      "Journey.PolarCap.Faction.ShowTleilaxuNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.ExploreMansion_Harkonnen": [
+      "Journey.PolarCap.Faction.ShowTleilaxuNote"
+    ],
+    "DA_FQ_ClimbTheRanks.Rank10_PolarCap_Harkonnen.RecoverSpice_Harkonnen.FindCave_Harkonnen": [
+      "Journey.PolarCap.Faction.Interact.CanListenShigawire"
+    ],
+    "DA_LDR_Combat_EnvironmentalControl.TestingArea.SearchForStims": [
+      "Contract.Target.Interaction.Landsraad.EnvironmentalControl.CanReadDoctorsNote"
+    ],
+    "DA_LDR_Exploration_SignalInstability.Trace the missing shipment.Reach the crew's last known position": [
+      "Contract.Target.Interaction.Landsraad.PolarCap.WreckFootprints",
+      "Contract.Target.Interaction.Landsraad.PolarCap.CanScanWreck"
+    ],
+    "DA_LDR_Exploration_SignalInstability.Recover the package.Search the cave": [
+      "Contract.Target.Interaction.Landsraad.PolarCap.CanScanExplodedCrate"
     ]
   },
   "contract_tags": {
@@ -3307,6 +3983,81 @@
     ],
     "DA_CT_MTX_Ch1_Journey3_LostLab": [
       "Contract.Tracking.Completed.MTX.Ch1.Journey3.Completed"
+    ],
+    "DA_CT_PolarCap_CairnHouse_1": [
+      "Contract.Tracking.Completed.PolarCap_CairnHouse_1"
+    ],
+    "DA_CT_PolarCap_CairnHouse_2": [
+      "Contract.Tracking.Completed.PolarCap_CairnHouse_2"
+    ],
+    "DA_CT_PolarCap_Chingo1_BareShelves": [
+      "Contract.Tracking.Completed.PolarCap_Chingo1_BareShelves"
+    ],
+    "DA_CT_PolarCap_Chingo2_Grounded": [
+      "Contract.Tracking.Completed.PolarCap_Chingo2_Grounded"
+    ],
+    "DA_CT_PolarCap_Chingo3_HiredHands": [
+      "Contract.Tracking.Completed.PolarCap_Chingo3_HiredHands"
+    ],
+    "DA_CT_PolarCap_Chingo4_ListeningPost": [
+      "Contract.Tracking.Completed.PolarCap_Chingo4_ListeningPost"
+    ],
+    "DA_CT_PolarCap_Chingo5_IceMining": [
+      "Contract.Tracking.Completed.PolarCap_Chingo5_IceMining"
+    ],
+    "DA_CT_PolarCap_Cyro_KillCaptainOfTheGuard": [
+      "Contract.Tracking.Completed.PolarCap_Cyro_KillCaptainOfTheGuard"
+    ],
+    "DA_CT_PolarCap_Esope_1_PriceOfFreedom": [
+      "Contract.Tracking.Completed.PolarCap_Esope_1_PriceOfFreedom"
+    ],
+    "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillEmersyn": [
+      "Contract.Tracking.Completed.PolarCap_Esope_1_PriceOfFreedom_KillEmersyn"
+    ],
+    "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillJustinia": [
+      "Contract.Tracking.Completed.PolarCap_Esope_1_PriceOfFreedom_KillJustinia"
+    ],
+    "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillRashida": [
+      "Contract.Tracking.Completed.PolarCap_Esope_1_PriceOfFreedom_KillRashida"
+    ],
+    "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillWijs": [
+      "Contract.Tracking.Completed.PolarCap_Esope_1_PriceOfFreedom_KillWijs"
+    ],
+    "DA_CT_PolarCap_Esope_2_PriceOfFreedom_Betrayal": [
+      "Contract.Tracking.Completed.PolarCap_Esope_2_PriceOfFreedom_Betrayal"
+    ],
+    "DA_CT_PolarCap_Funnel_ElaraWaterWars": [
+      "Contract.Tracking.Completed.PolarCap_Funnel_ElaraWaterWars"
+    ],
+    "DA_CT_PolarCap_GlasshouseAnnex_1": [
+      "Contract.Tracking.Completed.PolarCap_GlasshouseAnnex_1"
+    ],
+    "DA_CT_PolarCap_KulonWrangler_1_MissingKulons": [
+      "Contract.Tracking.Completed.PolarCap_KulonWrangler_1_MissingKulons"
+    ],
+    "DA_CT_PolarCap_QuietusHouse_1": [
+      "Contract.Tracking.Completed.PolarCap_QuietusHouse_1"
+    ],
+    "DA_CT_PolarCap_RamiAtonement": [
+      "Contract.Tracking.Completed.PolarCap_RamiAtonement"
+    ],
+    "DA_CT_PolarCap_Tekna_1_RetreiveBody": [
+      "Contract.Tracking.Completed.PolarCap_Tekna_1_RetreiveBody"
+    ],
+    "DA_CT_PolarCap_Tekna_2_ProperBurial": [
+      "Contract.Tracking.Completed.PolarCap_Tekna_2_ProperBurial"
+    ],
+    "DA_CT_PolarCap_UnderGround1_SuppliesShortage": [
+      "Contract.Tracking.Completed.PolarCap_UnderGround1_SuppliesShortage"
+    ],
+    "DA_CT_PolarCap_Underground2_ResourceDelivery": [
+      "Contract.Tracking.Completed.PolarCap_UnderGround2_ResourceDelivery"
+    ],
+    "DA_CT_PolarCap_Underground3_ReadyToMove": [
+      "Contract.Tracking.Completed.PolarCap_UnderGround3_ReadyToMove"
+    ],
+    "DA_CT_PolarCap_Underground4_Safety": [
+      "Contract.Tracking.Completed.PolarCap_UnderGround4_Safety"
     ],
     "DA_CT_Survival1_Deserters1_01": [
       "Contract.Tracking.Completed.Deserters1_Contract1"
@@ -3912,6 +4663,31 @@
     "MTX_Ch1_Journey1_StrandedDunemenFinal": "DA_CT_MTX_Ch1_Journey1_StrandedDunemenFinal",
     "MTX_Ch1_Journey2_ScavengingLead": "DA_CT_MTX_Ch1_Journey2_ScavengingLead",
     "MTX_Ch1_Journey3_LostLab": "DA_CT_MTX_Ch1_Journey3_LostLab",
+    "PolarCap_CairnHouse_1": "DA_CT_PolarCap_CairnHouse_1",
+    "PolarCap_CairnHouse_2": "DA_CT_PolarCap_CairnHouse_2",
+    "PolarCap_Chingo1_BareShelves": "DA_CT_PolarCap_Chingo1_BareShelves",
+    "PolarCap_Chingo2_Grounded": "DA_CT_PolarCap_Chingo2_Grounded",
+    "PolarCap_Chingo3_HiredHands": "DA_CT_PolarCap_Chingo3_HiredHands",
+    "PolarCap_Chingo4_ListeningPost": "DA_CT_PolarCap_Chingo4_ListeningPost",
+    "PolarCap_Chingo5_IceMining": "DA_CT_PolarCap_Chingo5_IceMining",
+    "PolarCap_Cyro_KillCaptainOfTheGuard": "DA_CT_PolarCap_Cyro_KillCaptainOfTheGuard",
+    "PolarCap_Esope_1_PriceOfFreedom": "DA_CT_PolarCap_Esope_1_PriceOfFreedom",
+    "PolarCap_Esope_1_PriceOfFreedom_KillEmersyn": "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillEmersyn",
+    "PolarCap_Esope_1_PriceOfFreedom_KillJustinia": "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillJustinia",
+    "PolarCap_Esope_1_PriceOfFreedom_KillRashida": "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillRashida",
+    "PolarCap_Esope_1_PriceOfFreedom_KillWijs": "DA_CT_PolarCap_Esope_1_PriceOfFreedom_KillWijs",
+    "PolarCap_Esope_2_PriceOfFreedom_Betrayal": "DA_CT_PolarCap_Esope_2_PriceOfFreedom_Betrayal",
+    "PolarCap_Funnel_ElaraWaterWars": "DA_CT_PolarCap_Funnel_ElaraWaterWars",
+    "PolarCap_GlasshouseAnnex_1": "DA_CT_PolarCap_GlasshouseAnnex_1",
+    "PolarCap_KulonWrangler_1_MissingKulons": "DA_CT_PolarCap_KulonWrangler_1_MissingKulons",
+    "PolarCap_QuietusHouse_1": "DA_CT_PolarCap_QuietusHouse_1",
+    "PolarCap_RamiAtonement": "DA_CT_PolarCap_RamiAtonement",
+    "PolarCap_Tekna_1_RetreiveBody": "DA_CT_PolarCap_Tekna_1_RetreiveBody",
+    "PolarCap_Tekna_2_ProperBurial": "DA_CT_PolarCap_Tekna_2_ProperBurial",
+    "PolarCap_UnderGround1_SuppliesShortage": "DA_CT_PolarCap_UnderGround1_SuppliesShortage",
+    "PolarCap_Underground2_ResourceDelivery": "DA_CT_PolarCap_Underground2_ResourceDelivery",
+    "PolarCap_Underground3_ReadyToMove": "DA_CT_PolarCap_Underground3_ReadyToMove",
+    "PolarCap_Underground4_Safety": "DA_CT_PolarCap_Underground4_Safety",
     "Survival1_Deserters1_01": "DA_CT_Survival1_Deserters1_01",
     "Survival1_Deserters1_02": "DA_CT_Survival1_Deserters1_02",
     "Survival1_Deserters1_03": "DA_CT_Survival1_Deserters1_03",
