@@ -24,7 +24,7 @@ func checkAugments(template string, ids []string) error {
 	return augments.Check(template, name, catalog.Category(template), ids)
 }
 
-// unfittedAugment is an augment the game has (an item of the catalog) that the fit data does not list, so it cannot be fitted to gear (#1360).
+// unfittedAugment is an augment the game has (an item of the catalog) that no item the editor fits augments to takes, so it cannot be fitted here (#1360).
 type unfittedAugment struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -35,13 +35,14 @@ var (
 	unfittedList []unfittedAugment
 )
 
-// unfittedAugments lists the augment items of the catalog that are not in the augment fit data, by name. Their schematics are not
-// augments and are left out. It reads only the catalog and the fit data, so it says "the fit data lacks these" and never guesses what they fit.
+// unfittedAugments lists the augment items of the catalog that no clothing or weapon the fit data lists takes, by name: the augments of power packs,
+// shields and vehicle parts, whose items the editor does not fit augments to. Their schematics are not augments and are left out. It reads only the
+// catalog and the fit data, so it never guesses what they fit.
 func unfittedAugments() []unfittedAugment {
 	unfittedOnce.Do(func() {
 		unfittedList = []unfittedAugment{}
 		for _, e := range catalog.All() {
-			if e.Source != "Augments" || !augments.IsStandalone(e.ID) || augments.Known(e.ID) || strings.HasSuffix(e.ID, "_Schematic") {
+			if e.Source != "Augments" || !augments.IsStandalone(e.ID) || augments.Fittable(e.ID) || strings.HasSuffix(e.ID, "_Schematic") {
 				continue
 			}
 			unfittedList = append(unfittedList, unfittedAugment{ID: e.ID, Name: e.Name})
@@ -199,7 +200,7 @@ func (o *Ops) AugmentOptions(a Args) (any, error) {
 		applied = append(applied, map[string]any{"id": ap.ID, "name": augments.Name(ap.ID), "quality": string(ap.Quality)})
 	}
 	out := map[string]any{"template_id": tmpl, "kind": f.Kind, "limit": f.Limit, "options": f.Options, "applied": applied}
-	if f.Limit > 0 { // an item that takes augments: say which of the game's augments the fit data cannot offer for it (#1360)
+	if f.Limit > 0 { // an item that takes augments: say which of the game's augments cannot be fitted to anything here (#1360)
 		out["unfitted"] = unfittedAugments()
 	}
 	return out, nil
