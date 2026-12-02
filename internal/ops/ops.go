@@ -318,6 +318,9 @@ func (o *Ops) Inventory() (any, error) {
 		it["augments"] = augmentsOf(fmt.Sprint(it["stats"]))
 		it["aug_limit"] = fitOf(fmt.Sprint(it["template_id"])).Limit
 		it["fill"] = fillOf(fmt.Sprint(it["template_id"]), fmt.Sprint(it["stats"]))
+		if c, ok := catalog.Cold(fmt.Sprint(it["template_id"])); ok { // read-only: what the game's tables say the piece does against the cold (game 1.6.0.0)
+			it["cold"] = map[string]any{"protection": c.Protection, "mitigation": c.Mitigation}
+		}
 		delete(it, "stats")
 	}
 	invs, _ := o.S.Query(`select id, inventory_type, max_item_count, max_item_volume from inventories where actor_id=? and inventory_type in (0, 1, 15, 30) order by id`, p.Pawn)

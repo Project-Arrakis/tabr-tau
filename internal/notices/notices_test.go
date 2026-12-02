@@ -28,6 +28,7 @@ func TestEveryEmbeddedGameDataFileHasANotice(t *testing.T) {
 		"internal/catalog/volumes.json",
 		"internal/catalog/customization_unlocks.json",
 		"internal/catalog/buildcosts.json",
+		"internal/catalog/cold.json",
 		"internal/ops/decree-names.json",
 		"internal/layoutroll/worldlayouts-line.txt",
 		"kit/gamedata/vehicles/vehicles.json",

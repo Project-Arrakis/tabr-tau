@@ -39,6 +39,13 @@ var rawVolumes []byte
 //go:embed customization_unlocks.json
 var rawUnlocks []byte
 
+// cold.json holds the cold stats of gear, as the game's own tables list them (by item template id): the Cold Protection one worn piece adds (DT_ClothingColdnessItemTable,
+// ClothingColdnessStats.ColdProtectionValue) and the share of frostbite damage it takes off (DT_ArmorItemTable, ArmorStats.ColdDamageMitigationArmor; the game shows it as
+// "Cryo Mitigation", in percent). tools/coldstatsgen makes it. It holds ids and numbers only.
+//
+//go:embed cold.json
+var rawCold []byte
+
 // Entry is one item: its template id, in-game name and category, where the console files it (Source, for example "BuildingSets" or
 // "Customizations"), the DLC it needs, if any (its name, and the Steam id of the DLC for the eight Filmic Archive items), and Group:
 // "component", "refined_resource" or "raw_resource" for the 129 resources the console groups, empty for every other item.
@@ -58,6 +65,10 @@ var (
 	unlocks map[string][]string
 	stacks  map[string]int64
 	volumes map[string]float64
+	cold    struct {
+		Protection map[string]float64 `json:"protection"`
+		Mitigation map[string]float64 `json:"mitigation"`
+	}
 )
 
 func init() {
@@ -81,6 +92,9 @@ func init() {
 		panic("catalog: volumes.json is not valid: " + err.Error())
 	}
 	volumes = vo.Size
+	if err := json.Unmarshal(rawCold, &cold); err != nil {
+		panic("catalog: cold.json is not valid: " + err.Error())
+	}
 	byID = make(map[string]Entry, len(entries))
 	for _, e := range entries {
 		if _, dup := byID[e.ID]; !dup { // the first entry for an id wins
@@ -106,6 +120,20 @@ func MaxStack(id string) (int64, bool) {
 func Volume(id string) (float64, bool) {
 	v, ok := volumes[id]
 	return v, ok
+}
+
+// ColdStats is what the game's tables say a piece of gear does against the cold: Protection is the Cold Protection it adds (a plain number, 1 for ordinary clothing) and
+// Mitigation the share of frostbite damage it takes off (0.25 is 25 percent; 0 when the table lists none).
+type ColdStats struct {
+	Protection float64 `json:"protection"`
+	Mitigation float64 `json:"mitigation"`
+}
+
+// Cold returns the cold stats of an item and whether the game's tables list the item at all (a piece that is listed with 0 mitigation has an answer).
+func Cold(id string) (ColdStats, bool) {
+	p, inP := cold.Protection[id]
+	m, inM := cold.Mitigation[id]
+	return ColdStats{Protection: p, Mitigation: m}, inP || inM
 }
 
 // Unlocks returns the customization ids a cosmetic item unlocks when it is used, or nil when the game's table has no entry for it. The slice must not be changed.

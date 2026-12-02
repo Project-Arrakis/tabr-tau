@@ -277,7 +277,9 @@ function itemKindName(id) {
 }
 const isSchematicId = (id) => !!(CATALOG && CATALOG.kindOf.get(id) === 'schematic');
 // An item cell: the in-game name, with the template id on hover.
-const itemCell = (id) => html`<span title="${id}">${itemName(id)}</span>`;
+// cold: what the game's tables say the piece does against the cold ({ protection, mitigation }, game 1.6.0.0), added to the tooltip when the row has it. Read only.
+const coldTip = (c) => (c && typeof c.protection === 'number' ? ` - Cold Protection ${Number(c.protection.toFixed(2))}${c.mitigation > 0 ? `, Cryo Mitigation ${Number((c.mitigation * 100).toFixed(1))}%` : ''}` : '');
+const itemCell = (id, cold) => html`<span title="${id}${coldTip(cold)}">${itemName(id)}</span>`;
 // The picker: a text box with a drop-down of in-game names. Each option also carries its template id as its label, so
 // typing either the name or the id finds it; a name, a label or a raw template id are all accepted.
 // wide: the browser's drop-down is as wide as its box, so the box that is to show whole names (and the kind of the row) is made wide; it never exceeds the screen.
@@ -847,7 +849,7 @@ function summaryBody(m) {
   return html`<div class="card d-panel"><h3 class="d-head">Player summary</h3><div class="grid">
     ${kv('Character', m.name)}${kv('Status', m.status)}${kv('Map', m.map)}${kv('Faction', m.faction || 'Neutral')}
     ${kv('Level', m.level == null ? '-' : m.level)}${kv('XP', num(m.xp))}${kv('Skill points', sp ? `${num(sp.unspent)} unspent, ${num(sp.total)} earned` : '-')}${kv('Intel', it ? `${num(it.points)} of ${num(it.max)}` : '-')}
-    ${kv('Health', v.health == null ? '-' : `${f1(v.health)} (max ${Math.ceil(Math.max(v.healthMinMax, v.health))} or more)`)}${kv('Hydration', v.hydration == null ? '-' : `${f1(v.hydration)} of ${v.maxHydration}`)}${kv('Spice addiction', v.spiceAddiction == null ? '-' : `${f1(v.spiceAddiction)} of ${v.maxSpiceAddiction}`)}
+    ${kv('Health', v.health == null ? '-' : `${f1(v.health)} (max ${Math.ceil(Math.max(v.healthMinMax, v.health))} or more)`)}${kv('Hydration', v.hydration == null ? '-' : `${f1(v.hydration)} of ${v.maxHydration}`)}${kv('Cold', v.cold == null ? '-' : `${f1(v.cold)}${v.frostbiteStacks > 0 ? `, ${v.frostbiteStacks} frostbite ${v.frostbiteStacks == 1 ? 'stack' : 'stacks'}` : ''}`)}${kv('Spice addiction', v.spiceAddiction == null ? '-' : `${f1(v.spiceAddiction)} of ${v.maxSpiceAddiction}`)}
     ${(m.currency || []).map((c) => kv(c.label, num(c.balance)))}</div>
     <details class="ids"><summary>Account and database ids</summary><div class="grid">
     ${idKv('platformId', (id.platform || 'Platform') + ' ID', id.platformId)}${idKv('funcomId', 'Funcom ID', id.funcomId)}${idKv('flsId', 'FLS ID', id.flsId)}
@@ -1063,7 +1065,7 @@ async function playerSection(s) {
       <div class="sub">${G.map(([k, v]) => html`<button data-invg="${k}" class="${grp == k ? 'on' : ''}">${v} (${counts[k]})</button>`)}</div>
       <div class="row"><input id="invq" aria-label="Filter the inventory" placeholder="Filter by name, item ID, or template" size="34" value="${invQ}"><button class="b sec d-btn" data-act="invfilter">Filter</button><button class="b sec d-btn" data-act="invclear">Clear</button><span class="mut">${countText(rows.length, counts[grp], 'item', 'items', terms.length > 0)}${slots}</span>${fillTotals(d.items.filter((r) => groupOf(r) == grp)) ? html`<span class="mut" id="invfill">${fillTotals(d.items.filter((r) => groupOf(r) == grp))}</span>` : ''}</div>
       ${cap && grp != 'schematics' ? clearRow(cap.id, G.find(([k]) => k == grp)[1], d.items.filter((r) => r.inventory_id == cap.id)) : ''}
-      ${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) },
+      ${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id, r.cold) },
         { k: 'stack_size', label: 'Stack', f: (r) => html`<input type="number" value="${r.stack_size}" min="1" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Stack of ${itemName(r.template_id)}">` },
         { k: 'quality_level', label: 'Grade', f: (r) => html`<select data-item="${r.id}" data-field="quality" data-name="${itemName(r.template_id)}" aria-label="Grade of ${itemName(r.template_id)}">${[0, 1, 2, 3, 4, 5].map((n) => html`<option ${n == r.quality_level ? 'selected' : ''}>${n}</option>`)}</select>` },
         { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) },
