@@ -438,9 +438,11 @@ with or endorsed by Funcom or method.gg. The matching rules in `internal/augment
 
 ## Journey names and tags: dune-awakening-selfhost-docker (RedBlink)
 
-`internal/journey/journey-tags.json` is a copy, unchanged, of `runtime/data/journey-tags.json` of
+`internal/journey/journey-tags.json` is a copy of `runtime/data/journey-tags.json` of
 https://github.com/Red-Blink/dune-awakening-selfhost-docker (git blob 62bd7f08), MIT-licensed under the licence reproduced in the item
-catalog section above. It gives readable names for Journey story nodes and contracts, the order of sibling nodes, and the gameplay tags
+catalog section above, with entries added and none changed: the journeys and contracts of game 1.6.0.0 (two story journeys, the new nodes of two
+others, the tags of Landsraad journey nodes and 25 contracts) were added by `tools/journeytagsgen` from PakRead dumps of the game's own assets (#1361);
+`internal/journey/journey_1_6_0_test.go` takes those additions out again and compares the rest with the copy. It gives readable names for Journey story nodes and contracts, the order of sibling nodes, and the gameplay tags
 that nodes and contracts set. The game's names belong to their owners; this project is unofficial and not affiliated with or endorsed by
 Funcom. The naming, parent and ordering rules in `internal/journey` follow the console's `console/api/src/duneDb/presentation.js`.
 

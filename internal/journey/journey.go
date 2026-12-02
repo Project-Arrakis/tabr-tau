@@ -1,7 +1,8 @@
 // Package journey names and orders the Journey nodes of a save the way the Dune Docker console does.
 //
-// journey-tags.json is a copy, unchanged, of runtime/data/journey-tags.json of
-// https://github.com/Red-Blink/dune-awakening-selfhost-docker (MIT licence, copyright RedBlink; git blob 62bd7f08); see
+// journey-tags.json is a copy of runtime/data/journey-tags.json of
+// https://github.com/Red-Blink/dune-awakening-selfhost-docker (MIT licence, copyright RedBlink; git blob 62bd7f08) with the journeys and contracts
+// of game 1.6.0.0 added from the game's own assets by tools/journeytagsgen (nothing in the copy was changed); see
 // internal/notices/THIRD-PARTY-NOTICES.md. It gives readable names for story nodes and contracts, the order of sibling nodes, and
 // the gameplay tags a node or contract sets. The naming, parent and ordering rules follow the console's
 // console/api/src/duneDb/presentation.js.
