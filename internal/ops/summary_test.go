@@ -17,7 +17,7 @@ update actors set properties=jsonb('{"TechKnowledgePlayerComponent":{"m_TechKnow
 insert into factions(id,name) values (2,'Harkonnen');
 insert into player_faction(actor_id,faction_id,utc_time_faction_change) values (1,2,1);
 insert into player_virtual_currency_balances(player_controller_id,currency_id,balance) values (1,0,250000);
--- Processed Ice: two stacks in the backpack (inventory 1), one in another character inventory and one on another character, which must not be counted.
+-- Processed Ice: two stacks in the backpack (inventory 1) and one in the pawn's loadout (inventory 41), which all count; one on another character (inventory 42), which must not.
 insert into inventories(id,actor_id,inventory_type,max_item_count,max_item_volume) values (41,2,15,8,1000.0),(42,99,0,8,1000.0);
 insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,acquisition_time,stats,quality_level) values
   (4001,1,2500,2,'ProcessedIce',0,1790000000,'{}',0),(4002,1,1200,3,'ProcessedIce',0,1790000000,'{}',0),
@@ -55,12 +55,12 @@ func TestSummaryReadsTheCharacterFromTheSave(t *testing.T) {
 	if id["platform"] != "Tester" || id["platformId"] != "PLATFORM-TEST" || id["funcomId"] != "FUNCOM-TEST" || id["flsId"] != "u" {
 		t.Fatalf("identity block: %v", id)
 	}
-	// Solari in wallet (virtual currency), Solari in backpack (item stacks), then the secondary wallet, always shown, then the Processed Ice of the backpack stacks only (2,500 + 1,200: not the loadout stack, not another character's).
+	// Solari in wallet (virtual currency), Solari in backpack (item stacks), then the secondary wallet, always shown, then the Processed Ice the pawn carries in every inventory (2,500 + 1,200 in the backpack + 700 in the loadout; not another character's 900).
 	tiles := s["currency"].([]map[string]any)
 	want := []struct {
 		label string
 		n     int64
-	}{{"Solari in wallet", 250000}, {"Solari in backpack", 100}, {"House credit in wallet", 0}, {"Processed Ice in backpack", 3700}}
+	}{{"Solari in wallet", 250000}, {"Solari in backpack", 100}, {"House credit in wallet", 0}, {"Processed Ice carried", 4400}}
 	if len(tiles) != len(want) {
 		t.Fatalf("currency tiles: %v", tiles)
 	}
@@ -107,7 +107,7 @@ func TestSummaryProcessedIceIsZeroWhenThereIsNone(t *testing.T) {
 	}
 	var found bool
 	for _, tile := range r.(map[string]any)["currency"].([]map[string]any) {
-		if tile["label"] == "Processed Ice in backpack" {
+		if tile["label"] == "Processed Ice carried" {
 			found = true
 			if tile["balance"].(int64) != 0 {
 				t.Fatalf("balance = %v, want 0", tile["balance"])
