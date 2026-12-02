@@ -59,7 +59,7 @@ These console features are not in tabr-tau, and the page no longer shows a disab
 | **Cold** | The cold the character has built up (game 1.6.0.0), as the save holds it, with the frostbite stacks when there are any; a dash when the save has no cold record. The stage in brackets (Cold from 33, Deep Cold from 70, Frostbite from 100) is an estimate: the save holds the level in absolute units but not the bar's maximum, so 100 is a guess, no percent is shown, and the game may differ. |
 | **Intel** | The points that pay for the research tree (capped at 2,779). |
 | **Journey node** | One step of the Story, Contract, Codex or Tutorial lists. |
-| **Specialization track** | One of the five tracks (Combat, Crafting, Exploration, Gathering, Sabotage) with its XP, level and keystones. |
+| **Specialization track** | One of the five tracks (Combat, Crafting, Exploration, Gathering, Sabotage) with its XP, level and keystones. The dossier lists the keystones of the chosen track, earned or not earned. |
 | **Grade** | The quality level of an item, 0 to 5. |
 
 ## How saving works
