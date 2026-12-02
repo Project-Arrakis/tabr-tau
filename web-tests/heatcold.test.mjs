@@ -74,7 +74,7 @@ test('nothing to clear is an amber note, not a success, and says what was clear 
 
 test('an edit that is queued carries the queued hint', async () => {
   const ui = await press({ ok: true, outcome: 'queued', cleared: ALL, alreadyClear: [], missing: [] });
-  assert.ok(toastOf(ui).textContent.includes('Cleared: cold level') && toastOf(ui).textContent.includes('queued: written as soon as the save can be written'), toastOf(ui).textContent);
+  assert.ok(toastOf(ui).textContent.includes('Queued: cold level') && !toastOf(ui).textContent.includes('Cleared') && toastOf(ui).textContent.includes('queued: written as soon as the save can be written'), toastOf(ui).textContent);
   ui.dom.window.close();
 });
 

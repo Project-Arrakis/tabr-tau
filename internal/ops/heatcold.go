@@ -19,7 +19,7 @@ type heatColdField struct {
 
 // heatColdFields are the six values the game saves for the heat and cold of a character (game 1.6.0.0; the evidence is in #1370 and #1376): the cold level (a base and a current
 // value, JSON reals), the frostbite stacks the pawn keeps (a number), the sunstroke bar HeatExhaustion (a base and a current value) and the sunstroke flag (a JSON boolean). The game's
-// Freezing and Warming effects are not saved, and neither are ColdLevelMax and the protection value, so there is nothing else to clear and no maximum to write.
+// Freezing and Warming effects were not seen saved (not proven that they never are), and ColdLevelMax and the protection value are not saved, so there is no effect here to clear and no maximum to write.
 var heatColdFields = []heatColdField{
 	{"coldBase", "cold level (base)", "gas_attributes", "$.DuneColdnessAttributeSet.ColdLevelCurrent.BaseValue", false},
 	{"coldCurrent", "cold level", "gas_attributes", "$.DuneColdnessAttributeSet.ColdLevelCurrent.CurrentValue", false},
