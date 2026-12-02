@@ -208,7 +208,7 @@ type ResearchRow struct {
 	Name         string `json:"name"`
 	Category     string `json:"category"`
 	ProductGroup string `json:"productGroup"`
-	Tab          string `json:"tab,omitempty"` // "Water Discipline" for the entries of the Water Discipline tab (game 1.6.0.0); empty on the main tabs
+	Tab          string `json:"tab,omitempty"`     // "Water Discipline" for the entries of the Water Discipline tab (game 1.6.0.0); empty on the main tabs
 	StackOf      string `json:"stackOf,omitempty"` // for an entry that is a member of a group card of the Water Discipline tab: the key of that group (the page draws the group, not the member; #1352)
 	Type         string `json:"type"`
 	State        string `json:"state"`
