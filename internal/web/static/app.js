@@ -334,7 +334,9 @@ const AUG_NAMES = new Map(); // augment id -> name, filled from the options the 
 const augLabel = (o) => (o.effects && o.effects.length ? `${o.name} (${o.effects.join('; ')})` : o.name);
 const augSlots = (prefix, fit, applied) => html`${Array.from({ length: fit.limit }, (_, i) => html`<label>Slot ${i + 1} <select id="${prefix}${i}"><option value="">(none)</option>${fit.options.map((o) => html`<option value="${o.id}" ${applied[i] === o.id ? 'selected' : ''}>${augLabel(o)}</option>`)}</select></label> `)}`;
 // One layout for both places that draw the pair (#1136): a heading row with the one grade of the added augments beside it, then one slot per line under it, all the same width.
-const augBlock = (prefix, fit, applied, gradeId) => html`<div class="augbox"><div class="aug-head"><b>Augments</b>${augGradeSel(gradeId)}</div><div class="aug-slots">${augSlots(prefix, fit, applied)}</div></div>`;
+// #1360: the fit data lacks some augments the game has (the ones added in game 1.6.0.0), so the lists above cannot offer them; the block says so, and that they can still be given as items.
+const augUnfittedNote = (fit) => (fit.unfitted && fit.unfitted.length ? html`<p class="mut aug-unfitted" title="${fit.unfitted.map((a) => a.name).join(', ')}">${fit.unfitted.length} augments the game has are not in the fit data yet (for example ${fit.unfitted[0].name}), so they cannot be fitted here. They can still be given as items.</p>` : '');
+const augBlock = (prefix, fit, applied, gradeId) => html`<div class="augbox"><div class="aug-head"><b>Augments</b>${augGradeSel(gradeId)}</div><div class="aug-slots">${augSlots(prefix, fit, applied)}</div>${augUnfittedNote(fit)}</div>`;
 const augPicked = (prefix, n) => Array.from({ length: n }, (_, i) => { const e = $('#' + prefix + i); return e ? e.value : ''; }).filter(Boolean);
 const augGradeSel = (id) => html`<label>Grade of added augments <select id="${id}">${[1, 2, 3, 4, 5].map((n) => html`<option ${n == 5 ? 'selected' : ''}>${n}</option>`)}</select></label>`;
 // ---------- tabs

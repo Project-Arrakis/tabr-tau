@@ -76,3 +76,33 @@ test('#1136: the style sheet stacks the slots, gives every slot the same width a
   assert.match(rule('.augbox .aug-slots select{'), /width:100%/, 'and are as wide as each other');
   assert.match(rule('.aug-head{'), /\.aug-head\{[^}]*display:flex/, 'the word and the grade on one row');
 });
+
+// #1360: the fit data lacks augments the game has; the block says how many, names one, and says they can still be given as items. Nothing is added when the server lists none.
+test('#1360: Give item and the Augments card say that some augments cannot be fitted yet', async () => {
+  const unfitted = [{ id: 'Aug_Z', name: 'Zeta Plating' }, { id: 'Aug_Y', name: 'Yoke' }];
+  const ui = await boot({ get: { '/api/player/inventory': inventory0() }, post: { '/api/items/augment-options': { ...fit, unfitted } } });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="char:inventory"]'); await ui.settle();
+  ui.doc.querySelector('#gt').value = 'Helm_1';
+  ui.doc.querySelector('#gt').dispatchEvent(new ui.w.Event('change', { bubbles: true })); await ui.settle();
+  const note = ui.doc.querySelector('#gaug .aug-unfitted');
+  assert.ok(note, 'the note is in the Give block');
+  assert.match(text(note), /^2 augments the game has are not in the fit data yet \(for example Zeta Plating\), so they cannot be fitted here\. They can still be given as items\.$/);
+  assert.equal(note.getAttribute('title'), 'Zeta Plating, Yoke', 'every name is in the tooltip');
+  ui.click('[data-act="augEdit"]'); await ui.settle();
+  assert.ok(ui.doc.querySelector('#au0').closest('.card').querySelector('.aug-unfitted'), 'and in the item\'s Augments card');
+});
+
+test('#1360: no note when the server lists none', async () => {
+  const ui = await inventory();
+  ui.doc.querySelector('#gt').value = 'Helm_1';
+  ui.doc.querySelector('#gt').dispatchEvent(new ui.w.Event('change', { bubbles: true })); await ui.settle();
+  assert.ok(ui.doc.querySelector('#gaug .augbox'));
+  assert.equal(ui.doc.querySelector('.aug-unfitted'), null);
+});
+function inventory0() {
+  const inv = JSON.parse(JSON.stringify(FIX['/api/player/inventory'].body));
+  inv.items = [{ id: 7, inventory_id: 1, inventory_name: 'Backpack', position_index: 0, template_id: 'Helm_1', stack_size: 1, quality_level: 5, durability: null, max_durability: null, augments: [{ name: 'Aug_B', quality: 3 }], aug_limit: 2 }];
+  inv.templates = ['Helm_1'];
+  return inv;
+}
