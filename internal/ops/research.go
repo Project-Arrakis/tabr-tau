@@ -209,6 +209,7 @@ type ResearchRow struct {
 	Category     string `json:"category"`
 	ProductGroup string `json:"productGroup"`
 	Tab          string `json:"tab,omitempty"` // "Water Discipline" for the entries of the Water Discipline tab (game 1.6.0.0); empty on the main tabs
+	StackOf      string `json:"stackOf,omitempty"` // for an entry that is a member of a group card of the Water Discipline tab: the key of that group (the page draws the group, not the member; #1352)
 	Type         string `json:"type"`
 	State        string `json:"state"`
 	IsNew        bool   `json:"isNew"`
@@ -277,7 +278,7 @@ func (o *Ops) Research() (any, error) {
 		}
 		cat := researchCategory(key)
 		purchased := st == "Purchased"
-		out = append(out, ResearchRow{ItemKey: key, Name: researchName(key), Category: cat, ProductGroup: researchProductGroup(key, cat), Tab: researchTab(key), Type: researchType(key),
+		out = append(out, ResearchRow{ItemKey: key, Name: researchName(key), Category: cat, ProductGroup: researchProductGroup(key, cat), Tab: researchTab(key), StackOf: researchStackOf[key], Type: researchType(key),
 			State: st, IsNew: truthy(r["nw"]), UnlockKind: kind, UnlockID: id, Purchased: purchased, Materialized: mat, Unlocked: purchased && mat,
 			NeedsRepair: id != "" && purchased && !mat, Locked: id != "" && !researchBuyable(raw), Actionable: id != "" && researchBuyable(raw)})
 	}

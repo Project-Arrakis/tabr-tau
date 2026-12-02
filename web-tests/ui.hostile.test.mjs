@@ -1073,7 +1073,7 @@ test('Research and Crafting: categories, filter, hostile names as text, and Unlo
   ui.dom.window.close();
 });
 
-test('Research: the Water Discipline tab is one button before Uniques, keeps its own categories, and Unlock posts the key of its entry (#1342, #1351)', async () => {
+test('Research: the Water Discipline tab is one button before Uniques, marked as the game\'s tab, and its view is sections of cards (#1342, #1351, #1352)', async () => {
   const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, actionable: true, ...o });
   const tower = 'BLD_WaterTower_Patent';
   const research = { rows: [rr('RCP_Rifle', { name: 'Rifle' }),
@@ -1086,29 +1086,153 @@ test('Research: the Water Discipline tab is one button before Uniques, keeps its
   ui.click('[data-sub="player:research"]'); await ui.settle();
   const strip = [...ui.doc.querySelectorAll('[data-rscat]')].map((b) => b.dataset.rscat);
   assert.ok(strip.indexOf('tab:Water Discipline') > 0 && strip.indexOf('tab:Water Discipline') == strip.indexOf('Uniques') - 1, 'the Water Discipline tab sits just before Uniques: ' + strip.join('|'));
-  assert.equal(ui.doc.querySelector('[data-rscat="tab:Water Discipline"]').textContent, 'Water Discipline', 'the tab button is named like the tab of the game and shows no count');
-  assert.equal(ui.doc.querySelector('[data-rscat="Water Discipline"]').textContent, 'Water Discipline (0)', 'an entry of the tab is counted under the tab button only (the main category button of the same name stays, with its own count)');
+  const tabBtn = ui.doc.querySelector('[data-rscat="tab:Water Discipline"]'), catBtn = ui.doc.querySelector('[data-rscat="Water Discipline"]');
+  assert.equal(tabBtn.textContent, 'Water Discipline', 'the tab button is named like the tab of the game and shows no count');
+  assert.equal(catBtn.textContent, 'Water Discipline (0)', 'an entry of the tab is counted under the tab button only (the main category button of the same name stays, with its own count)');
+  // the two buttons of one name cannot be mistaken for each other: the tab sits in a group captioned "Game tab", and the category button says what it is when hovered
+  assert.equal(tabBtn.closest('.rstabgrp').querySelector('.rstabcap').textContent, 'Game tab');
+  assert.equal(catBtn.closest('.rstabgrp'), null, 'the console category button is not in the Game tab group');
+  assert.ok(catBtn.title.includes('console') && catBtn.title.includes('Game tab'), catBtn.title);
   assert.equal(ui.doc.querySelector('[data-rscat="Construction"]').textContent, 'Construction (0)');
   assert.equal(ui.doc.querySelector('[data-rscat=""]').textContent, 'All (5)');
   ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
-  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 3);
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 0, 'the tab shows cards, not a table');
+  assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rssech')].map((h) => h.querySelector('.rssecn').textContent + '|' + h.querySelector('.rssecc').textContent), ['Water Discipline|0 / 1', 'Construction|0 / 2'], 'sections in the game\'s order, only those with cards');
+  assert.equal(ui.doc.querySelector('#rsPCat'), null, 'the sections replace the category drop-down');
   assert.equal(ui.doc.querySelectorAll('[data-act="rsUnlock"]').length, 2, 'an entry the game keeps locked has no Unlock');
-  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('Locked by the game'));
-  assert.ok(ui.doc.querySelector('#rsPCat'), 'the tab view has its own category filter');
-  assert.deepEqual([...ui.doc.querySelectorAll('#rsPCat option')].map((o) => o.textContent), ['All categories of the tab', 'Construction', 'Water Discipline']);
-  const sel = ui.doc.querySelector('#rsPCat'); sel.value = 'Water Discipline';
-  sel.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
-  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);
-  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('Water Tower'));
-  ui.click('[data-act="rsUnlock"]'); await ui.settle();
-  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: tower }]);
   ui.click('[data-rscat="Vehicles"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('#rsPCat'), null, 'the tab category filter is only on the tab view');
+  assert.equal(ui.doc.querySelector('.rssecs'), null, 'the other tabs keep their list');
   assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);
-  // the tab category filter does not stay set when the tab button is chosen again
+  ui.dom.window.close();
+});
+
+// The cards of the tab as the page draws them: a group is one card (its members are the stack), the sections come in the game's order, the counts are learned / total, and a card is one click.
+function waterTabRows() {
+  const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Combat', tab: 'Water Discipline', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, locked: false, actionable: true, ...o });
+  const bought = { state: 'Purchased', purchased: true, materialized: true, unlocked: true };
+  const held = { state: 'ManuallyLocked', locked: true, actionable: false };
+  const group = { type: 'Group', actionable: false, unlockKind: 'group', unlockId: '' };
+  return [
+    rr('RCP_Rifle', { name: 'Older rifle', category: 'Combat', tab: '' }),
+    rr('BLD_WaterTower_Patent', { name: 'Water Tower', category: 'Water Discipline', type: 'Building', unlockKind: 'building' }),
+    rr('DA_GRP_Suit', { name: 'Insulated Stillsuit', category: 'Water Discipline', ...group }),
+    rr('RCP_Suit_Top', { name: 'Suit Top', category: 'Water Discipline', stackOf: 'DA_GRP_Suit' }),
+    rr('RCP_Suit_Boots', { name: 'Suit Boots', category: 'Water Discipline', stackOf: 'DA_GRP_Suit' }),
+    rr('DA_GRP_Heavy', { name: 'Heavy Armor', category: 'Combat', ...group, state: 'Purchased', purchased: true }),
+    rr('RCP_Heavy_Top', { name: 'Heavy Top', category: 'Combat', stackOf: 'DA_GRP_Heavy', ...bought }),
+    rr('RCP_Heavy_Legs', { name: 'Heavy Legs', category: 'Combat', stackOf: 'DA_GRP_Heavy', ...bought }),
+    rr('BLD_IceRefinery_Patent', { name: 'Ice Refinery', category: 'Construction', type: 'Building', unlockKind: 'building', ...bought }),
+    rr('BLD_Cooler_Patent', { name: 'Super Cooler', category: 'Construction', type: 'Building', unlockKind: 'building' }),
+    rr('BLD_AmmoContainer_Patent', { name: 'Ammo Container', category: 'Construction', type: 'Building', unlockKind: 'building', ...held }),
+    rr('RCP_Odd', { name: 'Odd Recipe', category: 'Exploration', state: 'SomethingNew', locked: true, actionable: false }),
+    rr('RCP_Repair', { name: 'Repair Recipe', category: 'Exploration', state: 'Purchased', purchased: true, needsRepair: true }),
+    rr('DA_GRP_Bike', { name: 'Chromium Sandbike', category: 'Vehicles', ...group }),
+    rr('RCP_Bike_Hull', { name: 'Bike Hull', category: 'Vehicles', stackOf: 'DA_GRP_Bike', ...bought }),
+    rr('RCP_Bike_Engine', { name: 'Bike Engine', category: 'Vehicles', stackOf: 'DA_GRP_Bike' }),
+    rr('RCP_Bike_Locked', { name: 'Bike Locked Piece', category: 'Vehicles', stackOf: 'DA_GRP_Bike', ...held }),
+    rr('DA_GRP_Held', { name: 'Held Group', category: 'Vehicles', ...group }),
+    rr('RCP_Held_A', { name: 'Held A', category: 'Vehicles', stackOf: 'DA_GRP_Held', ...held }),
+    rr('RCP_Orphan_Member', { name: 'Orphan Member', category: 'Vehicles', stackOf: 'DA_GRP_Gone' }),
+  ];
+}
+const waterTab = async (rows, extra = {}) => {
+  const ui = await boot({ get: { '/api/player/research': { rows } }, post: { '/api/player/research/unlock': { ok: true, alreadyPurchased: false }, ...extra } });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="player:research"]'); await ui.settle();
   ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('#rsPCat').value, '');
-  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 3);
+  return ui;
+};
+const cardOf = (ui, name) => [...ui.doc.querySelectorAll('#rsout .rscard')].find((c) => c.querySelector('.rsn').textContent == name);
+
+test('Research tab Water Discipline: sections in the game\'s order, "learned / total" counts, a group counted as one card (#1352)', async () => {
+  const ui = await waterTab(waterTabRows());
+  const heads = [...ui.doc.querySelectorAll('#rsout .rssech')].map((h) => h.querySelector('.rssecn').textContent + '|' + h.querySelector('.rssecc').textContent);
+  // Water Discipline: tower + the suit group = 2 cards (its 2 pieces are no cards); Combat: the armor group, bought through its pieces = 1/1; Construction: 3 cards, 1 bought; Exploration: 2 cards, none learned; Vehicles: sandbike group, held group, orphan member = 3
+  assert.deepEqual(heads, ['Water Discipline|0 / 2', 'Combat|1 / 1', 'Construction|1 / 3', 'Exploration|0 / 2', 'Vehicles|0 / 3']);
+  assert.equal(ui.doc.querySelector('#rsout .rssecc').getAttribute('aria-label'), '0 of 2 learned');
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 11, 'one card per entry, a stack member is no card');
+  assert.equal(cardOf(ui, 'Suit Top'), undefined, 'the member of a group is not drawn as a card');
+  assert.equal(cardOf(ui, 'Older rifle'), undefined, 'an entry of another tab is not drawn');
+  assert.ok(cardOf(ui, 'Orphan Member'), 'a member whose group is not in the save stays a card of its own');
+  assert.equal(cardOf(ui, 'Insulated Stillsuit').querySelector('.rsp').textContent, '2 pieces');
+  assert.equal([...ui.doc.querySelectorAll('#rsout .rssech')].every((h) => h.tagName == 'H4'), true);
+  assert.ok(ui.doc.querySelector('#rshead').textContent.includes('11 cards; 2 of 11 cards learned'), ui.doc.querySelector('#rshead').textContent);
+  assert.equal(ui.doc.querySelectorAll('#rsout img, #rsout svg, #rsout canvas').length, 0, 'no icons on the cards');
+  assert.ok(ui.doc.querySelector('[data-act="rsAll"]'), 'the Unlock all research button is still there');
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: card states, click to unlock, and a locked card has no action (#1352)', async () => {
+  const ui = await waterTab(waterTabRows());
+  const st = (n) => { const c = cardOf(ui, n); return c.className.replace('rscard ', '') + '|' + c.querySelector('.rss').textContent + '|' + c.tagName; };
+  assert.equal(st('Water Tower'), 'rs-no|Not purchased|BUTTON');
+  assert.equal(st('Ice Refinery'), 'rs-ok|Purchased|DIV');
+  assert.equal(st('Heavy Armor'), 'rs-ok|Purchased|DIV', 'a group whose pieces are all bought is purchased');
+  assert.equal(st('Ammo Container'), 'rs-lock|Locked by the game|DIV');
+  assert.equal(st('Odd Recipe'), 'rs-lock|Locked or unknown state|DIV');
+  assert.equal(st('Held Group'), 'rs-lock|Locked by the game|DIV', 'a group whose pieces the game keeps locked is locked');
+  assert.equal(st('Repair Recipe'), 'rs-fix|Purchased, recipe missing|BUTTON');
+  assert.equal(st('Insulated Stillsuit'), 'rs-no|Not purchased|BUTTON');
+  assert.equal(st('Chromium Sandbike'), 'rs-no|1 of 3 pieces purchased|BUTTON', 'a group with some pieces bought says how many, and the locked piece is not offered');
+  for (const n of ['Ammo Container', 'Odd Recipe', 'Held Group', 'Ice Refinery']) assert.equal(cardOf(ui, n).querySelector('[data-act]'), null, n + ' has no action');
+  assert.equal(cardOf(ui, 'Ammo Container').closest('li').querySelectorAll('button').length, 0, 'a locked card is not a button');
+  // one click unlocks a not purchased card with the key of its entry
+  ui.click('#rsout button[data-key="BLD_WaterTower_Patent"]'); await ui.settle();
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: 'BLD_WaterTower_Patent' }]);
+  // the repair card posts its own key too
+  ui.click('#rsout button[data-key="RCP_Repair"]'); await ui.settle();
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body).at(-1), { item_key: 'RCP_Repair' });
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: a group card unlocks the pieces that are not bought, one request each, and stops at the first refusal (#1352)', async () => {
+  const ui = await waterTab(waterTabRows());
+  ui.click('#rsout button[data-key="DA_GRP_Suit"]'); await ui.settle();
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: 'RCP_Suit_Top' }, { item_key: 'RCP_Suit_Boots' }]);
+  ui.dom.window.close();
+  const ui2 = await waterTab(waterTabRows());
+  ui2.click('#rsout button[data-key="DA_GRP_Bike"]'); await ui2.settle();
+  assert.deepEqual(ui2.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: 'RCP_Bike_Engine' }], 'the piece already bought and the piece the game keeps locked are not sent');
+  ui2.dom.window.close();
+  // a refusal on the first piece: nothing else is sent and the reason is shown
+  const ui3 = await waterTab(waterTabRows(), { '/api/player/research/unlock': { __fail: 'The game keeps this entry locked.', __status: 400 } });
+  ui3.click('#rsout button[data-key="DA_GRP_Suit"]'); await ui3.settle();
+  assert.equal(ui3.posted.filter((p) => p.path === '/api/player/research/unlock').length, 1, 'the first refusal stops the rest');
+  assert.ok(ui3.doc.querySelector('#toast').textContent.includes('The game keeps this entry locked.'));
+  ui3.dom.window.close();
+});
+
+test('Research tab Water Discipline: the search box filters the cards by name, key or piece and hides sections with no match; Clear brings them back (#1352)', async () => {
+  const ui = await waterTab(waterTabRows());
+  ui.doc.querySelector('#rsq').value = 'tower'; ui.click('[data-act="rsfilter"]'); await ui.settle();
+  assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rscard .rsn')].map((n) => n.textContent), ['Water Tower']);
+  assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rssech .rssecn')].map((n) => n.textContent), ['Water Discipline'], 'a section with no match is left out');
+  assert.equal(ui.doc.querySelector('#rsout .rssecc').textContent, '0 / 2', 'the count of a section is its own, not the matches');
+  assert.ok(ui.doc.querySelector('#rshead').textContent.includes('1 of 11 cards match'), ui.doc.querySelector('#rshead').textContent);
+  ui.doc.querySelector('#rsq').value = 'suit top'; ui.click('[data-act="rsfilter"]'); await ui.settle();
+  assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rscard .rsn')].map((n) => n.textContent), ['Insulated Stillsuit'], 'a group is found by the name of a piece');
+  ui.doc.querySelector('#rsq').value = 'zzz'; ui.click('[data-act="rsfilter"]'); await ui.settle();
+  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('No card matches'));
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 0);
+  ui.click('[data-act="rsclear"]'); await ui.settle();
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 11);
+  assert.equal(ui.doc.querySelector('#rsq').getAttribute('aria-label'), 'Filter the cards');
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: hostile names, keys, states and groups are text on the cards, never markup (#1352)', async () => {
+  const h = '"><img src=x onerror=window.__pwned=1>';
+  const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Combat', tab: 'Water Discipline', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, locked: false, actionable: true, ...o });
+  const rows = [rr('RCP_' + h, { name: 'Name ' + h, category: 'Water Discipline' }), rr('DA_GRP_' + h, { name: 'Group ' + h, category: h, type: 'Group', actionable: false }),
+    rr('RCP_P1' + h, { name: 'Piece ' + h, category: h, stackOf: 'DA_GRP_' + h }), rr('RCP_S' + h, { name: 'State ' + h, category: 'Construction', state: h, locked: true, actionable: false, unlockKind: h })];
+  const ui = await waterTab(rows);
+  assertClean(ui.doc, 'water discipline tab with hostile cards');
+  assert.equal(ui.doc.querySelector('img'), null);
+  assert.ok(haystack(ui.doc).includes(SEEN), 'the hostile text is on the page as data');
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 3);
+  ui.doc.querySelector('#rsq').value = 'img'; ui.click('[data-act="rsfilter"]'); await ui.settle();
+  assertClean(ui.doc, 'water discipline tab filtered by a hostile word');
+  assert.equal(ui.doc.querySelector('img'), null);
   ui.dom.window.close();
 });
 
@@ -2799,7 +2923,7 @@ test('Research: an entry in a state the editor does not know shows a disabled "L
   ui.dom.window.close();
 });
 
-test('Research: a save loaded with no entry of the Water Discipline tab leaves the tab view and its category filter (#1342, #1351)', async () => {
+test('Research: a save loaded with no entry of the Water Discipline tab leaves the tab view (#1342, #1351, #1352)', async () => {
   const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, locked: false, actionable: true, ...o });
   const tabbed = { rows: [rr('RCP_Rifle', { name: 'Rifle' }), rr('BLD_WaterTower_Patent', { name: 'Water Tower', category: 'Water Discipline', productGroup: 'Water Discipline', tab: 'Water Discipline', type: 'Building', unlockKind: 'building' })] };
   const get = { '/api/player/research': tabbed };
@@ -2807,14 +2931,12 @@ test('Research: a save loaded with no entry of the Water Discipline tab leaves t
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:research"]'); await ui.settle();
   ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
-  const sel = ui.doc.querySelector('#rsPCat'); sel.value = 'Water Discipline';
-  sel.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
-  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 1);
   get['/api/player/research'] = { rows: [rr('RCP_Rifle', { name: 'Rifle' })] }; // the next save has no entry of the tab
   ui.click('[data-sub="player:skills"]'); await ui.settle();
   ui.click('[data-sub="player:research"]'); await ui.settle();
   assert.equal(ui.doc.querySelector('[data-rscat="tab:Water Discipline"]'), null);
-  assert.equal(ui.doc.querySelector('#rsPCat'), null);
+  assert.equal(ui.doc.querySelector('.rssecs'), null);
   assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1, 'the list shows the entries of the save, not an empty tab view');
   ui.dom.window.close();
 });

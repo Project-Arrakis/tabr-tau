@@ -336,13 +336,7 @@ func TestGameResearchTableIsWellFormed(t *testing.T) {
 		}
 	}
 	// the cards of the game's tab: a group is one card and its member recipes are its stack, so the cards are the entries that are no member
-	members := map[string][]string{
-		"DA_GRP_ChromiumBuggy":                  {"RCP_BuggyChassis_7_Recipe", "RCP_BuggyEngine_7_Recipe", "RCP_BuggyHullBack_7_Recipe", "RCP_BuggyHullBackExtra_7_Recipe", "RCP_BuggyHullFront_7_Recipe", "RCP_BuggyLocomotion_7_Recipe"},
-		"DA_GRP_ChromiumSandbike":               {"RCP_SandbikeChassis_7_Recipe", "RCP_SandbikeEngine_7_Recipe", "RCP_SandbikeHull_7_Recipe", "RCP_SandbikeLocomotion_7_Recipe"},
-		"DA_GRP_ExplorationSuit_Choam_06":       {"RCP_ExplorationSuit_Choam_06_Top_Recipe", "RCP_ExplorationSuit_Choam_06_Boots_Recipe", "RCP_ExplorationSuit_Choam_06_Gloves_Recipe", "RCP_ExplorationSuit_Choam_06_Mask_Recipe"},
-		"DA_GRP_Insulated_Combat_Choam_Heavy06": {"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Shoes_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"},
-		"DA_GRP_Insulated_Combat_Choam_Light06": {"RCP_Insulated_Combat_Choam_Light06_Top_Recipe", "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe", "RCP_Insulated_Combat_Choam_Light06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Light06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Light06_Helmet_Recipe"},
-	}
+	members := researchStacks
 	stacked := map[string]bool{}
 	for g, ms := range members {
 		if _, ok := gameResearch[g]; !ok {
@@ -409,6 +403,26 @@ func TestNoResearchTabOrUIStringSaysPolar(t *testing.T) {
 		}
 		if i := strings.Index(strings.ToLower(string(b)), "polar"); i >= 0 {
 			t.Errorf("%s says %q: the tab is named Water Discipline", f, strings.TrimSpace(string(b[max(0, i-20):min(len(b), i+20)])))
+		}
+	}
+}
+
+// The page draws a group as one card and leaves its members out (#1352), so the listing says which group a member is the stack of: only for the members of the table, and a group or a plain entry has none.
+func TestResearchRowsSayWhichGroupACardStacks(t *testing.T) {
+	by := polarRows(t, polarOps(t))
+	if x := by["RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe"]; x.StackOf != polHeavy {
+		t.Errorf("a member of the heavy armor group: %q", x.StackOf)
+	}
+	for _, id := range []string{polHeavy, polBuggy, polTower, polHull, polBoost, "RCP_T4_Rifle_Recipe"} {
+		if x := by[id]; x.StackOf != "" {
+			t.Errorf("%s is a card of its own, not a stack member: %q", id, x.StackOf)
+		}
+	}
+	for g, ms := range researchStacks {
+		for _, m := range ms {
+			if researchStackOf[m] != g {
+				t.Errorf("%s: stack of %q, want %s", m, researchStackOf[m], g)
+			}
 		}
 	}
 }

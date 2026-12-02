@@ -91,3 +91,25 @@ var gameResearch = map[string]researchNode{
 	"RCP_TreadwheelGenerator_PolarCap_6_Recipe":            {"Vehicles", "Water Discipline"},
 	"RCP_TreadwheelHull_Insulated_6_Recipe":                {"Vehicles", "Water Discipline"},
 }
+
+// The stacks of the tab (#1352): a group node is one card of the game's tab and its member recipes are the stack on it, so the page draws the group and not its members.
+// The members are the recipes the group node lists (m_GroupNodes in the pak, read from the same build as the table above); the save lists a member as an entry of its own, which is why
+// the page needs to know them to count cards. The table is display data only: it decides no write (a group still has nothing of its own to unlock, and every member is bought through its own key).
+var researchStacks = map[string][]string{
+	"DA_GRP_ChromiumBuggy":                  {"RCP_BuggyChassis_7_Recipe", "RCP_BuggyEngine_7_Recipe", "RCP_BuggyHullBack_7_Recipe", "RCP_BuggyHullBackExtra_7_Recipe", "RCP_BuggyHullFront_7_Recipe", "RCP_BuggyLocomotion_7_Recipe"},
+	"DA_GRP_ChromiumSandbike":               {"RCP_SandbikeChassis_7_Recipe", "RCP_SandbikeEngine_7_Recipe", "RCP_SandbikeHull_7_Recipe", "RCP_SandbikeLocomotion_7_Recipe"},
+	"DA_GRP_ExplorationSuit_Choam_06":       {"RCP_ExplorationSuit_Choam_06_Top_Recipe", "RCP_ExplorationSuit_Choam_06_Boots_Recipe", "RCP_ExplorationSuit_Choam_06_Gloves_Recipe", "RCP_ExplorationSuit_Choam_06_Mask_Recipe"},
+	"DA_GRP_Insulated_Combat_Choam_Heavy06": {"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Shoes_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"},
+	"DA_GRP_Insulated_Combat_Choam_Light06": {"RCP_Insulated_Combat_Choam_Light06_Top_Recipe", "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe", "RCP_Insulated_Combat_Choam_Light06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Light06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Light06_Helmet_Recipe"},
+}
+
+// researchStackOf is the group node whose stack an entry belongs to, or "" when the entry is a card of its own.
+var researchStackOf = func() map[string]string {
+	m := map[string]string{}
+	for g, ms := range researchStacks {
+		for _, k := range ms {
+			m[k] = g
+		}
+	}
+	return m
+}()
