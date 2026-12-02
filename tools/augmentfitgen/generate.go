@@ -15,8 +15,8 @@ import (
 //	augments  {"<augment id>": {"name", "tags", "rolls"}}   every DT_BaseItems_Augments row that is not deprecated and whose data asset (found through
 //	                                                         DT_ItemTable_Augments) has an ApplicableItems query. tags are that query's tags (an item
 //	                                                         fits when one of its tags equals one of these or sits below it); rolls is how many stat rolls an
-//	                                                         augment has: the entries of the data asset's StatsData, not counting the base armor bonus
-//	                                                         (a multiply by a CV_Global_BaseArmorBonus curve) unless it is the only entry
+//	                                                         augment has: one per entry of the data asset's StatsData (a real save holds one roll per entry)
+//
 // Only the augment side is made. The game's tables also give every clothing and weapon row its ItemTags, but nothing in them says which items have
 // augment slots, so the item tags stay the console's (internal/augments/augment-compatibility.json) and nothing is offered on an item that file does not list.
 //
@@ -248,16 +248,7 @@ func Generate(o Options) (*Result, error) {
 		if len(p.StatsData) == 0 {
 			return nil, fmt.Errorf("augment %s (%s) has no StatsData", id, an)
 		}
-		rolls := 0
-		for _, s := range p.StatsData {
-			if s.Curve != nil && strings.Contains(s.Curve.ObjectName, "BaseArmorBonus") {
-				continue
-			}
-			rolls++
-		}
-		if rolls == 0 {
-			rolls = len(p.StatsData)
-		}
+		rolls := len(p.StatsData)
 		out.Augments[id] = augmentOut{Name: r.StaticData.Name.SourceString, Tags: tags, Rolls: rolls}
 	}
 	res.Augments = len(out.Augments)

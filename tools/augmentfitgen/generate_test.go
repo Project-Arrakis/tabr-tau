@@ -83,11 +83,11 @@ func TestGenerateRules(t *testing.T) {
 	if a := got.Augments["Ranged1"]; a.Name != "Barrel" || a.Rolls != 1 || len(a.Tags) != 1 || a.Tags[0] != "Items.Holsters.RangedWeapons.Light.SMG" {
 		t.Errorf("Ranged1 = %+v", a)
 	}
-	if a := got.Augments["Armor1"]; a.Rolls != 2 || len(a.Tags) != 2 {
-		t.Errorf("the base armor bonus is not a roll: %+v", a)
+	if a := got.Augments["Armor1"]; a.Rolls != 3 || len(a.Tags) != 2 {
+		t.Errorf("one roll per StatsData entry, the base armor bonus entry too: %+v", a)
 	}
 	if a := got.Augments["Armor6"]; a.Rolls != 1 {
-		t.Errorf("an augment whose only entry is the base armor bonus has that one roll: %+v", a)
+		t.Errorf("an augment with one entry has one roll: %+v", a)
 	}
 	again, err := Generate(Options{Tables: tables, Assets: assets, Build: "test build"})
 	if err != nil || string(again.JSON) != string(r.JSON) {
@@ -133,13 +133,13 @@ func TestCompareSaysWhereTheGameDiffers(t *testing.T) {
 	tables, assets := setup(t)
 	old := `{"augments":{
 	  "Ranged1":{"tags":["Items.Holsters.RangedWeapons.Light.SMG"],"gradeEffects":{"5":["x"]}},
-	  "Armor1":{"tags":["Items.Clothes.Stillsuit"],"gradeEffects":{"5":["x","y","z"]}},
+	  "Armor1":{"tags":["Items.Clothes.Stillsuit"],"gradeEffects":{"5":["x","y"]}},
 	  "Gone":{"tags":["T"],"gradeEffects":{}}}}`
 	r, err := Generate(Options{Tables: tables, Assets: assets, Build: "b", Compare: []byte(old)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"2 augments in both", "same tags 1", "same roll count 1", "tags differ (the game's are written): Armor1", "Armor1(console 3, game 2)", "not in the game's data: Gone"} {
+	for _, want := range []string{"2 augments in both", "same tags 1", "same roll count 1", "tags differ (the game's are written): Armor1", "Armor1(console 2, game 3)", "not in the game's data: Gone"} {
 		if !strings.Contains(r.Compared, want) {
 			t.Errorf("the comparison lacks %q:\n%s", want, r.Compared)
 		}

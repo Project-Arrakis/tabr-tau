@@ -30,7 +30,7 @@ func canonicalSum(t *testing.T, b []byte) string {
 // changes the hash. A change that is meant is made with tools/augmentfitgen and the hash is updated with it.
 const (
 	consoleSum = "0674690cfc1c9757ac7f5f37d27ea95afeea3030bb263b147095da45ab887194"
-	clientSum  = "e78db74d217d0faeb4c2a3184136962c1dc3eb41d34f09e6086a7756131a6a4e"
+	clientSum  = "e51630af2f420b5b0c23a085e1519840cdcb883cb3d3889f47cd4c2291bf9834"
 )
 
 func TestTheTwoDataFilesAreThePinnedOnes(t *testing.T) {
@@ -137,6 +137,15 @@ func TestTheConsolesAugmentsKeepTheirNamesAndEffects(t *testing.T) {
 	}
 }
 
+// ids builds augment ids from their names without the T6_Augment_ prefix, so no line of the table is a run of long identifier strings.
+func ids(names ...string) []string {
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = "T6_Augment_" + n
+	}
+	return out
+}
+
 // What a new augment fits is what the game's tag query says, against the item tags the data has.
 func TestNewAugmentsFitTheItemsTheGameSays(t *testing.T) {
 	cases := []struct {
@@ -144,23 +153,23 @@ func TestNewAugmentsFitTheItemsTheGameSays(t *testing.T) {
 		ok, no          []string
 	}{
 		{"Combat_Heavy_Unique_Reinforced_Helmet_06", "Bulwark Helmet", "clothing",
-			[]string{"T6_Augment_Ch5_Armor1", "T6_Augment_Ch5_ColdProtection1", "T6_Augment_Ch5_Volume1"},
-			[]string{"T6_Augment_Ch5_Melee2", "T6_Augment_Ch5_BR2", "T6_Augment_Powerpack1", "T6_Augment_Vehicle_Armor1"}},
+			ids("Ch5_Armor1", "Ch5_ColdProtection1", "Ch5_Volume1"),
+			ids("Ch5_Melee2", "Ch5_BR2", "Powerpack1", "Vehicle_Armor1")},
 		{"UniqueSword_05", "", "weapons",
-			[]string{"T6_Augment_Ch5_Melee2", "T6_Augment_Ch5_Melee8"},
-			[]string{"T6_Augment_Ch5_Armor1", "T6_Augment_Ch5_BR2"}},
+			ids("Ch5_Melee2", "Ch5_Melee8"),
+			ids("Ch5_Armor1", "Ch5_BR2")},
 		{"UniqueAr4", "", "weapons",
-			[]string{"T6_Augment_Ch5_BR2"},
-			[]string{"T6_Augment_Ch5_SMG2", "T6_Augment_Ch5_Lasgun2", "T6_Augment_Ch5_Melee2", "T6_Augment_Shield1"}},
+			ids("Ch5_BR2"),
+			ids("Ch5_SMG2", "Ch5_Lasgun2", "Ch5_Melee2", "Shield1")},
 		{"UniqueScattergun5", "", "weapons",
-			[]string{"T6_Augment_Ch5_Scattergun1", "T6_Augment_Ch5_Scattergun2"},
-			[]string{"T6_Augment_Ch5_Shotgun2"}},
+			ids("Ch5_Scattergun1", "Ch5_Scattergun2"),
+			ids("Ch5_Shotgun2")},
 		{"Shotgun_Unique_Explosive_06", "", "weapons",
-			[]string{"T6_Augment_Ch5_Scattergun1", "T6_Augment_Ch5_Shotgun2"},
-			[]string{"T6_Augment_Ch5_Scattergun2"}},
+			ids("Ch5_Scattergun1", "Ch5_Shotgun2"),
+			ids("Ch5_Scattergun2")},
 		{"UniqueSda6", "", "weapons",
-			[]string{"T6_Augment_Ch5_Maulapistol2", "T6_Augment_Ch5_Maulapistol3"},
-			[]string{"T6_Augment_Ch5_Heavypistol2"}},
+			ids("Ch5_Maulapistol2", "Ch5_Maulapistol3"),
+			ids("Ch5_Heavypistol2")},
 	}
 	for _, c := range cases {
 		for _, id := range c.ok {
@@ -204,13 +213,13 @@ func TestOnlyPowerPackShieldAndVehicleAugmentsHaveNoItem(t *testing.T) {
 	}
 }
 
-// The stat roll counts of the 56: the game's StatsData entries, without the base armor bonus. The rule gave the console's own counts for all 105 it knew
-// when the file was made (tools/augmentfitgen -compare); these are the new ones the rule decides.
+// The stat roll counts of the 56 new augments: one per entry of the data asset's StatsData, as a real save holds one roll per entry. The augments the console
+// knew keep the console's counts (a separate decision: 13 armor ones gained a base armor bonus entry in 1.6.0.0).
 func TestRollCountsOfTheNewAugments(t *testing.T) {
 	want := map[string]int{
 		"T6_Augment_Ch5_Armor1":             2,
-		"T6_Augment_Ch5_Armor2":             2, // three entries, one of them the base armor bonus
-		"T6_Augment_Ch5_Armor4":             2, // the same
+		"T6_Augment_Ch5_Armor2":             3,
+		"T6_Augment_Ch5_Armor4":             3,
 		"T6_Augment_Ch5_Armor6":             3,
 		"T6_Augment_Ch5_Maulapistol2":       4,
 		"T6_Augment_Vehicle_Armor1":         1,
@@ -226,5 +235,56 @@ func TestRollCountsOfTheNewAugments(t *testing.T) {
 		if got := strings.Count(string(p.RollData), "1"); got != n {
 			t.Errorf("%s writes %d rolls: %s", id, got, p.RollData)
 		}
+	}
+}
+
+// The 13 armor augments the console knew keep the console's counts (they gained a base armor bonus entry in 1.6.0.0, which the counts predate).
+func TestRollCountsOfKnownAugmentsStayTheConsoles(t *testing.T) {
+	if RollCount("T6_Augment_Armor1") != 2 || RollCount("T6_Augment_Armor3") != 3 || RollCount("T6_Augment_Armor16") != 4 {
+		t.Fatalf("%d %d %d", RollCount("T6_Augment_Armor1"), RollCount("T6_Augment_Armor3"), RollCount("T6_Augment_Armor16"))
+	}
+}
+
+// Give item writes a standalone augment item with one perfect roll per the count above; a new vehicle augment is no longer a single roll.
+func TestStandaloneStatsOfANewVehicleAugment(t *testing.T) {
+	got, err := StandaloneStats("", "T6_Augment_Vehicle_MaxDurability1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"FAugmentItemStats":[[],{"AppliedEffectIndices":[],"StatRolls":[1,1,1,1,1]}]}`; got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+}
+
+// The two embedded files agree on what the console already knew: the game's tags for the 105 augments the console's file has are the console's, except
+// T6_Augment_Ch5_Scattergun1, which the game also applies to heavy shotguns.
+func TestGameTagsAgreeWithTheConsolesExceptOne(t *testing.T) {
+	var cons struct {
+		Augments map[string]struct {
+			Tags []string `json:"tags"`
+		} `json:"augments"`
+	}
+	if err := json.Unmarshal(raw, &cons); err != nil {
+		t.Fatal(err)
+	}
+	game := loadClient(t)
+	same := 0
+	var differ []string
+	for id, c := range cons.Augments {
+		g, ok := game.Augments[id]
+		if !ok {
+			t.Fatalf("%s of the console's file is not in the game's data", id)
+		}
+		a, b := append([]string(nil), c.Tags...), append([]string(nil), g.Tags...)
+		sort.Strings(a)
+		sort.Strings(b)
+		if strings.Join(a, ",") == strings.Join(b, ",") {
+			same++
+		} else {
+			differ = append(differ, id)
+		}
+	}
+	if len(cons.Augments) != 105 || same != 104 || len(differ) != 1 || differ[0] != "T6_Augment_Ch5_Scattergun1" {
+		t.Fatalf("%d augments, %d with the same tags, differing: %v", len(cons.Augments), same, differ)
 	}
 }

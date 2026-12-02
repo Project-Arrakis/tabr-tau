@@ -252,6 +252,10 @@ func Check(templateID, name, category string, ids []string) error {
 
 // RollCount is how many stat rolls an augment has: the most effects it lists at any grade (the console's rule; checked
 // against augments applied in a real save).
+//
+// An augment the console's file has effects for keeps that count. One the console does not have gets the game's: one roll per entry of its data asset's
+// StatsData (augment-fit-client.json). The console's counts for 13 armor augments predate the base armor bonus entry that game 1.6.0.0 added to them; that
+// difference is left as it is here.
 func RollCount(id string) int {
 	a, ok := byID[id]
 	if !ok {

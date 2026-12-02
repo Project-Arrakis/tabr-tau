@@ -18,7 +18,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor10": {
    "name": "Energy Resistant Weave",
@@ -28,7 +28,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor11": {
    "name": "Detoxifying Fabrics",
@@ -38,7 +38,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor12": {
    "name": "Dart-proof Latticing",
@@ -48,7 +48,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor13": {
    "name": "Flame-resistant Fabrics",
@@ -58,7 +58,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor14": {
    "name": "Blade-warding Weave",
@@ -68,7 +68,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor16": {
    "name": "Radiation Absorbing Fabrics",
@@ -77,7 +77,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 4
+   "rolls": 5
   },
   "T6_Augment_Armor17": {
    "name": "Radiation Shielded Latticing",
@@ -86,7 +86,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor2": {
    "name": "Concussive Redirection",
@@ -96,7 +96,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor3": {
    "name": "Woven Reinforcement",
@@ -106,7 +106,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 3
+   "rolls": 4
   },
   "T6_Augment_Armor4": {
    "name": "Penetrative Reinforcement",
@@ -116,7 +116,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor5": {
    "name": "Energy Dispersing Padding",
@@ -126,7 +126,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Armor6": {
    "name": "Garment Reinforcement",
@@ -156,7 +156,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_BR1": {
    "name": "Karpov 38 Pressurizer",
@@ -211,7 +211,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Ch5_Armor3": {
    "name": "Slitted Fabrics",
@@ -231,7 +231,7 @@
     "Items.Clothes.ScoutArmor",
     "Items.Clothes.HeavyArmor"
    ],
-   "rolls": 2
+   "rolls": 3
   },
   "T6_Augment_Ch5_Armor5": {
    "name": "Quilted Lining",
