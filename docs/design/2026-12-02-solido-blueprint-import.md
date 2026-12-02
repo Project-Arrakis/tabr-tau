@@ -1,199 +1,193 @@
 # Importing a Solido blueprint from a file: mirror the console
 
-Date: 2026-12-02. Design note for #1348 (refs #475, #493). No code was written, no save was opened, nothing was posted anywhere.
+Date: 2026-12-02. Design note for #1348 (refs #475, #493). No code was written, no save was opened, nothing was posted or fetched. The console's code was read, read only.
 
 Operator decision (2026-12-02): the import must do what the Dune Docker console does: the same file, the same meaning of an import, the same rows, the same refusals. So this note has
-one design, the console's, and a short list of the places where the editor has to differ and why. Evidence tags as in the research note: **[V]** verified in this repository's code or a
-measured save pair, **[N]** taken from the research note `docs/research/2026-10-28-base-export-import-from-console.md` (which read the console's code; its line numbers are given as
-"note:N" for the note and "console file:N" for the console's own file as the note cites it), **[T]** only the game can answer, **[?]** unclear, see section 7.
+one design, the console's, and a short list of the places where the editor has to differ and why.
 
-The console's code was **not** read for this note: the research note names no folder for it, and the rule for this task was to read it only if the note points there. Where the note is
-not enough, section 7 names the console file and line to read, read only.
+Sources and tags. **[V]** verified in this repository's code or in a measured pair of game saves. **[C]** read in the console's code: `console/api/src/blueprints.js` (cited `bp.js:N`),
+`blueprintSafety.js` (`safety.js:N`), `duneDb.js` and `server.js` (`duneDb.js:N`, `server.js:N`) and `docs/console/blueprints.md` (`doc:N`), from the console's main branch at `ca3f4cd7`
+(v1.4.51); `bp.js` and `safety.js` are byte-identical to the older clone at `c73e6e64`. **[T]** only the game can answer. The older research note is `docs/research/2026-10-28-base-export-import-from-console.md`.
 
 ## 1. Recommendation in one paragraph
 
-**Mirror the console.** "Import a Solido blueprint" means: read the console's Solido file, put **one `BuildingBlueprint_CopyDevice` item in the character's backpack** that carries
-the blueprint, and write the four blueprint tables. It does **not** make a base backup. The editor already writes exactly this shape today (Recycle base with the Solido box,
-`internal/ops/solido.go`), measured against a Solido the game itself made, so most of the writer exists; what is new is the file reader, its hostile-file checks, the id and name
-handling and a route and button. Estimate: engine M (about 400 lines of Go and 500 of tests, plus a small split of `applySolido`), route and page S to M. Nothing in it can be proven
-without the game: the in-game result of an editor-written Solido is **not tried** yet (`docs/recycle-a-base.md:178-180`).
+**Mirror the console.** "Import a Solido blueprint" means: read the console's Solido file, put **one `BuildingBlueprint_CopyDevice` item in the character's backpack** that carries the
+blueprint, and write the four blueprint tables. It does **not** make a base backup. The editor already writes this shape today (Recycle base with the Solido box, `internal/ops/solido.go`),
+measured against a Solido the game itself made, so most of the writer exists. New: the file reader and its hostile-file checks, the name and id rules, a route and a button. Estimate: engine M
+(about 400 lines of Go and 500 of tests, plus a small split of `applySolido`), route and page S to M. The in-game result of an editor-written Solido is **not tried** (`docs/recycle-a-base.md:178-180`).
 
-A fact that changes the research note: the note says "no save holds a Solido" (note:168-170). That is out of date. The editor's docs hold a measured **before and after pair** of game
-saves in which the game made a Solido of a Hagga base (2,141 pieces and 254 placeables in, 2,133 and 251 out): `docs/recycle-a-base.md:150-161`, `docs/save-database.md:150, 1018`.
-The row shapes below are measured, not inferred. (`docs/save-database.md:2045` still lists the family as "never seen with rows"; that line is stale and is a docs fix to make with the build.)
+The research note's "no save holds a Solido" is out of date: the editor holds a measured **before and after pair** of game saves in which the game made a Solido of a Hagga base (2,141 pieces
+and 254 placeables in, 2,133 and 251 out): `docs/recycle-a-base.md:150-161`, `docs/save-database.md:150, 1018`. (`save-database.md:2045` still calls the family "never seen with rows"; a docs fix for the build.)
 
-## 2. What the console's Solido file is [N]
+## 2. The console's file and import [C]
 
-The file is the blueprint tables read back as JSON. It has **no format name, no version, no game version and no owner** (note:66-68). The import code is `importBlueprint` (note:46-60).
+**The file** has no format name, no version, no owner. The import reads (`bp.js:208-247`): `name` (also `Name`, `blueprint_name`), `instances[]`, `placeables[]`, `pentashields[]`.
 
-| Part | Fields |
+| Part | Fields the import reads |
 |---|---|
-| top level | `name` (the import also tries `Name`, `blueprint_name`, the upload's file name, the first piece type, else "Imported Blueprint": note:49-50) |
-| `instances[]` (pieces) | `instance_id`, `building_type`, `x`, `y`, `z`, `rotation` (yaw), `provides_stability` (optional on import: absent means the console's built-in list of foundations, pillars and columns decides, note:56) |
-| `placeables[]` | `placeable_id`, `building_type`, `x`, `y`, `z`, `rx`, `ry`, `rz` = pitch, yaw, roll (note:58-59); an older export put the yaw in `rz` and the console repairs that when every placeable has `rx = ry = 0` and some `rz <> 0` (note:59) |
-| `pentashields[]` (only when any) | `placeable_id`, `scale[3]` small integers (note:60, 66-67) |
+| `instances[]` | `instance_id`, `building_type`, `x`, `y`, `z`, `rotation` (yaw), `provides_stability` (optional) (`bp.js:96-99`) |
+| `placeables[]` | `placeable_id`, `building_type`, `x`, `y`, `z`, `rx`, `ry`, `rz` = pitch, yaw, roll (`bp.js:105`, comment `bp.js:102-103`; the file's own export, `bp.js:381-393`) |
+| `pentashields[]` | `placeable_id`, `scale[3]` smallint, the raw column values (`bp.js:193-205`); an entry with fewer than 3 numbers is skipped silently (`bp.js:196`) |
 
-What an import does, in one transaction (note:46-60):
+The file the console makes from a **standing base** (`duneDb.js:6459-6595`) is the same shape with extra top-level keys the import ignores: `base_id`, `name`, `base_type`, `owner_name`, `map`,
+`x`, `y`, `z` (the anchor), `piece_count`, `placeable_count`. It has **no `provides_stability`**, writes placeables with `rx = rz = 0` and the yaw in `ry` (`duneDb.js:6573-6578`), and its positions are the
+world position minus the claim actor's position with **no turn by the actor's yaw** (`duneDb.js:6507-6512, 6535-6548`). The strict reader must accept these extra keys by name.
 
-1. The target player must exist; an online player gets a warning, not a refusal.
-2. The name is cleaned (`_`, `.`, `\` become spaces, spaces collapse), an existing "(N)" suffix is stripped, and the name is made unique **per player** by counting "(2)", "(3)". It is stored
-   only in the item's stats.
-3. **Claim consoles are removed** (`Totem_Small_Placeable`, `Totem_Placeable`) together with their pentashield rows; a blueprint that held only a claim console is refused. Reason given:
-   restoring one as ordinary Solido content can create a second, malformed claim (note:62-64).
-4. The backpack (`inventories` type 0) needs a free slot; the item goes at the next position (note:51).
-5. One `items` row: template `BuildingBlueprint_CopyDevice`, stack 1, quality 0, stats with three records: an empty customization record, a blueprint record (`PlayerBlueprintId`
-   = `!!bbp#<id>`, `BuildingBlueprintName`, empty `PlayerBaseBackupId`) and a durability record with `DecayedMaxDurability` 0. The id in the string is written as 0 and updated once the
-   blueprint row exists (note:52-55).
-6. One `building_blueprints` row: `item_id`, `player_id` = the pawn, `building_blueprint_map` = empty text.
-7. `building_blueprint_instances`: id, type, place (x, y, z, yaw), `hologram` true, `provides_stability`, `health` 0. Ids are the file's, shifted by one if any is 0, gaps filled.
-8. `building_blueprint_placeables`: id, type, six transform numbers, `hologram` true. `building_blueprint_pentashields`: the placeable's id (through the same id map) and three integers.
+**The import** (`bp.js:208-345`), in one database transaction (`bp.js:253`):
 
-## 3. What a Solido looks like in the save [V]
+1. Route (`server.js:7500-7525`): the target is the form field `player_id` (a pawn id); size cap 32 MiB; `JSON.parse`; at least one non-empty array. The upload's file name is passed on for the name.
+2. An online player gets a warning, never a refusal (`bp.js:80-93`).
+3. **Name** (`bp.js:215-217`): `name`, `Name`, `blueprint_name`, the file name (without `.json`, `_` and `.` to spaces), the first piece's type, else "Imported Blueprint"; then `_`, `.`, `\` become spaces,
+   trimmed, spaces collapsed. **No length limit, no check of other characters.** Unique per player (`bp.js:254-269`): a trailing "(N)" is stripped, then "name", "name (2)", "name (3)" are tried against
+   the blueprints whose `player_id` is the pawn. The name lives only in the item's stats.
+4. **Claim consoles are removed** (`safety.js:1-8`): exactly `Totem_Small_Placeable` and `Totem_Placeable`, compared case-insensitively after trim. Their pentashield rows go too (`bp.js:226-236`). Nothing left
+   after that and something was removed: refused "contains only a Sub-Fief claim console" (`bp.js:240-243`); nothing at all: refused (`bp.js:244`). **`TotemTemporary_Placeable` is not stripped.**
+5. **The item** goes in the pawn's first `inventories` row of type 0, ordered by id, locked (`bp.js:272-277`). Used slots (a count of items) at or above `max_item_count` (40 if null) refuses "Inventory full" (`bp.js:279-288`). **No volume check**
+   (`doc:386-390`). Position = highest position + 1 (`bp.js:290-293`). The row: stack 1, quality 0, template `BuildingBlueprint_CopyDevice` (`bp.js:295-301`).
+6. **Item stats** (`bp.js:52-55`): `{"FCustomizationStats":[[],{}],"FBuildingBlueprintItemStats":[[],{"PlayerBlueprintId":"!!bbp#N","BuildingBlueprintName":"<name>","PlayerBaseBackupId":{}}],"FItemStackAndDurabilityStats":[[],{"DecayedMaxDurability":0.0}]}`.
+   Written first with `#0`, updated once the blueprint row has its id (`bp.js:300, 310-311`).
+7. **Blueprint row**: `item_id` the item, `player_id` = **the pawn**, `building_blueprint_map` = empty text (`bp.js:303-308`).
+8. **Pieces** (`bp.js:159-173`): transform `{x,y,z,rotation}`, `hologram` true, `health` 0, `provides_stability` = the file's value when present, else true when the type is in a list of 39 names (`bp.js:6-50, 97-98`).
+9. **Placeables** (`bp.js:176-190`): transform `{x,y,z,ry,rx,rz}` (`bp.js:105`), `hologram` true. First an old-export repair: when every placeable has `rx` and `ry` near zero and some `rz` is not, `rz` is moved into `ry` (`bp.js:109-124, 317-319`).
+10. **Ids** (`bp.js:130-152`): non-negative integers only, otherwise filled; if any id is 0, **all are shifted by one**; a duplicate id is an error; missing ids are filled from 1 up. A pentashield's placeable id goes through the same map (`bp.js:198`), and an id that is not in the map is written as it is.
+11. **Numbers are not validated**: `x`, `y`, `z` and the rotations are pasted into an array literal as text (`bp.js:97, 105`). A bad value fails the cast or, worse, shapes the array.
 
-Schema (same in all three layouts, `docs/save-database.md:1000-1070`; `docs/evidence/single-player-schema-1-6-0-0.ddl.sql:81-123`):
+## 3. A Solido in the save: the measured game rows against the console's [V]
 
-| Table | Columns that matter | Notes |
-|---|---|---|
-| `items` | `template_id` = `BuildingBlueprint_CopyDevice` (catalog name "Solido Replicator", `internal/catalog/items.json`), `stats` text JSON | the blueprint is **named only inside `stats`** |
-| `building_blueprints` | `id` (AUTOINCREMENT, `id > 0`), `item_id` -> items (cascade, nullable), `player_id` -> actors (cascade), `building_blueprint_map` text | |
-| `building_blueprint_instances` | PK (`building_blueprint_id`, `instance_id`), `building_type`, `transform_x/y/z/yaw`, `provides_stability`, `health`, `hologram` | |
-| `building_blueprint_placeables` | PK (`building_blueprint_id`, `placeable_id`), `building_type`, `transform_x/y/z/yaw/pitch/roll`, `hologram` | **the game's labels are swapped:** `transform_pitch` holds the yaw and `transform_yaw` the pitch (`docs/save-database.md:1018`, `internal/ops/solido.go:520-523`) |
-| `building_blueprint_pentashields` | PK (`building_blueprint_id`, `placeable_id`), `scale_x/y/z` | measured scale = the placeable's `m_PersistentScale` times 10 (`solido.go:161`) |
+Schema: `docs/save-database.md:1000-1070`; `docs/evidence/single-player-schema-1-6-0-0.ddl.sql:81-123`. Rows the game wrote in the measured pair, and what `applySolido` writes to match
+(`internal/ops/solido.go:483-557`, tested row by row by `solido_exact_test.go`):
 
-What the **game** wrote in the measured pair, and what `applySolido` writes to match (`internal/ops/solido.go:483-557`, tested by `solido_exact_test.go`):
+| | The game's own Solido (measured) | The console's import | Same? |
+|---|---|---|---|
+| item | `BuildingBlueprint_CopyDevice`, stats gain `FBuildingBlueprintItemStats` `[[],{"PlayerBlueprintId":"!!bbp#N","PlayerBaseBackupId":{}}]` | same, plus `BuildingBlueprintName` (only when a name exists, `bp.js:52-54`) | name key only the console's |
+| `building_blueprints.player_id` | **null** (`solido_exact_test.go:207-208`) | **the pawn** (`bp.js:306`) | **differs** |
+| `building_blueprint_map` | empty text (`solido.go:511`) | empty text | same |
+| child rows | `hologram` 1 on every row, pieces `health` 0 | `hologram` true, `health` 0 | same |
+| ids | pieces and placeables numbered **0 to n-1**, no gaps | 0 shifted to 1, the rest kept, gaps filled from 1 | differs (ids are only labels, see 6/D2) |
+| placeable angles | the yaw is in the column named **`transform_pitch`**, the pitch in `transform_yaw` (`save-database.md:1018`, `solido.go:520-523`) | file `ry` goes to array position 4 of 6 (named Yaw) | **conflict, see section 7** |
+| origin | the base's **building actor**, turned by its yaw (`solido.go:23-24`) | a standing base's file: the claim actor's position, not turned | differs only for files made from a placed base |
 
-- stats gain `"FBuildingBlueprintItemStats":[[],{"PlayerBlueprintId":"!!bbp#N","PlayerBaseBackupId":{}}]` after the item's two usual records (`withBlueprintStats`, `solido.go:460-479`).
-  **No name key.** A blank device's stats are `{"FItemStackAndDurabilityStats":[[],{"DecayedMaxDurability":0.0}],"FCustomizationStats":[[],{}]}` (`solido.go:47`).
-- `building_blueprints`: `player_id` **null**, `building_blueprint_map` **empty text** (`solido.go:511`; the check on the game's own row is `solido_exact_test.go:207-208`).
-- every child row `hologram` 1, every piece `health` 0; ids number pieces and placeables 0 to n-1 with no gaps; positions are relative to the base's **building actor** (not the totem).
-- the claim totem and doors are not in the game's Solido; the game also left out pieces whose `building_flags` has bit 4 (8 of 2,141; the meaning is unknown).
-- the blueprint id comes from the table's own counter: `max(max(id), sqlite_sequence.seq) + 1` (`solido.go:500-511`).
-
-Where the console and the measured game differ (two places, both small): `player_id` (console: the pawn; game: null) and the `BuildingBlueprintName` key (console writes it; the game's own
-Solido has none). Both are open questions for the operator (section 8, Q1).
+Of the console's own candidates for its open crash report P34 (`doc:376-384`), the **hologram flag** and the **empty map** are exactly what the game itself wrote, so they are not the cause. What is left:
+types invalid on the map, ids starting at 1, `player_id`, the name key, or the angle order.
 
 ## 4. What the editor refuses today, and why
 
-| Place | What | Why it says so |
+| Place | What | Why |
 |---|---|---|
-| `internal/basefile/load.go:440-441` (Verify) | an `items` row whose template is `BuildingBlueprint_CopyDevice` in a base file: "its rows are not carried in a base file yet" | a stored Solido is an item **plus** four tables; the base file's table list has no blueprint table (`internal/basefile/basefile.go:93-117`), so the item alone would be a device whose `!!bbp#N` points at nothing |
-| `internal/basefile/console.go:69-80` | console file entries of kind `bbp`, `BuildingBlueprintInstance`, `BuildingBlueprintPlaceable`, `BuildingBlueprintPentashield` | same reason; the message says "a save of this editor carries none yet", written before the measured pair was known (wording is now stale) |
-| `internal/ops/baseexport.go:179-191` and `baseconsole.go:292-303` | export of a base whose storage holds a Solido | the export cannot carry the rows |
-| `internal/basefile/refs.go:11` | knows the `!!bbp#` reference kind but nothing remaps it | no blueprint ids exist in the file |
+| `internal/basefile/load.go:440-441` (Verify) | an `items` row with template `BuildingBlueprint_CopyDevice` in a base file: "its rows are not carried in a base file yet" | a stored Solido is an item **plus** four tables; `basefile.Tables` has no blueprint table (`basefile.go:93-117`), so the item would point at a blueprint that does not exist |
+| `internal/basefile/console.go:69-80` | console file entries `bbp`, `BuildingBlueprintInstance`, `...Placeable`, `...Pentashield` | the same; the text "a save of this editor carries none yet" predates the measured pair and is stale |
+| `internal/ops/baseexport.go:179-191`, `baseconsole.go:292-303` | export of a base whose storage holds a Solido | the export cannot carry the rows |
+| `internal/basefile/refs.go:11` | knows `!!bbp#` but never remaps it | no blueprint ids in a base file |
 
-These are refusals of the **base** file. A **Solido file** does not reach any of them: it is a different file (no `entries[]`, no format name), so today `basefile.Load` refuses it as "not a
-base file". Reading it needs its own reader. Lifting the base-file refusals (a Solido stored in a chest travelling with a base) is a separate, later step: it needs the blueprint tables in
-the base file and a `!!bbp#` remap in `items.stats`. It is not part of #1348's first build (Q2).
+These refuse the **base** file. A **Solido file** reaches none of them: it has no `entries[]` and no format name, so `basefile.Load` refuses it today as "not a base file". It needs its own reader.
+A Solido stored in a chest travelling with a base file is a later step (Q4).
 
 ## 5. The design: the console's import, written in Go
 
-New package-level pieces, all following the existing base import (`internal/ops/baseimport.go:56-89` for the shape: `Load` and `Verify`, one `Mutate`, `dry` rolls back with a sentinel):
+Shape follows the base import (`internal/ops/baseimport.go:56-89`: load and verify, one `Mutate`, `dry` rolls back with a sentinel).
 
-1. **Reader** `internal/solidofile` (or a file in `internal/basefile`): strict parse of the console's JSON into plain Go structs with integer and float types, no maps keyed by file text.
-2. **Plan** in `internal/ops`: `PreviewSolidoImport(data, name)` and `ImportSolido(data, name)` build the rows once and run them through the same writer; the preview is the real write rolled back.
-3. **Writer**: reuse what `applySolido` already does, after one split. Today `applySolido` takes a `recyclePlan` whose rows come from a base; split the part that inserts the blueprint,
-   its three child tables and the stats record (`solido.go:511-557`) into a function that takes `solidoRows` plus the item. Both callers (recycle and import) use it, and so does
-   `readBackSolido` (`solido.go:559-660`), which reads every written row back as a digest. A Solido written by the import is therefore read back exactly as the recycle's is.
-4. **Device**: a new `BuildingBlueprint_CopyDevice` item in the character's backpack through `giveRowsInTx` (`internal/ops/ops.go:371`) with the slot and volume checks of the editor's give
-   (`solidoRoom`, `solido.go:442-458`), then the stats set to the blank device's and `withBlueprintStats` adds the record. The console **always makes a new item**; so does the import (it never fills
-   a blank device the player holds, unlike the recycle, which reuses one first, `solido.go:396-410`).
+1. **Reader** (new package or a file in `internal/basefile`): strict parse of the console's JSON into plain structs, integer and float types.
+2. **Plan** in `internal/ops`: `PreviewSolidoImport` and `ImportSolido` build the rows once and run them through one writer; the preview is the real write rolled back.
+3. **Writer**: split `applySolido` (`solido.go:483-557`) so the part that inserts the blueprint row, the three child tables and the stats record (`solido.go:511-535`) takes `solidoRows` and an item. The recycle and the import
+   both call it, and both use `readBackSolido` (`solido.go:559-660`), which reads every written row back as a digest.
+4. **Device**: always a **new** item in the backpack (the console never fills a blank one; the recycle reuses a blank one first, `solido.go:396-410`), made by `giveRowsInTx` (`ops.go:371`) with the stats string of
+   section 2 item 6.
 
-Rows written, for one import (nothing else changes; an import only adds):
+Rows written, for one import (an import only adds):
 
 | Table | Rows | Source |
 |---|---|---|
-| `items` | 1 | new id from `items_id_sequencer` through `giveRowsInTx`; stats as in section 3 (plus the name key if Q1 says so) |
-| `building_blueprints` | 1 | id = counter + 1; `item_id` the new item; `player_id` and map per Q1 |
-| `building_blueprint_instances` | one per piece | ids renumbered 0 to n-1 in file order; `hologram` 1, `health` 0; yaw from `rotation` |
-| `building_blueprint_placeables` | one per placeable | ids renumbered 0 to m-1; angles mapped per section 7 item 1; `hologram` 1 |
-| `building_blueprint_pentashields` | one per entry | placeable id through the same map; three integer scales |
+| `items` | 1 | new id from the game's `items_id_sequencer` through `giveRowsInTx`; stats as section 2 item 6 |
+| `building_blueprints` | 1 | id = `max(max(id), sqlite_sequence.seq) + 1`; `item_id` the item; `player_id` the pawn; map empty text |
+| `building_blueprint_instances` | one per piece | console id rule; `hologram` 1, `health` 0; yaw from `rotation`; stability per D9 |
+| `building_blueprint_placeables` | one per placeable | console id rule; angles per D10; `hologram` 1 |
+| `building_blueprint_pentashields` | one per entry | placeable id through the same map; scale as in the file |
 
 ## 6. Where the editor has to differ from the console, and why
 
 | # | Console | Editor | Why |
 |---|---|---|---|
-| D1 | Imports at once (an online player only gets a warning) | **Preview first** (the real import rolled back, counts and the new name shown), then Apply; Apply refuses if the file text changed since the preview (the kit route's hash, `internal/web/kits.go:137-160`) | the editor's own rule for every import (`docs/research/2026-10-28-base-export-import-from-console.md:249-250`); a Solido writes an item the player carries |
-| D2 | Instance ids are the file's, shifted if any is 0, gaps filled | **Every id is renumbered** 0 to n-1 (the game's own numbering, measured), none kept; the placeable id in a pentashield row goes through the same map; a duplicate id in a file is refused | the issue says "every id remapped"; a duplicate would break the primary key and silently drop rows |
-| D3 | The item id comes from Postgres; the blueprint id from its sequence | Item id from `items_id_sequencer` (`giveRowsInTx`); blueprint id = `max(max(id), seq) + 1`, read through the **guarded reader** inside the edit | the save's own counters; the guard hashes the value so a queued copy of the edit is put back only onto a file where the next number is the same (`solido.go:500-511`, test `solido_test.go:523`) |
-| D4 | Any file size up to its upload cap (32 MiB), few structural checks reported | The editor's file rules: text only (no path reaches the server), 16 MiB (`internal/basefile/basefile.go:31-34`), one JSON object, unknown keys refused, row cap (a Solido of the measured base is about 2,400 rows; cap the three arrays at the base cap 250,000 combined), finite numbers within a sane range (positions, angles, scale up to `solidoMaxScale` 1000, `solido.go:51`), plain names, and **the whole file is refused** on any failure with the row named | the issue's "hostile-file tests"; the same stance as `Load` and `Verify` |
-| D5 | Any `building_type` string is written | A `building_type` must be a name the game's own data lists: pieces in `catalog.PieceCost`, placeables in `catalog.PlaceableCost` (`internal/catalog/buildcosts.go:31-41`; data read 2026-11-23, build 26592269, 752 piece types and 527 placeable types, the claim consoles among them). An unknown type refuses the file | the issue's "refuse anything the game's own data does not name". Risk: a new patch adds types the editor's data lacks, and a good file is refused until the data is refreshed. The message says which type and which data build |
-| D6 | Names from `name`, `Name`, `blueprint_name`, the upload's file name, the first piece type | Same list, but the file name is sent by the page as plain text (the server never sees a path), capped in length, control characters refused, and the editor's uniqueness count is read in the same transaction | no path ever reaches the server (`docs/research/2026-10-28-base-export-import-from-console.md:251`) |
-| D7 | The target is any player given | The target is the **save's only character** (`player_state`; `o.player()`, `baseimport.go:63`); refused when there is none | single player; "act only on what is mine" |
-| D8 | Writes with the server running (a warning) | Written only through the existing write gate: game at the main menu or closed; otherwise queued like every edit; a backup of the save is made first | the editor's one-edit-per-action rule (`internal/save/mutate.go`) |
-| D9 | New item at the next backpack position, a free slot is the check | New item in the backpack through the editor's give: slot **and volume** check; if the backpack has no room the import **refuses by name and changes nothing** (it does not fall back to the loadout as the recycle does) | volume is checked by the editor's give everywhere (`giveupto.go:83`); refusing matches the console's "no free slot" refusal |
-| D10 | Rows written one statement at a time | One `Mutate`, rows read back as a digest and compared with what was planned; a mismatch fails the whole edit (`readBackSolido`) | "one transaction, put-back safe" |
-| D11 | `provides_stability` from the file, else the console's built-in list | From the file when present. When absent: **[?]** the editor has no list of its own; see section 7 item 3 | the editor has no measured rule for it from a file (the measured rule uses the base's `building_flags`, which a Solido file does not carry) |
+| D1 | Imports at once | **Preview first** (the real import rolled back, counts and the final name shown), then Apply; Apply refuses if the file text changed since the preview (the kit route's hash, `internal/web/kits.go:137-160`) | the editor's rule for every import; the player carries what it writes |
+| D2 | Piece and placeable ids kept, shifted by one if any is 0, gaps filled, duplicate refused | **The same rule** (ids are blueprint-local, so nothing collides across saves). New in the editor: a pentashield that names a placeable not in the file **refuses the file** (the console writes the raw id), and ids are capped to a sane range. The **item id and the blueprint id are always new**, from the save's own counters | issue: "every id remapped"; the console's rule is mirrored where it cannot collide |
+| D3 | Blueprint id from Postgres | `max(max(id), seq) + 1` read through the **guarded reader**, so a queued copy of the edit is put back only onto a file where the next number is the same (`solido.go:500-511`, test `solido_test.go:523`) | put-back safe |
+| D4 | JSON parsed loosely, numbers pasted into an array literal, no counts limited, 32 MiB | Text only (no path reaches the server), 16 MiB (`basefile.go:31-34`), one JSON object with nothing after it, unknown keys refused **except the console's known extra keys of section 2**, caps on every array (250,000 rows combined), every number finite and in range (positions, angles, scale 0 to `solidoMaxScale` 1000, `solido.go:51`), integer ids, plain text, the whole file refused on any failure and the row named | the issue's "hostile-file tests"; `bp.js:97, 105` shows what loose input does |
+| D5 | Any `building_type` string is written | A type must be listed in the game's data: pieces in `catalog.PieceCost`, placeables in `catalog.PlaceableCost` (`internal/catalog/buildcosts.go:31-41`; read 2026-11-23, build 26592269: 752 piece types, 527 placeable types). Unknown refuses the file and names the type and the data build | the issue's "refuse anything the game's own data does not name". Cost: a patch that adds types refuses a good file until the data is refreshed |
+| D6 | Name has no limit | Same sources and cleaning (`bp.js:215-217`); the upload's file name is sent by the page as plain text; **at most 80 characters, no control characters**, the same "(N)" rule, counted inside the same transaction | a name is written into JSON in `items.stats` |
+| D7 | Any player id | The target is the **save's only character**: the pawn for the item and for `player_id` (`player_state`, `o.player()`, `baseimport.go:64`); refused when there is none | single player |
+| D8 | Writes while the server runs (a warning) | Only through the existing write gate (game closed or at the main menu, otherwise queued), after the usual backup, one edit | the editor's rule for every edit |
+| D9 | `provides_stability`: the file's value, else the 39-name list (`bp.js:6-50`) | Same. The list becomes a small data table with an entry in `THIRD-PARTY-NOTICES.md` (Q2). Known weakness, both sides: 6 of its 39 names are not in the editor's piece data, and the data holds 87 foundation, pillar and column types, so a file without the field (every file the console makes from a standing base) gets a partial answer | no rule can be measured from a file; the measured rule needs `building_flags` |
+| D10 | Placeable `ry` into array position 4 of 6 | `rx` pitch, `ry` yaw, `rz` roll keep their file meaning; **the yaw is written to the column the game's own rows use for it, `transform_pitch`**, and the pitch to `transform_yaw` (as `solido.go:520-523`) | the measured game rows (section 7, item 1); one in-game check decides (Q1) |
+| D11 | Strips two claim types | **Also strips every type whose name starts with `Totem`** (as `convertSolido` does, `solido.go:243`), so `TotemTemporary_Placeable` goes too, with its pentashield rows | a hostile file; a claim-like object inside a Solido is the console's own stated danger (`safety.js`, `doc:146-169`); Q3 |
+| D12 | Slot count only | The editor's give check: slot **and volume** (`solidoRoom`, `solido.go:442-458`). No room refuses by name and changes nothing; no fallback to the loadout | the editor never writes an item the game would refuse to hold |
 
-Everything not in this table is mirrored: claim consoles stripped, the claim-only blueprint refused, the name made unique per player, `hologram` 1 and `health` 0, `player_id` and the
-name key as Q1 settles, the old yaw-in-`rz` repair.
+Everything else is mirrored: the item's stats string including the name key, `player_id` the pawn, empty map, `hologram` 1, `health` 0, the old-export yaw-in-`rz` repair (`bp.js:109-124`), the "only a claim
+console" refusal, the name rules, the pieces' and placeables' transforms.
 
-## 7. Unclear from the research note, and how to confirm it offline
+## 7. What the console's code settled, and what only the game can
 
-All of these are answered by **reading the console's code on disk, read only, posting nothing upstream** (the console is MIT; the editor reimplements from behaviour, and any lifted table
-gets a `internal/notices/THIRD-PARTY-NOTICES.md` entry first, note:32-36). The console's files are the ones the note cites: `console/api/src/blueprints.js`, `blueprintSafety.js`, `docs/console/blueprints.md`.
+**Settled by reading the console** (no longer unknown):
 
-1. **The angle mapping of placeables.** The note says the file's `rx, ry, rz` are pitch, yaw, roll and that the console "writes `ry` first" (note:58) into a six-number array described as
-   X, Y, Z, Yaw, Pitch, Roll (note:132). The editor's measurement says the **column `transform_pitch` holds the game's yaw** (`save-database.md:1018`, `solido.go:520-523`). These can be
-   the same fact (the array order is not the column order) or a contradiction. Wrong here means every imported placeable lies on its side. Confirm: read `blueprints.js` 102-122 and
-   175-191, and the console's test schema, and write the mapping as a test that builds a placeable from `ry = 90` and reads it back from a column.
-2. **Is `rotation` of an instance a yaw in degrees, and are `x, y, z` the game's units?** (note:66-67 says yaw; the editor's measured pieces are `norm(yaw)` in (-180, 180], `convertSolido`, `solido.go:186-278`.)
-   Confirm: `blueprints.js` 158-173 and an export of the console. Also whether the console treats a pentashield's `scale` as the raw column values (the editor measured times 10).
-3. **The console's list for `provides_stability`** (note:56: foundations, pillars, columns; `blueprints.js` 6-46 and 93-100). Needed only for a file that omits the field. Alternative with no
-   lifted data: refuse a file with no `provides_stability`, or write the file's value only. Confirm what the console's own export always writes (the note says it writes the column).
-4. **Which claim types the console strips.** The note says `Totem_Small_Placeable` and `Totem_Placeable` (note:62); the data also holds `TotemTemporary_Placeable`. Confirm in
-   `blueprintSafety.js` 1-18 whether the temporary one is stripped or kept; mirror what the console does and say so.
-5. **The exact name rules and the stored key** (`blueprints.js` 215-217, 254-270, 52-55): maximum length, characters, how "(N)" is counted, key spelling `BuildingBlueprintName`.
-6. **Limits** the console enforces on counts and sizes of a blueprint file (the note gives the 32 MiB upload cap only, `server.js:7487`): confirm to pick the editor's caps.
-7. **What `P34` is** (previewing some imported blueprints crashes the game server; candidates: the hologram flag, the empty map, building types invalid on the target map: note:70-71,
-   `docs/console/blueprints.md:376-384`). This decides how much of the console's own rows are safe to mirror. It cannot be settled offline from the console's code; see "only the game" below.
+- `player_id` is the pawn and the name key exists: `bp.js:306`, `bp.js:52-54`. Both mirrored; the measured game row has neither (section 3), which only the game can judge (G2).
+- File yaw: `rotation` for pieces; `ry` for placeables, `rx` pitch, `rz` roll (`bp.js:105`, `duneDb.js:6573-6578` writes a real yaw into `ry`).
+- Pentashield `scale` is the raw column value, not times 10 (`bp.js:200-203`).
+- `provides_stability` default: the 39-name list, only when the field is absent (`bp.js:97-98`).
+- Claim types stripped: two names, case-insensitive; `TotemTemporary_Placeable` is not (`safety.js:1-8`).
+- Name sources, cleaning, uniqueness: `bp.js:215-217, 254-269`; no length limit.
+- Limits: only the 32 MiB upload cap (`server.js:7502`); no count limit, no number validation.
+- Ids: the shift rule and duplicate refusal (`bp.js:130-152`). Slot check without volume (`bp.js:279-288`).
 
-Only the game can answer (UAT, none is possible offline):
+**Still open, and the console's code cannot close them:**
 
-- **G1.** Does the backpack show the imported Solido, and does the game preview and place the blueprint (the recycle's Solido is also untried: `recycle-a-base.md:178-180`)? **[T]**
-- **G2.** Does `player_id` = pawn (console) versus null (measured game) matter? Does the game show or need `BuildingBlueprintName`? **[T]**
-- **G3.** Does an imported Solido placed in the world match the original (orientation, offset, the claim not duplicated)? The console's own file made from a placed base is relative to the
-  **totem** (note:99-101), while the game's own Solido is relative to the **building actor** (`solido.go:23`); a file from the console's "export a base as a blueprint" may therefore place offset. **[T]**
-- **G4.** Does the game load a save after an import and a normal session without a cleanup patch removing the rows (as for base backups, UAT 10 in the research note)? **[T]**
-- **G5.** A Solido made for the Deep Desert on a map with a different layout. **[T]**
+1. **Which placeable column holds the yaw** (the mapping in D10). The console's sources disagree with each other: `bp.js:105` and `bp.js:390-392` (and `doc:382`, "Patch 1.5 ... `X,Y,Z,Yaw,Pitch,Roll`") put the yaw at
+   the **first** rotation slot, while its own comment at `duneDb.js:6519-6521` says native Solido placeables store the yaw "in their **second** rotation slot (`ry`)". The editor's measured game rows put the yaw in
+   the **second** (`transform_pitch`, 251 of 251 placeables within 0.01). Whether a Postgres array's position 4 and the save's fifth column are the same slot is not in the console. If the console's first reading is right
+   for a save, files from a console export of a game-made Solido would carry the yaw in `rx`. D10 follows the measurement. A wrong choice stands every imported placeable on its side. Needs G3.
+2. Whether the **"P34" crash** has a cause the editor can avoid: the console lists candidates (`doc:376-384`); two are ruled out (section 3).
+3. Whether an item **without** the name key, or a blueprint **with** `player_id` null, is what the game wants: both shapes exist (the game's and the console's). The console says the format was verified in the game for instances
+   before v1.4.26 (`bp.js:94-96`), not for placeables or names.
 
-What can be found offline without the console's code: nothing about the game; the editor's own tests prove the writer's rows against the measured pair, not the game's reaction.
+**Only the game can answer (UAT):**
+
+- **G1.** Does the backpack show the imported Solido, and does the game preview and place it (the recycle's Solido is also untried, `recycle-a-base.md:178-180`)?
+- **G2.** Does `player_id` = pawn and the name key matter, in either direction? Does the game show the name?
+- **G3.** Do placeables stand and face as in the file (the yaw column)? One placeable with `ry = 90` and a known base decides D10.
+- **G4.** Ids from 1 (console) against 0 (game): does either change the preview?
+- **G5.** A file from a standing base (anchor at the claim actor, no turn): where does the hologram sit, and is it turned wrongly when the original base was turned?
+- **G6.** After one session, are the rows still there (as UAT 10 of the research note for base backups)? A Deep Desert blueprint on another layout.
+
+Nothing else about the game can be found offline: the editor's tests prove its rows equal the measured rows, not the game's reaction.
 
 ## 8. Questions for the operator (one at a time, in this order)
 
-1. **Q1. Match the console exactly on the two small differences, or match the game's own Solido?** The console writes `player_id` = your character's pawn and puts the name in the item
-   (`BuildingBlueprintName`); the game's own measured Solido has `player_id` empty and no name. **Recommendation: the console's way (pawn, with the name)**, since the rule is to mirror the console
-   and a name is the only way the player tells two imports apart. If the game dislikes it, G2 will say so and it is a one-line switch.
-2. **Q2. First build is the Solido file import only; a Solido stored in a base file (lifting the refusals in section 4) comes later?** Recommendation: yes. It needs the blueprint tables in the
-   base file and a `!!bbp#` remap, and it is easier once the file import has been proven in the game.
-3. **Q3. Is the editor allowed to refuse a file with a building type its data does not list (D5), with a message that names the type?** Recommendation: yes, as the issue says. The cost is a refused
-   good file after a game patch until the cost data is refreshed.
-4. **Q4. In-game check before merge.** The editor can write the Solido only with the game closed, so the check is yours: I import into a **throwaway copy** of a save, you load it, look in the
-   backpack, preview and place it, and tell me what you see (G1, G2, G3). Recommendation: yes, before the PR is merged, because the recycle's Solido is still untried and the two share the writer.
-5. **Q5 (only if the offline read in section 7 shows a difference).** Where the console's code and the editor's measured game rows disagree on a column, which wins? Recommendation: the game's
-   measured rows for the columns, the console's for the file format.
+1. **Q1. Placeable yaw: follow the editor's measured game rows (D10) or the console's array order?** Recommendation: the measured rows, because they are the game's own and match 251 of 251 placeables; the in-game check
+   (Q5) then decides, and flipping is a two-line change with its test.
+2. **Q2. A file without `provides_stability` (every file the console makes from a standing base): use the console's 39-name list, with a notice entry in `THIRD-PARTY-NOTICES.md`?** Recommendation: yes, mirror it. The other
+   choice, refusing such files, would refuse nearly every placed-base file.
+3. **Q3. Strip every type that starts with `Totem` (D11) although the console strips only two?** Recommendation: yes; it is a hostile-file rule and a claim-like object is the console's own stated danger.
+4. **Q4. First build: the Solido file import only; a Solido stored in a base file (lifting the refusals in section 4) later?** Recommendation: yes. It needs the blueprint tables in the base file and a `!!bbp#` remap.
+5. **Q5. In-game check before merge:** I import into a **throwaway copy** of a save, you load it, look in the backpack, preview and place the blueprint and tell me what you see (G1 to G3). Recommendation: yes, before merge,
+   because the recycle's Solido is still untried and the two share the writer.
 
 ## 9. Tests the build needs
 
-- Reader: every field type wrong, unknown key, a second JSON value after the object, a number as a string, `NaN`/`Infinity`, an id repeated, a pentashield naming a placeable that is not in the
-  file, a pentashield on a placeable that is not a Pentashield type, a scale above `solidoMaxScale` or negative, empty arrays, only a claim console, size over the cap, nesting, a name with
-  control characters or over the length cap, an old export (yaw in `rz`) repaired, a type the catalog does not list, an item of the wrong kind.
-- Writer: rows written equal the plan (the digest of `readBackSolido`); a file made by the editor's own recycle (round trip: recycle with a Solido, read the rows out, make a file, import
-  into a second save, compare the rows by type and place with the same 0.01 tolerance as `solido_exact_test.go`); the stats string equals the game's shape; the new item has a slot and
-  volume check; no room refuses and changes nothing; names made unique per player; two imports of one file give two items and two blueprints.
-- Put-back: a queued import is dropped when the game made a blueprint meanwhile (the pattern of `solido_test.go:523`); foreign-key counts before and after equal; the preview leaves the save byte
-  for byte unchanged; apply refuses a changed file after the preview.
-- Hostile: tests written first for the whole of D4 and D5, as for `basefile` (`internal/basefile/*_test.go`).
-- A real-save acceptance test gated by environment variables, like `solido_real_test.go`, skipped in CI.
+- Reader: every field of the wrong type, an unknown key (and the console's known extra keys accepted), a second JSON value after the object, a number as a string, `NaN` and `Infinity`, an id repeated or negative,
+  a pentashield naming a missing placeable or fewer than 3 scales or a scale outside 0 to 1000, empty arrays, only a claim console, a `Totem*` type among others, size over the cap, nesting, a name with control
+  characters or over 80, an old export (yaw in `rz`) repaired, a type the catalog does not list.
+- Writer: the rows written equal the plan (the digest of `readBackSolido`); a round trip (recycle with a Solido, make the file from its rows, import into a second save, compare by type and place to 0.01, as `solido_exact_test.go`);
+  the stats string equals section 2 item 6; no room refuses and changes nothing; names unique per player; two imports of one file give two items and two blueprints; an import never touches an existing blueprint.
+- Put-back: a queued import is dropped when the game made a blueprint meanwhile (the pattern of `solido_test.go:523`); foreign-key counts equal before and after; the preview leaves the save byte for byte unchanged;
+  Apply refuses a changed file.
+- Hostile: written first for D4, D5 and D6, as for `basefile` (`internal/basefile/*_test.go`).
+- An acceptance test on a real save gated by environment variables, like `solido_real_test.go`, skipped in CI.
 
 ## 10. Plan and size
 
 | Step | What | Size |
 |---|---|---|
-| 1 | Offline reading of the console's code for section 7 items 1 to 6 (read only), written into this note | S |
-| 2 | Split `applySolido` so the writer takes rows; no behaviour change, existing tests stay green | S |
-| 3 | Reader, checks, plan and import, preview, tests of section 9 | M |
-| 4 | Route (`/api/solido/preview`, `/api/solido/import`, text in, hash back), a button under Player > Bases or the Blueprints tab (#111), help text, `docs/` page | S to M |
-| 5 | The in-game check (Q4), then a high-effort code review before merge (it is a write path) | operator |
-| Later | Export a Solido from the save as the console's file (the other direction); Solido in a base file (Q2) | M each |
+| 1 | Split `applySolido` so the writer takes rows; no behaviour change, existing tests stay green | S |
+| 2 | Reader, checks, plan and import, preview, the tests of section 9, the notice entry (Q2) | M |
+| 3 | Route (`/api/solido/preview`, `/api/solido/import`, text in, hash back), a button under Player > Bases or the Blueprints tab (#111), help text, a `docs/` page, the stale wording fixes | S to M |
+| 4 | The in-game check (Q5), then a high-effort code review before merge (it is a write path) | operator |
+| Later | Export a Solido from the save as the console's file; Solido in a base file (Q4) | M each |
 
-Facts about the repository used here are as of `origin/main` at `0cefa46d`.
+Repository facts are as of `origin/main` at `0cefa46d`.
