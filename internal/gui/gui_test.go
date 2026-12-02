@@ -1,6 +1,11 @@
 package gui
 
-import "testing"
+import (
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
 
 func TestWantWindow(t *testing.T) {
 	cases := []struct {
@@ -37,4 +42,29 @@ func TestStubsOffWindows(t *testing.T) {
 		t.Error("the stub must agree so callers never block")
 	}
 	AttachConsole()
+}
+
+// The WebView2 profile folder is built from LOCALAPPDATA. With the variable empty or not a full path the folder would be relative to the working directory (which may be the
+// game's save folder), so there is none and the window does not open (#1332).
+func TestProfileDirIsNeverRelative(t *testing.T) {
+	bad := []string{"", ".", "rel", filepath.Join("rel", "dir"), ".."}
+	if runtime.GOOS == "windows" {
+		bad = append(bad, "C:", `\rooted`)
+	}
+	for _, local := range bad {
+		if got, err := ProfileDir(local); err == nil || got != "" {
+			t.Errorf("ProfileDir(%q) = %q, %v; want no folder and an error", local, got, err)
+		}
+	}
+	if _, err := ProfileDir(""); err == nil || !strings.Contains(err.Error(), "not set") {
+		t.Errorf("an unset LOCALAPPDATA says so: %v", err)
+	}
+	if _, err := ProfileDir("rel"); err == nil || !strings.Contains(err.Error(), "not a full path") {
+		t.Errorf("a relative LOCALAPPDATA says it is not a full path: %v", err)
+	}
+	full := t.TempDir()
+	got, err := ProfileDir(full)
+	if err != nil || got != filepath.Join(full, "tabr-tau", "webview2") {
+		t.Errorf("ProfileDir(%q) = %q, %v", full, got, err)
+	}
 }
