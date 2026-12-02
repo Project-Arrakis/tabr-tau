@@ -190,7 +190,7 @@ func Save(path string, s Settings) error {
 
 func save(path string, s Settings) error {
 	if path == "" {
-		return errors.New("this system has no user config folder to keep settings in")
+		return errors.New("no user config folder is known (it is not set or is not a full path) to keep settings in")
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err

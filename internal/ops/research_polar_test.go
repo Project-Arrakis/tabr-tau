@@ -2,6 +2,8 @@ package ops
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -33,15 +35,15 @@ const (
 // A character whose research list has entries of the polar chapter of game 1.6.0.0 (as the game's tech-tree nodes name them, see research_polar.go),
 // a few older entries the word rules sort, entries in the states the editor leaves alone, and the recipe list a save has.
 var polarResearchProps = `{"TechKnowledgePlayerComponent":{"m_TechKnowledgePoints":10,"m_TechKnowledge":{"m_TechKnowledgeData":[` + strings.Join([]string{
-	pe(polTower, "NotPurchased", true),                                        // 0 Water Discipline, Polar
-	pe(polFab, "Purchased", false),                                            // 1 Construction, Polar
-	pe("BLD_IceRefinery_Patent", "NotPurchased", true),                        // 2 Construction, Polar
-	pe(polHull, "NotPurchased", true),                                         // 3 Vehicles, Polar
-	pe("RCP_TreadwheelGenerator_PolarCap_6_Recipe", "NotPurchased", true),     // 4 Vehicles, Polar (the word rules say Construction)
-	pe(polBuggy, "NotPurchased", true),                                        // 5 Vehicles group, Polar
-	pe(polHeavy, "NotPurchased", true),                                        // 6 Combat group, Polar
-	pe("RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe", "NotPurchased", true), // 7 Combat, Polar
-	pe("RCP_B1C4_Unique_Consumable_Recipe", "NotPurchased", true),             // 8 Exploration, Polar
+	pe(polTower, "NotPurchased", true),                                        // 0 Water Discipline, on the tab
+	pe(polFab, "Purchased", false),                                            // 1 Construction, on the tab
+	pe("BLD_IceRefinery_Patent", "NotPurchased", true),                        // 2 Construction, on the tab
+	pe(polHull, "NotPurchased", true),                                         // 3 Vehicles, on the tab
+	pe("RCP_TreadwheelGenerator_PolarCap_6_Recipe", "NotPurchased", true),     // 4 Vehicles, on the tab (the word rules say Construction)
+	pe(polBuggy, "NotPurchased", true),                                        // 5 Vehicles group, on the tab
+	pe(polHeavy, "NotPurchased", true),                                        // 6 Combat group, on the tab
+	pe("RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe", "NotPurchased", true), // 7 Combat, on the tab
+	pe("RCP_B1C4_Unique_Consumable_Recipe", "NotPurchased", true),             // 8 Exploration, on the tab
 	pe("RCP_T4_Rifle_Recipe", "NotPurchased", true),                           // 9 an older entry
 	pe(polAmmo, "ManuallyLocked", false),                                      // 10 a building the game keeps locked
 	pe(polBoost, "ManuallyLocked", false),                                     // 11 a recipe the game keeps locked
@@ -77,17 +79,17 @@ func TestResearchListsThePolarEntriesWithTheirCategoryGroupAndTab(t *testing.T) 
 		t.Fatalf("every entry of the list is a row: %d", len(by))
 	}
 	for id, want := range map[string][4]string{ // category, product group, tab, type
-		polTower:                 {"Water Discipline", "Polar Products", "Polar", "Building"},
-		polFab:                   {"Construction", "Polar Products", "Polar", "Building"},
-		"BLD_IceRefinery_Patent": {"Construction", "Polar Products", "Polar", "Building"},
-		polAmmo:                  {"Construction", "Polar Products", "Polar", "Building"},
-		polHull:                  {"Vehicles", "Polar Products", "Polar", "Recipe"},
-		polBoost:                 {"Vehicles", "Polar Products", "Polar", "Recipe"},
-		"RCP_TreadwheelGenerator_PolarCap_6_Recipe": {"Vehicles", "Polar Products", "Polar", "Recipe"},
-		polBuggy: {"Vehicles", "Polar Products", "Polar", "Group"},
-		polHeavy: {"Combat", "Polar Products", "Polar", "Group"},
-		"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe": {"Combat", "Polar Products", "Polar", "Recipe"},
-		"RCP_B1C4_Unique_Consumable_Recipe":             {"Exploration", "Polar Products", "Polar", "Recipe"},
+		polTower:                 {"Water Discipline", "Water Discipline", "Water Discipline", "Building"},
+		polFab:                   {"Construction", "Construction", "Water Discipline", "Building"},
+		"BLD_IceRefinery_Patent": {"Construction", "Construction", "Water Discipline", "Building"},
+		polAmmo:                  {"Construction", "Construction", "Water Discipline", "Building"},
+		polHull:                  {"Vehicles", "Vehicles", "Water Discipline", "Recipe"},
+		polBoost:                 {"Vehicles", "Vehicles", "Water Discipline", "Recipe"},
+		"RCP_TreadwheelGenerator_PolarCap_6_Recipe": {"Vehicles", "Vehicles", "Water Discipline", "Recipe"},
+		polBuggy: {"Vehicles", "Vehicles", "Water Discipline", "Group"},
+		polHeavy: {"Combat", "Combat", "Water Discipline", "Group"},
+		"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe": {"Combat", "Combat", "Water Discipline", "Recipe"},
+		"RCP_B1C4_Unique_Consumable_Recipe":             {"Exploration", "Exploration", "Water Discipline", "Recipe"},
 		"RCP_T4_Rifle_Recipe":                           {"Combat", "Aluminum Products", "", "Recipe"}, // the word rules still decide an entry the table does not list
 	} {
 		r, ok := by[id]
@@ -134,7 +136,7 @@ func TestUnlockResearchOnAPolarRecipeWritesOnlyThatEntryAndAddsTheRecipe(t *test
 		t.Fatalf("row: %v", row)
 	}
 	by := polarRows(t, o)
-	if x := by[polHull]; !x.Unlocked || x.Tab != "Polar" || x.Category != "Vehicles" {
+	if x := by[polHull]; !x.Unlocked || x.Tab != "Water Discipline" || x.Category != "Vehicles" {
 		t.Fatalf("after the unlock: %+v", x)
 	}
 	assertDBSound(t, o)
@@ -300,13 +302,12 @@ func TestSingleRecipeUnlockAndCraftingTreatALockedRecipeAsClosed(t *testing.T) {
 }
 
 // The table of research_polar.go is checked against itself: every key has the shape the save's keys have, every building key has the _Patent form, every category is one the
-// Research view has a button for, the tab is "Polar" or empty, the size is the one the pak gives, and the Polar entries make the 40 cards of the game's tab.
+// Research view has a button for, the tab is "Water Discipline" or empty, the size is the one the pak gives, and the entries make the 40 cards of the game's tab.
 func TestGameResearchTableIsWellFormed(t *testing.T) {
 	cats := map[string]bool{}
 	for _, c := range []string{"Water Discipline", "Combat", "Construction", "Exploration", "Vehicles", "Augmentations", "Uniques", "Essentials"} {
 		cats[c] = true
 	}
-	groups := map[string]bool{"Polar Products": true, "Plastanium Products": true, "Aluminum Products": true, "Duraluminum Products": true, "Steel Products": true, "Iron Products": true, "Copper Products": true, "Salvage Products": true}
 	if len(gameResearch) != 64 {
 		t.Fatalf("the table has %d entries, the pak gives 64", len(gameResearch))
 	}
@@ -318,16 +319,16 @@ func TestGameResearchTableIsWellFormed(t *testing.T) {
 		if strings.HasPrefix(id, "BLD_") && !strings.HasSuffix(id, "_Patent") {
 			t.Errorf("%s: a building key of the save is BLD_<name>_Patent", id)
 		}
-		if !cats[n.category] || !groups[n.group] {
-			t.Errorf("%s: category %q group %q", id, n.category, n.group)
+		if !cats[n.category] {
+			t.Errorf("%s: category %q is not one the Research view has a button for", id, n.category)
 		}
 		switch n.tab {
-		case "Polar":
+		case "Water Discipline":
 			perCat[n.category]++
 		default:
-			t.Errorf("%s: tab %q (every entry of the table is on the Polar tab)", id, n.tab)
+			t.Errorf("%s: tab %q (every entry of the table is on the Water Discipline tab)", id, n.tab)
 		}
-		if researchCategory(id) != n.category || researchProductGroup(id, n.category) != n.group || researchTab(id) != n.tab {
+		if researchCategory(id) != n.category || researchProductGroup(id, n.category) != n.category || researchTab(id) != n.tab {
 			t.Errorf("%s: the functions do not return the table's row", id)
 		}
 		if k, uid, _ := unlockOf(id); strings.HasPrefix(id, "RCP_") && (k != "recipe" || uid != strings.TrimPrefix(id, "RCP_")) {
@@ -365,7 +366,7 @@ func TestGameResearchTableIsWellFormed(t *testing.T) {
 	}
 	for cat, want := range map[string]int{"Water Discipline": 2, "Combat": 2, "Construction": 11, "Exploration": 2, "Vehicles": 23} {
 		if cards[cat] != want {
-			t.Errorf("%s: %d cards on the Polar tab, the game shows %d", cat, cards[cat], want)
+			t.Errorf("%s: %d cards on the Water Discipline tab, the game shows %d", cat, cards[cat], want)
 		}
 	}
 }
@@ -374,8 +375,40 @@ func TestGameResearchTableIsWellFormed(t *testing.T) {
 func TestPolarResearchRowsOnEveryLayout(t *testing.T) {
 	for _, l := range testsave.Layouts {
 		o := &Ops{S: testsave.PlayerWithSQLIn(t, l, `update actors set properties=jsonb('`+polarResearchProps+`') where id=2;`)}
-		if by := polarRows(t, o); len(by) != polarRowCount || by[polTower].Tab != "Polar" {
+		if by := polarRows(t, o); len(by) != polarRowCount || by[polTower].Tab != "Water Discipline" {
 			t.Errorf("layout %s: %d rows", l, len(by))
+		}
+	}
+}
+
+// The game calls the tab Water Discipline (#1351). No word the editor shows, and no tab, category or group the table or the rows carry, says "Polar" any more; the only
+// "polar" left in a research key is the pak's own asset name (PolarCap, Polar) inside an id.
+func TestNoResearchTabOrUIStringSaysPolar(t *testing.T) {
+	for id, n := range gameResearch {
+		for _, v := range []string{n.category, n.tab, researchProductGroup(id, n.category)} {
+			if strings.Contains(strings.ToLower(v), "polar") {
+				t.Errorf("%s: %q is shown as a tab, category or group", id, v)
+			}
+		}
+	}
+	for id, r := range polarRows(t, polarOps(t)) {
+		for _, v := range []string{r.Category, r.ProductGroup, r.Tab, r.Name} {
+			if strings.Contains(strings.ToLower(v), "polar") && !strings.Contains(id, "Polar") {
+				t.Errorf("%s: %q is shown, and the id has no pak asset name Polar", id, v)
+			}
+		}
+	}
+	files, err := filepath.Glob(filepath.Join("..", "web", "static", "*.*"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("the page files are not found: %v", err)
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i := strings.Index(strings.ToLower(string(b)), "polar"); i >= 0 {
+			t.Errorf("%s says %q: the tab is named Water Discipline", f, strings.TrimSpace(string(b[max(0, i-20):min(len(b), i+20)])))
 		}
 	}
 }
