@@ -94,10 +94,16 @@ func (s *Settings) SetJob(key string, on bool) bool {
 	return true
 }
 
-// Path is the settings file. It is empty when the OS has no user config folder.
+// Path is the settings file. It is empty when the OS has no user config folder, and when that folder is not a full path (a relative APPDATA such as "." or "rel" would
+// put the file under the working directory, which may be the game's save folder): every caller already treats "" as "no settings folder" (#1332).
 func Path() string {
-	dir, err := os.UserConfigDir()
-	if err != nil || dir == "" {
+	return pathIn(os.UserConfigDir)
+}
+
+// pathIn is Path with the user config folder lookup passed in, so a test can give it any answer.
+func pathIn(userConfigDir func() (string, error)) string {
+	dir, err := userConfigDir()
+	if err != nil || dir == "" || !filepath.IsAbs(dir) {
 		return ""
 	}
 	return filepath.Join(dir, "tabr-tau", "settings.json")
@@ -184,7 +190,7 @@ func Save(path string, s Settings) error {
 
 func save(path string, s Settings) error {
 	if path == "" {
-		return errors.New("this system has no user config folder to keep settings in")
+		return errors.New("no user config folder is known (it is not set or is not a full path) to keep settings in")
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err

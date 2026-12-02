@@ -30,8 +30,11 @@ const solariTemplate = "SolarisCoin"
 
 var (
 	templateRe = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,128}$`)
-	nodeRe     = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,200}$`)
-	identRe    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	// ampTemplateRe is the shape of a template id that holds a literal "&" (the game spells three Building Sets that way, #1346): the same characters as templateRe, with one or more
+	// single "&" between them, so never first, never last and never two in a row. The shape alone is not enough to write such an id; validTemplateID also asks the catalog.
+	ampTemplateRe = regexp.MustCompile(`^[A-Za-z0-9_.\-]+(?:&[A-Za-z0-9_.\-]+)+$`)
+	nodeRe        = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,200}$`)
+	identRe       = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
 // Ops bundles operations over one save.
@@ -363,6 +366,11 @@ func giveInTx(m *save.Mut, inventoryID int64, template string, qty, quality int6
 // times the items already in the inventory. It is all or nothing with the caller's transaction: errInventoryFull when there is no free slot at all, errNotEnoughRoom when there
 // are some but fewer than sizes needs.
 func giveRowsInTx(m *save.Mut, inventoryID int64, template string, sizes []int64, quality int64) ([]int64, error) {
+	// The sink: every row a give adds is inserted here, whatever asked for it (Give item, a queue, a care package, a storage, a vehicle's cargo). An id with a literal "&" is written only when it is one of
+	// the catalog's own (#1346). The callers check the id too; this check is in the one function that holds the INSERT, so no caller can walk around it.
+	if strings.Contains(template, "&") && !validTemplateID(template) {
+		return nil, apierr.Newf(apierr.ErrBadArgument, "invalid template id %q: pick an item from the list", template)
+	}
 	rows, err := m.Query(`select id, coalesce(max_item_count,0) cap from inventories where id=?`, inventoryID)
 	if err != nil {
 		return nil, err
@@ -469,8 +477,22 @@ func (o *Ops) knownTemplate(id string) bool {
 	return err == nil && r != nil
 }
 
+// validTemplateID says whether id is spelled like a template id the editor may write. The plain pattern is letters, digits and _ . - (1 to 128). An id with a literal "&" is accepted
+// only when it has the shape of ampTemplateRe and is an id the item catalog lists (the three Building Sets whose ids the game spells with "&"): a typed "&" never widens what is
+// written beyond the catalog's own ids. Whitespace, quotes, slashes, angle brackets, semicolons and control characters are in neither pattern.
+func validTemplateID(id string) bool {
+	if templateRe.MatchString(id) {
+		return true
+	}
+	if len(id) > 128 || !ampTemplateRe.MatchString(id) {
+		return false
+	}
+	_, listed := catalog.Name(id)
+	return listed
+}
+
 func (o *Ops) requireKnownTemplate(id string) error {
-	if !templateRe.MatchString(id) {
+	if !validTemplateID(id) {
 		return apierr.Newf(apierr.ErrBadArgument, "invalid template id %q: pick an item from the list", id)
 	}
 	if !o.knownTemplate(id) {
