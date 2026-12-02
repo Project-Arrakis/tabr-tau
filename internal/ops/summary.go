@@ -1,6 +1,9 @@
 package ops
 
-import "strconv"
+import (
+	"math"
+	"strconv"
+)
 
 // maxIntel is the cap the console applies to spendable Intel (MAX_INTEL_POINTS).
 const maxIntel = 2779
@@ -63,11 +66,18 @@ func (o *Ops) Summary() (any, error) {
 	}
 
 	gas, _ := o.S.One(`select json_extract(gas_attributes,'$.DuneHydrationAttributeSet.CurrentHydration.CurrentValue') hydration,
-		json_extract(gas_attributes,'$.DuneSpiceAddictionAttributeSet.SpiceAddictionLevel.CurrentValue') addiction from actors where id=?`, p.Pawn)
+		json_extract(gas_attributes,'$.DuneSpiceAddictionAttributeSet.SpiceAddictionLevel.CurrentValue') addiction,
+		json_extract(gas_attributes,'$.DuneColdnessAttributeSet.ColdLevelCurrent.CurrentValue') cold,
+		json_type(gas_attributes,'$.DuneColdnessAttributeSet.ColdLevelCurrent.CurrentValue') coldtype,
+		case when json_valid(properties, 8) then json_extract(properties,'$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount') end frostbite,
+		case when json_valid(properties, 8) then json_type(properties,'$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount') end frosttype from actors where id=?`, p.Pawn)
 	out["vitals"] = map[string]any{
 		"health": lv["health"], "healthMinMax": baseMaxHealth,
 		"hydration": gas["hydration"], "maxHydration": maxHydration,
 		"spiceAddiction": gas["addiction"], "maxSpiceAddiction": 10,
+		// The cold the character has built up (game 1.6.0.0), read as it is saved; nil for a save with no cold record (made before 1.6.0.0). The save holds no maximum
+		// and no protection value, so none is shown.
+		"cold": coldNumber(gas["cold"], gas["coldtype"]), "frostbiteStacks": coldNumber(gas["frostbite"], gas["frosttype"]),
 	}
 
 	// Two different balances: the virtual currency (Solari in wallet is id 0, the secondary wallet id 1) and the Solari item
@@ -98,6 +108,27 @@ func (o *Ops) Summary() (any, error) {
 	tiles = append(tiles, map[string]any{"label": "Processed Ice in backpack", "balance": o.processedIce(p)})
 	out["currency"] = tiles
 	return out, nil
+}
+
+// coldNumber reads a saved number the way the hydration record is read: a JSON number, or the text an older save holds ("17.468349"); kind is the JSON type
+// SQLite found. Anything else (no record, a boolean, an object, text that is not a number) is nil, so the page shows a dash, never a made-up zero.
+func coldNumber(v, kind any) any {
+	switch kind {
+	case "integer", "real":
+		switch n := v.(type) {
+		case float64:
+			return n
+		case int64:
+			return float64(n)
+		}
+	case "text":
+		if str, ok := v.(string); ok {
+			if f, err := strconv.ParseFloat(str, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
+				return f
+			}
+		}
+	}
+	return nil
 }
 
 // processedIceTemplate is the item behind the Ice entry of the game's currency table (DT_Currencies, game 1.6.0.0); the game does not show it in the wallet.
