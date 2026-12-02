@@ -2,7 +2,6 @@ package ops
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/apierr"
 	"github.com/Project-Arrakis/tabr-tau/internal/catalog"
@@ -167,11 +166,6 @@ func unitsLeftByVolume(limit, used, unit float64) int64 {
 // An item the catalog does not know has no stack size to honor and goes in as one row.
 func giveUpToInTx(m *save.Mut, inventoryID int64, template string, qty, quality int64) (giveOutcome, error) {
 	out := giveOutcome{Requested: qty}
-	// Every give ends here, whatever asked for it (Give item, a queue, a care package, a storage, a vehicle's cargo): an id with a literal "&" is written only when it is one of
-	// the catalog's own (#1346). The callers check the id too; this is the one place no caller can walk around.
-	if strings.Contains(template, "&") && !validTemplateID(template) {
-		return out, apierr.Newf(apierr.ErrBadArgument, "invalid template id %q: pick an item from the list", template)
-	}
 	size, known := catalog.MaxStack(template)
 	if known {
 		out.Stack = size

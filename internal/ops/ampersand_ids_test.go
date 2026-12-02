@@ -120,7 +120,7 @@ func TestEveryGivePathRefusesAnAmpersandIdThatIsNotTheCatalogs(t *testing.T) {
 			if _, err := o.AugmentOptions(Args{"template_id": id}); err == nil {
 				t.Errorf("layout %d: Augment options took %q", l, id)
 			}
-			// the one place every give ends, reached without the checks of the callers (an ASCII ampersand only: a look-alike is no ampersand id and keeps the pattern's old treatment)
+			// the sink (giveRowsInTx, through giveUpToInTx), reached without the checks of the callers (an ASCII ampersand only: a look-alike is no ampersand id and keeps the pattern's old treatment)
 			if strings.Contains(id, "&") {
 				if _, err := o.S.Mutate("probe", func(m *save.Mut) error { _, e := giveUpToInTx(m, 1, id, 1, 0); return e }); err == nil {
 					t.Errorf("layout %d: the give itself took %q", l, id)
@@ -362,6 +362,118 @@ func TestTheDatabaseViewAndItsExportsKeepTheAmpersand(t *testing.T) {
 		}
 		if !strings.Contains(text, id) || strings.Contains(text, "&amp;") {
 			t.Errorf("%s export: the id must be there as it is: %.300s", format, text)
+		}
+	}
+}
+
+// The shape pattern by itself, before the catalog is asked: one or more single "&" between runs of the id characters.
+func TestAmpTemplateReShapeByItself(t *testing.T) {
+	for _, id := range []string{"A&B", "a_b&c.d-e", "A&B&C", "MTX_Leto_Chair_&_Desk_pack_Patent"} {
+		if !ampTemplateRe.MatchString(id) {
+			t.Errorf("%q has the shape", id)
+		}
+	}
+	for _, id := range []string{"", "&", "&&", "A&&B", "&A", "A&", "&A&", "A& B", "A&;B", "A&amp;B", "A&B\n", "A\x00&B", "A/&B", "A&B/", "A B", "A&é", "A", "AB"} {
+		if ampTemplateRe.MatchString(id) {
+			t.Errorf("%q must not have the shape", id)
+		}
+	}
+	// the length limit is validTemplateID's, not the pattern's: 128 bytes pass the shape and the length check, 129 do not (a catalog id would be needed in any case)
+	long128 := strings.Repeat("a", 63) + "&" + strings.Repeat("b", 64)
+	long129 := strings.Repeat("a", 64) + "&" + strings.Repeat("b", 64)
+	if len(long128) != 128 || len(long129) != 129 {
+		t.Fatalf("test ids: %d %d", len(long128), len(long129))
+	}
+	if !ampTemplateRe.MatchString(long129) {
+		t.Error("the pattern does not limit the length by itself")
+	}
+	if validTemplateID(long128) || validTemplateID(long129) {
+		t.Error("neither is in the catalog")
+	}
+}
+
+// A base file keeps to letters, digits and underscore for an item id: a storage that holds one of the three is refused when the base is exported, in both formats, with the item
+// named and nothing exported (the editor's own format used to export it and the importer then refused the file).
+func TestABaseHoldingAnAmpersandSetIsNotExportedAndSaysWhichItem(t *testing.T) {
+	const id = "MTX_Leto_Chair_&_Desk_pack_Patent"
+	o := exportOps(t, `insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,acquisition_time,stats,quality_level) values (9301,7001,1,5,'`+id+`',0,1790000000,'{}',0);`)
+	check := func(what string, err error) {
+		t.Helper()
+		if err == nil {
+			t.Errorf("%s: a base holding %s must not be exported", what, id)
+			return
+		}
+		for _, want := range []string{"Duke Leto's Desk & Chair", id, "Take that item out", "not exported"} {
+			if !strings.Contains(err.Error(), want) && !strings.Contains(strings.ToLower(err.Error()), strings.ToLower(want)) {
+				t.Errorf("%s: the refusal does not say %q: %v", what, want, err)
+			}
+		}
+		if strings.Contains(err.Error(), "not one of the game's names") {
+			t.Errorf("%s: %s is a name of the game: %v", what, id, err)
+		}
+	}
+	_, err := o.ExportBaseBackup(1, exportAt, "test")
+	check("editor format", err)
+	_, err = o.ExportBaseBackupConsole(1, exportAt, "test")
+	check("console format", err)
+	if o.S.Dirty() {
+		t.Error("an export writes nothing")
+	}
+}
+
+// An id with an "&" that is no item of the game is still "not one of the game's names" in a file, and a catalog id with an "&" says it is an item of the game.
+func TestTheBaseFileRefusalNamesTheItemOfTheGameAndNotTheOthers(t *testing.T) {
+	o := exportOps(t)
+	good, err := o.ExportBaseBackup(1, exportAt, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{
+		"MTX_Leto_Chair_&_Desk_pack_Patent": "Duke Leto's Desk & Chair (MTX_Leto_Chair_&_Desk_pack_Patent) is an item of the game",
+		"A&B":                               "template_id is not one of the game's names",
+	} {
+		data := editFile(t, good.Data, func(tb map[string][]map[string]any) { rowWhere(tb, "items", "id", 9001)["template_id"] = id })
+		_, err := o.ImportBaseBackup(data)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", id, err, want)
+		}
+	}
+}
+
+// A vehicle made with a cargo of the three Building Sets: the sets are put in the hold; a hostile "&" id in the cargo refuses the whole request, in the preview too, and nothing is
+// written. (The sink, giveRowsInTx, refuses it as well when a caller skips the id check.)
+func TestSpawnVehicleCargoTakesTheAmpersandSetsAndRefusesTheOthers(t *testing.T) {
+	for _, l := range testsave.Layouts {
+		o := &Ops{S: testsave.PlayerWithSQLIn(t, l, spawnWorldSQL())}
+		a := func(id string) Args {
+			return Args{"class": "Buggy", "template": "T5_Mining", "items": []any{map[string]any{"template_id": id, "quantity": 1.0}}}
+		}
+		for _, id := range []string{"A&B", "MTX_Leto_Chair_&&_Desk_pack_Patent", "MTX_Leto_Chair_&_Desk_pack_Patent;x", "&MTX_Leto_Chair_&_Desk_pack_Patent", "MTX_Leto_Chair_&amp;_Desk_pack_Patent"} {
+			if _, err := o.SpawnVehicle(a(id)); err == nil {
+				t.Errorf("layout %d: a cargo of %q must be refused", l, id)
+			}
+			if _, err := o.SpawnVehiclePreview(a(id)); err == nil {
+				t.Errorf("layout %d: the preview of a cargo of %q must be refused", l, id)
+			}
+		}
+		if o.S.Dirty() {
+			t.Fatalf("layout %d: a refused request must not change the save", l)
+		}
+		for id := range ampIDs {
+			if _, err := o.SpawnVehiclePreview(a(id)); err != nil {
+				t.Errorf("layout %d: the preview of a cargo of %s: %v", l, id, err)
+			}
+			veh, res := spawn(t, o, a(id))
+			v := viewOf(t, o, veh)
+			rows, _ := o.S.Query(`select template_id t, stack_size n from items where inventory_id=?`, v.cargo["id"])
+			if len(rows) != 1 || rows[0]["t"] != id || rows[0]["n"] != int64(1) || res["complete"] != true {
+				t.Errorf("layout %d: %s: the hold holds %v (%v)", l, id, rows, res["complete"])
+			}
+		}
+		// the sink refuses by itself when the callers' check is skipped
+		_, err := o.S.Mutate("probe", func(m *save.Mut) error { _, e := giveRowsInTx(m, 1, "A&B", []int64{1}, 0); return e })
+		if err == nil {
+			t.Errorf("layout %d: the sink took an unlisted id with an ampersand", l)
 		}
 	}
 }

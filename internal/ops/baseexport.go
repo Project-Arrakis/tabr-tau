@@ -192,6 +192,17 @@ func (o *Ops) refuseBaseBackup(bid, linked string) error {
 	case n("odd") > 0:
 		return apierr.New(apierr.ErrBadArgument, "An inventory of this base belongs to an item or a vehicle, which a base file does not carry, so the base was not exported.")
 	}
+	// A base file names an item by letters, digits and underscore only (basefile.CarriesItemID). A storage that holds an item the game spells otherwise (the three Building Sets with an "&", and two ids with a "." or a "-") would
+	// give a file that the importer refuses, so it is refused here, with the item named, before a file is made.
+	ids, err := o.S.Query(`select distinct template_id t from items where inventory_id in (select id from inventories where actor_id in ` + linked + `) order by 1`)
+	if err != nil {
+		return err
+	}
+	for _, r := range ids {
+		if t, _ := r["t"].(string); t != "" && !basefile.CarriesItemID(t) {
+			return apierr.Newf(apierr.ErrBadArgument, "A storage of this base holds %s (%s), and a base file cannot carry an item id with other characters than letters, digits and underscore, so the base was not exported. Take that item out of the base's storage and export again.", itemLabel(t), t)
+		}
+	}
 	return nil
 }
 

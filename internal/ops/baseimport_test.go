@@ -703,7 +703,7 @@ func TestEveryRefusalLeavesTheSaveAsItWas(t *testing.T) {
 			return editFile(t, good, func(tb map[string][]map[string]any) {
 				rowWhere(tb, "items", "id", 9001)["template_id"] = "MTX_Leto_Chair_&_Desk_pack_Patent"
 			})
-		}, "template_id is not one of the game's names"},
+		}, "is an item of the game, but a base file carries only"},
 		{"a stack of nothing", func() []byte {
 			return editFile(t, good, func(tb map[string][]map[string]any) { rowWhere(tb, "items", "id", 9001)["stack_size"] = jnum(0) })
 		}, "stack size"},

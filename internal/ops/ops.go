@@ -366,6 +366,11 @@ func giveInTx(m *save.Mut, inventoryID int64, template string, qty, quality int6
 // times the items already in the inventory. It is all or nothing with the caller's transaction: errInventoryFull when there is no free slot at all, errNotEnoughRoom when there
 // are some but fewer than sizes needs.
 func giveRowsInTx(m *save.Mut, inventoryID int64, template string, sizes []int64, quality int64) ([]int64, error) {
+	// The sink: every row a give adds is inserted here, whatever asked for it (Give item, a queue, a care package, a storage, a vehicle's cargo). An id with a literal "&" is written only when it is one of
+	// the catalog's own (#1346). The callers check the id too; this check is in the one function that holds the INSERT, so no caller can walk around it.
+	if strings.Contains(template, "&") && !validTemplateID(template) {
+		return nil, apierr.Newf(apierr.ErrBadArgument, "invalid template id %q: pick an item from the list", template)
+	}
 	rows, err := m.Query(`select id, coalesce(max_item_count,0) cap from inventories where id=?`, inventoryID)
 	if err != nil {
 		return nil, err
