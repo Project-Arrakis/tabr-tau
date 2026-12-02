@@ -505,6 +505,10 @@ A fifth file holds cold stats of gear from the game's own tables (game 1.6.0.0, 
 
 - `internal/catalog/cold.json` (added 2026-12-02): for 608 gear item template ids, the Cold Protection of one worn piece (`DT_ClothingColdnessItemTable`, `ClothingColdnessStats.ColdProtectionValue`) and, for 186 of them, the share of frostbite damage it takes off (`DT_ArmorItemTable`, `ArmorStats.ColdDamageMitigationArmor`). It holds template ids and numbers, no names, text, images or code of the game. It is shown read-only on the inventory list; `tools/coldstatsgen` makes it.
 
+A sixth file lists the emote items whose ability the game removed (game 1.6.0.0, Steam build 26983797):
+
+- `internal/catalog/emote_no_ability.json` (added 2026-12-02): the template ids of the emote items whose row in the game's emote table (`DT_ItemTableEmotes`, `EmoteStats.EmoteAbilityRef`) names an ability package that is not in the installed client's file list; one id today. It holds template ids only, no names, text, images or code of the game. It is shown read-only as a note in Give item; `tools/emoteabilitygen` makes it.
+
 A fourth file holds vehicle data from the game's own vehicle tables (added in #401, 2026-10-27, game build 1.5.15.0):
 
 - `kit/gamedata/vehicles/vehicles.json` (until #555 `internal/catalog/vehicles.json`): for the seven classes of vehicle that appear in saves, the class's actor path, its slots, the game's named templates (tier and the module id of each

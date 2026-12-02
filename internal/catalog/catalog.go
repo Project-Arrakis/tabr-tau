@@ -46,6 +46,12 @@ var rawUnlocks []byte
 //go:embed cold.json
 var rawCold []byte
 
+// emote_no_ability.json lists the emote items whose ability the client no longer has (the emote table row still names it, but its package is gone from the pak), so giving
+// the item works and using it does nothing. tools/emoteabilitygen makes it. It holds item template ids only.
+//
+//go:embed emote_no_ability.json
+var rawEmoteNoAbility []byte
+
 // Entry is one item: its template id, in-game name and category, where the console files it (Source, for example "BuildingSets" or
 // "Customizations"), the DLC it needs, if any (its name, and the Steam id of the DLC for the eight Filmic Archive items), and Group:
 // "component", "refined_resource" or "raw_resource" for the 129 resources the console groups, empty for every other item.
@@ -57,15 +63,18 @@ type Entry struct {
 	RequiredDLC      string `json:"requiredDlc,omitempty"`
 	RequiredSteamDLC string `json:"requiredSteamDlc,omitempty"`
 	Group            string `json:"group,omitempty"`
+	// AbilityRemoved is set for an emote whose ability is gone from the client (emote_no_ability.json): the item can be given, using it does nothing. It is not in items.json.
+	AbilityRemoved bool `json:"abilityRemoved,omitempty"`
 }
 
 var (
-	entries []Entry
-	byID    map[string]Entry
-	unlocks map[string][]string
-	stacks  map[string]int64
-	volumes map[string]float64
-	cold    struct {
+	entries   []Entry
+	byID      map[string]Entry
+	unlocks   map[string][]string
+	stacks    map[string]int64
+	volumes   map[string]float64
+	noAbility map[string]bool
+	cold      struct {
 		Protection map[string]float64 `json:"protection"`
 		Mitigation map[string]float64 `json:"mitigation"`
 	}
@@ -95,7 +104,20 @@ func init() {
 	if err := json.Unmarshal(rawCold, &cold); err != nil {
 		panic("catalog: cold.json is not valid: " + err.Error())
 	}
+	var ne struct {
+		IDs []string `json:"ids"`
+	}
+	if err := json.Unmarshal(rawEmoteNoAbility, &ne); err != nil {
+		panic("catalog: emote_no_ability.json is not valid: " + err.Error())
+	}
+	noAbility = make(map[string]bool, len(ne.IDs))
+	for _, id := range ne.IDs {
+		noAbility[id] = true
+	}
 	byID = make(map[string]Entry, len(entries))
+	for i := range entries {
+		entries[i].AbilityRemoved = noAbility[entries[i].ID]
+	}
 	for _, e := range entries {
 		if _, dup := byID[e.ID]; !dup { // the first entry for an id wins
 			byID[e.ID] = e
@@ -135,6 +157,9 @@ func Cold(id string) (ColdStats, bool) {
 	m, inM := cold.Mitigation[id]
 	return ColdStats{Protection: p, Mitigation: m}, inP || inM
 }
+
+// AbilityRemoved says whether the item is an emote whose ability the game's client no longer has (game 1.6.0.0): it can be given, but using it does nothing.
+func AbilityRemoved(id string) bool { return noAbility[id] }
 
 // Unlocks returns the customization ids a cosmetic item unlocks when it is used, or nil when the game's table has no entry for it. The slice must not be changed.
 func Unlocks(id string) []string { return unlocks[id] }
