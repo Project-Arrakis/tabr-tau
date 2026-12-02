@@ -290,7 +290,7 @@ func (o *Ops) Research() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"rows": out, "resetCount": int64(len(rs.entries)), "resetRecipes": int64(len(rs.recipes)), "resetSets": int64(len(rs.sets))}, nil
+	return map[string]any{"rows": out, "tabEntries": researchTabEntries(), "resetCount": int64(len(rs.entries)), "resetRecipes": int64(len(rs.recipes)), "resetSets": int64(len(rs.sets))}, nil
 }
 
 // newRecipeJSON is a known-recipe entry in the order and shape the game writes them.

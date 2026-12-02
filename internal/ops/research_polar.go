@@ -1,5 +1,7 @@
 package ops
 
+import "sort"
+
 // The Water Discipline tab of game 1.6.0.0's Research screen, and the research entries the word rules of researchCategory and researchProductGroup get wrong (#1342, named in #1351).
 //
 // The 1.6.0.0 Research screen has a new tab, Water Discipline (one icon between Vehicles and Augments), with the sections Water Discipline, Combat, Construction, Exploration and Vehicles. The game's
@@ -113,3 +115,25 @@ var researchStackOf = func() map[string]string {
 	}
 	return m
 }()
+
+// ResearchTabEntry is one entry of the Water Discipline tab as the table above has it, listed whether or not the save lists it (#1352). The game writes a character's research entries lazily, so a save can list only some of
+// the 64 keys; the page draws the others as cards "not in your save yet" and takes its sections and totals from this list. Read-only display data: the server still acts only on entries the save lists.
+type ResearchTabEntry struct {
+	ItemKey  string `json:"itemKey"`
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	Type     string `json:"type"`
+	StackOf  string `json:"stackOf,omitempty"`
+}
+
+func researchTabEntries() []ResearchTabEntry {
+	out := make([]ResearchTabEntry, 0, len(gameResearch))
+	for k, n := range gameResearch {
+		if n.tab == "" {
+			continue
+		}
+		out = append(out, ResearchTabEntry{ItemKey: k, Name: researchName(k), Category: n.category, Type: researchType(k), StackOf: researchStackOf[k]})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ItemKey < out[j].ItemKey })
+	return out
+}

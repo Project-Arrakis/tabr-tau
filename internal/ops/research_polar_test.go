@@ -426,3 +426,63 @@ func TestResearchRowsSayWhichGroupACardStacks(t *testing.T) {
 		}
 	}
 }
+
+// researchStacks is the table the page counts cards with, and the 40-card self-check above reads it too, so it is pinned here on its own: the group, its number of pieces (the stack markers of the game's screenshot) and a piece named in each (#1352).
+func TestResearchStacksArePinnedIndependently(t *testing.T) {
+	want := map[string]struct {
+		n     int
+		piece string
+	}{
+		"DA_GRP_ChromiumBuggy":                  {6, "RCP_BuggyHullBackExtra_7_Recipe"},
+		"DA_GRP_ChromiumSandbike":               {4, "RCP_SandbikeLocomotion_7_Recipe"},
+		"DA_GRP_ExplorationSuit_Choam_06":       {4, "RCP_ExplorationSuit_Choam_06_Mask_Recipe"},
+		"DA_GRP_Insulated_Combat_Choam_Heavy06": {5, "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"},
+		"DA_GRP_Insulated_Combat_Choam_Light06": {5, "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe"},
+	}
+	if len(researchStacks) != len(want) {
+		t.Fatalf("%d groups, want %d", len(researchStacks), len(want))
+	}
+	for g, w := range want {
+		ms := researchStacks[g]
+		found := false
+		for _, m := range ms {
+			found = found || m == w.piece
+		}
+		if len(ms) != w.n || !found {
+			t.Errorf("%s: %d pieces (want %d), has %s: %v", g, len(ms), w.n, w.piece, found)
+		}
+	}
+	if len(researchStackOf) != 24 {
+		t.Errorf("%d pieces in all, want 24", len(researchStackOf))
+	}
+}
+
+// The listing carries every entry of the tab, listed in the save or not, so the page can draw the cards a save does not list yet (the game writes research entries lazily) and total them as the game does.
+func TestResearchListingCarriesEveryEntryOfTheTab(t *testing.T) {
+	r, err := polarOps(t).Research()
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := r.(map[string]any)["tabEntries"].([]ResearchTabEntry)
+	if len(es) != 64 || len(es) != len(gameResearch) {
+		t.Fatalf("%d entries, the table has %d", len(es), len(gameResearch))
+	}
+	cards := map[string]int{}
+	for _, e := range es {
+		if e.Name == "" || e.Name != researchName(e.ItemKey) || e.Category != gameResearch[e.ItemKey].category || e.Type != researchType(e.ItemKey) || e.StackOf != researchStackOf[e.ItemKey] {
+			t.Errorf("%s: %+v", e.ItemKey, e)
+		}
+		if e.StackOf == "" {
+			cards[e.Category]++
+		}
+	}
+	for cat, want := range map[string]int{"Water Discipline": 2, "Combat": 2, "Construction": 11, "Exploration": 2, "Vehicles": 23} {
+		if cards[cat] != want {
+			t.Errorf("%s: %d cards, the game shows %d", cat, cards[cat], want)
+		}
+	}
+	// the save above lists only 14 entries and the listing says nothing more about them: the rows are what the save holds, no row is made up
+	if rows := polarRows(t, polarOps(t)); len(rows) != polarRowCount {
+		t.Errorf("%d rows", len(rows))
+	}
+}
