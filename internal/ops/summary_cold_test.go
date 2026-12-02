@@ -124,3 +124,32 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 		t.Errorf("a coin has cold stats: %v", got[404])
 	}
 }
+
+// The stage next to the cold level is an ESTIMATE on the assumption that the bar's maximum is 100 (the save holds no maximum): none under 33, Cold from 33,
+// Deep Cold from 70, Frostbite from 100. No record is no stage (the page shows a dash), and the summary carries the stage with the level.
+func TestColdStageIsAnEstimateWithFixedThresholds(t *testing.T) {
+	cases := []struct {
+		level any
+		want  any
+	}{{nil, nil}, {0.0, nil}, {10.555532, nil}, {32.99, nil}, {33.0, "Cold"}, {69.99, "Cold"}, {70.0, "Deep Cold"}, {99.99, "Deep Cold"}, {100.0, "Frostbite"}, {250.0, "Frostbite"}, {"x", nil}}
+	for _, c := range cases {
+		if got := coldStage(c.level); got != c.want {
+			t.Errorf("coldStage(%v) = %v, want %v", c.level, got, c.want)
+		}
+	}
+}
+
+func TestSummaryCarriesTheColdStage(t *testing.T) {
+	v := coldVitals(t, coldWorld(`{"DuneColdnessAttributeSet":{"ColdLevelCurrent":{"BaseValue":72.5,"CurrentValue":72.5}}}`, `{}`))
+	if v["cold"] != 72.5 || v["coldStage"] != "Deep Cold" {
+		t.Fatalf("cold %v, stage %v", v["cold"], v["coldStage"])
+	}
+	v = coldVitals(t, coldWorld(`{"DuneColdnessAttributeSet":{"ColdLevelCurrent":{"BaseValue":10.555532,"CurrentValue":10.555532}}}`, `{}`))
+	if v["coldStage"] != nil {
+		t.Fatalf("a level under 33 has no stage: %v", v["coldStage"])
+	}
+	v = coldVitals(t, coldWorld(`{"DuneHydrationAttributeSet":{"CurrentHydration":{"CurrentValue":52.5}}}`, `{}`))
+	if v["cold"] != nil || v["coldStage"] != nil {
+		t.Fatalf("no cold record: cold %v, stage %v", v["cold"], v["coldStage"])
+	}
+}
