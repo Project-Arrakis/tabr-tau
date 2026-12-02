@@ -698,6 +698,12 @@ func TestEveryRefusalLeavesTheSaveAsItWas(t *testing.T) {
 		{"an item template that is not a name", func() []byte {
 			return editFile(t, good, func(tb map[string][]map[string]any) { rowWhere(tb, "items", "id", 9001)["template_id"] = "a b" })
 		}, "template_id is not one of the game's names"},
+		// the three Building Sets whose ids hold an "&" (#1346) are given by the editor, but a base file keeps to letters, digits and underscore: a storage that holds one is refused whole
+		{"an item template with an ampersand", func() []byte {
+			return editFile(t, good, func(tb map[string][]map[string]any) {
+				rowWhere(tb, "items", "id", 9001)["template_id"] = "MTX_Leto_Chair_&_Desk_pack_Patent"
+			})
+		}, "template_id is not one of the game's names"},
 		{"a stack of nothing", func() []byte {
 			return editFile(t, good, func(tb map[string][]map[string]any) { rowWhere(tb, "items", "id", 9001)["stack_size"] = jnum(0) })
 		}, "stack size"},

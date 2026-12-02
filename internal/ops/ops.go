@@ -30,8 +30,11 @@ const solariTemplate = "SolarisCoin"
 
 var (
 	templateRe = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,128}$`)
-	nodeRe     = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,200}$`)
-	identRe    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	// ampTemplateRe is the shape of a template id that holds a literal "&" (the game spells three Building Sets that way, #1346): the same characters as templateRe, with one or more
+	// single "&" between them, so never first, never last and never two in a row. The shape alone is not enough to write such an id; validTemplateID also asks the catalog.
+	ampTemplateRe = regexp.MustCompile(`^[A-Za-z0-9_.\-]+(?:&[A-Za-z0-9_.\-]+)+$`)
+	nodeRe        = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,200}$`)
+	identRe       = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
 // Ops bundles operations over one save.
@@ -469,8 +472,22 @@ func (o *Ops) knownTemplate(id string) bool {
 	return err == nil && r != nil
 }
 
+// validTemplateID says whether id is spelled like a template id the editor may write. The plain pattern is letters, digits and _ . - (1 to 128). An id with a literal "&" is accepted
+// only when it has the shape of ampTemplateRe and is an id the item catalog lists (the three Building Sets whose ids the game spells with "&"): a typed "&" never widens what is
+// written beyond the catalog's own ids. Whitespace, quotes, slashes, angle brackets, semicolons and control characters are in neither pattern.
+func validTemplateID(id string) bool {
+	if templateRe.MatchString(id) {
+		return true
+	}
+	if len(id) > 128 || !ampTemplateRe.MatchString(id) {
+		return false
+	}
+	_, listed := catalog.Name(id)
+	return listed
+}
+
 func (o *Ops) requireKnownTemplate(id string) error {
-	if !templateRe.MatchString(id) {
+	if !validTemplateID(id) {
 		return apierr.Newf(apierr.ErrBadArgument, "invalid template id %q: pick an item from the list", id)
 	}
 	if !o.knownTemplate(id) {

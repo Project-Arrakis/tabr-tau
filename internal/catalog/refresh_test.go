@@ -136,8 +136,8 @@ func TestTheHalloween2026BuildingSetsAreInTheCatalog(t *testing.T) {
 			t.Errorf("%s: %+v", id, e)
 		}
 	}
-	if len(entries) != 3020 || len(byID) != 3020 {
-		t.Errorf("the catalog holds %d entries and %d ids, want 3,020 of each (one entry per id)", len(entries), len(byID))
+	if len(entries) != 3023 || len(byID) != 3023 {
+		t.Errorf("the catalog holds %d entries and %d ids, want 3,023 of each (one entry per id)", len(entries), len(byID))
 	}
 }
 
@@ -174,7 +174,7 @@ func TestProvenanceNamesTheHalloween2026Cosmetics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "3,020"} {
+	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "3,023"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("PROVENANCE.md does not say %q", want)
 		}
@@ -182,7 +182,8 @@ func TestProvenanceNamesTheHalloween2026Cosmetics(t *testing.T) {
 }
 
 // #1344: the refresh for game 1.6.0.0. The console's file (the fork's main, which holds upstream's 1.6.0 commit and the names of the installed game)
-// adds 453 items to the 2,570 of before (456 in the source, 3 held back), retires three and renames 127. These tests pin a sample of what was added (every one of them is an item of the
+// adds 453 items to the 2,570 of before, retires three and renames 127; the three building sets whose ids contain "&" were held back and were added by #1346 (456 added in all, 3,023
+// items). These tests pin a sample of what was added (every one of them is an item of the
 // game: it has a row in volumes.json, which is read from the game's tables), a sample of the renames of both kinds (placeholder names and test-client
 // names), the retired three, and the three building sets whose ids contain "&".
 func TestTheGame160RefreshAddedTheNewItems(t *testing.T) {
@@ -193,6 +194,9 @@ func TestTheGame160RefreshAddedTheNewItems(t *testing.T) {
 		"MTX_Letos_Meeting_Room_Patent":                         "Duke Leto's Office",
 		"MTX_Reception_Room_Patent":                             "Reception Hall",
 		"MTX_Reception_Building_Set_Patent":                     "Reception Hall Building Kit",
+		"MTX_Leto_Chair_&_Desk_pack_Patent":                     "Duke Leto's Desk & Chair", // the three ids with an "&" (#1346)
+		"MTX_Reception_Light_&_Carpet_pack_Patent":              "Reception Hall Light & Carpet Pack",
+		"MTX_Wall_Reliefs_&_Artwork_pack_Patent":                "Wall Reliefs & Artwork Pack",
 		"Taligari_Pistol":                                       "Taligari Denuder",
 		"ChromiumIngot":                                         "Chromium Ingot",
 		"ExplorationSuit_Choam_06_Top":                          "Insulated Stillsuit Garment",
@@ -250,19 +254,25 @@ func TestTheGame160RetiredItemsAreOutOfTheCatalog(t *testing.T) {
 	}
 }
 
-// No entry is blank, and the three building sets whose ids contain "&" are held back (see below).
+// No entry is blank. The three building sets whose ids contain "&" are in the catalog (#1346): the write path takes an id with an "&" only when the catalog lists it
+// (ops.validTemplateID), and the ops tests give each of them on every path that takes an id.
 func TestTheGame160RefreshHasNoBlankEntries(t *testing.T) {
 	for _, e := range entries {
 		if strings.TrimSpace(e.Name) == "" || strings.TrimSpace(e.ID) == "" || e.Category == "" || e.Source == "" {
 			t.Errorf("incomplete entry: %+v", e)
 		}
 	}
-	// The console's source also lists three building sets whose ids contain "&" (Duke Leto's Desk & Chair, Reception Hall Light & Carpet Pack, Wall Reliefs &
-	// Artwork Pack). They are not in the catalog on purpose: the editor's template id pattern (ops.templateRe, and the pattern TestCatalogIsSane holds every
-	// id to) refuses "&", and widening a write-path pattern is not a data change. They are listed in the pull request of #1344 as a follow-up.
-	for _, id := range []string{"MTX_Leto_Chair_&_Desk_pack_Patent", "MTX_Reception_Light_&_Carpet_pack_Patent", "MTX_Wall_Reliefs_&_Artwork_pack_Patent"} {
-		if _, ok := byID[id]; ok {
-			t.Errorf("%s is in the catalog, but the editor's template id pattern refuses it", id)
+	for id, name := range ampersandIDs {
+		e, ok := byID[id]
+		if !ok {
+			t.Errorf("%s is not in the catalog", id)
+			continue
+		}
+		if e.Name != name || e.Category != "buildings" || e.Source != "BuildingSets" || e.RequiredDLC != "" || e.RequiredSteamDLC != "" || e.Group != "" {
+			t.Errorf("%s: %+v", id, e)
+		}
+		if v, ok := Volume(id); !ok || v != 0 {
+			t.Errorf("%s: volume %v %v, want the game's 0", id, v, ok)
 		}
 	}
 }
