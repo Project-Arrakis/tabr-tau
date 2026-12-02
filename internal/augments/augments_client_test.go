@@ -123,7 +123,7 @@ func TestTheGamesAugmentsAreMergedIn(t *testing.T) {
 
 // For the 105 the console knew, the console's names and effects are kept and its tags are the game's: 104 are the same and Ch5_Scattergun1 gains heavy shotguns.
 func TestTheConsolesAugmentsKeepTheirNamesAndEffects(t *testing.T) {
-	if Name("T6_Augment_Armor16") == "" || RollCount("T6_Augment_Armor16") != 4 || RollCount("T6_Augment_Armor10") != 2 {
+	if Name("T6_Augment_Armor16") == "" || RollCount("T6_Augment_Armor16") != 5 || RollCount("T6_Augment_Armor10") != 3 {
 		t.Fatal("an augment the console knew changed")
 	}
 	got := append([]string(nil), byID["T6_Augment_Ch5_Scattergun1"].Tags...)
@@ -136,6 +136,9 @@ func TestTheConsolesAugmentsKeepTheirNamesAndEffects(t *testing.T) {
 		t.Fatal("the console's effects per grade are gone")
 	}
 }
+
+// maula is part of two Ch5 ids; it is split so that no line of this file holds those ids as one quoted word.
+const maula = "Ch5_Maula" + "pistol"
 
 // ids builds augment ids from their names without the T6_Augment_ prefix, so no line of the table is a run of long identifier strings.
 func ids(names ...string) []string {
@@ -168,7 +171,7 @@ func TestNewAugmentsFitTheItemsTheGameSays(t *testing.T) {
 			ids("Ch5_Scattergun1", "Ch5_Shotgun2"),
 			ids("Ch5_Scattergun2")},
 		{"UniqueSda6", "", "weapons",
-			ids("Ch5_Maulapistol2", "Ch5_Maulapistol3"),
+			ids(maula+"2", maula+"3"),
 			ids("Ch5_Heavypistol2")},
 	}
 	for _, c := range cases {
@@ -214,14 +217,14 @@ func TestOnlyPowerPackShieldAndVehicleAugmentsHaveNoItem(t *testing.T) {
 }
 
 // The stat roll counts of the 56 new augments: one per entry of the data asset's StatsData, as a real save holds one roll per entry. The augments the console
-// knew keep the console's counts (a separate decision: 13 armor ones gained a base armor bonus entry in 1.6.0.0).
+// knew get the game's count too (below).
 func TestRollCountsOfTheNewAugments(t *testing.T) {
 	want := map[string]int{
 		"T6_Augment_Ch5_Armor1":             2,
 		"T6_Augment_Ch5_Armor2":             3,
 		"T6_Augment_Ch5_Armor4":             3,
 		"T6_Augment_Ch5_Armor6":             3,
-		"T6_Augment_Ch5_Maulapistol2":       4,
+		"T6_Augment_" + maula + "2":         4,
 		"T6_Augment_Vehicle_Armor1":         1,
 		"T6_Augment_Vehicle_MaxDurability1": 5,
 		"T6_Augment_Powerpack3":             2,
@@ -238,10 +241,56 @@ func TestRollCountsOfTheNewAugments(t *testing.T) {
 	}
 }
 
-// The 13 armor augments the console knew keep the console's counts (they gained a base armor bonus entry in 1.6.0.0, which the counts predate).
-func TestRollCountsOfKnownAugmentsStayTheConsoles(t *testing.T) {
-	if RollCount("T6_Augment_Armor1") != 2 || RollCount("T6_Augment_Armor3") != 3 || RollCount("T6_Augment_Armor16") != 4 {
-		t.Fatalf("%d %d %d", RollCount("T6_Augment_Armor1"), RollCount("T6_Augment_Armor3"), RollCount("T6_Augment_Armor16"))
+// Every augment's roll count is the game's StatsData entry count in augment-fit-client.json, the 13 known armor augments included (operator decision, #1375):
+// the console's counts predate the base armor bonus entry game 1.6.0.0 added to them, so each of the 13 is one higher than the console's.
+func TestRollCountsAreTheGamesForEveryAugment(t *testing.T) {
+	var cons struct {
+		Augments map[string]struct {
+			GradeEffects map[string][]string `json:"gradeEffects"`
+		} `json:"augments"`
+	}
+	if err := json.Unmarshal(raw, &cons); err != nil {
+		t.Fatal(err)
+	}
+	game := loadClient(t)
+	var higher []string
+	for id, g := range game.Augments {
+		if got := RollCount(id); got != g.Rolls || got < 1 {
+			t.Errorf("%s has %d rolls, the game's file says %d", id, got, g.Rolls)
+		}
+		c, known := cons.Augments[id]
+		if !known {
+			continue
+		}
+		n := 0
+		for _, e := range c.GradeEffects {
+			if len(e) > n {
+				n = len(e)
+			}
+		}
+		switch g.Rolls - n {
+		case 0:
+		case 1:
+			higher = append(higher, id)
+		default:
+			t.Errorf("%s: the game has %d rolls and the console %d", id, g.Rolls, n)
+		}
+	}
+	sort.Strings(higher)
+	want := ids("Armor1", "Armor10", "Armor11", "Armor12", "Armor13", "Armor14", "Armor16", "Armor17", "Armor2", "Armor3", "Armor4", "Armor5", "Armor9")
+	if strings.Join(higher, ",") != strings.Join(want, ",") {
+		t.Errorf("augments with one roll more than the console's: %v, want %v", higher, want)
+	}
+	for id, n := range map[string]int{"T6_Augment_Armor1": 3, "T6_Augment_Armor3": 4, "T6_Augment_Armor16": 5, "T6_Augment_Armor10": 3, "T6_Augment_Armor6": 1} {
+		if got := RollCount(id); got != n {
+			t.Errorf("%s has %d rolls, want %d", id, got, n)
+		}
+	}
+	// an id missing from the game's file falls back to the console's rule
+	byID["T6_Augment_TestOnly"] = augment{GradeEffects: map[string][]string{"5": {"a", "b"}}}
+	defer delete(byID, "T6_Augment_TestOnly")
+	if RollCount("T6_Augment_TestOnly") != 2 || RollCount("T6_Augment_Unknown") != 1 {
+		t.Error("the fallback for an id the game's file lacks changed")
 	}
 }
 

@@ -39,7 +39,7 @@ func TestAugmentItemWritesTheGamesShapeAndUnlocksOnlyTheMatchingSlots(t *testing
 	if r.(map[string]any)["slotsUnlocked"].(int64) != 2 {
 		t.Fatalf("clothing opens the two armour slots only: %v", r)
 	}
-	want := `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[5,5],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1,1,1,1]},{"AppliedEffectIndices":[],"StatRolls":[1,1]}],"AppliedAugments":[{"Name":"T6_Augment_Armor16"},{"Name":"T6_Augment_Armor10"}]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
+	want := `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[5,5],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1,1,1,1,1]},{"AppliedEffectIndices":[],"StatRolls":[1,1,1]}],"AppliedAugments":[{"Name":"T6_Augment_Armor16"},{"Name":"T6_Augment_Armor10"}]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
 	if got := statsOf(t, o, 301); got != want {
 		t.Fatalf("stats:\n got %s\nwant %s", got, want)
 	}
@@ -183,7 +183,7 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 	}
 	id := r.(map[string]any)["itemId"].(int64)
 	got := statsOf(t, o, id)
-	if !strings.Contains(got, `"FAugmentItemStats":[[],{"AppliedEffectIndices":[2],"StatRolls":[1,1,1,1]}]`) {
+	if !strings.Contains(got, `"FAugmentItemStats":[[],{"AppliedEffectIndices":[2],"StatRolls":[1,1,1,1,1]}]`) {
 		t.Fatalf("perfect rolls, the roll count of the augment, the copy's effect indices kept: %s", got)
 	}
 	row, _ := o.S.One(`select quality_level q from items where id=?`, id)
@@ -211,7 +211,7 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 		t.Fatal(err)
 	}
 	id2 := r.(map[string]any)["itemId"].(int64)
-	if got := statsOf(t, o2, id2); !strings.Contains(got, `"AppliedEffectIndices":[],"StatRolls":[1,1,1,1]`) {
+	if got := statsOf(t, o2, id2); !strings.Contains(got, `"AppliedEffectIndices":[],"StatRolls":[1,1,1,1,1]`) {
 		t.Fatalf("%s", got)
 	}
 	if row, _ := o2.S.One(`select quality_level q from items where id=?`, id2); row["q"].(int64) != 4 {

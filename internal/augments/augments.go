@@ -8,7 +8,7 @@
 // its tags equals an item tag or is a prefix of it. Like the console, this only offers augments for clothing and weapons.
 //
 // The tags each augment applies to also come from the game's own data (augment-fit-client.json, made by tools/augmentfitgen, #1360); that file adds the
-// augments new in game 1.6.0.0 and, where both have an augment, its tags win. Which items take augments is still only what the console's file lists.
+// augments new in game 1.6.0.0 and, where both have an augment, its tags and stat roll count win. Which items take augments is still only what the console's file lists.
 //
 // It is data and rules only: it never imports the save.
 package augments
@@ -26,8 +26,8 @@ import (
 var raw []byte
 
 // augment-fit-client.json is made from the game's own tables by tools/augmentfitgen (#1360): the tags each augment applies to, its name and its stat roll count,
-// for every augment of the game build it names. It adds the augments the console's file lacks and, for the augments both have, replaces the tags (the one
-// difference is T6_Augment_Ch5_Scattergun1, which the game also applies to heavy shotguns); the console's names and effects are kept.
+// for every augment of the game build it names. It adds the augments the console's file lacks and, for the augments both have, replaces the tags and the stat
+// roll count (the one tag difference is T6_Augment_Ch5_Scattergun1, which the game also applies to heavy shotguns); the console's names and effects are kept.
 //
 //go:embed augment-fit-client.json
 var rawClient []byte
@@ -35,7 +35,7 @@ var rawClient []byte
 type augment struct {
 	Name         string              `json:"name"`
 	Tags         []string            `json:"tags"`
-	Rolls        int                 `json:"rolls"` // stat rolls, from the game's data; only for augments the console's file has no effects for
+	Rolls        int                 `json:"rolls"` // stat rolls, from the game's data (one per StatsData entry)
 	GradeEffects map[string][]string `json:"gradeEffects"`
 	Summary      string              `json:"effectSummary"`
 }
@@ -73,9 +73,10 @@ func init() {
 	for id, g := range c.Augments {
 		a, ok := byID[id]
 		if !ok {
-			a = augment{Name: g.Name, Rolls: g.Rolls}
+			a = augment{Name: g.Name}
 		}
 		a.Tags = g.Tags
+		a.Rolls = g.Rolls
 		byID[id] = a
 	}
 	fittable = map[string]bool{}
@@ -250,16 +251,16 @@ func Check(templateID, name, category string, ids []string) error {
 	return nil
 }
 
-// RollCount is how many stat rolls an augment has: the most effects it lists at any grade (the console's rule; checked
-// against augments applied in a real save).
-//
-// An augment the console's file has effects for keeps that count. One the console does not have gets the game's: one roll per entry of its data asset's
-// StatsData (augment-fit-client.json). The console's counts for 13 armor augments predate the base armor bonus entry that game 1.6.0.0 added to them; that
-// difference is left as it is here.
+// RollCount is how many stat rolls an augment has: one per entry of its data asset's StatsData in the game (augment-fit-client.json), so every roll is
+// written, the base armor bonus entry that game 1.6.0.0 added to 13 armor augments included (operator decision, #1375). Only an augment missing from that
+// file falls back to the console's rule: the most effects it lists at any grade.
 func RollCount(id string) int {
 	a, ok := byID[id]
 	if !ok {
 		return 1
+	}
+	if a.Rolls > 0 {
+		return a.Rolls
 	}
 	n := 0
 	for _, e := range a.GradeEffects {
@@ -269,9 +270,6 @@ func RollCount(id string) int {
 	}
 	if n == 0 && a.Summary != "" {
 		n = len(strings.Split(a.Summary, "; "))
-	}
-	if n == 0 && a.Rolls > 0 {
-		n = a.Rolls
 	}
 	if n == 0 {
 		n = 1
