@@ -1239,6 +1239,7 @@ let RSTABCAT = [], rsStackBusy = false;
 const RSSECTIONS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles']; // the sections of the tab, in the game's order
 const rsStateOdd = (st) => st != 'NotPurchased' && st != 'Purchased';
 const rsLockText = (st) => (st == 'ManuallyLocked' ? 'Locked by the game' : 'Locked or unknown state');
+const rsGroupLearned = (g, ms) => !!g.purchased || !ms.some((m) => !m.purchased); // the marker says purchased, or every piece is
 const rsLockWhy = (st) => (st == 'ManuallyLocked' ? 'The game keeps this entry locked.' : 'The editor leaves an entry in this state alone.');
 // the rows of the tab: those the save lists, and one made-up row (state NotInSave, never sent anywhere) for each entry of the editor's table the save does not list
 function rsTabRows() {
@@ -1259,11 +1260,11 @@ function rsCards() {
       const canBuy = ms.filter((m) => m.actionable && !m.unlocked), held = left.filter((m) => !m.notInSave && !m.actionable), absent = ms.filter((m) => m.notInSave);
       c.words.push(...ms.map((m) => m.name));
       if (!r.notInSave && rsStateOdd(r.state)) { c.kind = 'lock'; c.text = rsLockText(r.state); c.more = rsLockWhy(r.state); c.hint = 'The editor does not act on this entry'; }
-      else if (r.purchased || !left.length) {
+      else if (rsGroupLearned(r, ms)) {
         c.learned = true;
         const broken = ms.filter((m) => m.needsRepair);
         if (broken.length) { c.kind = 'fix'; c.act = 'rsUnlockStack'; c.fix = broken.length; c.text = `Needs repair: purchased, ${nn(broken.length, 'piece is', 'pieces are')} missing its recipe`; c.more = 'Click to repair'; c.hint = `Click to repair the unlock of ${broken.map((m) => m.name).join(', ')}`; }
-        else { c.kind = 'ok'; c.text = 'Purchased'; c.more = nn(ms.length, 'piece', 'pieces'); c.hint = 'Every piece of this entry is purchased'; }
+        else { c.kind = 'ok'; c.text = 'Purchased'; c.more = nn(ms.length, 'piece', 'pieces'); c.hint = bought.length == ms.length ? 'Every piece of this entry is purchased' : `${bought.length} of ${nn(ms.length, 'piece', 'pieces')} purchased; the entry itself is marked purchased`; if (bought.length < ms.length) c.more = `${bought.length} of ${nn(ms.length, 'piece', 'pieces')}`; }
       } else if (canBuy.length) {
         c.act = 'rsUnlockStack'; c.part = bought.length > 0;
         c.text = c.part ? `${bought.length} of ${ms.length} pieces purchased` : 'Not purchased';
@@ -3809,9 +3810,10 @@ const A = {
     if (rsStackBusy || !RS) return;
     const rows = rsTabRows(), g = rows.find((r) => r.itemKey == d.key && !r.stackOf);
     const ms = g ? rows.filter((r) => r.stackOf == g.itemKey) : [];
-    const keys = ms.filter((r) => r.actionable && !r.unlocked).map((r) => r.itemKey);
+    const learned = !!g && rsGroupLearned(g, ms); // a purchased group's card says it repairs: it sends the broken pieces only, never one it does not name
+    const keys = ms.filter((r) => r.actionable && !r.unlocked && (!learned || r.needsRepair)).map((r) => r.itemKey);
     if (!keys.length) return;
-    const held = ms.filter((r) => !r.notInSave && !r.purchased && !r.actionable).length, absent = ms.filter((r) => r.notInSave).length;
+    const held = learned ? 0 : ms.filter((r) => !r.notInSave && !r.purchased && !r.actionable).length, absent = learned ? 0 : ms.filter((r) => r.notInSave).length;
     rsStackBusy = true;
     return act(async () => {
       let done = 0;
@@ -3821,7 +3823,7 @@ const A = {
         const rest = keys.length - done - 1;
         throw new Error(`${done ? nn(done, 'piece', 'pieces') + ' of ' + g.name + ' unlocked, then: ' : ''}${e.message}${rest > 0 ? `; the other ${rest} ${rest == 1 ? 'was' : 'were'} not tried` : ''}`);
       }
-      toast(`Research unlocked: ${nn(done, 'piece', 'pieces')} of ${g.name}${held ? `; ${nn(held, 'piece', 'pieces')} left out (locked by the game, or in a state the editor does not know)` : ''}${absent ? `; ${nn(absent, 'piece is', 'pieces are')} not in your save yet` : ''}` + NOT_SAVED);
+      toast(`${learned ? 'Unlock repaired' : 'Research unlocked'}: ${nn(done, 'piece', 'pieces')} of ${g.name}${held ? `; ${nn(held, 'piece', 'pieces')} left out (locked by the game, or in a state the editor does not know)` : ''}${absent ? `; ${nn(absent, 'piece is', 'pieces are')} not in your save yet` : ''}` + NOT_SAVED);
     }, null).finally(() => { rsStackBusy = false; });
   },
   crfilter: () => { crQ = val('crq'); craftingList(); },

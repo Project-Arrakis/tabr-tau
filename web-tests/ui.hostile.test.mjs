@@ -1272,6 +1272,52 @@ test('Research tab Water Discipline: a second click on a group card while it run
   ui.dom.window.close();
 });
 
+test('Research tab Water Discipline: a purchased group that needs repair sends only the broken pieces, never one it does not name (#1352)', async () => {
+  const rows = waterTabRows().map((r) => {
+    if (r.itemKey == 'DA_GRP_Suit') return { ...r, state: 'Purchased', purchased: true };
+    if (r.itemKey == 'RCP_Suit_Top') return { ...r, state: 'Purchased', purchased: true, needsRepair: true, materialized: false, unlocked: false };
+    return r; // RCP_Suit_Boots stays NotPurchased and actionable
+  });
+  const ui = await waterTab(rows);
+  const c = cardOf(ui, 'Insulated Stillsuit');
+  assert.equal(c.className, 'rscard rs-fix');
+  assert.equal(c.getAttribute('title'), 'Click to repair the unlock of Suit Top', 'the card names only the broken piece');
+  ui.click('#rsout button[data-key="DA_GRP_Suit"]'); await ui.settle();
+  assert.deepEqual(unlockPosts(ui), [{ item_key: 'RCP_Suit_Top' }], 'the piece that is not purchased is not bought by a repair');
+  assert.ok(ui.doc.querySelector('#toast').textContent.includes('Unlock repaired: 1 piece of Insulated Stillsuit'), ui.doc.querySelector('#toast').textContent);
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: a group marked purchased whose pieces are not says so truthfully in its hint (#1352)', async () => {
+  const rows = waterTabRows().map((r) => (r.itemKey == 'DA_GRP_Suit' ? { ...r, state: 'Purchased', purchased: true } : r));
+  const ui = await waterTab(rows);
+  const c = cardOf(ui, 'Insulated Stillsuit');
+  assert.equal(c.className, 'rscard rs-ok');
+  assert.equal(c.getAttribute('title'), '0 of 2 pieces purchased; the entry itself is marked purchased');
+  assert.ok(!c.getAttribute('title').includes('Every piece'));
+  assert.equal(c.querySelector('.rsx').textContent, '0 of 2 pieces');
+  assert.equal(cardOf(ui, 'Heavy Armor').getAttribute('title'), 'Every piece of this entry is purchased', 'a group whose every piece is purchased keeps the plain sentence');
+  assert.equal(c.querySelector('[data-act]'), null);
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: after a refusal the next click, on another group or the same one, still runs (#1352)', async () => {
+  let calls = 0;
+  const post = { '/api/player/research/unlock': () => (++calls == 1 ? { __fail: 'Refused: not now', __status: 400 } : { ok: true }) };
+  const get = { '/api/player/research': { rows: waterTabRows(), tabEntries: [] } };
+  const ui = await boot({ get, post });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="player:research"]'); await ui.settle();
+  ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
+  ui.click('#rsout button[data-key="DA_GRP_Suit"]'); await ui.settle();
+  assert.deepEqual(unlockPosts(ui), [{ item_key: 'RCP_Suit_Top' }], 'the refusal stops the first run');
+  ui.click('#rsout button[data-key="DA_GRP_Bike"]'); await ui.settle();
+  assert.deepEqual(unlockPosts(ui), [{ item_key: 'RCP_Suit_Top' }, { item_key: 'RCP_Bike_Engine' }], 'another group is not held back by the refused run');
+  ui.click('#rsout button[data-key="DA_GRP_Suit"]'); await ui.settle();
+  assert.deepEqual(unlockPosts(ui).slice(2), [{ item_key: 'RCP_Suit_Top' }, { item_key: 'RCP_Suit_Boots' }], 'the same group runs again');
+  ui.dom.window.close();
+});
+
 test('Research tab Water Discipline: the state of a group marker decides its card (#1352)', async () => {
   const base = waterTabRows();
   const mk = (st, patch = {}) => base.map((r) => (r.itemKey == 'DA_GRP_Suit' ? { ...r, state: st, ...patch } : r));
