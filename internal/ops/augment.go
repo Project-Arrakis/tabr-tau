@@ -3,7 +3,9 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
+	"sync"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/apierr"
 	"github.com/Project-Arrakis/tabr-tau/internal/augments"
@@ -20,6 +22,38 @@ func fitOf(template string) augments.Fit {
 func checkAugments(template string, ids []string) error {
 	name, _ := catalog.Name(template)
 	return augments.Check(template, name, catalog.Category(template), ids)
+}
+
+// unfittedAugment is an augment the game has (an item of the catalog) that the fit data does not list, so it cannot be fitted to gear (#1360).
+type unfittedAugment struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+var (
+	unfittedOnce sync.Once
+	unfittedList []unfittedAugment
+)
+
+// unfittedAugments lists the augment items of the catalog that are not in the augment fit data, by name. Their schematics are not
+// augments and are left out. It reads only the catalog and the fit data, so it says "the fit data lacks these" and never guesses what they fit.
+func unfittedAugments() []unfittedAugment {
+	unfittedOnce.Do(func() {
+		unfittedList = []unfittedAugment{}
+		for _, e := range catalog.All() {
+			if e.Source != "Augments" || !augments.IsStandalone(e.ID) || augments.Known(e.ID) || strings.HasSuffix(e.ID, "_Schematic") {
+				continue
+			}
+			unfittedList = append(unfittedList, unfittedAugment{ID: e.ID, Name: e.Name})
+		}
+		sort.Slice(unfittedList, func(i, j int) bool {
+			if unfittedList[i].Name != unfittedList[j].Name {
+				return unfittedList[i].Name < unfittedList[j].Name
+			}
+			return unfittedList[i].ID < unfittedList[j].ID
+		})
+	})
+	return unfittedList
 }
 
 // augmentIDs reads the "augments" argument: a list of augment ids, empty ones dropped.
@@ -164,7 +198,11 @@ func (o *Ops) AugmentOptions(a Args) (any, error) {
 	for _, ap := range augments.ReadApplied(stats) {
 		applied = append(applied, map[string]any{"id": ap.ID, "name": augments.Name(ap.ID), "quality": string(ap.Quality)})
 	}
-	return map[string]any{"template_id": tmpl, "kind": f.Kind, "limit": f.Limit, "options": f.Options, "applied": applied}, nil
+	out := map[string]any{"template_id": tmpl, "kind": f.Kind, "limit": f.Limit, "options": f.Options, "applied": applied}
+	if f.Limit > 0 { // an item that takes augments: say which of the game's augments the fit data cannot offer for it (#1360)
+		out["unfitted"] = unfittedAugments()
+	}
+	return out, nil
 }
 
 // AugmentItem sets the augments on an item in the player's inventory: args item_id, augments (the full list wanted, empty to

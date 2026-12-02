@@ -218,3 +218,41 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 		t.Fatalf("the grade given is kept: %v", row)
 	}
 }
+
+// #1360: the fit data (July 2026) lacks the 56 augments added in game 1.6.0.0, so none can be fitted. The options say so for an item that takes augments, by name,
+// and every id listed is refused by Check as before; nothing is offered for them, and the schematics (items, not augments) are not in the list.
+func TestAugmentOptionsNameTheAugmentsTheFitDataLacks(t *testing.T) {
+	o := &Ops{S: testsave.PlayerWithSQL(t, augmentWorld)}
+	r, err := o.AugmentOptions(Args{"template_id": helmet})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := r.(map[string]any)
+	list, ok := m["unfitted"].([]unfittedAugment)
+	if !ok || len(list) != 56 {
+		t.Fatalf("the 56 augments new in 1.6.0.0 are named: %v", m["unfitted"])
+	}
+	have := map[string]bool{}
+	for _, a := range list {
+		have[a.ID] = true
+		if a.Name == "" || strings.HasSuffix(a.ID, "_Schematic") || augments.Known(a.ID) {
+			t.Fatalf("not an augment the fit data lacks: %v", a)
+		}
+	}
+	for _, id := range []string{"T6_Augment_Ch5_BR2", "T6_Augment_Powerpack1", "T6_Augment_Shield4", "T6_Augment_Vehicle_Armor1"} {
+		if !have[id] {
+			t.Fatalf("%s is missing from the list", id)
+		}
+		if err := checkAugments(helmet, []string{id}); err == nil || !strings.Contains(err.Error(), "does not fit") {
+			t.Fatalf("%s must still be refused: %v", id, err)
+		}
+		for _, op := range m["options"].([]augments.Option) {
+			if op.ID == id {
+				t.Fatalf("%s must not be offered", id)
+			}
+		}
+	}
+	if r, _ = o.AugmentOptions(Args{"template_id": "SolarisCoin"}); r.(map[string]any)["unfitted"] != nil {
+		t.Fatal("an item that takes no augments has no augment block to put the note in")
+	}
+}
