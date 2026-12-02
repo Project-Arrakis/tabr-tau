@@ -142,10 +142,10 @@ test('a decree id finds its picture; an unmatched decree, an unknown id and a ho
     assert.ok(fs.existsSync(path.join(lccDir, 'art', a.file)));
   }
   assert.equal(L.decreeAsset(12).fallback, true);
-  // every id the editor's decree table has: only the plain SpecialVendorActive row is without a picture
+  // every id the editor's decree table has: only the plain SpecialVendorActive row and the five decrees of game 1.6.0.0 (named in #1362; no picture for them yet) are without a picture
   const names = JSON.parse(read('internal', 'ops', 'decree-names.json')).decrees;
   const without = Object.keys(names).filter((id) => L.decreeAsset(id).fallback);
-  assert.deepEqual(without, ['SpecialVendorActive']);
+  assert.deepEqual(without, ['DampeningControllersRemoved', 'FavoredSurvivors', 'WaterRationsEased', 'StolenGoodsRecovery', 'IncreasedCompetitionDirective', 'SpecialVendorActive']);
 });
 
 test('the base of the art folder is a path on this origin: an address with a scheme, a host or a script is refused', () => {

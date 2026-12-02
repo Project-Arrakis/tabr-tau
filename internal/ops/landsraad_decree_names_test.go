@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -75,5 +76,53 @@ func TestAnUnknownDecreeIdStillComesThroughWithoutAName(t *testing.T) {
 	}
 	if d["display_name"] != "" || d["name_known"] != false || d["decree_name"] != "SomeNewDecreeFromAPatch" {
 		t.Errorf("unknown decree: %v", d)
+	}
+}
+
+// #1362: game 1.6.0.0 added five decrees (row ids 6438 to 6442 in a post-update save) that decree-names.json lacked, so the editor showed each with the raw id and name_known false. These are the
+// 16 decree ids of a save read after the update: the 15 rows of the game's DT_LandsraadDecrees (build 26983797) and the plain SpecialVendorActive row the save also holds. Every one must come
+// through with the game's name; only the plain row (no row in the game's table) is the editor's own wording.
+func TestEveryDecreeIdOfAPostUpdateSaveHasAName(t *testing.T) {
+	want := map[string]string{
+		"ExperienceRateIncrease":        "Scholarly Collaboration",
+		"RangedDamageIncreased":         "In Honor of the Fallen (Ranged)",
+		"MeleeDamageIncreased":          "In Honor of the Fallen (Melee)",
+		"CraftingCostReduced":           "CHOAM Production Contract",
+		"DropInventoryOnDefeatActive":   "The Right of Salvage",
+		"RepairAndRefiningTimes":        "CHOAM Refining Contract",
+		"SpecialVendorActive_Vehicles":  "Exclusive Vehicle Import Rights",
+		"SpecialVendorActive_Weapons":   "Exclusive Weapon Import Rights",
+		"SpecialVendorActive_Armor":     "Exclusive Armor Import Rights",
+		"SpecialVendorActive_Utilities": "Exclusive Tool Import Rights",
+		"DampeningControllersRemoved":   "Dampening Controllers Removed",
+		"FavoredSurvivors":              "Favored Survivors",
+		"WaterRationsEased":             "Water Rations Eased",
+		"StolenGoodsRecovery":           "Notice: Stolen Goods Recovery",
+		"IncreasedCompetitionDirective": "CHOAM Increased Competition Directive",
+		"SpecialVendorActive":           "Special Vendor",
+	}
+	var sb strings.Builder
+	sb.WriteString("delete from landsraad_decree_rotation;\ndelete from landsraad_decree_term;\ndelete from landsraad_decrees;\n")
+	n := 0
+	for id := range want {
+		n++
+		sb.WriteString("insert into landsraad_decrees(id, decree_name, disabled, weight) values (" + strconv.Itoa(6400+n) + ", '" + id + "', 1, 1.0);\n")
+	}
+	o := &Ops{S: testsave.PlayerWithSQL(t, sb.String())}
+	rows := decreeRows(t, o)
+	if len(rows) != len(want) {
+		t.Fatalf("the test save has %d decrees, want %d", len(rows), len(want))
+	}
+	for id, name := range want {
+		d := rows[id]
+		if d["display_name"] != name {
+			t.Errorf("%s: display_name %q, want %q", id, d["display_name"], name)
+		}
+		if known := id != "SpecialVendorActive"; d["name_known"] != known {
+			t.Errorf("%s: name_known %v, want %v", id, d["name_known"], known)
+		}
+		if e, _ := d["effect"].(string); e == "" && id != "SpecialVendorActive" {
+			t.Errorf("%s has no effect line", id)
+		}
 	}
 }
