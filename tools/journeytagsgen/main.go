@@ -6,7 +6,7 @@
 // It only adds. A name, child list or tag set the catalog already has is kept as it is (a difference is reported), a story journey gets names, the
 // order of its nodes and the tags its nodes set, a Landsraad journey (DA_LDR_*) gets the tags its nodes set only (as the catalog's own Landsraad
 // journeys have), and a contract gets the tags the game sets when it completes. A node the dump gives no name or tags for is not added, so tau shows
-// its id and sets no tags, as before.
+// its id and counts no tags, as before.
 package main
 
 import (

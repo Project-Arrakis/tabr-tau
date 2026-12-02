@@ -39,6 +39,10 @@ func loadAdded(t *testing.T) added {
 // sha256 of the catalog as it was before 1.6.0.0 (git blob 62bd7f08), read as JSON and written with sorted keys, so the layout does not matter.
 const catalogBefore1600 = "6efec4ff11157e1e594df4684e8241db01aec1696e18200ae0b16fc3b7c83787"
 
+// sha256 of the whole catalog as it is with the 1.6.0.0 additions, read the same way: it pins their values (names, order of children, tags), which the
+// comparison above takes out before it hashes. A change to the file that is meant is made with tools/journeytagsgen and this hash is updated with it.
+const catalogWith1600 = "4191c9bf84c50207893a241d3ec017dd450116cb0ac43f57f5232141eb2ff3bc"
+
 func canonical(t *testing.T, doc map[string]any) string {
 	t.Helper()
 	b, err := json.Marshal(doc)
@@ -160,7 +164,7 @@ func TestPolarCapContracts(t *testing.T) {
 			t.Errorf("%s: tags %v", id, tags)
 		}
 		for _, tag := range tags {
-			// a tag that hides a character is never set by marking a contract complete
+			// a tag that hides a character is not listed (the generator's rule, as for the Planetologist trainers)
 			if strings.Contains(strings.ToLower(tag), "invisible") {
 				t.Errorf("%s sets %s", id, tag)
 			}
@@ -269,5 +273,16 @@ func TestCatalogCounts(t *testing.T) {
 		if got[0] != got[1] {
 			t.Errorf("%s: %d, want %d", what, got[0], got[1])
 		}
+	}
+}
+
+// The added entries themselves are pinned: an invented tag, a reworded name or two children swapped changes the hash.
+func TestCatalogWithTheAdditionsIsPinned(t *testing.T) {
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if got := canonical(t, doc); got != catalogWith1600 {
+		t.Errorf("the catalog is not the one this test pins (sha256 %s): an entry, new or old, changed", got)
 	}
 }

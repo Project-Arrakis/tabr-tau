@@ -170,7 +170,7 @@ type walked struct {
 }
 
 // keepTags drops a tag that only hides a character (its name says "invisible"): the catalog's own entries leave such a tag out (the four Planetologist
-// trainer contracts do not set Derek Chinara's InvisibleInCamp), because marking something complete must not make a character vanish. A tag that shows
+// trainer contracts do not list Derek Chinara's InvisibleInCamp): an inferred rule, not one the file states. A tag that shows
 // a character is kept, as the catalog's entries keep them.
 func keepTags(tags []string) (keep, dropped []string) {
 	for _, t := range tags {
