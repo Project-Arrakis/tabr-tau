@@ -59,6 +59,7 @@ These console features are not in tabr-tau, and the page no longer shows a disab
 | **Intel** | The points that pay for the research tree (capped at 2,779). |
 | **Journey node** | One step of the Story, Contract, Codex or Tutorial lists. |
 | **Specialization track** | One of the five tracks (Combat, Crafting, Exploration, Gathering, Sabotage) with its XP, level and keystones. |
+| **Does nothing in game 1.6.0** | A note under the item picker of Give item (and the care package editor) for an emote whose ability the game removed in 1.6.0.0: the emote table still lists the item, but the ability that plays it is gone from the client, so the item can be given and using it does nothing. Today that is `Emote_Chestpump` (Heartbeat of War) only: of the 39 emotes in the catalog, 38 still have their ability. Display only; the give is not blocked. |
 | **Grade** | The quality level of an item, 0 to 5. |
 
 ## How saving works

@@ -238,7 +238,7 @@ async function editInput(t, fn, okMsg, immediate = false) {
 const val = (id) => $('#' + id).value;
 
 // ---------- item names: one catalog, one picker, used by every place that asks for or shows an item
-let CATALOG = null; // { list: [{ id, name, kind, label }], byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic) }
+let CATALOG = null; // { list: [{ id, name, kind, label }], byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic), noAbility: Set(ids of emotes whose ability the game removed) }
 let EXTRA_IDS = new Set(); // ids in this save that the catalog lacks
 // An item and its schematic are two catalog entries with one name (the catalog files the schematic under the category "schematics"). The picker row of a
 // schematic says so, so that the two rows are never alike: "Item name" and "Item name (schematic)". Several of one kind with one name carry their template id too.
@@ -262,7 +262,7 @@ async function loadCatalog(extraIds = []) {
     const byLabel = new Map(list.map((e) => [e.label.toLowerCase(), e.id]));
     // a schematic whose name no other entry has is still found by the bare name, as before the rows said what they are
     for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(e.name.toLowerCase())) byLabel.set(e.name.toLowerCase(), e.id);
-    CATALOG = { list, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)) };
+    CATALOG = { list, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
   }
   // ids that exist in this save but not in the catalog stay selectable by their id
   const extra = extraIds.filter((id) => id && !CATALOG.byId.has(id)).map((id) => ({ id, label: id }));
@@ -317,6 +317,8 @@ async function showGiveAugments(pick = 'gt', boxId = 'gaug', prefix = 'ga', grad
   if (!box) return;
   setHTML(box, html``);
   if (!t) return;
+  // #1378: an emote whose ability is gone from the client (the game's emote table still names it) can be given, but using it does nothing. It takes no augments, so the box says that instead.
+  if (CATALOG && CATALOG.noAbility && CATALOG.noAbility.has(t)) { setHTML(box, emoteNoAbilityNote(t)); return; }
   try {
     const fit = await api('/api/items/augment-options', { template_id: t });
     fit.options.forEach((o) => AUG_NAMES.set(o.id, o.name));
@@ -340,6 +342,7 @@ const augSlots = (prefix, fit, applied) => html`${Array.from({ length: fit.limit
 // One layout for both places that draw the pair (#1136): a heading row with the one grade of the added augments beside it, then one slot per line under it, all the same width.
 // #1360: some augments the game has are for items this editor does not fit augments to (power packs, shields, vehicle parts), so the lists above cannot offer them; the block says so, and that they can still be given as items.
 const augUnfittedNote = (fit) => (fit.unfitted && fit.unfitted.length ? html`<p class="mut aug-unfitted" title="${fit.unfitted.map((a) => a.name).join(', ')}">${fit.unfitted.length} augments the game has are for items this editor cannot fit augments to (for example ${fit.unfitted[0].name}), so they cannot be fitted here. They can still be given as items.</p>` : '');
+const emoteNoAbilityNote = (id) => html`<p class="mut emote-noability" title="${id}">Does nothing in game 1.6.0 (its ability was removed). It can still be given.</p>`;
 const augBlock = (prefix, fit, applied, gradeId) => html`<div class="augbox"><div class="aug-head"><b>Augments</b>${augGradeSel(gradeId)}</div><div class="aug-slots">${augSlots(prefix, fit, applied)}</div>${augUnfittedNote(fit)}</div>`;
 const augPicked = (prefix, n) => Array.from({ length: n }, (_, i) => { const e = $('#' + prefix + i); return e ? e.value : ''; }).filter(Boolean);
 const augGradeSel = (id) => html`<label>Grade of added augments <select id="${id}">${[1, 2, 3, 4, 5].map((n) => html`<option ${n == 5 ? 'selected' : ''}>${n}</option>`)}</select></label>`;
