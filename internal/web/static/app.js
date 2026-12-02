@@ -1113,9 +1113,9 @@ async function playerSection(s) {
   } else if (s == 'research') {
     const rsAns = await api('/api/player/research');
     RS = rsAns.rows;
-    // a save with no Polar entry (or none of the chosen Polar category) has no such view or filter to stay on
-    if (rsCat == 'Polar' && !RS.some((r) => r.tab == 'Polar')) { rsCat = ''; rsPCat = ''; rsGroup = ''; }
-    if (rsPCat && !RS.some((r) => r.tab == 'Polar' && r.category == rsPCat)) rsPCat = '';
+    // a save with no entry on the Water Discipline tab (or none of the chosen category of it) has no such view or filter to stay on
+    if (rsCat == RSTAB && !RS.some((r) => r.tab == RSTABNAME)) { rsCat = ''; rsPCat = ''; rsGroup = ''; }
+    if (rsPCat && !RS.some((r) => r.tab == RSTABNAME && r.category == rsPCat)) rsPCat = '';
     RSRESET = { entries: rsAns.resetCount || 0, recipes: rsAns.resetRecipes || 0, sets: rsAns.resetSets || 0 };
     h.push(html`<div class="card d-panel"><h3 class="d-head">Research</h3><div class="row">${tip('rstip', 'Buys every entry that unlocks a recipe or a building set and adds what it unlocks.', html`<button class="b d-btn primary" data-act="rsAll" aria-describedby="rstip">Unlock all research</button>`)}</div><div id="rshead"></div><div id="rsout"></div></div>`);
   } else if (s == 'crafting') {
@@ -1223,22 +1223,24 @@ function skillsList() {
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
 // missing shows Repair unlock.
 let RS = null, RSRESET = { entries: 0, recipes: 0, sets: 0 }, CR = null, rsCat = '', rsPCat = '', rsGroup = '', rsQ = '', crCat = '', crQ = '';
-const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Augmentations', 'Polar', 'Uniques', 'Essentials'];
-// The Polar tab of game 1.6.0.0 is one button: its entries keep their own category (a second filter) and are not counted under the main buttons.
+// The Water Discipline tab of game 1.6.0.0 is one button, named like the game's tab: its entries keep their own category (a second filter) and are not counted under the main buttons.
+// The main category button of the same name stays; RSTAB is the value of the tab button (never a category name), RSTABNAME the `tab` of its rows. The tab button shows no count: a count of rows would not be the game's cards (a group is one card).
+const RSTABNAME = 'Water Discipline', RSTAB = 'tab:' + RSTABNAME;
+const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Augmentations', RSTAB, 'Uniques', 'Essentials'];
 // what Unlock all says about the entries it left alone: the game keeps them locked, or their state is one the editor does not know
 const skippedNote = (r) => (r.skippedLocked ? `; ${nn(r.skippedLocked, 'entry', 'entries')} left out (locked by the game, or in a state the editor does not know)` : '');
-const rsIn = (r, c) => (c == 'Polar' ? r.tab == 'Polar' : r.category == c && r.tab != 'Polar');
+const rsIn = (r, c) => (c == RSTAB ? r.tab == RSTABNAME : r.category == c && r.tab != RSTABNAME);
 const LISTMAX = 400;
 function researchList() {
   if (!RS || !$('#rsout')) return;
-  const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat)).filter((r) => rsCat != 'Polar' || !rsPCat || r.category == rsPCat);
+  const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat)).filter((r) => rsCat != RSTAB || !rsPCat || r.category == rsPCat);
   const groups = [...new Set(inCat.map((r) => r.productGroup))].sort();
   const words = rsQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => [r.name, r.itemKey, r.type, r.productGroup].join(' ').toLowerCase().includes(w)));
   const done = RS.filter((r) => r.unlocked).length;
   const rsFiltered = !!(rsQ.trim() || rsGroup);
-  setHTML($('#rshead'), html`<div class="sub"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.filter((c) => c != 'Polar' || RS.some((r) => r.tab == 'Polar')).map((c) => html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}">${c} (${RS.filter((r) => rsIn(r, c)).length})</button>`)}</div>
-    <div class="row">${rsCat == 'Polar' ? html`<select id="rsPCat" aria-label="Category on the Polar tab"><option value="">All Polar categories</option>${[...new Set(RS.filter((r) => r.tab == 'Polar').map((r) => r.category))].sort().map((g) => html`<option ${g == rsPCat ? 'selected' : ''}>${g}</option>`)}</select>` : ''}${rsCat ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
+  setHTML($('#rshead'), html`<div class="sub"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.filter((c) => c != RSTAB || RS.some((r) => r.tab == RSTABNAME)).map((c) => (c == RSTAB ? html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}" title="The Water Discipline tab of the game's Research screen (1.6.0.0), with its own categories">${RSTABNAME}</button>` : html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}">${c} (${RS.filter((r) => rsIn(r, c)).length})</button>`))}</div>
+    <div class="row">${rsCat == RSTAB ? html`<select id="rsPCat" aria-label="Category on the Water Discipline tab"><option value="">All categories of the tab</option>${[...new Set(RS.filter((r) => r.tab == RSTABNAME).map((r) => r.category))].sort().map((g) => html`<option ${g == rsPCat ? 'selected' : ''}>${g}</option>`)}</select>` : ''}${rsCat ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
     <input id="rsq" aria-label="Filter the research" placeholder="Filter by name, key, type or group" size="34" value="${rsQ}"><button class="b sec d-btn" data-act="rsfilter">Filter</button><button class="b sec d-btn" data-act="rsclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'entry', 'entries', rsFiltered)}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${done} of ${RS.length} entries unlocked in all.</span></div>
     <div class="row">${RSRESET.entries ? tip('rsresetnote', `Puts the research back to what a new character has: every bought entry except the four a new character starts with goes back to not bought, and the ${nn(RSRESET.recipes, 'recipe', 'recipes')} and ${nn(RSRESET.sets, 'building set', 'building sets')} they gave are taken out again. After a typed confirmation, in one edit. Intel is not given back.`, html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote">Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button>`) : html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote" disabled>Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button><span class="mut" id="rsresetnote">Nothing to reset: no entry beyond the four a new character starts with is bought.</span>`}</div>`);
@@ -1254,7 +1256,7 @@ function craftingList() {
   const words = crQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => words.every((w) => [r.name, r.recipeId, r.category, r.source].join(' ').toLowerCase().includes(w)));
   const known = CR.filter((r) => r.known).length;
-  setHTML($('#crhead'), html`<div class="sub"><button data-crcat="" class="${crCat == '' ? 'on' : ''}">All (${CR.length})</button>${RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != 'Polar').map((c) => html`<button data-crcat="${c}" class="${crCat == c ? 'on' : ''}">${c} (${CR.filter((r) => r.category == c).length})</button>`)}</div>
+  setHTML($('#crhead'), html`<div class="sub"><button data-crcat="" class="${crCat == '' ? 'on' : ''}">All (${CR.length})</button>${RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => html`<button data-crcat="${c}" class="${crCat == c ? 'on' : ''}">${c} (${CR.filter((r) => r.category == c).length})</button>`)}</div>
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known} of ${CR.length} known.</span></div>`);
   setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => html`<span title="${r.recipeId}">${r.name}</span>${r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : ''}` }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },

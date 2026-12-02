@@ -142,7 +142,7 @@ func researchCategory(key string) string {
 
 func researchProductGroup(key, category string) string {
 	if n, ok := gameResearch[key]; ok {
-		return n.group
+		return n.category
 	}
 	v := strings.ToLower(key)
 	switch {
@@ -166,7 +166,7 @@ func researchProductGroup(key, category string) string {
 	return "Salvage Products"
 }
 
-// researchTab is the Research screen's tab an entry sits on when it is not one of the main ones: "Polar" for the entries of the polar chapter (game 1.6.0.0), else "".
+// researchTab is the Research screen's tab an entry sits on when it is not one of the main ones: "Water Discipline" for the entries of the Water Discipline tab (game 1.6.0.0), else "".
 func researchTab(key string) string { return gameResearch[key].tab }
 
 func recipeCategory(id string) string {
@@ -208,7 +208,7 @@ type ResearchRow struct {
 	Name         string `json:"name"`
 	Category     string `json:"category"`
 	ProductGroup string `json:"productGroup"`
-	Tab          string `json:"tab,omitempty"` // "Polar" for the entries of the polar tab (game 1.6.0.0); empty on the main tabs
+	Tab          string `json:"tab,omitempty"` // "Water Discipline" for the entries of the Water Discipline tab (game 1.6.0.0); empty on the main tabs
 	Type         string `json:"type"`
 	State        string `json:"state"`
 	IsNew        bool   `json:"isNew"`
