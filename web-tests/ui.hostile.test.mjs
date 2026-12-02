@@ -1073,6 +1073,55 @@ test('Research and Crafting: categories, filter, hostile names as text, and Unlo
   ui.dom.window.close();
 });
 
+test('Research: the Polar tab is one button before Uniques, keeps its own categories, and Unlock posts the polar key (#1342)', async () => {
+  const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, actionable: true, ...o });
+  const tower = 'BLD_WaterTower_Patent';
+  const research = { rows: [rr('RCP_Rifle', { name: 'Rifle' }),
+    rr(tower, { name: 'Water Tower', category: 'Water Discipline', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', unlockKind: 'building', unlockId: 'WaterTower_Patent' }),
+    rr('BLD_IceRefinery_Patent', { name: 'Ice Refinery', category: 'Construction', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', unlockKind: 'building', unlockId: 'IceRefinery_Patent' }),
+    rr('BLD_AmmoContainer_Patent', { name: 'Ammo Container', category: 'Construction', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', state: 'ManuallyLocked', locked: true, actionable: false, unlockKind: 'building', unlockId: 'AmmoContainer_Patent' }),
+    rr('RCP_SandbikeHull_Insulated_6_Recipe', { name: 'Sandbike Hull Insulated 6', category: 'Vehicles', productGroup: 'Polar Products' })] };
+  const ui = await boot({ get: { '/api/player/research': research }, post: { '/api/player/research/unlock': { ok: true, alreadyPurchased: false } } });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="player:research"]'); await ui.settle();
+  const strip = [...ui.doc.querySelectorAll('[data-rscat]')].map((b) => b.dataset.rscat);
+  assert.ok(strip.indexOf('Polar') > 0 && strip.indexOf('Polar') == strip.indexOf('Uniques') - 1, 'Polar sits just before Uniques: ' + strip.join('|'));
+  assert.equal(ui.doc.querySelector('[data-rscat="Polar"]').textContent, 'Polar (3)');
+  assert.equal(ui.doc.querySelector('[data-rscat="Water Discipline"]').textContent, 'Water Discipline (0)', 'a Polar entry is counted under the Polar button only');
+  assert.equal(ui.doc.querySelector('[data-rscat="Construction"]').textContent, 'Construction (0)');
+  assert.equal(ui.doc.querySelector('[data-rscat=""]').textContent, 'All (5)');
+  ui.click('[data-rscat="Polar"]'); await ui.settle();
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 3);
+  assert.equal(ui.doc.querySelectorAll('[data-act="rsUnlock"]').length, 2, 'an entry the game keeps locked has no Unlock');
+  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('Locked by the game'));
+  assert.ok(ui.doc.querySelector('#rsPCat'), 'the Polar view has its own category filter');
+  assert.deepEqual([...ui.doc.querySelectorAll('#rsPCat option')].map((o) => o.textContent), ['All Polar categories', 'Construction', 'Water Discipline']);
+  const sel = ui.doc.querySelector('#rsPCat'); sel.value = 'Water Discipline';
+  sel.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);
+  assert.ok(ui.doc.querySelector('#rsout').textContent.includes('Water Tower'));
+  ui.click('[data-act="rsUnlock"]'); await ui.settle();
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: tower }]);
+  ui.click('[data-rscat="Vehicles"]'); await ui.settle();
+  assert.equal(ui.doc.querySelector('#rsPCat'), null, 'the Polar category filter is only on the Polar view');
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);
+  // the Polar category filter does not stay set when the Polar button is chosen again
+  ui.click('[data-rscat="Polar"]'); await ui.settle();
+  assert.equal(ui.doc.querySelector('#rsPCat').value, '');
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 3);
+  ui.dom.window.close();
+});
+
+test('Research: a save with no Polar entry shows no Polar button (#1342)', async () => {
+  const research = { rows: [{ itemKey: 'RCP_Rifle', name: 'Rifle', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, actionable: true }] };
+  const ui = await boot({ get: { '/api/player/research': research } });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="player:research"]'); await ui.settle();
+  assert.equal(ui.doc.querySelector('[data-rscat="Polar"]'), null);
+  assert.ok(ui.doc.querySelector('[data-rscat="Combat"]'));
+  ui.dom.window.close();
+});
+
 test('Building Sets (groups, experimental toggle) and Customizations (sets, grant set) and the unlock-all buttons', async () => {
   const hostile = '<img src=x onerror=1>';
   const row = (o) => ({ id: 'X', name: 'X', group: 'Structures & Building Sets', learned: false, inInventory: false, inCatalog: true, ...o });
@@ -2729,5 +2778,43 @@ test('an error toast has a dismiss button with an accessible name', async () => 
   const x = ui.doc.querySelector('#toast button.x');
   assert.ok(x, 'an error can be dismissed');
   assert.equal(x.getAttribute('aria-label'), 'Dismiss this message');
+  ui.dom.window.close();
+});
+
+test('Research: an entry in a state the editor does not know shows a disabled "Locked or unknown state", and a game-locked one shows "Locked" (#1342)', async () => {
+  const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, locked: false, actionable: true, ...o });
+  const research = { rows: [rr('RCP_Open', { name: 'Open one' }),
+    rr('RCP_Held', { name: 'Held one', state: 'ManuallyLocked', locked: true, actionable: false }),
+    rr('RCP_Odd', { name: 'Odd one', state: 'SomethingNew', locked: true, actionable: false }),
+    rr('RCP_Blank', { name: 'Blank one', state: 'Unknown', locked: true, actionable: false })] };
+  const ui = await boot({ get: { '/api/player/research': research } });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="player:research"]'); await ui.settle();
+  assert.equal(ui.doc.querySelectorAll('[data-act="rsUnlock"]').length, 1, 'only the open entry has an Unlock');
+  const text = ui.doc.querySelector('#rsout').textContent;
+  assert.ok(text.includes('Locked by the game'), text);
+  assert.equal([...text.matchAll(/Locked or unknown state/g)].length >= 4, true, 'the two unknown entries say so, in the state and on the disabled button');
+  const dis = [...ui.doc.querySelectorAll('#rsout button[disabled]')].map((b) => b.textContent.trim());
+  assert.deepEqual(dis.sort(), ['Locked', 'Locked or unknown state', 'Locked or unknown state']);
+  ui.dom.window.close();
+});
+
+test('Research: a save loaded with no Polar entry leaves the Polar view and its category filter (#1342)', async () => {
+  const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, locked: false, actionable: true, ...o });
+  const polar = { rows: [rr('RCP_Rifle', { name: 'Rifle' }), rr('BLD_WaterTower_Patent', { name: 'Water Tower', category: 'Water Discipline', productGroup: 'Polar Products', tab: 'Polar', type: 'Building', unlockKind: 'building' })] };
+  const get = { '/api/player/research': polar };
+  const ui = await boot({ get });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="player:research"]'); await ui.settle();
+  ui.click('[data-rscat="Polar"]'); await ui.settle();
+  const sel = ui.doc.querySelector('#rsPCat'); sel.value = 'Water Discipline';
+  sel.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1);
+  get['/api/player/research'] = { rows: [rr('RCP_Rifle', { name: 'Rifle' })] }; // the next save has no Polar entry
+  ui.click('[data-sub="player:skills"]'); await ui.settle();
+  ui.click('[data-sub="player:research"]'); await ui.settle();
+  assert.equal(ui.doc.querySelector('[data-rscat="Polar"]'), null);
+  assert.equal(ui.doc.querySelector('#rsPCat'), null);
+  assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 1, 'the list shows the entries of the save, not an empty Polar view');
   ui.dom.window.close();
 });
