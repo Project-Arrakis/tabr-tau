@@ -88,6 +88,8 @@ func TestASpawnTemplateWithAPolarDefaultModuleIsRefused(t *testing.T) {
 
 // Item 5: a NULL quality counts as quality 0 (the column is NOT NULL, so this only guards a layout nobody has seen): the template's table maximum applies, as it does to quality 0,
 // and a quality other than 0 has no maximum even when the row records one.
+// A characterization test (#1341): the NULL case passes without the coalesce of moduleMaxSQL as well (the case-when falls to its else branch for a NULL); it pins the behaviour, and
+// fails only when a later change makes a NULL quality count as graded. The quality 3 case is the one the change of #1335 is needed for.
 func TestAModuleWithNoQualityValueIsTreatedAsQualityZero(t *testing.T) {
 	o := &Ops{S: testsave.PlayerWithSQLIn(t, testsave.Layout1600, "")}
 	const stats = `json('{"FVehicleModuleDurabilityStats":[[],{"CurrentDurability":10.0,"DecayedMaxDurability":700.0}]}')`
@@ -148,6 +150,8 @@ insert into vehicle_modules(id,vehicle_id,template_id,stats) values
 // Item 8: the put-back claim. An edit that chose its statement by the layout (Duplicate vehicle's module copy, Repair vehicles' maximum) is queued on a file of one layout, and the
 // game then writes a file of the other: the edit is held, not applied (it asked the file about its columns and the answer is not the same). The same edit put back onto a file of its
 // own layout applies, so the hold is the layout and not something else.
+// A characterization test (#1341): the hold comes from the pragma read that #1337 records in the edit (moduleQualityColumn), and the test passes with the counted check of
+// repairVehiclesWith removed. It pins the hold on every pair of layouts; the counted check has its own test above.
 func TestAnEditQueuedOnOneLayoutIsHeldWhenTheGameWritesTheOther(t *testing.T) {
 	const repairWorld = `
 insert into actors(id,class,map) values (201,'c','HaggaBasin');

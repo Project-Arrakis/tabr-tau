@@ -233,7 +233,7 @@ erDiagram
   actors ||--o{ vendor_stock_state : "player_id"
 ```
 
-Tables with no foreign keys keyed by map or id text: `farm_variables` (clock), `coriolis_cycle`, `sandstorm_data` and `sandstorm_schedule` (storms), `resourcefield_state` (spice fields), `resource_nodes` (harvested nodes), `loot_container_items` and `loot_container_timestamps` (loot containers), `encounters_static`, and the vendor stock tables (keyed to the player). Their `map` columns are TEXT in both layouts.
+Tables with no foreign keys keyed by map or id text: `farm_variables` (clock), `coriolis_cycle`, `sandstorm_data` and `sandstorm_schedule` (storms), `resourcefield_state` (spice fields), `resource_nodes` (harvested nodes), `loot_container_items` and `loot_container_timestamps` (loot containers), `encounters_static`, and the vendor stock tables (keyed to the player). Their `map` columns are TEXT in all three layouts.
 
 ### 5.10 Bookkeeping
 
@@ -774,7 +774,7 @@ STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. Every persis
 |---|---|---|---|
 | `id` | INTEGER | PK | AUTOINCREMENT, `CHECK(id > 0)`. |
 | `class` | TEXT |  | The actor's class name; the character's body is a `...PlayerCharacter` class. |
-| `map` | TEXT |  | TEXT map name (not an id, in both layouts). |
+| `map` | TEXT |  | TEXT map name (not an id, in all three layouts). |
 | `location_x` | REAL |  |  |
 | `location_y` | REAL |  |  |
 | `location_z` | REAL |  |  |
@@ -791,7 +791,7 @@ STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. Every persis
 
 Checks: `id > 0`. Indexes: `actors_state_idx` (`state`); `actors_owner_account_id_idx` (``).
 
-Relations and rules: Hub of the schema: most tables reference `actors.id`. `id` is AUTOINCREMENT with `CHECK(id > 0)`. `state` is the lifecycle: 0 an ordinary actor, 2 a vehicle in the vehicle backup, 4 a vehicle stored for recovery, 5 an actor of a base that the game's pick-up tool took (the console names more; others are not interpreted). `owner_account_id` has no foreign key and is empty on vehicles. `serial` is the save counter of the actor: it rises as the game saves the actor (the pawn, the controller and the player state share one). `gas_attributes` (JSONB) holds the attribute sets (hydration, spice addiction); `properties` (JSONB) holds the actor's components (known recipes, tech knowledge, customizations, vehicle properties). `map` stays a TEXT map name in both layouts. Indexes: `state`, and an expression index on `owner_account_id IS NULL`.
+Relations and rules: Hub of the schema: most tables reference `actors.id`. `id` is AUTOINCREMENT with `CHECK(id > 0)`. `state` is the lifecycle: 0 an ordinary actor, 2 a vehicle in the vehicle backup, 4 a vehicle stored for recovery, 5 an actor of a base that the game's pick-up tool took (the console names more; others are not interpreted). `owner_account_id` has no foreign key and is empty on vehicles. `serial` is the save counter of the actor: it rises as the game saves the actor (the pawn, the controller and the player state share one). `gas_attributes` (JSONB) holds the attribute sets (hydration, spice addiction); `properties` (JSONB) holds the actor's components (known recipes, tech knowledge, customizations, vehicle properties). `map` stays a TEXT map name in all three layouts. Indexes: `state`, and an expression index on `owner_account_id IS NULL`.
 
 #### `fgl_entities`
 
@@ -844,7 +844,7 @@ Relations and rules: `inventory_id` is the primary key and references `inventori
 
 #### `inventories`
 
-STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. A container of items. It belongs to an actor, an item, or a vehicle module, with a kind (`inventory_type`) and optional limits on item count and volume.
+STRICT, AUTOINCREMENT; same columns in all three layouts (9.1); game 1.6.0.0 adds an index on `vehicle_module_id` (`inventory_vehicle_module_id_idx`, 9.7); evidence V. A container of items. It belongs to an actor, an item, or a vehicle module, with a kind (`inventory_type`) and optional limits on item count and volume.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -856,7 +856,7 @@ STRICT, AUTOINCREMENT; same in all three layouts (9.1); evidence V. A container 
 | `max_item_count` | INTEGER |  | Slot limit (a vehicle's hold takes it from its storage modules). |
 | `max_item_volume` | REAL |  | Volume limit. |
 
-Checks: `id > 0`; `actor_id IS NOT NULL OR item_id IS NOT NULL OR vehicle_module_id IS NOT NULL`. Indexes: `inventory_item_id_idx` (`item_id`); `inventory_actor_id_idx` (`actor_id`).
+Checks: `id > 0`; `actor_id IS NOT NULL OR item_id IS NOT NULL OR vehicle_module_id IS NOT NULL`. Indexes: `inventory_item_id_idx` (`item_id`); `inventory_actor_id_idx` (`actor_id`); from game 1.6.0.0 also `inventory_vehicle_module_id_idx` (`vehicle_module_id`).
 
 Relations and rules: `CHECK(actor_id IS NOT NULL OR item_id IS NOT NULL OR vehicle_module_id IS NOT NULL)`. References `actors.id`, `items.id` and `vehicle_modules.id` (all cascade). `inventory_type` 0 is a character's backpack and also a vehicle's cargo hold, 1 and 15 are the worn and loadout inventories (a character's own gear is 0, 1 and 15); other values are not decoded. AUTOINCREMENT with `CHECK(id > 0)`. Indexes on `actor_id` and `item_id`.
 
@@ -1250,13 +1250,13 @@ STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. The map area
 | `time_discovered` | INTEGER |  |  |
 | `time_first_entered` | INTEGER |  |  |
 | `survey_point_marker_id` | INTEGER |  |  |
-| `map` | TEXT | NOT NULL; PK 3 | TEXT in both layouts. |
+| `map` | TEXT | NOT NULL; PK 3 | TEXT in all three layouts. |
 | `items_surveyed_target` | BLOB |  |  |
 | `items_surveyed_progress` | BLOB |  |  |
 
 Primary key (`character_id`, `area_id`, `map`).
 
-Relations and rules: Primary key (`character_id`, `area_id`, `map`); `character_id` references `player_state.id` (cascade). `map` is TEXT in both layouts. `survey_point_marker_id` has no foreign key.
+Relations and rules: Primary key (`character_id`, `area_id`, `map`); `character_id` references `player_state.id` (cascade). `map` is TEXT in all three layouts. `survey_point_marker_id` has no foreign key.
 
 #### `map_names`
 
@@ -1851,7 +1851,7 @@ STRICT, WITHOUT ROWID; same in all three layouts (9.1); evidence I. Static encou
 
 Primary key (`map_name`, `package_name`, `actor_name`).
 
-Relations and rules: Primary key (`map_name`, `package_name`, `actor_name`). The `map_name` here is TEXT in both layouts (it is not the `map_names` table).
+Relations and rules: Primary key (`map_name`, `package_name`, `actor_name`). The `map_name` here is TEXT in all three layouts (it is not the `map_names` table).
 
 #### `farm_variables`
 

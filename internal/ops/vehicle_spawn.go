@@ -132,6 +132,19 @@ func refusePolarTemplate(t vehicles.Template) error {
 	return nil
 }
 
+// refusePolarClass refuses a catalog class whose own blueprint (its actors.class, by blueprint name, and its properties key) is Polar Cap content (#1341), as Duplicate vehicle refuses a
+// vehicle by its class: after the catalog is made again from a newer build, a Polar class whose template and module names carry no "polar" would otherwise be built here while Duplicate
+// refuses it. The catalog the editor ships has no such class.
+func refusePolarClass(c *vehicles.Class) error {
+	if isPolar(blueprintClass(c.ActorClass)) {
+		return refusePolar("the vehicle class " + clip(blueprintClass(c.ActorClass)))
+	}
+	if isPolar(c.PropsKey) {
+		return refusePolar("the vehicle class " + clip(c.PropsKey))
+	}
+	return nil
+}
+
 // spawnSpecFrom reads and checks a request: args "class", "template", "uniques" ({slot: module id}; "" empties an optional slot), "fuel" (0 to 1, default 1), "place"
 // ({map, x, y, z}; default next to the character) and "items" ([{template_id, quantity, quality}]).
 func (o *Ops) spawnSpecFrom(a Args) (*spawnSpec, error) {
@@ -139,6 +152,9 @@ func (o *Ops) spawnSpecFrom(a Args) (*spawnSpec, error) {
 	cls, ok := vehicles.ClassFor(key)
 	if !ok {
 		return nil, apierr.Newf(apierr.ErrBadArgument, "unknown vehicle class %q: pick one from the list", clip(key))
+	}
+	if err := refusePolarClass(cls); err != nil {
+		return nil, err
 	}
 	sp := &spawnSpec{classKey: key, class: cls, fuel: 1, modules: map[string]string{}}
 	tname := a.Str("template")
