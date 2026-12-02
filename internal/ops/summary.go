@@ -93,8 +93,22 @@ func (o *Ops) Summary() (any, error) {
 		tiles = append(tiles, map[string]any{"label": "Currency " + strconv.FormatInt(id, 10), "balance": b})
 	}
 	tiles = append(tiles[:1], append([]map[string]any{{"label": "Solari in backpack", "balance": o.solari(p)}}, tiles[1:]...)...)
+	// Processed Ice is the Ice entry of the game's currency table (1.6.0.0) but not a wallet balance: it is an item, counted from the
+	// backpack stacks like Blood Marks. Always shown, 0 when there is none.
+	tiles = append(tiles, map[string]any{"label": "Processed Ice in backpack", "balance": o.processedIce(p)})
 	out["currency"] = tiles
 	return out, nil
+}
+
+// processedIceTemplate is the item behind the Ice entry of the game's currency table (DT_Currencies, game 1.6.0.0); the game does not show it in the wallet.
+const processedIceTemplate = "ProcessedIce"
+
+// processedIce is the sum of every ProcessedIce stack in the character's backpack (the same inventory Blood Marks are counted in), 0 when there is none. Read only.
+func (o *Ops) processedIce(p player) int64 {
+	r, _ := o.S.One(`select coalesce(sum(i.stack_size),0) n from items i join inventories v on v.id=i.inventory_id
+		where v.actor_id=? and v.inventory_type=0 and i.template_id=?`, p.Pawn, processedIceTemplate)
+	n, _ := r["n"].(int64)
+	return n
 }
 
 func toInt(v any) (int64, bool) {
