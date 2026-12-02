@@ -60,3 +60,20 @@ func TestDesertMechanicSet02KeepsItsUnlockSpellingInTheLearnedSets(t *testing.T)
 		t.Errorf("a second run adds nothing: %v %v", r, err)
 	}
 }
+
+// #1367: the sets the catalog names by their item id that the unlockable-sets table has no row for are written under the item id, as before; and the building set the game's
+// text names EMPTY_TEXT is a real learnable set that Unlock all building sets keeps teaching.
+func TestUnlockAllBuildingSetsKeepsWritingTheItemIdOfTheOtherSets(t *testing.T) {
+	o := &Ops{S: testsave.PlayerWithSQL(t, ``)}
+	if _, err := o.UnlockAllBuildingSets(); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{
+		"MTX_Atre_BreakfastRoomSet_Patent", "MTX_Neut_Raider_Makeshift_Lampost_Placeable_Patent", "Console_Placeable_Playstation_Patent", "Console_Placeable_Xbox_Patent",
+		"MTX_Observer_Building_Set_Extension_Patent", "MTX_Roof_Spire_Pack_1_Patent", "MTX_Roof_Spire_Pack_2_Patent", "MTX_WaterCrisis_Pauls_Throne_Patent",
+	} {
+		if n := mustOne(t, o, `select count(*) n from building_progression_learned_building_sets where character_id=1 and learned_building_set=?`, id)["n"].(int64); n != 1 {
+			t.Errorf("%s: %d learned rows, want 1", id, n)
+		}
+	}
+}

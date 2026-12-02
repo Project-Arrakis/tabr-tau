@@ -530,11 +530,11 @@ func (o *Ops) UnlockAllBuildingSets() (any, error) {
 			if _, exp := buildingGroup(e.ID, e.Name); exp || learnedAlias(learned, e.ID) {
 				continue
 			}
-			if locked[e.ID] {
+			if locked[catalog.BuildingSetKey(e.ID)] { // the research list names a set by the unlockable-sets spelling (#1367)
 				skipped++
 				continue
 			}
-			key := catalog.BuildingSetKey(e.ID) // the name the game's unlockable-sets table gives the set (the item id for all but one set, #1367)
+			key := catalog.BuildingSetKey(e.ID) // the name the game's unlockable-sets table gives the set: the item id, except for Desert Mechanic Set 02 (#1367)
 			if _, err := m.Exec(`insert or ignore into building_progression_learned_building_sets(character_id, learned_building_set) values (?,?)`, p.Controller, key); err != nil {
 				return err
 			}

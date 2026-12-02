@@ -40,9 +40,10 @@ func TestEveryCatalogIdIsAnItemOfTheGameTables(t *testing.T) {
 // key (capitals and underscores ending in _NAME).
 var placeholderRe = regexp.MustCompile(`^(?:XX_|XXWEAPON|NA_|NOTUSED_|PH_|EMPTY_TEXT)|N/A|^[A-Z0-9]+(?:_[A-Z0-9]+)+_NAME$`)
 
-// stillPlaceholderNames are the ten names that look like placeholders and are still in the catalog, because the game's own text for them is not the same placeholder (the game
-// has a blank, a different text or a real name there), so the rule "a name must be the game's localized one" does not settle them. #1367 left them alone; each one that
-// is given a real name must also come off this list.
+// stillPlaceholderNames are the ten names that look like placeholders and are still in the catalog, and the one name EMPTY_TEXT of a real building set. For nine of them the game's
+// own text is the same placeholder and they are enabled items of the game (only LandsraadEnvironmentalControlStimBlueprint is blank in the game); whether they leave the
+// catalog is decided separately (#1367 kept them). MTX_Atre_BreakfastRoomSet_Patent is a real learnable building set (8 pieces, m_bRequiresLearning true) that Unlock all
+// building sets must keep teaching, so it stays too, with the game's own text for its name. Each one that is given a real name must also come off this list.
 var stillPlaceholderNames = map[string]string{
 	"JourneyElaccaShipmentInfoMap":               "PH_Elacca shipment map",
 	"LandsraadEnvironmentalControlStimBlueprint": "PH_Stim Blueprint",
@@ -54,14 +55,15 @@ var stillPlaceholderNames = map[string]string{
 	"B1C6_Unique_Kindjal1_Schematic":             "PH_Polarcap Unique Kindjal1 Schematic NAME",
 	"B1C6_Unique_LMG1_Schematic":                 "PH_Polarcap Unique LMG1 Schematic NAME",
 	"B1C6_Unique_Sword1_Schematic":               "PH_Polarcap Unique Sword1 Schematic NAME",
+	"MTX_Atre_BreakfastRoomSet_Patent":           "EMPTY_TEXT", // a real learnable building set: Unlock all building sets must keep teaching it
 }
 
-func TestNoCatalogNameIsPlaceholderStyle(t *testing.T) {
+func TestNoCatalogNameIsPlaceholderStyleOutsideThePinnedList(t *testing.T) {
 	for _, e := range entries {
 		want, listed := stillPlaceholderNames[e.ID]
 		switch {
 		case placeholderRe.MatchString(e.Name) && !listed:
-			t.Errorf("%s is named %q, a placeholder: the catalog lists only items that have a localized name", e.ID, e.Name)
+			t.Errorf("%s is named %q, a placeholder, and not on the pinned list: the catalog lists only items that have a localized name", e.ID, e.Name)
 		case listed && e.Name != want:
 			t.Errorf("%s is named %q; the list of the placeholder names still in the catalog says %q: update the list", e.ID, e.Name, want)
 		}
@@ -73,7 +75,7 @@ func TestNoCatalogNameIsPlaceholderStyle(t *testing.T) {
 	}
 }
 
-// The 50 items whose catalog name was a placeholder equal to the game's own text (XX_*, NOTUSED_*, EMPTY_TEXT, three ContractRamiAtonement* keys and the like) left the catalog
+// The 49 items whose catalog name was a placeholder equal to the game's own text (XX_*, NOTUSED_*, NA_*, three ContractRamiAtonement* keys and the like) left the catalog
 // with the rule "has a localized name" (#1367), and with the two ids the game has retired: Emote_SillySalute (deprecated, disabled) and EventChoamCargo (disabled).
 func TestTheItemsWithNoLocalizedNameAndTheRetiredIdsAreOutOfTheCatalog(t *testing.T) {
 	ids := []string{"Emote_SillySalute", "EventChoamCargo",
@@ -83,15 +85,15 @@ func TestTheItemsWithNoLocalizedNameAndTheRetiredIdsAreOutOfTheCatalog(t *testin
 		"Combat_Light_B1C4_Unique_Helmet1", "Combat_Light_B1C4_Unique_Top1", "ContractRamiAtonementDetonator", "ContractRamiAtonementExplosives",
 		"ContractRamiAtonementWSComms", "Contract_LandsraadPhaseDancersSolidoDissembler_Schematic", "Fireballer_NPC",
 		"HandHeldTorch_Story_TheBloodline_NPC", "HarkAr1", "HarkHeavyPistolNPC", "Hark_AR_T4_Poison", "MOrnithopterLasgunAbility",
-		"MOrnithopterRocketsAbility", "MTX_Atre_BreakfastRoomSet_Patent", "OrnithopterDashAbility", "OrnithopterHarnessAbility",
+		"MOrnithopterRocketsAbility", "OrnithopterDashAbility", "OrnithopterHarnessAbility",
 		"OrnithopterLasgunAbility", "OrnithopterRocketsAbility", "OrnithopterScannerDirectionalAbility", "OrnithopterScannerOmniAbility",
 		"OrnithopterTransportBoostAbility", "OrnithopterVultureAbility", "QualityLevelTest_Schematic", "Rifle_Long_T3_NPC",
 		"Rifle_Long_T4_Explosive_NPC", "SandbikeScannerDirectionalAbility", "Sandflies_Flamethrower_NPC", "Scattergun_Prototype_RadiationNPC",
 		"SeekerDashAbility", "T6SchematicFragmentQL2_Schematic", "T6SchematicFragmentQL3_Schematic", "T6SchematicFragmentQL4_Schematic",
 		"T6SchematicFragmentQL5_Schematic", "ThrusterAbility", "UniqueAr_Burst_RadiationNPC", "VehicleHarvestingAbility",
 	}
-	if len(ids) != 52 {
-		t.Fatalf("%d ids listed, want 52", len(ids))
+	if len(ids) != 51 {
+		t.Fatalf("%d ids listed, want 51", len(ids))
 	}
 	for _, id := range ids {
 		if _, ok := byID[id]; ok {
@@ -123,11 +125,6 @@ func TestDesertMechanicSet02IsTheGamesItemIdAndKeepsItsUnlockKey(t *testing.T) {
 	for _, id := range []string{"MTX_Neut_DesertMechanicSet_Patent", "IceRefinery_Patent", "NotASet"} {
 		if got := BuildingSetKey(id); got != id {
 			t.Errorf("BuildingSetKey(%s) = %s, want the id itself", id, got)
-		}
-	}
-	for _, id := range []string{item, set} {
-		if _, ok := byID[id]; id == set && ok {
-			t.Errorf("%s must not be in the catalog", id)
 		}
 	}
 }

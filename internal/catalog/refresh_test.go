@@ -136,8 +136,8 @@ func TestTheHalloween2026BuildingSetsAreInTheCatalog(t *testing.T) {
 			t.Errorf("%s: %+v", id, e)
 		}
 	}
-	if len(entries) != 2971 || len(byID) != 2971 {
-		t.Errorf("the catalog holds %d entries and %d ids, want 2,971 of each (one entry per id)", len(entries), len(byID))
+	if len(entries) != 2972 || len(byID) != 2972 {
+		t.Errorf("the catalog holds %d entries and %d ids, want 2,972 of each (one entry per id)", len(entries), len(byID))
 	}
 }
 
@@ -174,7 +174,7 @@ func TestProvenanceNamesTheHalloween2026Cosmetics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "3,023", "2,971", "#1367"} {
+	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "3,023", "2,972", "#1367"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("PROVENANCE.md does not say %q", want)
 		}
