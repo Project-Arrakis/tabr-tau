@@ -353,4 +353,5 @@ var knownFileWriters = map[string]bool{
 	"tools/itemtablesgen.main":          true, // the developer tool that makes the item-table files of internal/catalog from table dumps; it never opens a save
 	"tools/deepdeserttaxisgen.main":     true, // the developer tool that makes internal/ops/deep-desert-taxis.json from a dump of the game's level data; it never opens a save
 	"tools/journeytagsgen.main":         true, // the developer tool that adds the journeys and contracts of a game update to internal/journey/journey-tags.json from dumps of the game's assets; it never opens a save
+	"tools/augmentfitgen.main":          true, // the developer tool that makes internal/augments/augment-fit-client.json from dumps of the game's augment tables; it never opens a save
 }
