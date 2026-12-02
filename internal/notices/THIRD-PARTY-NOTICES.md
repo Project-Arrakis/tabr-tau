@@ -436,6 +436,11 @@ July 2026); that site and the game's names and effects belong to their owners, a
 with or endorsed by Funcom or method.gg. The matching rules in `internal/augments` follow the console's
 `console/web/src/lib/augmentEligibility.ts`.
 
+`internal/augments/augment-fit-client.json` is not from the console: it is made by `tools/augmentfitgen` from PakRead dumps of the game's own tables and data
+assets (the `ApplicableItems` tag query of each augment, its name and its stat roll count; game build 26983797, #1360), read from the installed game
+read-only, and is merged over the console's file, which stays as it is. The game's names and data belong to their owners; this project is unofficial and not
+affiliated with or endorsed by Funcom.
+
 ## Journey names and tags: dune-awakening-selfhost-docker (RedBlink)
 
 `internal/journey/journey-tags.json` is a copy of `runtime/data/journey-tags.json` of
