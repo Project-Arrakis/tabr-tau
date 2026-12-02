@@ -136,8 +136,8 @@ func TestTheHalloween2026BuildingSetsAreInTheCatalog(t *testing.T) {
 			t.Errorf("%s: %+v", id, e)
 		}
 	}
-	if len(entries) != 3023 || len(byID) != 3023 {
-		t.Errorf("the catalog holds %d entries and %d ids, want 3,023 of each (one entry per id)", len(entries), len(byID))
+	if len(entries) != 2971 || len(byID) != 2971 {
+		t.Errorf("the catalog holds %d entries and %d ids, want 2,971 of each (one entry per id)", len(entries), len(byID))
 	}
 }
 
@@ -174,7 +174,7 @@ func TestProvenanceNamesTheHalloween2026Cosmetics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "3,023"} {
+	for _, want := range []string{"Halloween2026_Radsuit_Variant", "Halloween2026_PlagueDoctorMask_Hood", "Halloween2026_PlagueDoctorMask_NoHood", "Swatch_Halloween2026", "3,023", "2,971", "#1367"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("PROVENANCE.md does not say %q", want)
 		}
@@ -200,9 +200,8 @@ func TestTheGame160RefreshAddedTheNewItems(t *testing.T) {
 		"Taligari_Pistol":                                       "Taligari Denuder",
 		"ChromiumIngot":                                         "Chromium Ingot",
 		"ExplorationSuit_Choam_06_Top":                          "Insulated Stillsuit Garment",
-		// The source's own placeholder names, kept as the source has them and flagged in the PR (#1344).
-		"ContractRamiAtonementDetonator": "CONTRACT_CONTRACTRAMIATONEMENTDETONATOR_NAME",
-		"B1C6_Unique_LMG1":               "PH_B1C6_Unique_LMG1 NAME",
+		// A placeholder name the source carries and the game's text does not settle (it is not the game's own text, so #1367 left it): the name stays as the source has it.
+		"B1C6_Unique_LMG1": "PH_B1C6_Unique_LMG1 NAME",
 	}
 	for id, name := range want {
 		e, ok := byID[id]

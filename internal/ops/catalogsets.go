@@ -67,6 +67,9 @@ func learnedAlias(learned map[string]bool, id string) bool {
 	if learned[id] {
 		return true
 	}
+	if k := catalog.BuildingSetKey(id); k != id && learned[k] { // the set the game's unlockable-sets table spells another way (#1367)
+		return true
+	}
 	if strings.HasSuffix(id, "_Patent") {
 		return learned[strings.TrimSuffix(id, "_Patent")]
 	}
@@ -101,6 +104,7 @@ func (o *Ops) BuildingSets() (any, error) {
 			continue
 		}
 		seen[e.ID] = true
+		seen[catalog.BuildingSetKey(e.ID)] = true // a learned set under the unlockable-sets spelling is this row, not one the catalog lacks
 		g, exp := buildingGroup(e.ID, e.Name)
 		out = append(out, CatalogRow{ID: e.ID, Name: e.Name, Group: g, Experimental: exp, RequiredDLC: e.RequiredDLC, Learned: learnedAlias(learned, e.ID), InInventory: inv[e.ID], InCatalog: true})
 	}
@@ -530,10 +534,11 @@ func (o *Ops) UnlockAllBuildingSets() (any, error) {
 				skipped++
 				continue
 			}
-			if _, err := m.Exec(`insert or ignore into building_progression_learned_building_sets(character_id, learned_building_set) values (?,?)`, p.Controller, e.ID); err != nil {
+			key := catalog.BuildingSetKey(e.ID) // the name the game's unlockable-sets table gives the set (the item id for all but one set, #1367)
+			if _, err := m.Exec(`insert or ignore into building_progression_learned_building_sets(character_id, learned_building_set) values (?,?)`, p.Controller, key); err != nil {
 				return err
 			}
-			learned[e.ID] = true
+			learned[key] = true
 			added++
 		}
 		return nil

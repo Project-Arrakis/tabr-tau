@@ -120,6 +120,22 @@ func Name(id string) (string, bool) {
 	return e.Name, ok
 }
 
+// buildingSetKeys maps the id of a building set's item row to the name the game's table of unlockable building sets (DT_BuildableUnlockableSetsData) gives the same set, for the one
+// set where the two differ. The item row is `MTX_Neut_DesertMechanicSet_02_Patent` (DT_BaseItems_BuildingSets); the unlockable-sets table, which is where the game keeps what a set
+// builds and whether it must be learned, lists the set as `MTX_Neut_DesertMechanicSet02_Patent`, with no underscore before 02 (#1367). The catalog carries the item's id, because
+// Give item writes an item; the learned-set checks and writes use this key.
+var buildingSetKeys = map[string]string{
+	"MTX_Neut_DesertMechanicSet_02_Patent": "MTX_Neut_DesertMechanicSet02_Patent",
+}
+
+// BuildingSetKey returns the name the game's table of unlockable building sets uses for the set of a building-set item: the item's own id for every set but one (#1367).
+func BuildingSetKey(id string) string {
+	if k, ok := buildingSetKeys[id]; ok {
+		return k
+	}
+	return id
+}
+
 // Group returns the console's group of a resource ("component", "refined_resource" or "raw_resource"), or "" when the item has none or the id is not in the catalog.
 func Group(id string) string { return byID[id].Group }
 
