@@ -1237,6 +1237,75 @@ const LISTMAX = 400;
 // A group is purchased when its marker is or when every piece is; its click buys the pieces that are not (each through the same unlock as a row of the list: nothing about what may be bought changes here).
 let RSTABCAT = [], rsStackBusy = false;
 const RSSECTIONS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles']; // the sections of the tab, in the game's order
+// The pictures of the cards (#1359): item key -> the file (without .webp) in /research/ of the game's own grey item texture for that entry, which the page tints with CSS (the files and their sources are listed in the art manifest;
+// docs/art-notice.md). Only a key found in this table gets a picture, and the file name comes from the table, never from the save, so a hostile or unknown key can only miss (a card with no picture keeps its blank plate).
+const RSICONS = {
+  BLD_AmmoContainer_Patent: 'MTXPlacChoamAmmoContainerl',
+  BLD_ComponentsContainer_Patent: 'MTXPlacChoamComponentsContainerl',
+  BLD_FastRefinery_Patent: 'MTXPlacChoamFastRefineryl',
+  BLD_IceRefinery_Patent: 'PlayerPropWaterSIceProcessorI',
+  BLD_IsotopeGenerator_Patent: 'MTXPlacChoamIsotopeGeneratorl',
+  BLD_MedicalContainer_Patent: 'MTXPlacChoamMedicalContainerl',
+  BLD_OreContainer_Patent: 'MTXPlacChoamOreContainerl',
+  BLD_PolarFabricator_Patent: 'PlayerPropWaterSFabricatorI',
+  BLD_SandContainer_Patent: 'MTXPlacChoamSandContainerl',
+  BLD_SchematicContainer_Patent: 'MTXPlacChoamSchematicContainerl',
+  BLD_SuperCooler_Patent: 'MTXPlacWaterSBaseCoolerl',
+  BLD_WaterTower_Patent: 'PlayerPropWaterSWaterTowerI',
+  DA_GRP_ChromiumBuggy: 'VehCHBuggy',
+  DA_GRP_ChromiumSandbike: 'VehCHSandBike',
+  DA_GRP_ExplorationSuit_Choam_06: 'ClothWaterS_WarmsuiMaleTop',
+  DA_GRP_Insulated_Combat_Choam_Heavy06: 'ClothWaterS_HeavyAmror_MaleTop',
+  DA_GRP_Insulated_Combat_Choam_Light06: 'ClothWaterS_Rusher_MaleTop',
+  RCP_B1C4_Unique_Consumable_Recipe: 'ConsumThermoCap',
+  RCP_B1C4_Unique_Consumable_T2_Recipe: 'ConsumPotentThermoCap',
+  RCP_BuggyBoost_7_Recipe: 'VehCCBBoost',
+  RCP_BuggyChassis_7_Recipe: 'VehCCBChassis',
+  RCP_BuggyEngine_7_Recipe: 'VehCCBEngine',
+  RCP_BuggyGenerator_PolarCap_6_Recipe: 'VehCCBPSU',
+  RCP_BuggyHullBackExtra_7_Recipe: 'VehCCBTurretHull',
+  RCP_BuggyHullBack_7_Recipe: 'VehCCBBody',
+  RCP_BuggyHullFront_7_Recipe: 'VehCCBCockpit',
+  RCP_BuggyHullFront_Insulated_6_Recipe: 'VehCCBCockpit',
+  RCP_BuggyInventory_7_Recipe: 'VehCCBInventory',
+  RCP_BuggyLocomotion_7_Recipe: 'VehCCBTreads',
+  RCP_BuggyMining_Polarcap_6_Recipe: 'VehCCBMiningLaser',
+  RCP_BuggyWaterStorage_1_Recipe: 'CCBWaterSU',
+  RCP_ExplorationSuit_Choam_06_Boots_Recipe: 'ClothWaterS_WarmsuiMaleShoes',
+  RCP_ExplorationSuit_Choam_06_Gloves_Recipe: 'ClothWaterS_WarmsuiMaleGloves',
+  RCP_ExplorationSuit_Choam_06_Mask_Recipe: 'ClothWaterS_WarmsuiMaleHead',
+  RCP_ExplorationSuit_Choam_06_Top_Recipe: 'ClothWaterS_WarmsuiMaleTop',
+  RCP_Insulated_Combat_Choam_Heavy06_Bottom_Recipe: 'ClothWaterS_HeavyAmror_MaleBottom',
+  RCP_Insulated_Combat_Choam_Heavy06_Gloves_Recipe: 'ClothWaterS_HeavyAmror_MaleGloves',
+  RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe: 'ClothWaterS_HeavyAmror_MaleHead',
+  RCP_Insulated_Combat_Choam_Heavy06_Shoes_Recipe: 'ClothWaterS_HeavyAmror_MaleShoes',
+  RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe: 'ClothWaterS_HeavyAmror_MaleTop',
+  RCP_Insulated_Combat_Choam_Light06_Boots_Recipe: 'ClothWaterS_Rusher_MaleShoes',
+  RCP_Insulated_Combat_Choam_Light06_Bottom_Recipe: 'ClothWaterS_Rusher_MaleBottom',
+  RCP_Insulated_Combat_Choam_Light06_Gloves_Recipe: 'ClothWaterS_Rusher_MaleGloves',
+  RCP_Insulated_Combat_Choam_Light06_Helmet_Recipe: 'ClothWaterS_Rusher_MaleHead',
+  RCP_Insulated_Combat_Choam_Light06_Top_Recipe: 'ClothWaterS_Rusher_MaleTop',
+  RCP_OrnithopterLightGenerator_PolarCap_6_Recipe: 'VehCOLPSU',
+  RCP_OrnithopterLightHullFront_Insulated_6_Recipe: 'VehCOLCockpit',
+  RCP_OrnithopterLightWaterStorage_1_Recipe: 'COLWaterSU',
+  RCP_OrnithopterMediumGenerator_PolarCap_6_Recipe: 'VehCMOPSU',
+  RCP_OrnithopterMediumHullFront_Insulated_6_Recipe: 'VehCMOCockpit',
+  RCP_OrnithopterMediumWaterStorage_1_Recipe: 'CMOWaterSU',
+  RCP_OrnithopterTransportGenerator_PolarCap_6_Recipe: 'VehCTOPSU',
+  RCP_OrnithopterTransportHullFront_Insulated_6_Recipe: 'VehCTOHull',
+  RCP_SandbikeBoost_7_Recipe: 'VehCH1MGCBoost',
+  RCP_SandbikeChassis_7_Recipe: 'VehCH1MGCChassis',
+  RCP_SandbikeEngine_7_Recipe: 'VehCH1MGCEngine',
+  RCP_SandbikeGenerator_PolarCap_6_Recipe: 'VehCH1MGCPSU',
+  RCP_SandbikeHull_7_Recipe: 'VehCH1MGCHull',
+  RCP_SandbikeHull_Insulated_6_Recipe: 'VehCH1MGCHull',
+  RCP_SandbikeInventory_7_Recipe: 'VehCH1MGCInventory',
+  RCP_SandbikeLocomotion_7_Recipe: 'VehCH1MGCLocomotion',
+  RCP_SandbikeScanner_7_Recipe: 'VehChoamLOScanner',
+  RCP_TreadwheelGenerator_PolarCap_6_Recipe: 'VehOETreadwheelPSU',
+  RCP_TreadwheelHull_Insulated_6_Recipe: 'VehOETreadwheelHull',
+};
+const rsIcon = (key) => (Object.prototype.hasOwnProperty.call(RSICONS, key) ? RSICONS[key] : '');
 const rsStateOdd = (st) => st != 'NotPurchased' && st != 'Purchased';
 const rsLockText = (st) => (st == 'ManuallyLocked' ? 'Locked by the game' : 'Locked or unknown state');
 const rsGroupLearned = (g, ms) => !!g.purchased || !ms.some((m) => !m.purchased); // the marker says purchased, or every piece is
@@ -1253,7 +1322,7 @@ function rsCards() {
   const stacks = {};
   for (const r of rows) if (r.stackOf && keys.has(r.stackOf)) (stacks[r.stackOf] = stacks[r.stackOf] || []).push(r);
   return rows.filter((r) => !(r.stackOf && keys.has(r.stackOf))).map((r) => {
-    const c = { key: r.itemKey, name: r.name, category: r.category, kind: 'no', text: 'Not purchased', more: '', act: '', hint: '', part: false, learned: false, fix: 0, words: [r.name, r.itemKey, r.category] };
+    const c = { key: r.itemKey, name: r.name, icon: rsIcon(r.itemKey), category: r.category, kind: 'no', text: 'Not purchased', more: '', act: '', hint: '', part: false, learned: false, fix: 0, words: [r.name, r.itemKey, r.category] };
     const ms = stacks[r.itemKey] || [];
     if (r.type == 'Group' && ms.length) {
       const bought = ms.filter((m) => m.purchased), left = ms.filter((m) => !m.purchased);
@@ -1289,7 +1358,11 @@ function rsCards() {
 function rsTabSections(cards, words, q) {
   const cats = [...RSSECTIONS, ...[...new Set(cards.map((c) => c.category))].filter((g) => !RSSECTIONS.includes(g)).sort()];
   const card = (c) => {
-    const inner = html`<span class="rsn">${c.name}</span><span class="rss">${c.text}</span>${c.more ? html`<span class="rsx">${c.more}</span>` : ''}`;
+    // the picture is decoration: the state is always said in words. A card shows its own picture (from the table). A card the game keeps locked shows that picture dimmed with a small padlock badge in the corner of the plate, so what the item is stays visible (CSS draws the
+    // padlock, no file per card); a locked card with no picture in the table shows the padlock alone (rsic-solo). A card the save does not list shows its picture dimmed (CSS, rs-miss).
+    const img = c.icon ? html`<img src="/research/${c.icon}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">` : '';
+    const pic = c.kind == 'lock' ? html`<span class="rsic rsic-lock${c.icon ? '' : ' rsic-solo'}" aria-hidden="true">${img}</span>` : html`<span class="rsic" aria-hidden="true">${img}</span>`;
+    const inner = html`${pic}<span class="rst"><span class="rsn">${c.name}</span><span class="rss">${c.text}</span>${c.more ? html`<span class="rsx">${c.more}</span>` : ''}</span>`;
     const cls = `rscard rs-${c.kind}${c.part ? ' rs-part' : ''}`;
     return c.act ? html`<li><button type="button" class="${cls}" data-act="${c.act}" data-key="${c.key}" title="${c.hint}">${inner}</button></li>` : html`<li><div class="${cls}" title="${c.hint}">${inner}</div></li>`;
   };

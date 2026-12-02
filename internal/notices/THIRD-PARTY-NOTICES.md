@@ -467,6 +467,8 @@ endorsed by Funcom.
 
 The Landsraad tab shows a symbol for each of the 25 houses (`internal/web/static/houses/`, 64 px pictures taken from the game's own interface pictures of the houses). They are Dune: Awakening game art, which belongs to Funcom; they are not covered by any licence in this file and not licensed by this project. They are included only so the board can show which house is which, and will be removed on request (open an issue on the repository). This project is unofficial and not affiliated with or endorsed by Funcom.
 
+The Water Discipline research cards show a picture each (`internal/web/static/research/`: 59 item pictures and a padlock, 128 px, #1359): the game's own grey item textures of the tab's entries and the game's padlock texture, read from the installed game's files. They are Dune: Awakening game art, which belongs to Funcom; they are not covered by any licence in this file and not licensed by this project. They are included only so the Water Discipline research cards can show which entry is which, and will be removed on request (open an issue on the repository). `docs/art-notice.md` describes them and the art manifest lists each file with its source texture. This project is unofficial and not affiliated with or endorsed by Funcom.
+
 ## Other data and rules taken from the console and from game-data sites
 
 Besides the files named above, some tables and rules in `internal/ops`, `internal/skills`, `internal/journey` and `internal/augments`

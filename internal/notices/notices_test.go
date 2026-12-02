@@ -188,3 +188,38 @@ func TestMarkerPictureCountsMatchTheFolder(t *testing.T) {
 		t.Errorf("README.md does not say %q", want)
 	}
 }
+
+// The pictures of the Water Discipline research cards (#1359, game art that belongs to Funcom) are counted in the notices, the art notice and the README, so adding or dropping a picture without updating the counts fails here.
+func TestResearchPictureCountsMatchTheFolder(t *testing.T) {
+	entries, err := os.ReadDir("../web/static/research")
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := 0
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".webp") {
+			total++
+		}
+	}
+	if total < 2 {
+		t.Fatalf("the research folder holds %d pictures", total)
+	}
+	text := strings.ReplaceAll(Text, "\r\n", "\n")
+	if want := fmt.Sprintf("`internal/web/static/research/`: %d item pictures and a padlock", total-1); !strings.Contains(text, want) {
+		t.Errorf("the research folder holds %d pictures but THIRD-PARTY-NOTICES.md does not say %q", total, want)
+	}
+	notice, err := os.ReadFile("../../docs/art-notice.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fmt.Sprintf("%d item pictures and one padlock", total-1); !strings.Contains(string(notice), want) {
+		t.Errorf("docs/art-notice.md does not say %q", want)
+	}
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fmt.Sprintf("the %d pictures of the Water Discipline research cards", total); !strings.Contains(string(readme), want) {
+		t.Errorf("README.md does not say %q", want)
+	}
+}
