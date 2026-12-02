@@ -223,11 +223,7 @@ canvas.lm:active { cursor: grabbing; }
 .setcard{display:inline-block;min-width:170px;margin:0 8px 8px 0;padding:8px 10px}.setcard.on{border-color:var(--acc)}
 /* The Water Discipline tab of the Research view (#1352): one section per game category (the name in capitals, "learned / total" on the right) over a wrapping grid of cards. A card is a name, a state and, where there is
    something to do or to know, one more line; no picture. Purchased takes the success tokens, Not purchased the neutral ones, Locked by the game and Needs repair the warning tokens (the words differ: a locked card has no
-   button), a card the save does not list yet is quiet and has no button. Only a card with an action is a button. Names are 13px, every other word 11px or more. The "Game tab:" caption sets the tab's button apart
-   from the console's category button of the same name; the strip wraps on a phone so the tab is never off screen. */
-.sub .rstabgrp{flex:none;display:inline-flex;align-items:center;gap:6px}
-.sub .rstabcap{align-self:center;font-size:var(--t-sm);font-weight:600;color:var(--mut);white-space:nowrap}
-.sub .rscatcap{margin-left:6px;padding-left:12px;border-left:1px solid var(--line-strong)}
+   button), a card the save does not list yet is quiet and has no button. Only a card with an action is a button. Names are 13px, every other word 11px or more. The tab's button sits in the one strip between Vehicles and Augmentations, as in the game; the strip wraps on a phone so no button is off screen. */
 .rssecs{display:flex;flex-direction:column;gap:18px;margin-top:14px}
 .rssech{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px;padding:0 0 6px;border-bottom:1px solid var(--line);font:700 var(--t-sm)/1.2 var(--t-display);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-gold)}
 .rssecc{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg)}

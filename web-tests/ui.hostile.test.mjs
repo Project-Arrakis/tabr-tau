@@ -1074,7 +1074,7 @@ test('Research and Crafting: categories, filter, hostile names as text, and Unlo
   ui.dom.window.close();
 });
 
-test('Research: the Game tab group comes right after All, the console categories are captioned, and the tab button never shares a name unmarked (#1342, #1351, #1352)', async () => {
+test('Research: one strip, with the Water Discipline tab button between Vehicles and Augmentations, as in the game (#1342, #1351, #1352)', async () => {
   const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, actionable: true, ...o });
   const tower = 'BLD_WaterTower_Patent';
   const rows = [rr('RCP_Rifle', { name: 'Rifle' }), rr('RCP_Still', { name: 'Stillsuit', category: 'Water Discipline' }),
@@ -1086,18 +1086,19 @@ test('Research: the Game tab group comes right after All, the console categories
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:research"]'); await ui.settle();
   const strip = [...ui.doc.querySelectorAll('[data-rscat]')].map((b) => b.dataset.rscat);
-  assert.deepEqual(strip.slice(0, 3), ['', 'tab:Water Discipline', 'Water Discipline'], 'All, then the Game tab, then the console categories: ' + strip.join('|'));
-  assert.ok(strip.includes('Uniques') && strip.includes('Essentials'));
-  const caps = [...ui.doc.querySelectorAll('#rshead .rstabcap')].map((c) => c.textContent);
-  assert.deepEqual(caps, ['Game tab:', 'Console categories:']);
+  // the console's own Water Discipline category holds an entry here, so it shows first as always; the tab button is the one between Vehicles and Augmentations
+  assert.deepEqual(strip, ['', 'Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'tab:Water Discipline', 'Augmentations', 'Uniques', 'Essentials'], strip.join('|'));
+  assert.equal(ui.doc.querySelectorAll('#rshead .sub').length, 1, 'one strip');
+  assert.equal(ui.doc.querySelectorAll('#rshead .rstabgrp, #rshead .rstabcap').length, 0, 'no caption and no separate group');
   const tabBtn = ui.doc.querySelector('[data-rscat="tab:Water Discipline"]'), catBtn = ui.doc.querySelector('[data-rscat="Water Discipline"]');
   assert.equal(tabBtn.textContent, 'Water Discipline', 'the tab button is named like the tab of the game and shows no count');
-  assert.equal(tabBtn.closest('.rstabgrp').querySelector('.rstabcap').textContent, 'Game tab:');
+  assert.equal(tabBtn.parentElement, catBtn.parentElement, 'both buttons are in the same strip');
+  assert.equal(tabBtn.previousElementSibling.dataset.rscat, 'Vehicles');
+  assert.equal(tabBtn.nextElementSibling.dataset.rscat, 'Augmentations');
   assert.equal(catBtn.textContent, 'Water Discipline (1)', 'the console category button stays, with its own count, while it holds something');
-  assert.equal(catBtn.closest('.rstabgrp'), null);
-  assert.ok(catBtn.title.includes('console') && catBtn.title.includes('Game tab'), catBtn.title);
+  assert.ok(catBtn.title.includes('console') && catBtn.title.includes('between Vehicles and Augmentations'), catBtn.title);
   assert.equal(ui.doc.querySelector('[data-rscat=""]').textContent, 'All (6)');
-  assert.ok(/\.sub\.rsstrip\{flex-wrap:wrap/.test(read('app.css')), 'the strip wraps on a phone, so the Game tab is never off screen');
+  assert.ok(/\.sub\.rsstrip\{flex-wrap:wrap/.test(read('app.css')), 'the strip wraps on a phone, so no button is off screen');
   ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
   assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 0, 'the tab shows cards, not a table');
   assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rssech')].map((h) => h.querySelector('.rssecn').textContent + '|' + h.querySelector('.rssecc').textContent), ['Water Discipline|0 / 1', 'Construction|0 / 2'], 'sections in the game\'s order, only those with cards');
@@ -1109,7 +1110,7 @@ test('Research: the Game tab group comes right after All, the console categories
   ui.dom.window.close();
 });
 
-test('Research: the console category of the tab\'s name is left out while it is empty, and the Game tab caption is on the Research strip only (#1352)', async () => {
+test('Research: the console category of the tab\'s name is left out while it is empty, and the Crafting strip has no tab button (#1352)', async () => {
   const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Combat', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, actionable: true, ...o });
   const withTab = { rows: [rr('RCP_Rifle', { name: 'Rifle' }), rr('BLD_WaterTower_Patent', { name: 'Water Tower', category: 'Water Discipline', tab: 'Water Discipline', type: 'Building', unlockKind: 'building' })] };
   const ui = await boot({ get: { '/api/player/research': withTab } });
@@ -1118,14 +1119,15 @@ test('Research: the console category of the tab\'s name is left out while it is 
   assert.equal(ui.doc.querySelector('[data-rscat="Water Discipline"]'), null, 'an empty console category of the tab\'s name is not shown next to the tab');
   assert.ok(ui.doc.querySelector('[data-rscat="Combat"]'));
   ui.click('[data-sub="player:crafting"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('.rstabcap'), null, 'no Game tab caption outside the Research strip');
+  assert.equal(ui.doc.querySelector('[data-crcat^="tab:"]'), null, 'the Crafting strip has no tab button');
+  assert.deepEqual([...ui.doc.querySelectorAll('[data-crcat]')].map((b) => b.dataset.crcat), ['', 'Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Essentials'], 'and its categories are as they were');
   assert.equal(ui.doc.querySelector('.rssecs'), null);
   assert.ok(ui.doc.querySelector('[data-crcat="Water Discipline"]'), 'the Crafting strip keeps its own category buttons');
   ui.dom.window.close();
   const ui2 = await boot({ get: { '/api/player/research': { rows: [rr('RCP_Rifle', { name: 'Rifle' })] } } });
   ui2.click('[data-tab="player"]'); await ui2.settle();
   ui2.click('[data-sub="player:research"]'); await ui2.settle();
-  assert.equal(ui2.doc.querySelector('.rstabcap'), null, 'a save with no entry of the tab has no caption');
+  assert.equal(ui2.doc.querySelector('[data-rscat^="tab:"]'), null, 'a save with no entry of the tab has no tab button');
   assert.ok(ui2.doc.querySelector('[data-rscat="Water Discipline"]'), 'and keeps the console category button');
   ui2.dom.window.close();
 });
