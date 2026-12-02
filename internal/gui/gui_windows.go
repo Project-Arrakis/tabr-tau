@@ -3,10 +3,8 @@
 package gui
 
 import (
-	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"reflect"
 	"syscall"
 	"unicode/utf16"
@@ -28,11 +26,10 @@ func Supported() bool { return true }
 // %LOCALAPPDATA%\tabr-tau\webview2, never next to the exe (which may sit in the game's save folder). Developer tools
 // and the context menu are off. It returns ErrNoRuntime when WebView2 is not installed.
 func Run(url, title string, width, height uint, confirmClose func() bool) error {
-	base := os.Getenv("LOCALAPPDATA")
-	if base == "" { // never fall back to a relative path (the working directory may be the save folder)
-		return errors.New("LOCALAPPDATA is not set; cannot place the WebView2 profile")
+	data, err := ProfileDir(os.Getenv("LOCALAPPDATA")) // never a relative path (the working directory may be the save folder)
+	if err != nil {
+		return err
 	}
-	data := filepath.Join(base, "tabr-tau", "webview2")
 	if err := os.MkdirAll(data, 0o700); err != nil {
 		return err
 	}

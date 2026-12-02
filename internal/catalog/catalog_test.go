@@ -8,8 +8,20 @@ import (
 	"testing"
 )
 
-// Template ids are spliced into the save, so every one must fit the same pattern the write path accepts.
-var idRe = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,120}$`)
+// Template ids are spliced into the save, so every one must fit the same pattern the write path accepts (ops.templateRe), or the shape of ops.ampTemplateRe for the three
+// Building Sets whose ids the game spells with a literal "&" (#1346): the same characters with single "&" between them, never first, never last, never two in a row.
+var (
+	idRe    = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,120}$`)
+	ampIDRe = regexp.MustCompile(`^[A-Za-z0-9_.\-]+(?:&[A-Za-z0-9_.\-]+)+$`)
+)
+
+// The ids that hold an "&". The write path takes an id with an "&" only when the catalog lists it, so this list is what the write path takes: a fourth one is added here only
+// after the paths that take an id have been read again for it (the pull request of #1346 lists them).
+var ampersandIDs = map[string]string{
+	"MTX_Leto_Chair_&_Desk_pack_Patent":        "Duke Leto's Desk & Chair",
+	"MTX_Reception_Light_&_Carpet_pack_Patent": "Reception Hall Light & Carpet Pack",
+	"MTX_Wall_Reliefs_&_Artwork_pack_Patent":   "Wall Reliefs & Artwork Pack",
+}
 
 func TestCatalogIsSane(t *testing.T) {
 	if len(All()) < 2000 {
@@ -20,13 +32,22 @@ func TestCatalogIsSane(t *testing.T) {
 		if e.ID == "" || e.Name == "" {
 			t.Fatalf("empty id or name: %+v", e)
 		}
-		if !idRe.MatchString(e.ID) {
+		if strings.Contains(e.ID, "&") {
+			if want, ok := ampersandIDs[e.ID]; !ok || e.Name != want || !ampIDRe.MatchString(e.ID) || len(e.ID) > 120 {
+				t.Errorf("id %q holds an ampersand and is not one of the three the write path was checked for (name %q)", e.ID, e.Name)
+			}
+		} else if !idRe.MatchString(e.ID) {
 			t.Errorf("id %q does not look like a template id", e.ID)
 		}
 		if seen[e.ID] {
 			t.Errorf("duplicate id %s", e.ID)
 		}
 		seen[e.ID] = true
+	}
+	for id := range ampersandIDs {
+		if !seen[id] {
+			t.Errorf("%s is missing from the catalog", id)
+		}
 	}
 }
 

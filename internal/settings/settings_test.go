@@ -1,8 +1,10 @@
 package settings
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -50,5 +52,36 @@ func TestDamagedOrHostileFilesGiveDefaults(t *testing.T) {
 	}
 	if err := Save("", Settings{}); err == nil {
 		t.Error("saving without a path must fail loudly")
+	}
+}
+
+// A relative user config folder (APPDATA set to "." or "rel") would put the settings file under the working directory, which may be the game's save folder, so there is no
+// settings file; "" is what every caller already treats as "no settings folder" (#1332).
+func TestPathIsNeverRelative(t *testing.T) {
+	bad := []string{"", ".", "rel", filepath.Join("rel", "dir"), ".."}
+	if runtime.GOOS == "windows" {
+		bad = append(bad, "C:", `\rooted`)
+	}
+	for _, dir := range bad {
+		if got := pathIn(func() (string, error) { return dir, nil }); got != "" {
+			t.Errorf("pathIn(%q) = %q, want no path", dir, got)
+		}
+	}
+	if got := pathIn(func() (string, error) { return t.TempDir(), errors.New("no folder") }); got != "" {
+		t.Errorf("a lookup error gives no path, got %q", got)
+	}
+	full := t.TempDir()
+	if got := pathIn(func() (string, error) { return full, nil }); got != filepath.Join(full, "tabr-tau", "settings.json") {
+		t.Errorf("pathIn(%q) = %q", full, got)
+	}
+}
+
+// Path itself, with the environment the platform reads for the user config folder set to a relative folder, gives no path.
+func TestPathWithARelativeAppDataGivesNoPath(t *testing.T) {
+	for _, k := range []string{"AppData", "XDG_CONFIG_HOME", "HOME"} {
+		t.Setenv(k, "rel")
+	}
+	if got := Path(); got != "" {
+		t.Errorf("Path() with a relative user config folder = %q, want none", got)
 	}
 }

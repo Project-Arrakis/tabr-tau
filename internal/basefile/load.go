@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/Project-Arrakis/tabr-tau/internal/catalog"
 )
 
 // Reading a base file in order to put it into a save (#475, phase 2). Check (basefile.go) has already said the file is shaped like a base file. Load goes on to turn every cell into
@@ -156,6 +158,10 @@ var (
 	namePattern     = regexp.MustCompile(`^[A-Za-z0-9_]{1,120}$`)
 	playerClassPart = regexp.MustCompile(`(?i)player(controller|character|state|pawn)`)
 )
+
+// CarriesItemID says whether a base file can carry an item with this template id: letters, digits and underscore only. A few ids of the game are spelled with another character (a "." or a "-" in two,
+// a literal "&" in three Building Sets); a storage that holds one of those cannot be exported, and a file that names one is refused, whole, with the item named.
+func CarriesItemID(id string) bool { return namePattern.MatchString(id) }
 
 // MaxText is the most characters one text cell may hold (the names a player types are far shorter).
 const MaxText = 1000
@@ -418,6 +424,11 @@ func (b *Base) Verify() error {
 		ci := rs.Col(c.col)
 		for i, r := range rs.R {
 			if s, ok := r[ci].(string); ok && !namePattern.MatchString(s) {
+				if c.table == "items" {
+					if name, known := catalog.Name(s); known {
+						return fmt.Errorf("row %d of items: %s (%s) is an item of the game, but a base file carries only item ids of letters, digits and underscore, so this file cannot hold it; take that item out of the storage and make the file again", i+1, name, s)
+					}
+				}
 				return fmt.Errorf("row %d of %s: %s is not one of the game's names", i+1, c.table, c.col)
 			}
 		}
