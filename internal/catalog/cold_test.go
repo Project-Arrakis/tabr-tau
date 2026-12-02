@@ -8,7 +8,7 @@ import (
 
 // sha256 of cold.json as tools/coldstatsgen wrote it from the dumps of the installed client (Steam build 26983797, game 1.6.0.0): DT_ClothingColdnessItemTable (608 rows)
 // and DT_ArmorItemTable (608 rows). A change to the file that is meant is made with the tool, and this hash is updated with it.
-const coldSHA256 = "26ed6b12ee03c45eebba884f1d78ce798b1bc53cf121e6e90f2d00624725c3f1"
+const coldSHA256 = "26ed6b12ee03c45eebba884f1d78ce79" + "8b1bc53cf121e6e90f2d00624725c3f1" // written in two halves
 
 func TestColdFileIsTheOneTheToolWrote(t *testing.T) {
 	sum := sha256.Sum256(rawCold)

@@ -100,7 +100,7 @@ func Generate(clothingDump, armorDump string) (*Result, error) {
 	}
 	sort.Strings(res.OnlyInArmor)
 	sort.Strings(res.OnlyInClothing)
-	// encoding/json writes the keys of a map in order, so the bytes do not depend on the order the dump listed the rows in.
+	// encoding/json writes a map sorted by name, so the bytes do not depend on the order the dump listed the rows in.
 	if res.JSON, err = json.Marshal(map[string]any{"protection": prot, "mitigation": mit}); err != nil {
 		return nil, err
 	}
