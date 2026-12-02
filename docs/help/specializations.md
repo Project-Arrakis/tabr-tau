@@ -6,6 +6,7 @@ The Specialization view shows the five specializations of the game: Combat, Craf
 
 - The overview counts the specializations completed (the specializations whose XP has reached the cap, level 100) and the keystones bought.
 - Choose a specialization to open its dossier: level, XP against the cap, keystones and the Houses of that specialization. A specialization with the cap and every keystone is marked **Complete**.
+- Under the keystone bar, the **keystone list** shows every keystone of that specialization, each marked **Earned** or **Not earned**, with the name the game gives it. It has as many entries as the bar's total and as many earned as the bar's count. It only shows; nothing in it changes a keystone. If the game lists more keystones than your save does (a save made before game 1.6.0.0), the list says how many are not in your save.
 - The level scale marks (LV 10, 25 and so on) are reference marks along the 100 levels. They are not unlock levels.
 
 ## XP and keystones are separate

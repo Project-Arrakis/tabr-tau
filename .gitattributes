@@ -26,3 +26,5 @@ internal/layoutroll/worldlayouts-line.txt text eol=lf
 internal/catalog/cold.json text eol=lf
 # emote_no_ability.json is hashed byte for byte by a test (and made again byte for byte by tools/emoteabilitygen), so it is LF in every checkout.
 internal/catalog/emote_no_ability.json text eol=lf
+# keystones.json is hashed byte for byte by a test (and made again byte for byte by tools/keystonesgen), so it is LF in every checkout.
+internal/catalog/keystones.json text eol=lf

@@ -69,6 +69,10 @@ type SpecRow struct {
 	KeystoneOwned int64   `json:"keystoneOwned"`
 	KeystoneTotal int64   `json:"keystoneTotal"`
 	Granted       bool    `json:"granted"` // every keystone of the track is owned
+	// Keystones is the list behind the two counts above: every keystone of the save's map that belongs to the track, earned or not (see specialization_keystones.go).
+	Keystones []SpecKeystone `json:"keystones"`
+	// KeystonesNotInSave is how many keystones the game's own list (internal/catalog keystones.json) has for the track that this save's map does not hold; they are in no count.
+	KeystonesNotInSave int `json:"keystonesNotInSave"`
 }
 
 // SpecRaw is a row of specialization_tracks whose number no track has been assigned to yet.
@@ -120,6 +124,7 @@ func (o *Ops) Specs(nums map[string]int64) (any, error) {
 		row.KeystoneTotal, _ = toInt(tot["c"])
 		row.KeystoneOwned, _ = toInt(have["c"])
 		row.Granted = row.KeystoneTotal > 0 && row.KeystoneOwned >= row.KeystoneTotal
+		row.Keystones, row.KeystonesNotInSave = o.specKeystones(p.Controller, t)
 		rows = append(rows, row)
 	}
 	unassigned := []SpecRaw{}

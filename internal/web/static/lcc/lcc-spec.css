@@ -110,6 +110,23 @@
 .lcc-sp-mark.is-past .lcc-sp-dot { border-color: var(--lcc-gold); }
 .lcc-sp-mark.is-past .lcc-sp-dot::before { background: var(--lcc-gold); }
 .lcc-sp-mark.is-here b { text-decoration: underline; text-underline-offset: 3px; }
+/* the keystone list under the Keystones bar (#1379): a closed list by default, each keystone with the words Earned or Not earned (a mark and a colour back the words, never replace them) */
+.lcc-sp-kl { margin: 4px 0 6px; border-top: 1px solid var(--lcc-stroke-faint); padding-top: 10px; }
+.lcc-sp-kl-sum { cursor: pointer; min-height: 32px; display: flex; align-items: center; font: 700 12px/1.4 var(--lcc-sans); letter-spacing: .1em; color: var(--lcc-dim); overflow-wrap: anywhere; }
+.lcc-sp-kl-sum:hover, .lcc-sp-kl[open] > .lcc-sp-kl-sum { color: var(--lcc-strong); }
+.lcc-sp-kl-sum:focus-visible { outline: 2px solid var(--lcc-strong); outline-offset: 2px; }
+.lcc-sp-kl-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+.lcc-sp-kl-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 5px 8px; border: 1px solid var(--lcc-stroke-faint); background: var(--lcc-sunken); min-width: 0; }
+.lcc-sp-kl-row[data-earned="true"] { border-color: var(--lcc-stroke); }
+.lcc-sp-kl-mark { font: 700 12px/1.4 var(--lcc-sans); color: var(--lcc-dim); text-align: center; }
+.lcc-sp-kl-row[data-earned="true"] .lcc-sp-kl-mark { color: var(--lcc-sp-gold); }
+.lcc-sp-kl-what { display: grid; min-width: 0; }
+.lcc-sp-kl-name { font: 600 12px/1.4 var(--lcc-sans); color: var(--lcc-strong); overflow-wrap: anywhere; }
+.lcc-sp-kl-row[data-earned="false"] .lcc-sp-kl-name { color: var(--lcc-text); }
+.lcc-sp-kl-id { font: 400 11px/1.4 var(--lcc-sans); color: var(--lcc-dim); overflow-wrap: anywhere; }
+.lcc-sp-kl-state { font: 700 11px/1.4 var(--lcc-sans); letter-spacing: .06em; color: var(--lcc-dim); white-space: nowrap; }
+.lcc-sp-kl-row[data-earned="true"] .lcc-sp-kl-state { color: var(--lcc-sp-gold); }
+.lcc-sp-kl-note { margin: 9px 0 0; font: 400 12px/1.5 var(--lcc-sans); color: var(--lcc-dim); }
 
 .lcc-sp-ops { padding: 0; overflow: hidden; }
 .lcc-sp-ops-top { padding: 24px 24px 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--lcc-gold) 15%, transparent), transparent); }
@@ -230,14 +247,14 @@ html[data-motion="off"] .lcc-sp-lane, html[data-motion="calm"] .lcc-sp-lane { tr
 html[data-motion="off"] .lcc-sp-lane:hover, html[data-motion="calm"] .lcc-sp-lane:hover { transform: none; }
 @media (prefers-contrast: more) {
   .lcc-sp-surface, .lcc-sp-lane, .lcc-sp-btn, .lcc-sp-input, .lcc-sp-house { border-color: var(--lcc-text); }
-  .lcc-sp-small, .lcc-sp-hint, .lcc-sp-k { color: var(--lcc-text); }
+  .lcc-sp-small, .lcc-sp-hint, .lcc-sp-k, .lcc-sp-kl-sum, .lcc-sp-kl-id, .lcc-sp-kl-state, .lcc-sp-kl-note, .lcc-sp-kl-mark { color: var(--lcc-text); }
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .lcc-sp-lane-img, :root:not([data-theme="dark"]) .lcc-sp-dossier-img { filter: brightness(.93) contrast(1.05); }
 }
 :root[data-theme="light"] .lcc-sp-lane-img, :root[data-theme="light"] .lcc-sp-dossier-img { filter: brightness(.93) contrast(1.05); }
 @media (forced-colors: active) {
-  .lcc-sp-surface, .lcc-sp-hero, .lcc-sp-lane, .lcc-sp-house, .lcc-sp-btn, .lcc-sp-input, .lcc-sp-flag { border: 1px solid ButtonText; background: Canvas; color: CanvasText; box-shadow: none; }
+  .lcc-sp-surface, .lcc-sp-hero, .lcc-sp-lane, .lcc-sp-house, .lcc-sp-btn, .lcc-sp-input, .lcc-sp-flag, .lcc-sp-kl-row { border: 1px solid ButtonText; background: Canvas; color: CanvasText; box-shadow: none; }
   .lcc-sp-surface::after, .lcc-sp-hero::before, .lcc-sp-hero::after { display: none; }
   .lcc-sp-hero-art { background: ButtonText; color: CanvasText; }
   .lcc-sp-hero-art::before { background: Canvas; box-shadow: none; }

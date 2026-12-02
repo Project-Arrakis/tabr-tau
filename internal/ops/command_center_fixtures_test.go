@@ -1102,7 +1102,24 @@ func TestCommandCenterSpecFixturesAreWhatSpecsAnswers(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if gotJSON, want := ccAsMap(t, got), c.Response; !reflect.DeepEqual(gotJSON, want) {
+			gotJSON := ccAsMap(t, got)
+			// The keystone list of each row (#1379) is not in the fixture, which predates it: it is checked against the counts the fixture does hold (the list is the set the two counts
+			// count) and taken out before the comparison.
+			for _, r := range ccList(t, gotJSON, "rows") {
+				list, _ := r["keystones"].([]any)
+				earned := 0.0
+				for _, e := range list {
+					if e.(map[string]any)["earned"] == true {
+						earned++
+					}
+				}
+				if float64(len(list)) != r["keystoneTotal"].(float64) || earned != r["keystoneOwned"].(float64) {
+					t.Errorf("%v: %d keystones listed, %v earned; the counts are %v / %v", r["track"], len(list), earned, r["keystoneOwned"], r["keystoneTotal"])
+				}
+				delete(r, "keystones")
+				delete(r, "keystonesNotInSave")
+			}
+			if want := c.Response; !reflect.DeepEqual(gotJSON, want) {
 				a, _ := json.Marshal(gotJSON)
 				b, _ := json.Marshal(want)
 				t.Fatalf("the fixture is not what Specs answers:\n got %s\nwant %s", a, b)

@@ -497,6 +497,10 @@ Three files under `internal/catalog/` hold data that comes from the game's own i
   unlocks (`DT_ItemTableCustomizations`, `CustomizationItemStats.UnlockableCustomizations`); 694 entries naming 684 distinct customization ids.
   It holds ids only.
 
+A sixth file holds the specialization keystones of the game's own tracks (game 1.6.0.0, Steam build 26983797):
+
+- `internal/catalog/keystones.json` (added for #1379): for each of the five specializations, the 47 keystones the game's track asset lists (`DA_<Line>Track`, `m_Keystones`: 235 in all): the keystone's id (`m_UniqueIdentifier`, the name the save's keystone list uses), the level the track lists it at (`m_Level`) and the name the game shows for it (the English `m_Name` of the keystone's GUI data asset, read through the keystone asset's `m_GUIData`). The names are the game's own short text (235 entries, 73 distinct names); no description, artwork or other text is copied. It was read from the installed client with PakRead, read-only. It is shown read-only on the Specializations view, which lists the keystones of the selected specialization, earned or not; which keystones a save holds is the save's own list, not this file. `tools/keystonesgen` makes it.
+
 A fifth file holds cold stats of gear from the game's own tables (game 1.6.0.0, Steam build 26983797):
 
 - `internal/catalog/cold.json` (added 2026-12-02): for 608 gear item template ids, the Cold Protection of one worn piece (`DT_ClothingColdnessItemTable`, `ClothingColdnessStats.ColdProtectionValue`) and, for 186 of them, the share of frostbite damage it takes off (`DT_ArmorItemTable`, `ArmorStats.ColdDamageMitigationArmor`). It holds template ids and numbers, no names, text, images or code of the game. It is shown read-only on the inventory list; `tools/coldstatsgen` makes it.

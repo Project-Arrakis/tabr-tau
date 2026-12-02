@@ -355,5 +355,6 @@ var knownFileWriters = map[string]bool{
 	"tools/journeytagsgen.main":         true, // the developer tool that adds the journeys and contracts of a game update to internal/journey/journey-tags.json from dumps of the game's assets; it never opens a save
 	"tools/coldstatsgen.main":           true, // the developer tool that makes internal/catalog/cold.json from dumps of two of the game's item tables; it never opens a save
 	"tools/emoteabilitygen.main":        true, // the developer tool that makes internal/catalog/emote_no_ability.json from the emote item table and the client's package list; it never opens a save
+	"tools/keystonesgen.main":           true, // the developer tool that makes internal/catalog/keystones.json from dumps of the game's specialization assets; it never opens a save
 	"tools/augmentfitgen.main":          true, // the developer tool that makes internal/augments/augment-fit-client.json from dumps of the game's augment tables; it never opens a save
 }
