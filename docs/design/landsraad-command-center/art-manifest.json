@@ -2123,5 +2123,795 @@
         "reason": "the game's texture for it (T_UI_IconMapMarkerEnvQuicksandHatching_D) is a rectangular hatch fill for the area, not an icon; the row keeps its coloured dot"
       }
     ]
+  },
+  "researchIcons": {
+    "note": "Pictures of the Water Discipline research cards (#1359): the game's own grey item textures of the tab's 64 entries (the \"Icon\" texture the game tints at run time; 59 files, some entries share one), and the game's padlock. Dune: Awakening game artwork that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/research_icons_test.go).",
+    "runtimeRoot": "internal/web/static/research/",
+    "format": "lossless WebP with alpha, 128 x 128, each 256 x 256 source texture scaled once with the browser canvas (scripts/research-icons.mjs); the page tints them with a CSS filter and draws the padlock as a CSS mask in the warning colour",
+    "files": [
+      {
+        "file": "MTXPlacChoamAmmoContainerl.webp",
+        "researchKeys": [
+          "BLD_AmmoContainer_Patent"
+        ],
+        "bytes": 9362,
+        "sha256": "e4ca28233a12d654a821da316e8f206ae7d36f1ae3ac48759d2ff9f89c0fc03c",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamAmmoContainerl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamAmmoContainerl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacChoamComponentsContainerl.webp",
+        "researchKeys": [
+          "BLD_ComponentsContainer_Patent"
+        ],
+        "bytes": 8812,
+        "sha256": "63cfad7aed9e651d41d3aeb6f96e119678704f31d47b4d3a2e0d9466957c4882",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamComponentsContainerl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamComponentsContainerl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacChoamFastRefineryl.webp",
+        "researchKeys": [
+          "BLD_FastRefinery_Patent"
+        ],
+        "bytes": 8546,
+        "sha256": "735d17ac25ba36d15cf235d3e0f6dfcf8b3987541ab45bbe58512f0fefb37fc2",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamFastRefineryl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamFastRefineryl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "PlayerPropWaterSIceProcessorI.webp",
+        "researchKeys": [
+          "BLD_IceRefinery_Patent"
+        ],
+        "bytes": 8354,
+        "sha256": "1f8ac0f1777535783781311af196bdb909cf09156e93306dbe5aa58b90e1e78b",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconPlayerPropWaterSIceProcessorI_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconPlayerPropWaterSIceProcessorI_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacChoamIsotopeGeneratorl.webp",
+        "researchKeys": [
+          "BLD_IsotopeGenerator_Patent"
+        ],
+        "bytes": 8508,
+        "sha256": "375470f0211fbd734b5f1fcdd088c3908d8d77fc4375ae4defbdbca56bc2ce63",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamIsotopeGeneratorl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamIsotopeGeneratorl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacChoamMedicalContainerl.webp",
+        "researchKeys": [
+          "BLD_MedicalContainer_Patent"
+        ],
+        "bytes": 7932,
+        "sha256": "c9cbc0f113c5b1a334a143649d6eb97cb9e8827bb1c27825f33f235eb4f70876",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamMedicalContainerl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamMedicalContainerl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacChoamOreContainerl.webp",
+        "researchKeys": [
+          "BLD_OreContainer_Patent"
+        ],
+        "bytes": 7372,
+        "sha256": "3363740f9dbd9bb643f41e746dd4ffe1cfa9ae7d97b3c1644c844cf7b58c41e5",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamOreContainerl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamOreContainerl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "PlayerPropWaterSFabricatorI.webp",
+        "researchKeys": [
+          "BLD_PolarFabricator_Patent"
+        ],
+        "bytes": 11408,
+        "sha256": "d3d72312949e7d2db0fa33c2c5758784ef7ebb43d469e93fa0cdaac53958d20f",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconPlayerPropWaterSFabricatorI_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconPlayerPropWaterSFabricatorI_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacChoamSandContainerl.webp",
+        "researchKeys": [
+          "BLD_SandContainer_Patent"
+        ],
+        "bytes": 6642,
+        "sha256": "d912158bcb3700b8ac0337ca85cb83fa352631968b89d72b154b122f06e7f882",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamSandContainerl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamSandContainerl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacChoamSchematicContainerl.webp",
+        "researchKeys": [
+          "BLD_SchematicContainer_Patent"
+        ],
+        "bytes": 8160,
+        "sha256": "5b95ffe5915564aa8b3468c25deff52f6a14eafca28c6fbf954f0cc99e7bd6d7",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacChoamSchematicContainerl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacChoamSchematicContainerl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "MTXPlacWaterSBaseCoolerl.webp",
+        "researchKeys": [
+          "BLD_SuperCooler_Patent"
+        ],
+        "bytes": 7118,
+        "sha256": "7a7f5a9eeae6cd3f249b026ecebeddbd7e640dbc3b18a84d07e8c1ff6eba2a93",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconMTXPlacWaterSBaseCoolerl_D",
+        "gameFolder": "DLC/MTX/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconMTXPlacWaterSBaseCoolerl_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "PlayerPropWaterSWaterTowerI.webp",
+        "researchKeys": [
+          "BLD_WaterTower_Patent"
+        ],
+        "bytes": 7032,
+        "sha256": "4cc4fb7818ae0738a76091b8a92557632f1232c0aee526f2dc8f344921e4170e",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconPlayerPropWaterSWaterTowerI_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Placeables",
+        "source": "the game's own interface texture T_UI_IconPlayerPropWaterSWaterTowerI_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCHBuggy.webp",
+        "researchKeys": [
+          "DA_GRP_ChromiumBuggy"
+        ],
+        "bytes": 9860,
+        "sha256": "74775d30d550911d098cb828d0cc442b01926eac7374474c712241065247c300",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCHBuggy_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCHBuggy_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCHSandBike.webp",
+        "researchKeys": [
+          "DA_GRP_ChromiumSandbike"
+        ],
+        "bytes": 7460,
+        "sha256": "72b4a629093dee31f8ddaaa5b87b91de04ce599a1f261894b9600d4ba2bcf4b5",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCHSandBike_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCHSandBike_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_WarmsuiMaleTop.webp",
+        "researchKeys": [
+          "DA_GRP_ExplorationSuit_Choam_06",
+          "RCP_ExplorationSuit_Choam_06_Top_Recipe"
+        ],
+        "bytes": 10472,
+        "sha256": "4d8a1bb7a4bd4ea4609e34c7aec437fe7c4307019d52c015021c34fae01463c2",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleTop_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_WarmsuiMaleTop_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_HeavyAmror_MaleTop.webp",
+        "researchKeys": [
+          "DA_GRP_Insulated_Combat_Choam_Heavy06",
+          "RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe"
+        ],
+        "bytes": 7474,
+        "sha256": "9b042504dbbafb4d9e1a851e7e68b822417b0c1775d8f6903be333e18f52e430",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleTop_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_HeavyAmror_MaleTop_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_Rusher_MaleTop.webp",
+        "researchKeys": [
+          "DA_GRP_Insulated_Combat_Choam_Light06",
+          "RCP_Insulated_Combat_Choam_Light06_Top_Recipe"
+        ],
+        "bytes": 8582,
+        "sha256": "45c59904ca61f6834dfbc17752892d3bd315fa465c15da19021eaf00c2c32e00",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleTop_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_Rusher_MaleTop_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ConsumThermoCap.webp",
+        "researchKeys": [
+          "RCP_B1C4_Unique_Consumable_Recipe"
+        ],
+        "bytes": 6480,
+        "sha256": "7d8d9dfd824311cabae8b4313c3ce7c9e2b0bf9df81bbd38f62a8b5ac47149ac",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconConsumThermoCap_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Items/Consumables",
+        "source": "the game's own interface texture T_UI_IconConsumThermoCap_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ConsumPotentThermoCap.webp",
+        "researchKeys": [
+          "RCP_B1C4_Unique_Consumable_T2_Recipe"
+        ],
+        "bytes": 6734,
+        "sha256": "be416b055ad5914debd4acc08b4483cbcf4b11c0082340d12ed51eddbe10ec8b",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconConsumPotentThermoCap_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Items/Consumables",
+        "source": "the game's own interface texture T_UI_IconConsumPotentThermoCap_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBBoost.webp",
+        "researchKeys": [
+          "RCP_BuggyBoost_7_Recipe"
+        ],
+        "bytes": 8270,
+        "sha256": "8dfc59f5bb631206418b05265f39ce7e737cc84ccac8f3f36c37bd8b06694395",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBBoost_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBBoost_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBChassis.webp",
+        "researchKeys": [
+          "RCP_BuggyChassis_7_Recipe"
+        ],
+        "bytes": 7272,
+        "sha256": "712f2e276f33c5f9842c2c9aa039b567b37c54dbfb051f7b2fbc5a9e7fd96bcf",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBChassis_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBChassis_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBEngine.webp",
+        "researchKeys": [
+          "RCP_BuggyEngine_7_Recipe"
+        ],
+        "bytes": 7882,
+        "sha256": "69f0b456e25537bd70d03d61e77b712761865b2223571046952ffbbaaafa68d2",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBEngine_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBEngine_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBPSU.webp",
+        "researchKeys": [
+          "RCP_BuggyGenerator_PolarCap_6_Recipe"
+        ],
+        "bytes": 6714,
+        "sha256": "61c0b8ef8d69a20773c4b3611d9324bb4c8eb772411559418d83485ff8dcd3e7",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBPSU_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBPSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBTurretHull.webp",
+        "researchKeys": [
+          "RCP_BuggyHullBackExtra_7_Recipe"
+        ],
+        "bytes": 8612,
+        "sha256": "b223f038f4775e79ba09ee5905e0d1b3d28db0f54895fe3bed20cbb26eace231",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBTurretHull_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBTurretHull_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBBody.webp",
+        "researchKeys": [
+          "RCP_BuggyHullBack_7_Recipe"
+        ],
+        "bytes": 9236,
+        "sha256": "e655443fbf698e2934babcc145416e3668bb9182629e6f2761c8ffb052268312",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBBody_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBBody_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBCockpit.webp",
+        "researchKeys": [
+          "RCP_BuggyHullFront_7_Recipe",
+          "RCP_BuggyHullFront_Insulated_6_Recipe"
+        ],
+        "bytes": 8242,
+        "sha256": "6ea1760ebc47e64cc6f56f86d545cc406d0984c30b54eb5b23043f23c364b6cf",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBCockpit_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBCockpit_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBInventory.webp",
+        "researchKeys": [
+          "RCP_BuggyInventory_7_Recipe"
+        ],
+        "bytes": 8266,
+        "sha256": "84276bbd81d3990d099c09cbc7a02718c4cbb97a2d945fd70119feebd12460c3",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBInventory_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBInventory_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBTreads.webp",
+        "researchKeys": [
+          "RCP_BuggyLocomotion_7_Recipe"
+        ],
+        "bytes": 7076,
+        "sha256": "8e59c404dc438ee7d5b4a5bfda12a6f4ad11b301d8aa6582cb59822f6d57edb4",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBTreads_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBTreads_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCCBMiningLaser.webp",
+        "researchKeys": [
+          "RCP_BuggyMining_Polarcap_6_Recipe"
+        ],
+        "bytes": 6742,
+        "sha256": "1ed8cc62024e17103ca11caa2a9c8f15a358df3198696201b36840f1fc008c1e",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCCBMiningLaser_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCCBMiningLaser_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "CCBWaterSU.webp",
+        "researchKeys": [
+          "RCP_BuggyWaterStorage_1_Recipe"
+        ],
+        "bytes": 9546,
+        "sha256": "6fc77be93d538b121cab0d150b32495d0f3ab96c9340b126c89817405fa7936e",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconCCBWaterSU_D",
+        "gameFolder": "DLC/B1C6/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconCCBWaterSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_WarmsuiMaleShoes.webp",
+        "researchKeys": [
+          "RCP_ExplorationSuit_Choam_06_Boots_Recipe"
+        ],
+        "bytes": 7760,
+        "sha256": "41f3e5bc5a2fa9905b2fefdef186e4a715d1330ec77395bf3ee39196c4c8ad42",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleShoes_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_WarmsuiMaleShoes_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_WarmsuiMaleGloves.webp",
+        "researchKeys": [
+          "RCP_ExplorationSuit_Choam_06_Gloves_Recipe"
+        ],
+        "bytes": 5082,
+        "sha256": "7770ae632f1f5d27a6c4b4e96276ba7a86ce998386de01ca5f26c2f8851482be",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleGloves_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_WarmsuiMaleGloves_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_WarmsuiMaleHead.webp",
+        "researchKeys": [
+          "RCP_ExplorationSuit_Choam_06_Mask_Recipe"
+        ],
+        "bytes": 7356,
+        "sha256": "027f94cfdca6310c976e32edccc0e6a65611629fb6f85af3f4c3e9ea14790a4a",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleHead_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_WarmsuiMaleHead_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_HeavyAmror_MaleBottom.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Heavy06_Bottom_Recipe"
+        ],
+        "bytes": 7196,
+        "sha256": "81e7662f64c3ee0d3d8311087ee9d7fd98dbbe9df39a5e172e746473e2d79a01",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleBottom_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_HeavyAmror_MaleBottom_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_HeavyAmror_MaleGloves.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Heavy06_Gloves_Recipe"
+        ],
+        "bytes": 5038,
+        "sha256": "0c138ec2e98742b6223ac23fd6a80d671130cda72a22416e54020e11a02cfb31",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleGloves_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_HeavyAmror_MaleGloves_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_HeavyAmror_MaleHead.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"
+        ],
+        "bytes": 7412,
+        "sha256": "8add6a77483d0fadc0ef0c687609706365dc381f94ed585577afc8d99b3df539",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleHead_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_HeavyAmror_MaleHead_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_HeavyAmror_MaleShoes.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Heavy06_Shoes_Recipe"
+        ],
+        "bytes": 7772,
+        "sha256": "8d74f61906b495b5351ae3aac8de605028fec2970788f43ebfc7bfea9316a859",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleShoes_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_HeavyAmror_MaleShoes_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_Rusher_MaleShoes.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe"
+        ],
+        "bytes": 9062,
+        "sha256": "e176ed155e0ec162bf992f834fe6a44905fe42370e07a91bbfba65cd6cb2b5cc",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleShoes_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_Rusher_MaleShoes_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_Rusher_MaleBottom.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Light06_Bottom_Recipe"
+        ],
+        "bytes": 7544,
+        "sha256": "92a3455e13522402ac3713f3e4f81d2460cec2c6b754adcd3a80af57a47a22f7",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleBottom_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_Rusher_MaleBottom_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_Rusher_MaleGloves.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Light06_Gloves_Recipe"
+        ],
+        "bytes": 4386,
+        "sha256": "591bf2b716128bcbd2fe97941c5c741c3608cd1c109bf6371c9c15cc33e2c417",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleGloves_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_Rusher_MaleGloves_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "ClothWaterS_Rusher_MaleHead.webp",
+        "researchKeys": [
+          "RCP_Insulated_Combat_Choam_Light06_Helmet_Recipe"
+        ],
+        "bytes": 7794,
+        "sha256": "4ed2668c05f10e3b25e244e605cf6a2f9fa43e971fc2fd5d0898c140379a4341",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleHead_D",
+        "gameFolder": "DLC/B1C4/GUI/Textures/Icons/Gameplay/Clothing",
+        "source": "the game's own interface texture T_UI_IconClothWaterS_Rusher_MaleHead_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCOLPSU.webp",
+        "researchKeys": [
+          "RCP_OrnithopterLightGenerator_PolarCap_6_Recipe"
+        ],
+        "bytes": 6312,
+        "sha256": "b148a8c3599843396c770f019c2d8bf2ad319f825023f5c8691ee608f3e0e47e",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCOLPSU_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCOLPSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCOLCockpit.webp",
+        "researchKeys": [
+          "RCP_OrnithopterLightHullFront_Insulated_6_Recipe"
+        ],
+        "bytes": 9044,
+        "sha256": "407ea38480bd0cac62fa8cf7a0611bcf4f00f4bc896a11af08a9bc2360edcdf0",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCOLCockpit_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCOLCockpit_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "COLWaterSU.webp",
+        "researchKeys": [
+          "RCP_OrnithopterLightWaterStorage_1_Recipe"
+        ],
+        "bytes": 6048,
+        "sha256": "4e6f679730975c727031ae3ac1322ddabfb6df05e65896e3314f01de4b1ae726",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconCOLWaterSU_D",
+        "gameFolder": "DLC/B1C6/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconCOLWaterSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCMOPSU.webp",
+        "researchKeys": [
+          "RCP_OrnithopterMediumGenerator_PolarCap_6_Recipe"
+        ],
+        "bytes": 7240,
+        "sha256": "26f1a6a84136c2b551fa064551b2a3c51874e5d43c71e86a4525c6058141516c",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCMOPSU_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCMOPSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCMOCockpit.webp",
+        "researchKeys": [
+          "RCP_OrnithopterMediumHullFront_Insulated_6_Recipe"
+        ],
+        "bytes": 7768,
+        "sha256": "eb1ab688301dbc6e6d8ed2d899322be5dc8bbd36dc0e30fa92ee4178a0c6551b",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCMOCockpit_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCMOCockpit_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "CMOWaterSU.webp",
+        "researchKeys": [
+          "RCP_OrnithopterMediumWaterStorage_1_Recipe"
+        ],
+        "bytes": 5822,
+        "sha256": "a5c313aca2610e46dc673d63b61a333a498879bcff2f7332307febabed0207cd",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconCMOWaterSU_D",
+        "gameFolder": "DLC/B1C6/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconCMOWaterSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCTOPSU.webp",
+        "researchKeys": [
+          "RCP_OrnithopterTransportGenerator_PolarCap_6_Recipe"
+        ],
+        "bytes": 7816,
+        "sha256": "013dd6770c9c599c9693a7b3fb511ed7645ae1d0ea387d42e63e9b9c5e4e5133",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCTOPSU_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCTOPSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCTOHull.webp",
+        "researchKeys": [
+          "RCP_OrnithopterTransportHullFront_Insulated_6_Recipe"
+        ],
+        "bytes": 5528,
+        "sha256": "2e05737eb294c4b91c7ed23cc49ccf2af61d64d359f31a7cca6b71a477405df1",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCTOHull_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCTOHull_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCH1MGCBoost.webp",
+        "researchKeys": [
+          "RCP_SandbikeBoost_7_Recipe"
+        ],
+        "bytes": 7272,
+        "sha256": "e39f4955e002d46d0a294e209245dec90ae8074f6575b25d989db11722f623b4",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCH1MGCBoost_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCH1MGCBoost_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCH1MGCChassis.webp",
+        "researchKeys": [
+          "RCP_SandbikeChassis_7_Recipe"
+        ],
+        "bytes": 9568,
+        "sha256": "4cb4fdee64a1d4ad085e3a498f10770ec85f00f1bd1391c69bdd1e15180b93d7",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCH1MGCChassis_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCH1MGCChassis_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCH1MGCEngine.webp",
+        "researchKeys": [
+          "RCP_SandbikeEngine_7_Recipe"
+        ],
+        "bytes": 6372,
+        "sha256": "cc5ebfcf9d905a72bbd58aa58dc3695a06f81b5cc8ed381f922d0cfb67c6d51a",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCH1MGCEngine_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCH1MGCEngine_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCH1MGCPSU.webp",
+        "researchKeys": [
+          "RCP_SandbikeGenerator_PolarCap_6_Recipe"
+        ],
+        "bytes": 6738,
+        "sha256": "ad8a2ec98005557229143894b8dfd9c2541adbfecc342eb0a79bec59e16baae7",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCH1MGCPSU_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCH1MGCPSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCH1MGCHull.webp",
+        "researchKeys": [
+          "RCP_SandbikeHull_7_Recipe",
+          "RCP_SandbikeHull_Insulated_6_Recipe"
+        ],
+        "bytes": 7802,
+        "sha256": "2eeb7bf27e6de08ce463292143d797b4af78dc5e6b2d7e860e6c5f79cc9f1c5f",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCH1MGCHull_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCH1MGCHull_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCH1MGCInventory.webp",
+        "researchKeys": [
+          "RCP_SandbikeInventory_7_Recipe"
+        ],
+        "bytes": 7060,
+        "sha256": "8c3189ce5214fb6d4b47dd48e8a92e776bfa2e4c2d963c7d07bb1d3526a298c2",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCH1MGCInventory_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCH1MGCInventory_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehCH1MGCLocomotion.webp",
+        "researchKeys": [
+          "RCP_SandbikeLocomotion_7_Recipe"
+        ],
+        "bytes": 7498,
+        "sha256": "6a6ee4000b615457ed334b990e411b4b399533b4d03d7b18d53fe21cc911f375",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehCH1MGCLocomotion_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehCH1MGCLocomotion_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehChoamLOScanner.webp",
+        "researchKeys": [
+          "RCP_SandbikeScanner_7_Recipe"
+        ],
+        "bytes": 6444,
+        "sha256": "32ba22f74c40269c761a8385bc2f22f9ba240c75db845cf5534d04d6dde8b348",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehChoamLOScanner_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehChoamLOScanner_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehOETreadwheelPSU.webp",
+        "researchKeys": [
+          "RCP_TreadwheelGenerator_PolarCap_6_Recipe"
+        ],
+        "bytes": 8814,
+        "sha256": "5ac0cd7ba0a3845af05fce9d63cf37268f2dd358eda4e8bdbbc8a2a9ff1e4f60",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehOETreadwheelPSU_D",
+        "gameFolder": "DLC/B1C2/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehOETreadwheelPSU_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "VehOETreadwheelHull.webp",
+        "researchKeys": [
+          "RCP_TreadwheelHull_Insulated_6_Recipe"
+        ],
+        "bytes": 11868,
+        "sha256": "ab0a5fca33d776ee0d0ab2a866d45ffef36b549c07c21ee7cffc802c4d26dbaf",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconVehOETreadwheelHull_D",
+        "gameFolder": "DLC/B1C2/GUI/Textures/Icons/Gameplay/Modules",
+        "source": "the game's own interface texture T_UI_IconVehOETreadwheelHull_D (256 x 256, grey with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      },
+      {
+        "file": "padlock.webp",
+        "role": "padlock (replaces the picture of a card the game keeps locked)",
+        "bytes": 2590,
+        "sha256": "ffbe64ca7c9e822be40dbf5b4ef71662c8edc5871d2248ae9b28e926223028b2",
+        "width": 128,
+        "height": 128,
+        "gameTexture": "T_UI_IconTechtreeLocked_D",
+        "gameFolder": "Dune/GUI/Textures/Icons/Gameplay/TechTree/SlotIcons",
+        "source": "the game's own interface texture T_UI_IconTechtreeLocked_D (80 x 80, white with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
+      }
+    ]
   }
 }

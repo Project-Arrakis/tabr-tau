@@ -224,13 +224,22 @@ canvas.lm:active { cursor: grabbing; }
 /* The Water Discipline tab of the Research view (#1352): one section per game category (the name in capitals, "learned / total" on the right) over a wrapping grid of cards. A card is a name, a state and, where there is
    something to do or to know, one more line; no picture. Purchased takes the success tokens, Not purchased the neutral ones, Locked by the game and Needs repair the warning tokens (the words differ: a locked card has no
    button), a card the save does not list yet is quiet and has no button. Only a card with an action is a button. Names are 13px, every other word 11px or more. The tab's button sits in the one strip between Vehicles and Augmentations, as in the game; the strip wraps on a phone so no button is off screen. */
-.rssecs{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+/* The pictures of the Water Discipline cards (#1359): the game's grey item textures, tinted to the origin colour 4ACCFF (the colour of this tab in the game) on a fixed dark plate, as the game draws a card on a blueprint plate.
+   --rs-tint is a filter chain fitted so that a grey of the picture comes out as that grey times 4ACCFF (the game multiplies the tint), then lifted by 1.4 because the plate behind it is dark and the item renders are mid greys. The plate is dark in both themes on purpose: the pictures are light greys. The state is always in words; the picture only decorates. */
+.rssecs{--rs-origin:#4accff;--rs-plate:color-mix(in srgb,var(--c-blue,#2a5cab) 26%,#000);--rs-tint:brightness(.55) sepia(1) hue-rotate(152deg) saturate(2.9) brightness(1.4);display:flex;flex-direction:column;gap:18px;margin-top:14px}
 .rssech{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px;padding:0 0 6px;border-bottom:1px solid var(--line);font:700 var(--t-sm)/1.2 var(--t-display);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-gold)}
 .rssecc{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg)}
-.rsgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.rsgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
 .rsgrid>li{display:flex;min-width:0}
-.rscard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;min-height:56px;margin:0;padding:8px 10px;text-align:left;font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line-strong);border-radius:var(--r-2)}
-.rscard .rsn{font-size:var(--t-md);font-weight:600;overflow-wrap:anywhere}
+.rscard{display:flex;flex-direction:row;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:56px;margin:0;padding:8px 10px;text-align:left;font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line-strong);border-radius:var(--r-2)}
+.rscard .rst{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1;min-width:0}
+.rscard .rsic{flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--rs-origin) 55%,transparent);border-radius:var(--r-2);background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rs-origin) 16%,var(--rs-plate)),var(--rs-plate) 75%)}
+.rscard .rsic img{display:block;width:44px;height:44px;object-fit:contain;filter:var(--rs-tint)}
+.rscard .rsic-lock::before{content:"";width:28px;height:28px;background:color-mix(in srgb,var(--warn) 60%,#fff);-webkit-mask:url(research/padlock.webp) center/contain no-repeat;mask:url(research/padlock.webp) center/contain no-repeat}
+.rscard.rs-miss .rsic{border-color:var(--line);border-style:dashed}
+.rscard.rs-miss .rsic img{opacity:.6;filter:var(--rs-tint) grayscale(.4)}
+button.rscard:hover .rsic{border-color:var(--rs-origin)}
+.rscard .rsn{font-size:var(--t-md);font-weight:600;overflow-wrap:anywhere;text-wrap:pretty}
 .rscard .rss,.rscard .rsx{font-size:var(--t-xs);color:var(--mut)}
 .rscard.rs-ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel))}
 .rscard.rs-ok .rss{color:var(--ok)}
@@ -240,9 +249,10 @@ canvas.lm:active { cursor: grabbing; }
 .rscard.rs-part{border-left-width:3px}
 button.rscard{cursor:pointer}
 button.rscard .rsx{color:var(--fg);font-weight:600}
-button.rscard:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--panel2))}
+button.rscard:not(.rs-fix):not(.rs-ok):hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--panel2))}
 .rscard:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-@media (max-width:720px){.rsgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.sub.rsstrip{flex-wrap:wrap;overflow-x:visible}}
+@media (max-width:720px){.sub.rsstrip{flex-wrap:wrap;overflow-x:visible}}
+@media (forced-colors:active){.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img{filter:none}.rscard .rsic-lock::before{forced-color-adjust:none;background:CanvasText}}
 th{cursor:pointer;user-select:none}
 th.sa::after{content:" \25B2";font-size:9px}
 th.sd::after{content:" \25BC";font-size:9px}

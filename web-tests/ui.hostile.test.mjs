@@ -45,7 +45,7 @@ export function assertClean(doc, label) {
       if (n === 'style' && /^(width:\s*\d+(\.\d+)?%;|--h:\s*\d+;|left:\s*\d+(\.\d+)?%;\s*top:\s*\d+(\.\d+)?%;)$/.test(a.value)) continue; // the Landsraad board's measured values (a bar's width, a house symbol's hue, a pin), set through the style object from numbers
       if (n === 'style' && /^--lcc-v:\s*\d+(\.\d+)?%;?$/.test(a.value)) continue; // the Specializations view's bar fill, a number turned into a percentage and set through the style object (#1105)
       if (n === "style" && /^(--lcc-k-crest-[ah]:\s*url\("\/lcc\/art\/factions\/[a-z]+\.webp"\);?\s*)+$/.test(a.value)) continue; // the Command Center crest of a faction: a fixed same-origin picture, set through the style object (#1028)
-      const art = (v) => /^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes(".."); // a bundled picture on the same origin: no host form, no climbing out of the folder
+      const art = (v) => (/^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes("..")) || /^\/research\/[A-Za-z0-9_]+\.webp$/.test(v); // a bundled picture on the same origin: no host form, no climbing out of the folder; the Water Discipline cards' pictures (#1359) are one flat folder of .webp files
       if (tag === "img" && n === "src" && !art(a.value)) bad.push(`img with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (tag === "image" && (n === "href" || n === "xlink:href") && !art(a.value)) bad.push(`svg image with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (!(ATTRS.has(n) || n.startsWith('data-'))) bad.push(`unexpected attribute ${n} on <${tag}>`);
@@ -1188,7 +1188,19 @@ test('Research tab Water Discipline: sections in the game\'s order, "learned / t
   assert.equal([...ui.doc.querySelectorAll('#rsout .rssech')].every((h) => h.tagName == 'H4'), true);
   const head = ui.doc.querySelector('#rshead').textContent;
   assert.ok(head.includes('11 cards; 3 of 11 purchased, 1 of them missing a recipe or set.'), head);
-  assert.equal(ui.doc.querySelectorAll('#rsout img, #rsout svg, #rsout canvas').length, 0, 'no icons on the cards');
+  // pictures (#1359): every card has a plate; a card whose key the page's table knows draws that file, a card the game keeps locked draws the padlock instead, any other card keeps a blank plate
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard > .rsic').length, 11, 'one plate on every card');
+  assert.equal(ui.doc.querySelectorAll('#rsout svg, #rsout canvas').length, 0, 'the pictures are plain images');
+  const imgs = Object.fromEntries([...ui.doc.querySelectorAll('#rsout img')].map((i) => [i.closest('.rscard').querySelector('.rsn').textContent, i.getAttribute('src')]));
+  assert.deepEqual(imgs, { 'Water Tower': '/research/PlayerPropWaterSWaterTowerI.webp', 'Ice Refinery': '/research/PlayerPropWaterSIceProcessorI.webp' }, 'only the two cards whose key the table knows draw a picture, the file named by the table');
+  for (const i of ui.doc.querySelectorAll('#rsout img')) { assert.equal(i.getAttribute('alt'), '', 'the picture is decoration, the state is in words'); assert.equal(i.parentElement.getAttribute('aria-hidden'), 'true'); assert.equal(i.closest('[data-act]'), i.closest('.rscard').hasAttribute('data-act') ? i.closest('.rscard') : null); }
+  for (const n of ['Ammo Container', 'Odd Recipe', 'Held Group']) {
+    const pl = cardOf(ui, n).querySelector('.rsic');
+    assert.ok(pl.classList.contains('rsic-lock') && pl.querySelector('img') === null, n + ' shows the padlock, not a picture (the padlock is CSS, no file per card)');
+    assert.ok(cardOf(ui, n).querySelector('.rss').textContent.startsWith('Locked'), n + ' still says in words that it is locked');
+  }
+  assert.equal(ui.doc.querySelectorAll('#rsout .rsic-lock').length, 3, 'one padlock on each locked card and no other card');
+  assert.equal(cardOf(ui, 'Insulated Stillsuit').querySelector('.rsic').children.length, 0, 'a key the table does not know keeps a blank plate');
   assert.ok(ui.doc.querySelector('[data-act="rsAll"]'), 'the Unlock all research button is still there');
   ui.dom.window.close();
 });
@@ -3164,4 +3176,76 @@ test('Research: no word the page shows for the new tab says Polar (#1351)', asyn
   const said = [head.textContent, ...[...head.querySelectorAll('[title],[aria-label]')].map((e) => (e.getAttribute('title') || '') + (e.getAttribute('aria-label') || '')), ui.doc.querySelector('#rsout').textContent].join(' ');
   assert.ok(!/polar/i.test(said), 'the research view says Polar: ' + said);
   ui.dom.window.close();
+});
+
+// The pictures of the Water Discipline cards (#1359), with the real table: the 40 cards each have a plate, the 32 that are not locked draw the picture the table names (a file that exists), the eight locked buildings draw the padlock, a card the save does not
+// list shows its picture dimmed by CSS (its class says so and its words say "Not in your save yet"), the five group cards read as the game's names, and nothing about unlocking changed: a click anywhere on a card, its picture included, is the same one request.
+test('Research tab Water Discipline: pictures on the 40 cards, the padlock on the locked ones, the game names on the groups (#1359)', async () => {
+  const ui = await waterTab(operatorSaveRows(), {}, TABLE);
+  assertClean(ui.doc, 'water discipline tab with the pictures');
+  const cards = [...ui.doc.querySelectorAll('#rsout .rscard')];
+  assert.equal(cards.length, 40);
+  assert.ok(cards.every((c) => c.querySelector(':scope > .rsic') && c.querySelector(':scope > .rst > .rsn')), 'every card is a plate and a text column');
+  const locks = cards.filter((c) => c.classList.contains('rs-lock'));
+  assert.equal(locks.length, 8);
+  assert.ok(locks.every((c) => c.querySelector('.rsic-lock') && !c.querySelector('img')), 'a locked card has the padlock and no picture');
+  const withImg = cards.filter((c) => !c.classList.contains('rs-lock'));
+  assert.equal(withImg.length, 32);
+  for (const c of withImg) {
+    const img = c.querySelector('img');
+    assert.ok(img, c.textContent + ' has a picture');
+    const src = img.getAttribute('src');
+    assert.match(src, /^[/]research[/][A-Za-z0-9_]+[.]webp$/);
+    assert.ok(fs.existsSync(path.join(static_, src.slice(1))), src + ' is a file of the embedded folder');
+  }
+  const dim = cards.filter((c) => c.classList.contains('rs-miss'));
+  assert.equal(dim.length, 25);
+  assert.ok(dim.every((c) => c.querySelector('img') && c.querySelector('.rss').textContent.startsWith('Not in your save yet')), 'a card the save does not list: its picture (dimmed by CSS) and the words');
+  // the game's names of the five group cards, and not the words of their keys
+  const groups = TABLE.filter((e) => e.type == 'Group').map((e) => e.name).sort();
+  assert.deepEqual(groups, ['Chromium Buggy', 'Chromium Sandbike', 'Insulated Stillsuit', 'Water Shipper Heavy Armor', 'Water Shipper Scout Armor']);
+  for (const n of groups) assert.ok(cardOf(ui, n), n + ' is a card');
+  assert.equal(cardOf(ui, 'Exploration Suit Choam 06'), undefined);
+  assert.equal(cardOf(ui, 'Insulated Combat Choam Heavy 06'), undefined);
+  ui.doc.querySelector('#rsq').value = 'stillsuit'; ui.click('[data-act="rsfilter"]'); await ui.settle();
+  assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rscard .rsn')].map((n) => n.textContent), ['Insulated Stillsuit'], 'the group is found by the game name');
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: a click on the picture of a card is the card\'s one request, and the picture adds no action (#1359)', async () => {
+  const ui = await waterTab(waterTabRows());
+  const tower = cardOf(ui, 'Water Tower');
+  const img = tower.querySelector('img');
+  assert.ok(img && tower.tagName == 'BUTTON');
+  assert.equal(ui.doc.querySelectorAll('#rsout img[data-act], #rsout .rsic[data-act], #rsout .rsic [data-act]').length, 0, 'the picture and its plate carry no action of their own');
+  img.dispatchEvent(new ui.dom.window.MouseEvent('click', { bubbles: true, cancelable: true })); await ui.settle();
+  assert.deepEqual(unlockPosts(ui), [{ item_key: 'BLD_WaterTower_Patent' }], 'the same single request as a click on the words');
+  const lock = cardOf(ui, 'Ammo Container');
+  lock.querySelector('.rsic').dispatchEvent(new ui.dom.window.MouseEvent('click', { bubbles: true, cancelable: true })); await ui.settle();
+  assert.equal(unlockPosts(ui).length, 1, 'the padlock of a locked card sends nothing');
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: a key that is not in the table of pictures, hostile or built like a property name, draws a blank plate and never a file name from the save (#1359)', async () => {
+  const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Combat', tab: 'Water Discipline', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, locked: false, actionable: true, ...o });
+  const keys = ['__proto__', 'constructor', 'hasOwnProperty', 'toString', 'valueOf', 'RCP_../../app', 'BLD_WaterTower_Patent '];
+  const rows = keys.map((k, i) => rr(k, { name: 'Card ' + i, category: 'Vehicles' })).concat([rr('BLD_WaterTower_Patent', { name: 'Real tower', category: 'Water Discipline', type: 'Building', unlockKind: 'building' })]);
+  const ui = await waterTab(rows);
+  assertClean(ui.doc, 'water discipline tab with keys that are property names');
+  const imgs = [...ui.doc.querySelectorAll('#rsout img')];
+  assert.deepEqual(imgs.map((i) => i.getAttribute('src')), ['/research/PlayerPropWaterSWaterTowerI.webp'], 'only the exact key of the table draws a picture');
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 8, 'every card is still drawn');
+  ui.dom.window.close();
+});
+
+test('Research tab Water Discipline: the style rules of the pictures are in place (#1359)', () => {
+  const css = fs.readFileSync(path.join(static_, 'app.css'), 'utf8').replace(/\r\n/g, '\n');
+  assert.ok(/--rs-origin:#4accff/.test(css), 'the origin colour of the tab, 4ACCFF, is the accent');
+  assert.ok(/--rs-tint:brightness[(][^;]*sepia[(]1[)][^;]*hue-rotate[(]152deg[)]/.test(css), 'a filter chain tints the grey pictures');
+  assert.ok(/[.]rscard [.]rsic img[{][^}]*filter:var[(]--rs-tint[)]/.test(css));
+  assert.ok(/[.]rscard[.]rs-miss [.]rsic img[{]opacity:[.]6;filter:var[(]--rs-tint[)] grayscale[(][.]4[)][}]/.test(css), 'a card the save does not list shows its picture dimmed');
+  assert.ok(/[.]rsic-lock::before[{][^}]*mask:url[(]research[/]padlock[.]webp[)]/.test(css), 'the padlock is a mask of the one fixed file');
+  assert.ok(/forced-colors:active[)][{][^@]*[.]rscard [.]rsic-lock::before[{][^}]*CanvasText/.test(css), 'the padlock is drawn in the text colour when the system forces colours');
+  assert.ok(/grid-template-columns:repeat[(]auto-fill,minmax[(]min[(]100%,230px[)],1fr[)][)]/.test(css), 'the grid never asks for more than the page is wide');
+  assert.ok(!/[.]rsgrid[{][^}]*minmax[(]1[0-9]0px/.test(css), 'the old narrow grid minimum is gone');
 });

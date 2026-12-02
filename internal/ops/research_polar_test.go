@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -377,6 +378,9 @@ func TestPolarResearchRowsOnEveryLayout(t *testing.T) {
 
 // The game calls the tab Water Discipline (#1351). No word the editor shows, and no tab, category or group the table or the rows carry, says "Polar" any more; the only
 // "polar" left in a research key is the pak's own asset name (PolarCap, Polar) inside an id.
+// researchKeyWord matches an entry key as the save writes it (RCP_..., BLD_..., DA_GRP_...).
+var researchKeyWord = regexp.MustCompile(`\b(?:RCP|BLD|DA_GRP)_[A-Za-z0-9_]+`)
+
 func TestNoResearchTabOrUIStringSaysPolar(t *testing.T) {
 	for id, n := range gameResearch {
 		for _, v := range []string{n.category, n.tab, researchProductGroup(id, n.category)} {
@@ -401,8 +405,10 @@ func TestNoResearchTabOrUIStringSaysPolar(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if i := strings.Index(strings.ToLower(string(b)), "polar"); i >= 0 {
-			t.Errorf("%s says %q: the tab is named Water Discipline", f, strings.TrimSpace(string(b[max(0, i-20):min(len(b), i+20)])))
+		// an item key is data, not a string the page shows (the table of card pictures in app.js names the pak's own keys, BLD_PolarFabricator_Patent among them), so keys are taken out before the words are searched
+		text := researchKeyWord.ReplaceAllString(string(b), "")
+		if i := strings.Index(strings.ToLower(text), "polar"); i >= 0 {
+			t.Errorf("%s says %q: the tab is named Water Discipline", f, strings.TrimSpace(text[max(0, i-20):min(len(text), i+20)]))
 		}
 	}
 }
@@ -484,5 +490,43 @@ func TestResearchListingCarriesEveryEntryOfTheTab(t *testing.T) {
 	// the save above lists only 14 entries and the listing says nothing more about them: the rows are what the save holds, no row is made up
 	if rows := polarRows(t, polarOps(t)); len(rows) != polarRowCount {
 		t.Errorf("%d rows", len(rows))
+	}
+}
+
+// The five group cards of the tab read as the names the game gives their group nodes (m_GroupName in the pak of Steam build 26983797, #1359), not as the words of their keys ("Exploration Suit Choam 06",
+// "Insulated Combat Choam Heavy 06"). The names are pinned here with the key each belongs to, and they come through the listing the page reads; the pieces keep the names of their keys.
+func TestResearchGroupCardsReadAsTheGameNames(t *testing.T) {
+	want := map[string]string{
+		"DA_GRP_ExplorationSuit_Choam_06":       "Insulated Stillsuit",
+		"DA_GRP_Insulated_Combat_Choam_Heavy06": "Water Shipper Heavy Armor",
+		"DA_GRP_Insulated_Combat_Choam_Light06": "Water Shipper Scout Armor",
+		"DA_GRP_ChromiumBuggy":                  "Chromium Buggy",
+		"DA_GRP_ChromiumSandbike":               "Chromium Sandbike",
+	}
+	if len(want) != len(researchStacks) {
+		t.Fatalf("%d groups pinned, the table has %d", len(want), len(researchStacks))
+	}
+	r, err := polarOps(t).Research()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, e := range r.(map[string]any)["tabEntries"].([]ResearchTabEntry) {
+		if w, ok := want[e.ItemKey]; ok {
+			seen++
+			if e.Name != w || e.Type != "Group" {
+				t.Errorf("%s: name %q, type %q; the game's name is %q", e.ItemKey, e.Name, e.Type, w)
+			}
+		}
+	}
+	if seen != len(want) {
+		t.Errorf("%d of the %d groups are in the listing", seen, len(want))
+	}
+	for _, bad := range []string{"Exploration Suit Choam 06", "Insulated Combat Choam Heavy 06", "Insulated Combat Choam Light 06"} {
+		for k := range want {
+			if researchName(k) == bad {
+				t.Errorf("%s still reads %q", k, bad)
+			}
+		}
 	}
 }

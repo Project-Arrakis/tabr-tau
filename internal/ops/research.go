@@ -62,7 +62,14 @@ func researchLockedWhy(key, st string) error {
 	return fmt.Errorf("%s is in a state this editor does not know (UnlockedState %s), so it does not unlock it. Nothing was changed", key, st)
 }
 
-var researchAliases = map[string]string{"RCP_AssaultRifleRecipe": "Karpov 38"}
+// researchAliases are names the key words do not give. The three group cards of the Water Discipline tab whose key is not the game's name carry the name the game's own group node gives them (m_GroupName of
+// DA_GRP_ExplorationSuit_Choam_06, DA_GRP_Insulated_Combat_Choam_Heavy06 and _Light06 in the pak of Steam build 26983797, read with the trainer's pakread; #1359). The other two groups of the tab (Chromium Buggy, Chromium Sandbike) already read as their game names.
+var researchAliases = map[string]string{
+	"RCP_AssaultRifleRecipe":                "Karpov 38",
+	"DA_GRP_ExplorationSuit_Choam_06":       "Insulated Stillsuit",
+	"DA_GRP_Insulated_Combat_Choam_Heavy06": "Water Shipper Heavy Armor",
+	"DA_GRP_Insulated_Combat_Choam_Light06": "Water Shipper Scout Armor",
+}
 var recipeAliases = map[string]string{"AssaultRifleRecipe": "Karpov 38"}
 
 func tidyWords(s string) string {
