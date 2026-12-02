@@ -1,5 +1,7 @@
 package ops
 
+import "sort"
+
 // The Water Discipline tab of game 1.6.0.0's Research screen, and the research entries the word rules of researchCategory and researchProductGroup get wrong (#1342, named in #1351).
 //
 // The 1.6.0.0 Research screen has a new tab, Water Discipline (one icon between Vehicles and Augments), with the sections Water Discipline, Combat, Construction, Exploration and Vehicles. The game's
@@ -90,4 +92,48 @@ var gameResearch = map[string]researchNode{
 	"RCP_SandbikeScanner_7_Recipe":                         {"Vehicles", "Water Discipline"},
 	"RCP_TreadwheelGenerator_PolarCap_6_Recipe":            {"Vehicles", "Water Discipline"},
 	"RCP_TreadwheelHull_Insulated_6_Recipe":                {"Vehicles", "Water Discipline"},
+}
+
+// The stacks of the tab (#1352): a group node is one card of the game's tab and its member recipes are the stack on it, so the page draws the group and not its members.
+// The members are the recipes the group node lists (m_GroupNodes in the pak, read from the same build as the table above); the save lists a member as an entry of its own, which is why
+// the page needs to know them to count cards. The table is display data only: it decides no write (a group still has nothing of its own to unlock, and every member is bought through its own key).
+var researchStacks = map[string][]string{
+	"DA_GRP_ChromiumBuggy":                  {"RCP_BuggyChassis_7_Recipe", "RCP_BuggyEngine_7_Recipe", "RCP_BuggyHullBack_7_Recipe", "RCP_BuggyHullBackExtra_7_Recipe", "RCP_BuggyHullFront_7_Recipe", "RCP_BuggyLocomotion_7_Recipe"},
+	"DA_GRP_ChromiumSandbike":               {"RCP_SandbikeChassis_7_Recipe", "RCP_SandbikeEngine_7_Recipe", "RCP_SandbikeHull_7_Recipe", "RCP_SandbikeLocomotion_7_Recipe"},
+	"DA_GRP_ExplorationSuit_Choam_06":       {"RCP_ExplorationSuit_Choam_06_Top_Recipe", "RCP_ExplorationSuit_Choam_06_Boots_Recipe", "RCP_ExplorationSuit_Choam_06_Gloves_Recipe", "RCP_ExplorationSuit_Choam_06_Mask_Recipe"},
+	"DA_GRP_Insulated_Combat_Choam_Heavy06": {"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Shoes_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"},
+	"DA_GRP_Insulated_Combat_Choam_Light06": {"RCP_Insulated_Combat_Choam_Light06_Top_Recipe", "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe", "RCP_Insulated_Combat_Choam_Light06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Light06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Light06_Helmet_Recipe"},
+}
+
+// researchStackOf is the group node whose stack an entry belongs to, or "" when the entry is a card of its own.
+var researchStackOf = func() map[string]string {
+	m := map[string]string{}
+	for g, ms := range researchStacks {
+		for _, k := range ms {
+			m[k] = g
+		}
+	}
+	return m
+}()
+
+// ResearchTabEntry is one entry of the Water Discipline tab as the table above has it, listed whether or not the save lists it (#1352). The game writes a character's research entries lazily, so a save can list only some of
+// the 64 keys; the page draws the others as cards "not in your save yet" and takes its sections and totals from this list. Read-only display data: the server still acts only on entries the save lists.
+type ResearchTabEntry struct {
+	ItemKey  string `json:"itemKey"`
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	Type     string `json:"type"`
+	StackOf  string `json:"stackOf,omitempty"`
+}
+
+func researchTabEntries() []ResearchTabEntry {
+	out := make([]ResearchTabEntry, 0, len(gameResearch))
+	for k, n := range gameResearch {
+		if n.tab == "" {
+			continue
+		}
+		out = append(out, ResearchTabEntry{ItemKey: k, Name: researchName(k), Category: n.category, Type: researchType(k), StackOf: researchStackOf[k]})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ItemKey < out[j].ItemKey })
+	return out
 }

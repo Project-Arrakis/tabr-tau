@@ -336,13 +336,7 @@ func TestGameResearchTableIsWellFormed(t *testing.T) {
 		}
 	}
 	// the cards of the game's tab: a group is one card and its member recipes are its stack, so the cards are the entries that are no member
-	members := map[string][]string{
-		"DA_GRP_ChromiumBuggy":                  {"RCP_BuggyChassis_7_Recipe", "RCP_BuggyEngine_7_Recipe", "RCP_BuggyHullBack_7_Recipe", "RCP_BuggyHullBackExtra_7_Recipe", "RCP_BuggyHullFront_7_Recipe", "RCP_BuggyLocomotion_7_Recipe"},
-		"DA_GRP_ChromiumSandbike":               {"RCP_SandbikeChassis_7_Recipe", "RCP_SandbikeEngine_7_Recipe", "RCP_SandbikeHull_7_Recipe", "RCP_SandbikeLocomotion_7_Recipe"},
-		"DA_GRP_ExplorationSuit_Choam_06":       {"RCP_ExplorationSuit_Choam_06_Top_Recipe", "RCP_ExplorationSuit_Choam_06_Boots_Recipe", "RCP_ExplorationSuit_Choam_06_Gloves_Recipe", "RCP_ExplorationSuit_Choam_06_Mask_Recipe"},
-		"DA_GRP_Insulated_Combat_Choam_Heavy06": {"RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Shoes_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"},
-		"DA_GRP_Insulated_Combat_Choam_Light06": {"RCP_Insulated_Combat_Choam_Light06_Top_Recipe", "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe", "RCP_Insulated_Combat_Choam_Light06_Bottom_Recipe", "RCP_Insulated_Combat_Choam_Light06_Gloves_Recipe", "RCP_Insulated_Combat_Choam_Light06_Helmet_Recipe"},
-	}
+	members := researchStacks
 	stacked := map[string]bool{}
 	for g, ms := range members {
 		if _, ok := gameResearch[g]; !ok {
@@ -410,5 +404,85 @@ func TestNoResearchTabOrUIStringSaysPolar(t *testing.T) {
 		if i := strings.Index(strings.ToLower(string(b)), "polar"); i >= 0 {
 			t.Errorf("%s says %q: the tab is named Water Discipline", f, strings.TrimSpace(string(b[max(0, i-20):min(len(b), i+20)])))
 		}
+	}
+}
+
+// The page draws a group as one card and leaves its members out (#1352), so the listing says which group a member is the stack of: only for the members of the table, and a group or a plain entry has none.
+func TestResearchRowsSayWhichGroupACardStacks(t *testing.T) {
+	by := polarRows(t, polarOps(t))
+	if x := by["RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe"]; x.StackOf != polHeavy {
+		t.Errorf("a member of the heavy armor group: %q", x.StackOf)
+	}
+	for _, id := range []string{polHeavy, polBuggy, polTower, polHull, polBoost, "RCP_T4_Rifle_Recipe"} {
+		if x := by[id]; x.StackOf != "" {
+			t.Errorf("%s is a card of its own, not a stack member: %q", id, x.StackOf)
+		}
+	}
+	for g, ms := range researchStacks {
+		for _, m := range ms {
+			if researchStackOf[m] != g {
+				t.Errorf("%s: stack of %q, want %s", m, researchStackOf[m], g)
+			}
+		}
+	}
+}
+
+// researchStacks is the table the page counts cards with, and the 40-card self-check above reads it too, so it is pinned here on its own: the group, its number of pieces (the stack markers of the game's screenshot) and a piece named in each (#1352).
+func TestResearchStacksArePinnedIndependently(t *testing.T) {
+	want := map[string]struct {
+		n     int
+		piece string
+	}{
+		"DA_GRP_ChromiumBuggy":                  {6, "RCP_BuggyHullBackExtra_7_Recipe"},
+		"DA_GRP_ChromiumSandbike":               {4, "RCP_SandbikeLocomotion_7_Recipe"},
+		"DA_GRP_ExplorationSuit_Choam_06":       {4, "RCP_ExplorationSuit_Choam_06_Mask_Recipe"},
+		"DA_GRP_Insulated_Combat_Choam_Heavy06": {5, "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"},
+		"DA_GRP_Insulated_Combat_Choam_Light06": {5, "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe"},
+	}
+	if len(researchStacks) != len(want) {
+		t.Fatalf("%d groups, want %d", len(researchStacks), len(want))
+	}
+	for g, w := range want {
+		ms := researchStacks[g]
+		found := false
+		for _, m := range ms {
+			found = found || m == w.piece
+		}
+		if len(ms) != w.n || !found {
+			t.Errorf("%s: %d pieces (want %d), has %s: %v", g, len(ms), w.n, w.piece, found)
+		}
+	}
+	if len(researchStackOf) != 24 {
+		t.Errorf("%d pieces in all, want 24", len(researchStackOf))
+	}
+}
+
+// The listing carries every entry of the tab, listed in the save or not, so the page can draw the cards a save does not list yet (the game writes research entries lazily) and total them as the game does.
+func TestResearchListingCarriesEveryEntryOfTheTab(t *testing.T) {
+	r, err := polarOps(t).Research()
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := r.(map[string]any)["tabEntries"].([]ResearchTabEntry)
+	if len(es) != 64 || len(es) != len(gameResearch) {
+		t.Fatalf("%d entries, the table has %d", len(es), len(gameResearch))
+	}
+	cards := map[string]int{}
+	for _, e := range es {
+		if e.Name == "" || e.Name != researchName(e.ItemKey) || e.Category != gameResearch[e.ItemKey].category || e.Type != researchType(e.ItemKey) || e.StackOf != researchStackOf[e.ItemKey] {
+			t.Errorf("%s: %+v", e.ItemKey, e)
+		}
+		if e.StackOf == "" {
+			cards[e.Category]++
+		}
+	}
+	for cat, want := range map[string]int{"Water Discipline": 2, "Combat": 2, "Construction": 11, "Exploration": 2, "Vehicles": 23} {
+		if cards[cat] != want {
+			t.Errorf("%s: %d cards, the game shows %d", cat, cards[cat], want)
+		}
+	}
+	// the save above lists only 14 entries and the listing says nothing more about them: the rows are what the save holds, no row is made up
+	if rows := polarRows(t, polarOps(t)); len(rows) != polarRowCount {
+		t.Errorf("%d rows", len(rows))
 	}
 }

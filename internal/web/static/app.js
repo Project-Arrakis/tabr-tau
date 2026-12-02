@@ -1113,9 +1113,9 @@ async function playerSection(s) {
   } else if (s == 'research') {
     const rsAns = await api('/api/player/research');
     RS = rsAns.rows;
-    // a save with no entry on the Water Discipline tab (or none of the chosen category of it) has no such view or filter to stay on
-    if (rsCat == RSTAB && !RS.some((r) => r.tab == RSTABNAME)) { rsCat = ''; rsPCat = ''; rsGroup = ''; }
-    if (rsPCat && !RS.some((r) => r.tab == RSTABNAME && r.category == rsPCat)) rsPCat = '';
+    RSTABCAT = Array.isArray(rsAns.tabEntries) ? rsAns.tabEntries : [];
+    // a save with no entry on the Water Discipline tab has no such view to stay on
+    if (rsCat == RSTAB && !RS.some((r) => r.tab == RSTABNAME)) { rsCat = ''; rsGroup = ''; }
     RSRESET = { entries: rsAns.resetCount || 0, recipes: rsAns.resetRecipes || 0, sets: rsAns.resetSets || 0 };
     h.push(html`<div class="card d-panel"><h3 class="d-head">Research</h3><div class="row">${tip('rstip', 'Buys every entry that unlocks a recipe or a building set and adds what it unlocks.', html`<button class="b d-btn primary" data-act="rsAll" aria-describedby="rstip">Unlock all research</button>`)}</div><div id="rshead"></div><div id="rsout"></div></div>`);
   } else if (s == 'crafting') {
@@ -1222,28 +1222,109 @@ function skillsList() {
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
 // missing shows Repair unlock.
-let RS = null, RSRESET = { entries: 0, recipes: 0, sets: 0 }, CR = null, rsCat = '', rsPCat = '', rsGroup = '', rsQ = '', crCat = '', crQ = '';
-// The Water Discipline tab of game 1.6.0.0 is one button, named like the game's tab: its entries keep their own category (a second filter) and are not counted under the main buttons.
+let RS = null, RSRESET = { entries: 0, recipes: 0, sets: 0 }, CR = null, rsCat = '', rsGroup = '', rsQ = '', crCat = '', crQ = '';
+// The Water Discipline tab of game 1.6.0.0 is one button, named like the game's tab: its entries keep their own category (the sections of its card view) and are not counted under the main buttons.
 // The main category button of the same name stays; RSTAB is the value of the tab button (never a category name), RSTABNAME the `tab` of its rows. The tab button shows no count: a count of rows would not be the game's cards (a group is one card).
 const RSTABNAME = 'Water Discipline', RSTAB = 'tab:' + RSTABNAME;
-const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'Augmentations', RSTAB, 'Uniques', 'Essentials'];
+const RCATS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', RSTAB, 'Augmentations', 'Uniques', 'Essentials']; // the tab button sits between Vehicles and Augmentations, as the game's own tab strip has it
 // what Unlock all says about the entries it left alone: the game keeps them locked, or their state is one the editor does not know
 const skippedNote = (r) => (r.skippedLocked ? `; ${nn(r.skippedLocked, 'entry', 'entries')} left out (locked by the game, or in a state the editor does not know)` : '');
 const rsIn = (r, c) => (c == RSTAB ? r.tab == RSTABNAME : r.category == c && r.tab != RSTABNAME);
 const LISTMAX = 400;
+// The cards of the Water Discipline tab (#1352): one per entry of the tab, except that a group is one card and its member recipes are the stack on it (the listing says a member's group in stackOf). The game writes a
+// character's research entries lazily, so a save may list only some of the tab's entries: the sections, the cards and the totals come from the editor's table of the tab (tabEntries of the listing, name, category, group), and an entry the
+// save does not list is a card "Not in your save yet" with no action (the server acts only on entries the save lists, and nothing here adds one). A card is Purchased, Not purchased (one click unlocks it) or Locked by the game (no action).
+// A group is purchased when its marker is or when every piece is; its click buys the pieces that are not (each through the same unlock as a row of the list: nothing about what may be bought changes here).
+let RSTABCAT = [], rsStackBusy = false;
+const RSSECTIONS = ['Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles']; // the sections of the tab, in the game's order
+const rsStateOdd = (st) => st != 'NotPurchased' && st != 'Purchased';
+const rsLockText = (st) => (st == 'ManuallyLocked' ? 'Locked by the game' : 'Locked or unknown state');
+const rsGroupLearned = (g, ms) => !!g.purchased || !ms.some((m) => !m.purchased); // the marker says purchased, or every piece is
+const rsLockWhy = (st) => (st == 'ManuallyLocked' ? 'The game keeps this entry locked.' : 'The editor leaves an entry in this state alone.');
+// the rows of the tab: those the save lists, and one made-up row (state NotInSave, never sent anywhere) for each entry of the editor's table the save does not list
+function rsTabRows() {
+  const have = new Set(RS.map((r) => r.itemKey));
+  const absent = RSTABCAT.filter((e) => !have.has(e.itemKey)).map((e) => ({ itemKey: e.itemKey, name: e.name, category: e.category, type: e.type, stackOf: e.stackOf || '', tab: RSTABNAME, state: 'NotInSave', notInSave: true, purchased: false, unlocked: false, needsRepair: false, locked: false, actionable: false }));
+  return RS.filter((r) => r.tab == RSTABNAME).concat(absent);
+}
+function rsCards() {
+  const rows = rsTabRows();
+  const keys = new Set(rows.map((r) => r.itemKey));
+  const stacks = {};
+  for (const r of rows) if (r.stackOf && keys.has(r.stackOf)) (stacks[r.stackOf] = stacks[r.stackOf] || []).push(r);
+  return rows.filter((r) => !(r.stackOf && keys.has(r.stackOf))).map((r) => {
+    const c = { key: r.itemKey, name: r.name, category: r.category, kind: 'no', text: 'Not purchased', more: '', act: '', hint: '', part: false, learned: false, fix: 0, words: [r.name, r.itemKey, r.category] };
+    const ms = stacks[r.itemKey] || [];
+    if (r.type == 'Group' && ms.length) {
+      const bought = ms.filter((m) => m.purchased), left = ms.filter((m) => !m.purchased);
+      const canBuy = ms.filter((m) => m.actionable && !m.unlocked), held = left.filter((m) => !m.notInSave && !m.actionable), absent = ms.filter((m) => m.notInSave);
+      c.words.push(...ms.map((m) => m.name));
+      if (!r.notInSave && rsStateOdd(r.state)) { c.kind = 'lock'; c.text = rsLockText(r.state); c.more = rsLockWhy(r.state); c.hint = 'The editor does not act on this entry'; }
+      else if (rsGroupLearned(r, ms)) {
+        c.learned = true;
+        const broken = ms.filter((m) => m.needsRepair);
+        if (broken.length) { c.kind = 'fix'; c.act = 'rsUnlockStack'; c.fix = broken.length; c.text = `Needs repair: purchased, ${nn(broken.length, 'piece is', 'pieces are')} missing its recipe`; c.more = 'Click to repair'; c.hint = `Click to repair the unlock of ${broken.map((m) => m.name).join(', ')}`; }
+        else { c.kind = 'ok'; c.text = 'Purchased'; c.more = nn(ms.length, 'piece', 'pieces'); c.hint = bought.length == ms.length ? 'Every piece of this entry is purchased' : `${bought.length} of ${nn(ms.length, 'piece', 'pieces')} purchased; the entry itself is marked purchased`; if (bought.length < ms.length) c.more = `${bought.length} of ${nn(ms.length, 'piece', 'pieces')}`; }
+      } else if (canBuy.length) {
+        c.act = 'rsUnlockStack'; c.part = bought.length > 0;
+        c.text = c.part ? `${bought.length} of ${ms.length} pieces purchased` : 'Not purchased';
+        c.more = !c.part && canBuy.length == left.length ? `Click to unlock all ${ms.length} pieces` : `Click to unlock the ${nn(canBuy.length, 'piece', 'pieces')} left${left.length > canBuy.length ? ` (${left.length - canBuy.length} cannot be unlocked here)` : ''}`;
+        c.hint = `Unlocks ${canBuy.map((m) => m.name).join(', ')}`;
+      } else if (!held.length) { c.kind = 'miss'; c.text = r.notInSave ? 'Not in your save yet' : 'Not purchased'; c.more = 'Its pieces are not in your save yet, so they cannot be unlocked here.'; c.hint = 'The game has not written this entry to your save yet'; }
+      else { c.kind = 'lock'; c.part = bought.length > 0; c.text = c.part ? `Locked: ${bought.length} of ${ms.length} pieces purchased` : rsLockText(held[0].state); c.more = rsLockWhy(held[0].state) + (absent.length ? ` ${nn(absent.length, 'piece is', 'pieces are')} not in your save yet.` : ''); c.hint = 'The editor does not act on the pieces left'; }
+    } else if (r.notInSave) { c.kind = 'miss'; c.text = 'Not in your save yet'; c.more = 'It cannot be unlocked here until the game writes it to your save.'; c.hint = 'The game has not written this entry to your save yet'; }
+    else if (r.type == 'Group') { // a group marker with no piece in the table or the save: nothing to unlock
+      if (rsStateOdd(r.state)) { c.kind = 'lock'; c.text = rsLockText(r.state); c.more = rsLockWhy(r.state); c.hint = 'The editor does not act on this entry'; }
+      else if (r.purchased) { c.kind = 'ok'; c.learned = true; c.text = 'Purchased'; c.hint = 'Purchased'; }
+      else { c.kind = 'miss'; c.more = 'It has no pieces in your save to unlock here.'; c.hint = 'A group marker with no pieces in the save'; }
+    }
+    else if (r.locked || rsStateOdd(r.state)) { c.kind = 'lock'; c.text = rsLockText(r.state); c.more = rsLockWhy(r.state); c.hint = r.state == 'ManuallyLocked' ? 'The game keeps this entry locked' : 'The editor does not unlock an entry in a state it does not know'; }
+    else if (r.unlocked) { c.kind = 'ok'; c.learned = true; c.text = 'Purchased'; c.hint = 'Purchased'; }
+    else if (r.purchased) { c.kind = 'fix'; c.learned = true; c.fix = 1; c.act = 'rsUnlock'; c.text = `Needs repair: purchased, ${r.unlockKind} missing`; c.more = 'Click to repair'; c.hint = `Click to repair the unlock: the ${r.unlockKind} this entry gives is missing`; }
+    else if (r.actionable) { c.act = 'rsUnlock'; c.more = 'Click to unlock'; c.hint = 'Click to unlock'; }
+    else { c.kind = 'miss'; c.text = 'Not in your save yet'; c.more = 'It cannot be unlocked here.'; c.hint = 'The editor has nothing to unlock for this entry'; }
+    return c;
+  });
+}
+function rsTabSections(cards, words, q) {
+  const cats = [...RSSECTIONS, ...[...new Set(cards.map((c) => c.category))].filter((g) => !RSSECTIONS.includes(g)).sort()];
+  const card = (c) => {
+    const inner = html`<span class="rsn">${c.name}</span><span class="rss">${c.text}</span>${c.more ? html`<span class="rsx">${c.more}</span>` : ''}`;
+    const cls = `rscard rs-${c.kind}${c.part ? ' rs-part' : ''}`;
+    return c.act ? html`<li><button type="button" class="${cls}" data-act="${c.act}" data-key="${c.key}" title="${c.hint}">${inner}</button></li>` : html`<li><div class="${cls}" title="${c.hint}">${inner}</div></li>`;
+  };
+  const secs = cats.map((cat, i) => {
+    const all = cards.filter((c) => c.category == cat);
+    const shown = all.filter((c) => words.every((w) => c.words.join(' ').toLowerCase().includes(w))).sort((a, b) => a.name.localeCompare(b.name));
+    if (!all.length || (words.length && !shown.length)) return '';
+    const learned = all.filter((c) => c.learned).length;
+    return html`<section class="rssec" aria-labelledby="rssec${i}"><h4 class="rssech" id="rssec${i}"><span class="rssecn">${cat}</span><span class="rssecc" title="${learned} of ${all.length} learned">${learned} / ${all.length}</span></h4><ul class="rsgrid" role="list">${shown.map(card)}</ul></section>`;
+  });
+  return secs.some((s) => s !== '') ? html`<div class="rssecs">${secs}</div>` : html`<p class="mut">No card matches "${q}". Press Clear to see all cards.</p>`;
+}
 function researchList() {
   if (!RS || !$('#rsout')) return;
-  const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat)).filter((r) => rsCat != RSTAB || !rsPCat || r.category == rsPCat);
+  const tabView = rsCat == RSTAB;
+  const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat));
   const groups = [...new Set(inCat.map((r) => r.productGroup))].sort();
   const words = rsQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => [r.name, r.itemKey, r.type, r.productGroup].join(' ').toLowerCase().includes(w)));
+  const cards = tabView ? rsCards() : [];
+  const cardsShown = tabView ? cards.filter((c) => words.every((w) => c.words.join(' ').toLowerCase().includes(w))) : [];
+  const hiddenSections = tabView && words.length ? [...new Set(cards.map((c) => c.category))].filter((g) => !cardsShown.some((c) => c.category == g)).length : 0;
   const done = RS.filter((r) => r.unlocked).length;
-  const rsFiltered = !!(rsQ.trim() || rsGroup);
-  setHTML($('#rshead'), html`<div class="sub"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.filter((c) => c != RSTAB || RS.some((r) => r.tab == RSTABNAME)).map((c) => (c == RSTAB ? html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}" title="The Water Discipline tab of the game's Research screen (1.6.0.0), with its own categories">${RSTABNAME}</button>` : html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}">${c} (${RS.filter((r) => rsIn(r, c)).length})</button>`))}</div>
-    <div class="row">${rsCat == RSTAB ? html`<select id="rsPCat" aria-label="Category on the Water Discipline tab"><option value="">All categories of the tab</option>${[...new Set(RS.filter((r) => r.tab == RSTABNAME).map((r) => r.category))].sort().map((g) => html`<option ${g == rsPCat ? 'selected' : ''}>${g}</option>`)}</select>` : ''}${rsCat ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
-    <input id="rsq" aria-label="Filter the research" placeholder="Filter by name, key, type or group" size="34" value="${rsQ}"><button class="b sec d-btn" data-act="rsfilter">Filter</button><button class="b sec d-btn" data-act="rsclear">Clear</button>
-    <span class="mut">${countText(rows.length, inCat.length, 'entry', 'entries', rsFiltered)}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${done} of ${RS.length} entries unlocked in all.</span></div>
+  const rsFiltered = !!(rsQ.trim() || (!tabView && rsGroup));
+  const hasTab = RS.some((r) => r.tab == RSTABNAME);
+  // the console's category of the tab's name has nothing in it once the tab holds the entries of the tab, so it is left out then (and put back when chosen or not empty)
+  const catHidden = (c) => hasTab && c == RSTABNAME && rsCat != c && !RS.some((r) => rsIn(r, c));
+  const catBtn = (c) => html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}"${c == RSTABNAME && hasTab ? html` title="The console's category of this name, not the game's Water Discipline tab (the button between Vehicles and Augmentations)"` : ''}>${c} (${RS.filter((r) => rsIn(r, c)).length})</button>`;
+  const fixed = cards.filter((c) => c.fix).length;
+  setHTML($('#rshead'), html`<div class="sub rsstrip"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.filter((c) => (c != RSTAB || hasTab) && !catHidden(c)).map((c) => (c == RSTAB ? html`<button data-rscat="${RSTAB}" class="${rsCat == RSTAB ? 'on' : ''}" title="The Water Discipline tab of the game's Research screen (1.6.0.0): its entries in sections, one card each">${RSTABNAME}</button>` : catBtn(c)))}</div>
+    <div class="row">${rsCat && !tabView ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
+    <input id="rsq" aria-label="${tabView ? 'Filter the cards' : 'Filter the research'}" placeholder="${tabView ? 'Filter the cards by name' : 'Filter by name, key, type or group'}" size="34" value="${rsQ}"><button class="b sec d-btn" data-act="rsfilter">Filter</button><button class="b sec d-btn" data-act="rsclear">Clear</button>
+    <span class="mut">${tabView ? html`${countText(cardsShown.length, cards.length, 'card', 'cards', rsFiltered)}; ${cards.filter((c) => c.learned).length} of ${cards.length} purchased${fixed ? `, ${fixed} of them missing a recipe or set` : ''}.${hiddenSections ? ` ${nn(hiddenSections, 'section', 'sections')} hidden by the filter.` : ''}` : html`${countText(rows.length, inCat.length, 'entry', 'entries', rsFiltered)}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${done} of ${RS.length} entries unlocked in all.`}</span></div>
     <div class="row">${RSRESET.entries ? tip('rsresetnote', `Puts the research back to what a new character has: every bought entry except the four a new character starts with goes back to not bought, and the ${nn(RSRESET.recipes, 'recipe', 'recipes')} and ${nn(RSRESET.sets, 'building set', 'building sets')} they gave are taken out again. After a typed confirmation, in one edit. Intel is not given back.`, html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote">Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button>`) : html`<button class="b bad d-btn danger" data-act="rsReset" aria-describedby="rsresetnote" disabled>Reset research (${nn(RSRESET.entries, 'entry', 'entries')})</button><span class="mut" id="rsresetnote">Nothing to reset: no entry beyond the four a new character starts with is bought.</span>`}</div>`);
+  if (tabView) { setHTML($('#rsout'), rsTabSections(cards, words, rsQ)); return; }
   const state = (r) => (r.unlocked ? html`<span class="ok">Unlocked</span>` : r.purchased ? html`<span class="warn">Purchased, ${r.unlockKind} missing</span>` : html`<span class="mut">${r.locked ? (r.state == 'ManuallyLocked' ? 'Locked by the game' : 'Locked or unknown state') : 'Not purchased'}</span>`);
   const act = (r) => (r.locked ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="rsl${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}" title="${r.state == 'ManuallyLocked' ? 'The game keeps this entry locked' : 'The editor does not unlock an entry in a state it does not know'}">${r.state == 'ManuallyLocked' ? 'Locked' : 'Locked or unknown state'}</button> <span class="mut" id="rsl${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}">${r.state == 'ManuallyLocked' ? 'The game keeps this entry locked.' : 'The editor leaves an entry in this state alone.'}</span>` : !r.actionable ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}" title="A group marker; unlock its individual entries">Group</button> <span class="mut" id="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}">A group marker; unlock its entries.</span>` : r.unlocked ? '' :
     html`<button class="b sm d-btn primary sm" data-act="rsUnlock" data-key="${r.itemKey}">${r.needsRepair ? 'Repair unlock' : 'Unlock'}</button>`);
@@ -3722,8 +3803,29 @@ const A = {
     act(async () => { const r = await api('/api/bases/claim/apply', body); LC = null; toast((r.levelRaised && !r.added ? `Land claim: vertical level raised to ${r.level}` : `Land claim: ${r.added} cell${r.added === 1 ? '' : 's'} added` + (r.levelRaised ? `, vertical level ${r.level}` : '')) + NOT_SAVED); }, null);
   },
   rsfilter: () => { rsQ = val('rsq'); researchList(); },
-  rsclear: () => { rsQ = ''; rsGroup = ''; rsPCat = ''; researchList(); },
+  rsclear: () => { rsQ = ''; rsGroup = ''; researchList(); },
   rsUnlock: (d) => act(async () => { const r = await api('/api/player/research/unlock', { item_key: d.key }); toast((r.repaired ? 'Unlock repaired' : r.alreadyPurchased ? 'Already purchased' : 'Research unlocked') + NOT_SAVED); }, null),
+  // a group card of the Water Discipline tab: its pieces that are not purchased (and that the editor acts on) are unlocked one after the other, each through the same request as the Unlock of a row; the first refusal stops the rest and says how far it got. One run at a time: a second click while it runs does nothing.
+  rsUnlockStack: (d) => {
+    if (rsStackBusy || !RS) return;
+    const rows = rsTabRows(), g = rows.find((r) => r.itemKey == d.key && !r.stackOf);
+    const ms = g ? rows.filter((r) => r.stackOf == g.itemKey) : [];
+    const learned = !!g && rsGroupLearned(g, ms); // a purchased group's card says it repairs: it sends the broken pieces only, never one it does not name
+    const keys = ms.filter((r) => r.actionable && !r.unlocked && (!learned || r.needsRepair)).map((r) => r.itemKey);
+    if (!keys.length) return;
+    const held = learned ? 0 : ms.filter((r) => !r.notInSave && !r.purchased && !r.actionable).length, absent = learned ? 0 : ms.filter((r) => r.notInSave).length;
+    rsStackBusy = true;
+    return act(async () => {
+      let done = 0;
+      try { for (const k of keys) { await api('/api/player/research/unlock', { item_key: k }); done++; } }
+      catch (e) {
+        if (done) { try { await render(true); } catch (e2) { /* the refusal below is the one to show */ } }
+        const rest = keys.length - done - 1;
+        throw new Error(`${done ? nn(done, 'piece', 'pieces') + ' of ' + g.name + ' unlocked, then: ' : ''}${e.message}${rest > 0 ? `; the other ${rest} ${rest == 1 ? 'was' : 'were'} not tried` : ''}`);
+      }
+      toast(`${learned ? 'Unlock repaired' : 'Research unlocked'}: ${nn(done, 'piece', 'pieces')} of ${g.name}${held ? `; ${nn(held, 'piece', 'pieces')} left out (locked by the game, or in a state the editor does not know)` : ''}${absent ? `; ${nn(absent, 'piece is', 'pieces are')} not in your save yet` : ''}` + NOT_SAVED);
+    }, null).finally(() => { rsStackBusy = false; });
+  },
   crfilter: () => { crQ = val('crq'); craftingList(); },
   crclear: () => { crQ = ''; craftingList(); },
   crUnlock: (d) => act(async () => { const r = await api('/api/player/crafting/unlock', { recipe_id: d.id }); toast((r.alreadyKnown ? 'Already known' : 'Recipe unlocked') + NOT_SAVED); }, null),
@@ -3912,7 +4014,7 @@ document.addEventListener('click', (e) => {
   const cf = e.target.closest('[data-ctf]');
   if (cf) { ctFilter = cf.dataset.ctf; catalogList(); return; }
   const rc = e.target.closest('[data-rscat]');
-  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; rsPCat = ''; researchList(); return; }
+  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; researchList(); return; }
   const cc = e.target.closest('[data-crcat]');
   if (cc) { crCat = cc.dataset.crcat; craftingList(); return; }
   const sg = e.target.closest('[data-skgrp]');
@@ -3960,7 +4062,6 @@ document.addEventListener('change', (e) => {
     return;
   }
   if (t.id == 'rsGrp') { rsGroup = t.value; researchList(); return; }
-  if (t.id == 'rsPCat') { rsPCat = t.value; rsGroup = ''; researchList(); return; }
   if (t.id == 'tmap') { tmapSync(); goPlaces(true); return; }
   if (t.id == 'tdsel') { const d = t.value === '' ? null : TD[+t.value]; GO.pick = d ? +t.value : null; if (d) { goSet('tx', Math.round(d.x)); goSet('ty', Math.round(d.y)); goSet('tz', Math.round(d.z)); } goNote(); return; }
   if (t.id == 'lcLvl' && LC) { LC.level = +t.value; claimEditorDraw(); return; }
