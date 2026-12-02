@@ -7,6 +7,9 @@
 // an item's tags come from its in-game name (methodItems) or its template id (itemAliases), and an augment fits when one of
 // its tags equals an item tag or is a prefix of it. Like the console, this only offers augments for clothing and weapons.
 //
+// The tags each augment applies to also come from the game's own data (augment-fit-client.json, made by tools/augmentfitgen, #1360); that file adds the
+// augments new in game 1.6.0.0 and, where both have an augment, its tags and stat roll count win. Which items take augments is still only what the console's file lists.
+//
 // It is data and rules only: it never imports the save.
 package augments
 
@@ -22,9 +25,17 @@ import (
 //go:embed augment-compatibility.json
 var raw []byte
 
+// augment-fit-client.json is made from the game's own tables by tools/augmentfitgen (#1360): the tags each augment applies to, its name and its stat roll count,
+// for every augment of the game build it names. It adds the augments the console's file lacks and, for the augments both have, replaces the tags and the stat
+// roll count (the one tag difference is T6_Augment_Ch5_Scattergun1, which the game also applies to heavy shotguns); the console's names and effects are kept.
+//
+//go:embed augment-fit-client.json
+var rawClient []byte
+
 type augment struct {
 	Name         string              `json:"name"`
 	Tags         []string            `json:"tags"`
+	Rolls        int                 `json:"rolls"` // stat rolls, from the game's data (one per StatsData entry)
 	GradeEffects map[string][]string `json:"gradeEffects"`
 	Summary      string              `json:"effectSummary"`
 }
@@ -53,7 +64,41 @@ func init() {
 	for k, v := range d.ItemAliases {
 		itemsByID[norm(k)] = v
 	}
+	var c struct {
+		Augments map[string]augment `json:"augments"`
+	}
+	if err := json.Unmarshal(rawClient, &c); err != nil {
+		panic("augments: augment-fit-client.json is not valid: " + err.Error())
+	}
+	for id, g := range c.Augments {
+		a, ok := byID[id]
+		if !ok {
+			a = augment{Name: g.Name}
+		}
+		a.Tags = g.Tags
+		a.Rolls = g.Rolls
+		byID[id] = a
+	}
+	fittable = map[string]bool{}
+	for _, items := range []map[string][]string{itemsByName, itemsByID} {
+		for key, tags := range items {
+			if strings.HasSuffix(key, "schematic") {
+				continue
+			}
+			for id, a := range byID {
+				if !fittable[id] && len(a.Tags) > 0 && tagsMatch(tags, a.Tags) {
+					fittable[id] = true
+				}
+			}
+		}
+	}
 }
+
+var fittable map[string]bool // augment ids that fit at least one item the data lists
+
+// Fittable reports whether any item the data lists takes the augment. An augment the game has that is not Fittable (the power pack, shield and vehicle
+// augments, whose items are not clothing or weapons) cannot be fitted here.
+func Fittable(id string) bool { return fittable[id] }
 
 var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
 
@@ -206,12 +251,16 @@ func Check(templateID, name, category string, ids []string) error {
 	return nil
 }
 
-// RollCount is how many stat rolls an augment has: the most effects it lists at any grade (the console's rule; checked
-// against augments applied in a real save).
+// RollCount is how many stat rolls an augment has: one per entry of its data asset's StatsData in the game (augment-fit-client.json), so every roll is
+// written, the base armor bonus entry that game 1.6.0.0 added to 13 armor augments included (operator decision, #1375). Only an augment missing from that
+// file falls back to the console's rule: the most effects it lists at any grade.
 func RollCount(id string) int {
 	a, ok := byID[id]
 	if !ok {
 		return 1
+	}
+	if a.Rolls > 0 {
+		return a.Rolls
 	}
 	n := 0
 	for _, e := range a.GradeEffects {

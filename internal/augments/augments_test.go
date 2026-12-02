@@ -17,13 +17,16 @@ func TestStatsReproducesARealItemExactly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != realStats {
-		t.Fatalf("not the game's own shape:\n got %s\nwant %s", got, realStats)
+	// realStats was saved before game 1.6.0.0 added a base armor bonus roll to both augments (#1375): the same shape with one more roll each
+	want := strings.Replace(strings.Replace(realStats, `"StatRolls":[1,1,1,1]`, `"StatRolls":[1,1,1,1,1]`, 1), `"StatRolls":[1,1]`, `"StatRolls":[1,1,1]`, 1)
+	if got != want {
+		t.Fatalf("not the game's own shape:\n got %s\nwant %s", got, want)
 	}
 }
 
-func TestRollCountsMatchRealAugments(t *testing.T) {
-	if RollCount("T6_Augment_Armor16") != 4 || RollCount("T6_Augment_Armor10") != 2 {
+func TestRollCountsAreTheGamesStatsDataEntries(t *testing.T) {
+	// a real save from before 1.6.0.0 held 4 and 2 rolls; the game now has one more entry for each (the base armor bonus), and every roll is written (#1375)
+	if RollCount("T6_Augment_Armor16") != 5 || RollCount("T6_Augment_Armor10") != 3 {
 		t.Fatalf("rolls: %d %d", RollCount("T6_Augment_Armor16"), RollCount("T6_Augment_Armor10"))
 	}
 }
@@ -107,7 +110,7 @@ func TestStandaloneAugmentItemsGetPerfectRollsAndKeepTheirOtherStats(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"FAugmentItemStats":[[],{"AppliedEffectIndices":[3],"StatRolls":[1,1,1,1]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":5.0}]}`; got != want {
+	if want := `{"FAugmentItemStats":[[],{"AppliedEffectIndices":[3],"StatRolls":[1,1,1,1,1]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":5.0}]}`; got != want {
 		t.Fatalf("%s", got)
 	}
 	if _, err := StandaloneStats(`not json`, "T6_Augment_Armor16"); err == nil {
