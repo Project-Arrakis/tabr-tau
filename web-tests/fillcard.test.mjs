@@ -10,11 +10,11 @@ afterEach(closeAll);
 const INV = { items: [], inventories: [{ id: 1, inventory_type: 0, max_item_count: 5, max_item_volume: 1000 }], templates: [] };
 const LIQ = { water: { total: 3, notFull: 2, unknown: 0 }, bloodSacks: { total: 4, notFull: 1, unknown: 0, holdingOther: 0 }, vehicles: { total: 5, notFull: 3, unknown: 0, noFuelRecord: 0 } };
 const SUMMARY = (vitals) => ({ name: 'Tester', status: 'Alive', map: 'Survival_1', faction: '', level: 3, xp: 100, skillPoints: null, intel: null, vitals, identity: {}, ids: {}, currency: [] });
-const ACTS = ['fillWater', 'fillBlood', 'refill', 'fillLiquids'];
+const ACTS = ['fillWater', 'clearHeatCold', 'fillBlood', 'refill', 'fillLiquids'];
 const open = async (ui) => { ui.click('[data-tab="player"]'); await ui.settle(); };
 const card = (ui) => [...ui.doc.querySelectorAll('.card')].find((c) => c.querySelector('h3') && c.querySelector('h3').textContent.trim() === 'Fill');
 
-test('Player > Character shows one Fill card with the four actions and their notes, and the sack count is read when the tab is drawn', async () => {
+test('Player > Character shows one Fill card with the five actions and their notes, and the sack count is read when the tab is drawn', async () => {
   const ui = await boot({ get: { '/api/player/blood-sacks': { total: 4, notFull: 3, unknown: 2, holdingOther: 0 }, '/api/player/liquids': LIQ, '/api/player/summary': SUMMARY({ health: 100, healthMinMax: 100, hydration: 52.5, maxHydration: 100, spiceAddiction: 0, maxSpiceAddiction: 10 }) } });
   await open(ui);
   assert.ok(ui.fetched.includes('/api/player/blood-sacks') && ui.fetched.includes('/api/player/liquids'), 'both counts are read without opening Inventory');
@@ -23,7 +23,7 @@ test('Player > Character shows one Fill card with the four actions and their not
   assert.ok(c, 'the Fill card is on the Character tab');
   assert.deepEqual([...c.querySelectorAll('[data-act]')].map((b) => b.dataset.act), ACTS);
   for (const a of ACTS) assert.equal(ui.doc.querySelectorAll(`[data-act="${a}"]`).length, 1, a + ' appears once');
-  assert.deepEqual([...c.querySelectorAll('button')].map((b) => b.textContent.trim()), ['Fill hydration', 'Fill blood sacks', 'Refill Literjons', 'Fill all liquids']);
+  assert.deepEqual([...c.querySelectorAll('button')].map((b) => b.textContent.trim()), ['Fill hydration', 'Clear heat and cold', 'Fill blood sacks', 'Refill Literjons', 'Fill all liquids']);
   assert.equal(ui.doc.querySelector('#hydnote'), null, 'the hydration number is in the summary tile above, so the Fill card does not repeat it');
   const blood = ui.doc.querySelector('#bloodnote').textContent;
   assert.ok(blood.includes('3 of 4 blood sacks are not full') && blood.includes('2 blood sacks of an unknown kind will be left alone'), blood);
