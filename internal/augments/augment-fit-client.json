@@ -1,0 +1,1296 @@
+{
+ "source": "The game's own data: DT_BaseItems_Augments, DT_ItemTable_Augments, the DA_AUGMENT_* data assets (ApplicableItems), read with PakRead from the installed client; made by tools/augmentfitgen (#1360)",
+ "build": "Steam build 26983797 (game 1.6.0.0)",
+ "matchRule": "An augment is compatible when any item tag equals an augment tag or sits below it.",
+ "augments": {
+  "T6_Augment_Acuracy1": {
+   "name": "Precision Barrel Adjuster",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Armor1": {
+   "name": "Concussive Dampening",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor10": {
+   "name": "Energy Resistant Weave",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor11": {
+   "name": "Detoxifying Fabrics",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor12": {
+   "name": "Dart-proof Latticing",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor13": {
+   "name": "Flame-resistant Fabrics",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor14": {
+   "name": "Blade-warding Weave",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor16": {
+   "name": "Radiation Absorbing Fabrics",
+   "tags": [
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Armor17": {
+   "name": "Radiation Shielded Latticing",
+   "tags": [
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor2": {
+   "name": "Concussive Redirection",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor3": {
+   "name": "Woven Reinforcement",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Armor4": {
+   "name": "Penetrative Reinforcement",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor5": {
+   "name": "Energy Dispersing Padding",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Armor6": {
+   "name": "Garment Reinforcement",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Armor8": {
+   "name": "Desert-tested Weave",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Armor9": {
+   "name": "Curative-infused Padding",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_BR1": {
+   "name": "Karpov 38 Pressurizer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.BattleRifle"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_BR2": {
+   "name": "Karpov 38 Dart Sprayer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.BattleRifle"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_BR3": {
+   "name": "Karpov 38 Heavy Kit",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.BattleRifle"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_BR4": {
+   "name": "Karpov 38 Focuser",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.BattleRifle"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_BR8": {
+   "name": "Karpov 38 Precision Kit",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.BattleRifle"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Ch5_Armor1": {
+   "name": "Fur-Filled Layer",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Armor2": {
+   "name": "Conductive Thermal Plates",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Armor3": {
+   "name": "Slitted Fabrics",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Armor4": {
+   "name": "Flammable Thermal Plates",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Armor5": {
+   "name": "Quilted Lining",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Armor6": {
+   "name": "Open-Weave Joints",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_BR1": {
+   "name": "Karpov 38 Sniper Barrel",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.BattleRifle"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_BR2": {
+   "name": "Karpov 38 Fragmenting Darts",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.BattleRifle"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_ColdProtection1": {
+   "name": "Thermal Layer",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Ch5_Fireballer1": {
+   "name": "Pyrocket Decimator",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Fireballer"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_Flamethrower1": {
+   "name": "Flamethrower Decimator",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Flamethrower"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Heavypistol1": {
+   "name": "Rafiq Snubnose Marksman",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Pistol"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_Heavypistol2": {
+   "name": "Rafiq Snubnose Extended Magazine",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Pistol"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_LMG1": {
+   "name": "Vulcan GAU-92 Accelerator",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.LMG"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_LMG2": {
+   "name": "Vulcan GAU-92 Overclocked Feed",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.LMG"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Lasgun1": {
+   "name": "Lasgun Concentrator",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Lasgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_Lasgun2": {
+   "name": "Lasgun Low-Draw Emitter",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Lasgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_Maulapistol1": {
+   "name": "Maula Pistol Antipersonnel Rounds",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Ch5_Maulapistol2": {
+   "name": "Maula Pistol Close-Quarters Spring",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_Maulapistol3": {
+   "name": "Maula Pistol Weighted Spring Housing",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Melee1": {
+   "name": "Heavy Metal Blade Coating",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Melee2": {
+   "name": "Skeletonized Hilt",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Melee3": {
+   "name": "Blade Blood Grooves",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Melee4": {
+   "name": "Heavy Crossguard",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Melee5": {
+   "name": "Forward-Weighted Balance",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Melee6": {
+   "name": "Hilt-Weighted Balance",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Melee7": {
+   "name": "Overlong Edge",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Melee8": {
+   "name": "Weighted Core",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_RocketLauncher1": {
+   "name": "Missile Launcher Obliterator",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.RocketLauncher"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_SMG1": {
+   "name": "Disruptor M11 Personnel-Buster",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Ch5_SMG2": {
+   "name": "Disruptor M11 Dense-Tip Magazine",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Scattergun1": {
+   "name": "Scattergun Rampage-Enhancement",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun",
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Ch5_Scattergun2": {
+   "name": "GRDA 44 Heavy Pellet Load",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Ch5_Shotgun1": {
+   "name": "Drillshot FK7 Spray-and-Pray",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun"
+   ],
+   "rolls": 6
+  },
+  "T6_Augment_Ch5_Shotgun2": {
+   "name": "Drillshot FK7 Rapid Auger Feed",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Spitdart1": {
+   "name": "JABAL Spitdart Focuser",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Spitdart2": {
+   "name": "JABAL Spitdart Gravity-Fed Breech",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Ch5_Volume1": {
+   "name": "Compression Weave",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Damage1": {
+   "name": "Heavy Caliber Upgrade",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Damage2": {
+   "name": "House Heavy Caliber Upgrade",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_DeathDurabilityOff": {
+   "name": "Protective Coating",
+   "tags": [
+    "Items.Clothes.Utility",
+    "Items.Clothes.Stillsuit",
+    "Items.Clothes.ScoutArmor",
+    "Items.Clothes.HeavyArmor",
+    "Items.Holsters.RangedWeapons",
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Fireballer1": {
+   "name": "Pyrocket Supercharger",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Fireballer"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Fireballer2": {
+   "name": "Pyrocket Quickloader",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Fireballer"
+   ],
+   "rolls": 6
+  },
+  "T6_Augment_Flamethrower1": {
+   "name": "Flamethrower Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Flamethrower"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Flamethrower2": {
+   "name": "Flamethrower Superheater",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Flamethrower"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Flamethrower3": {
+   "name": "Flamethrower Nozzle Extension",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Flamethrower"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Flamethrower4": {
+   "name": "Flamethrower Quickloader",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Flamethrower"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Headshotdamage1": {
+   "name": "Tactical Enhancer",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_HeavyPistol1": {
+   "name": "Rafiq Snubnose Heavy Kit",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Pistol"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_HeavyPistol2": {
+   "name": "Rafiq Snubnose Disruptive Coating",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Pistol"
+   ],
+   "rolls": 6
+  },
+  "T6_Augment_HeavyPistol3": {
+   "name": "Rafiq Snubnose Quickdraw Assembly",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Pistol"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_HeavyPistol4": {
+   "name": "Rafiq Snubnose Expander",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Pistol"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_HeavyPistol5": {
+   "name": "Rafiq Snubnose Sprayer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Pistol"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Lasgun1": {
+   "name": "Lasgun Focuser",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Lasgun"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Lasgun2": {
+   "name": "Lasgun Extender",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Lasgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Lasgun3": {
+   "name": "Lasgun Harmonizer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Lasgun"
+   ],
+   "rolls": 7
+  },
+  "T6_Augment_Lasgun4": {
+   "name": "Lasgun Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Lasgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Lmg1": {
+   "name": "Vulcan GAU-92 Expander",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.LMG"
+   ],
+   "rolls": 6
+  },
+  "T6_Augment_Lmg4": {
+   "name": "Vulcan GAU-92 Focuser",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.LMG"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Lmg5": {
+   "name": "Vulcan GAU-92 Disruptive Coating",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.LMG"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Lmg6": {
+   "name": "Vulcan GAU-92 Sprayer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.LMG"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Magazinecapacity1": {
+   "name": "Capacity Expander",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_MaulaPistol1": {
+   "name": "Maula Pistol Sprayer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_MaulaPistol2": {
+   "name": "Maula Pistol Disruptive Coating",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_MaulaPistol3": {
+   "name": "Maula Pistol Expander",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_MaulaPistol4": {
+   "name": "Maula Pistol Barrel Extender",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_MaulaPistol5": {
+   "name": "Maula Pistol Tactical Enhancer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Pistol"
+   ],
+   "rolls": 7
+  },
+  "T6_Augment_Melee1": {
+   "name": "Blade Sharpener",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Melee2": {
+   "name": "Blade Grip Adjuster",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Melee3": {
+   "name": "Blade Flexi-Coating",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Melee4": {
+   "name": "Aggressive Grip Adjuster",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Melee5": {
+   "name": "Lightweight Adjuster",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Melee6": {
+   "name": "Heavy Blade Adjuster",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Melee7": {
+   "name": "Defensive Grip Adjuster",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Melee8": {
+   "name": "Blade Optimizer",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Melee9": {
+   "name": "Edge Optimizer",
+   "tags": [
+    "Items.Holsters.MeleeWeapons"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Powerpack1": {
+   "name": "Rapid-Cycle Regulator",
+   "tags": [
+    "Items.Holsters.UtilityTools.Power"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Powerpack2": {
+   "name": "Deep-Reserve Capacitor",
+   "tags": [
+    "Items.Holsters.UtilityTools.Power"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Powerpack3": {
+   "name": "Auxiliary Power Bank",
+   "tags": [
+    "Items.Holsters.UtilityTools.Power"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Powerpack4": {
+   "name": "High-Capacity Regulator",
+   "tags": [
+    "Items.Holsters.UtilityTools.Power"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Range1": {
+   "name": "Barrel Extender",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Rateoffire1": {
+   "name": "Quick-release Trigger",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Recoil1": {
+   "name": "Recoil Adjuster",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_ReloadSpeed1": {
+   "name": "Quickloader",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_RocketLauncher1": {
+   "name": "Missile Launcher Fragmenter",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.RocketLauncher"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_RocketLauncher2": {
+   "name": "Missile Launcher Disruptive Coating",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.RocketLauncher"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_RocketLauncher3": {
+   "name": "Missile Launcher Quickloader",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.RocketLauncher"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_RocketLauncher4": {
+   "name": "Missile Launcher Heavy Payload",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.RocketLauncher"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Scattergun2": {
+   "name": "GRDA 44 Tactical Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Scattergun4": {
+   "name": "GRDA 44 Expander",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Scattergun5": {
+   "name": "GRDA 44 Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Scattergun6": {
+   "name": "GRDA 44 Optimizer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Scattergun7": {
+   "name": "GRDA 44 Sprayer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Scattergun8": {
+   "name": "GRDA 44 Micro-Rigidity Coating",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Shotgun"
+   ],
+   "rolls": 6
+  },
+  "T6_Augment_Shield1": {
+   "name": "Field Reinforcement Module",
+   "tags": [
+    "Items.Holsters.UtilityTools.Shield"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Shield2": {
+   "name": "Field Recovery Regulator",
+   "tags": [
+    "Items.Holsters.UtilityTools.Shield"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Shield3": {
+   "name": "Steadfast Field Regulator",
+   "tags": [
+    "Items.Holsters.UtilityTools.Shield"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Shield4": {
+   "name": "Rapid-Recovery Field Module",
+   "tags": [
+    "Items.Holsters.UtilityTools.Shield"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Shielddamage1": {
+   "name": "Disruptive Coating",
+   "tags": [
+    "Items.Holsters.RangedWeapons"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Shotgun1": {
+   "name": "Drillshot FK7 Tactical Adjuster",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Shotgun2": {
+   "name": "Drillshot FK7 Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Shotgun3": {
+   "name": "Drillshot FK7 Optimizer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Shotgun4": {
+   "name": "Drillshot FK7 Sprayer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun"
+   ],
+   "rolls": 6
+  },
+  "T6_Augment_Shotgun5": {
+   "name": "Drillshot FK7 Quickloader",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Heavy.Shotgun"
+   ],
+   "rolls": 7
+  },
+  "T6_Augment_Smg5": {
+   "name": "Disruptor M11 Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_SpitdartRifle5": {
+   "name": "JABAL Spitdart Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_SpitdartRifle6": {
+   "name": "JABAL Spitdart Disruptive Coating",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_SpitdartRifle7": {
+   "name": "JABAL Spitdart Expander",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 7
+  },
+  "T6_Augment_SpitdartRifle8": {
+   "name": "JABAL Spitdart Toxicity Amplifier",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Spitdartrifle2": {
+   "name": "JABAL Spitdart Tactical Enhancer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Spitdartrifle3": {
+   "name": "JABAL Spitdart Range Adjuster",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.Rifle.SpitDart"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Vehicle_AirHandling1": {
+   "name": "Slipstream Handling Kit",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Vehicle_Armor1": {
+   "name": "Hardcase Plating",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Vehicle_ColdProtection1": {
+   "name": "Wintercoat Plating",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Vehicle_CrawlerHarvest1": {
+   "name": "Heavycut Harvester",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Vehicle_Crawler_Wormthreat1": {
+   "name": "Silent Harvest Package",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Vehicle_DurabilityRecovery1": {
+   "name": "Fieldmaster Overhaul",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Vehicle_DurabilityRecovery2": {
+   "name": "Dreadnaught Reinforcement",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Vehicle_GroundHandling1": {
+   "name": "Terrainmaster Handling Kit",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Vehicle_HeatReduction1": {
+   "name": "Heat Exchange System",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Vehicle_IceYield1": {
+   "name": "Overcut Harvester",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Vehicle_IceYield2": {
+   "name": "Icehound Mining Package",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Vehicle_InventorySlots1": {
+   "name": "Freightmaster Cargo Rack",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Vehicle_InventoryVolume1": {
+   "name": "Longhaul Cargo Expansion",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Vehicle_MaxDurability1": {
+   "name": "Ironclad Overhaul",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_Vehicle_MaxHeat1": {
+   "name": "Heatbank System",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Vehicle_MaxHeat2": {
+   "name": "Deepheat System",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Vehicle_MiningYield1": {
+   "name": "Fullbore Mining Package",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Vehicle_MiningYield2": {
+   "name": "Rockhound Mining Package",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_Vehicle_OverheatCooldown1": {
+   "name": "Quickcool System",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Vehicle_OverheatCooldown2": {
+   "name": "Deepcool System",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 4
+  },
+  "T6_Augment_Vehicle_SandWormDetection1": {
+   "name": "Rhythm Breaker System",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Vehicle_ScanningRange1": {
+   "name": "Longsight Scanner Array",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 2
+  },
+  "T6_Augment_Vehicle_TransportOrniSpeed1": {
+   "name": "Velox Lift Package",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.TransportOrniCHOAM.PSU"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_Vehicle_WaterStorage1": {
+   "name": "Tanker Module",
+   "tags": [
+    "Items.Holsters.Deployables.VehicleBase.BuggyChoam.PSU",
+    "Items.Holsters.Deployables.VehicleBase.LightOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.MediumOrniCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Sandbike.PSU",
+    "Items.Holsters.Deployables.VehicleBase.SandcrawlerCHOAM.PSU",
+    "Items.Holsters.Deployables.VehicleBase.Treadwheel.PSU"
+   ],
+   "rolls": 1
+  },
+  "T6_Augment_smg1": {
+   "name": "Disruptor M11 Precision Tuning",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_smg2": {
+   "name": "Disruptor M11 Quickloader",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_smg3": {
+   "name": "Disruptor M11 Shield Breaker",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 3
+  },
+  "T6_Augment_smg4": {
+   "name": "Disruptor M11 Sprayer",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 5
+  },
+  "T6_Augment_smg7": {
+   "name": "Disruptor M11 Heavy Kit",
+   "tags": [
+    "Items.Holsters.RangedWeapons.Light.SMG"
+   ],
+   "rolls": 5
+  }
+ }
+}
