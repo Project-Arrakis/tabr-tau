@@ -2426,9 +2426,9 @@ test('a count says what it counts, and "N of N" appears only while a filter narr
   const ui = await boot();
   await goTo(ui, 'player', 'player:journey');
   const head = () => ui.doc.querySelector('#jhead').textContent;
-  assert.ok(/\d+ nodes?/.test(head()) && !/\d+ of \d+ nodes/.test(head()), head());
+  assert.ok(/[\d,]+ nodes?/.test(head()) && !/[\d,]+ of [\d,]+ nodes/.test(head()), head());
   ui.doc.querySelector('#jq').value = 'zzzz-no-such-node'; ui.click('[data-act="jfilter"]'); await ui.settle();
-  assert.ok(/0 of \d+ nodes match/.test(head()), head());
+  assert.ok(/0 of [\d,]+ nodes match/.test(head()), head());
   ui.dom.window.close();
 });
 
