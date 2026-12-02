@@ -30,7 +30,7 @@ const read = (n) => fs.readFileSync(path.join(static_, n), 'utf8');
 // Allowlists: anything else appearing in the rendered DOM is an injection.
 const TAGS = new Set('html head body meta title link script header nav main div aside span b a p h1 h2 h3 h4 ul li code small table thead tbody tr th td input select option datalist button details summary textarea br label canvas svg g rect text path defs clippath section i em dl dt dd dialog lineargradient stop radialgradient mask filter fegaussianblur circle image img caption ol strong'.split(' '));
 const SCRIPTS = new Set(['/motion-boot.js', '/look-boot.js', '/theme-menu.js', '/html.js', '/livemap.js', '/help.js', '/lcc/lcc.js', '/lcc/lcc-model.js', '/lcc/lcc-board.js', '/lcc/lcc-spec.js', '/lcc/lcc-term.js', '/app.js']); // the only scripts the page may contain, all same-origin files (the Motion and Look scripts are in the head, the Theme menu's before the page's)
-const ATTRS = new Set('preserveaspectratio x1 y1 x2 y2 offset stop-color stop-opacity maskcontentunits mask cx cy r filter opacity stroke-opacity stddeviation alt decoding scope aria-checked aria-controls aria-orientation aria-selected aria-disabled autocomplete aria-valuemin aria-valuemax aria-valuenow aria-invalid stroke stroke-width stroke-linecap stroke-linejoin for aria-expanded aria-haspopup focusable fill lang charset name content rel href class id type value min max step placeholder size list selected disabled rows spellcheck colspan title src download role width height aria-modal aria-live aria-label aria-labelledby aria-describedby aria-sort aria-current aria-pressed inert tabindex label checked open viewbox x y rx transform d hidden aria-hidden clip-path'.split(' '));
+const ATTRS = new Set('preserveaspectratio x1 y1 x2 y2 offset stop-color stop-opacity maskcontentunits mask cx cy r filter opacity stroke-opacity stddeviation alt decoding loading scope aria-checked aria-controls aria-orientation aria-selected aria-disabled autocomplete aria-valuemin aria-valuemax aria-valuenow aria-invalid stroke stroke-width stroke-linecap stroke-linejoin for aria-expanded aria-haspopup focusable fill lang charset name content rel href class id type value min max step placeholder size list selected disabled rows spellcheck colspan title src download role width height aria-modal aria-live aria-label aria-labelledby aria-describedby aria-sort aria-current aria-pressed inert tabindex label checked open viewbox x y rx transform d hidden aria-hidden clip-path'.split(' '));
 
 export function assertClean(doc, label) {
   const bad = [];
@@ -1188,18 +1188,22 @@ test('Research tab Water Discipline: sections in the game\'s order, "learned / t
   assert.equal([...ui.doc.querySelectorAll('#rsout .rssech')].every((h) => h.tagName == 'H4'), true);
   const head = ui.doc.querySelector('#rshead').textContent;
   assert.ok(head.includes('11 cards; 3 of 11 purchased, 1 of them missing a recipe or set.'), head);
-  // pictures (#1359): every card has a plate; a card whose key the page's table knows draws that file, a card the game keeps locked draws the padlock instead, any other card keeps a blank plate
+  // pictures (#1359): every card has a plate; a card whose key the page's table knows draws that file, a card the game keeps locked draws its own picture with a padlock badge (the padlock alone when the table has no picture for it), any other card keeps a blank plate
   assert.equal(ui.doc.querySelectorAll('#rsout .rscard > .rsic').length, 11, 'one plate on every card');
   assert.equal(ui.doc.querySelectorAll('#rsout svg, #rsout canvas').length, 0, 'the pictures are plain images');
   const imgs = Object.fromEntries([...ui.doc.querySelectorAll('#rsout img')].map((i) => [i.closest('.rscard').querySelector('.rsn').textContent, i.getAttribute('src')]));
-  assert.deepEqual(imgs, { 'Water Tower': '/research/PlayerPropWaterSWaterTowerI.webp', 'Ice Refinery': '/research/PlayerPropWaterSIceProcessorI.webp' }, 'only the two cards whose key the table knows draw a picture, the file named by the table');
+  assert.deepEqual(imgs, { 'Water Tower': '/research/PlayerPropWaterSWaterTowerI.webp', 'Ice Refinery': '/research/PlayerPropWaterSIceProcessorI.webp', 'Ammo Container': '/research/MTXPlacChoamAmmoContainerl.webp' }, 'only the cards whose key the table knows draw a picture (a locked one included), the file named by the table');
   for (const i of ui.doc.querySelectorAll('#rsout img')) { assert.equal(i.getAttribute('alt'), '', 'the picture is decoration, the state is in words'); assert.equal(i.parentElement.getAttribute('aria-hidden'), 'true'); assert.equal(i.closest('[data-act]'), i.closest('.rscard').hasAttribute('data-act') ? i.closest('.rscard') : null); }
   for (const n of ['Ammo Container', 'Odd Recipe', 'Held Group']) {
     const pl = cardOf(ui, n).querySelector('.rsic');
-    assert.ok(pl.classList.contains('rsic-lock') && pl.querySelector('img') === null, n + ' shows the padlock, not a picture (the padlock is CSS, no file per card)');
+    assert.ok(pl.classList.contains('rsic-lock'), n + ' is marked locked (the padlock is CSS, no file per card)');
+    assert.equal(pl.classList.contains('rsic-solo'), n != 'Ammo Container', n + (n == 'Ammo Container' ? ': a locked card whose key has a picture shows it, with the badge' : ': a locked card with no picture in the table shows the padlock alone'));
+    assert.equal(pl.querySelector('img') !== null, n == 'Ammo Container');
     assert.ok(cardOf(ui, n).querySelector('.rss').textContent.startsWith('Locked'), n + ' still says in words that it is locked');
   }
   assert.equal(ui.doc.querySelectorAll('#rsout .rsic-lock').length, 3, 'one padlock on each locked card and no other card');
+  assert.equal(ui.doc.querySelectorAll('#rsout .rsic-solo').length, 2, 'the padlock alone only where the table has no picture');
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard:not(.rs-lock) .rsic-lock').length, 0);
   assert.equal(cardOf(ui, 'Insulated Stillsuit').querySelector('.rsic').children.length, 0, 'a key the table does not know keeps a blank plate');
   assert.ok(ui.doc.querySelector('[data-act="rsAll"]'), 'the Unlock all research button is still there');
   ui.dom.window.close();
@@ -3188,9 +3192,11 @@ test('Research tab Water Discipline: pictures on the 40 cards, the padlock on th
   assert.ok(cards.every((c) => c.querySelector(':scope > .rsic') && c.querySelector(':scope > .rst > .rsn')), 'every card is a plate and a text column');
   const locks = cards.filter((c) => c.classList.contains('rs-lock'));
   assert.equal(locks.length, 8);
-  assert.ok(locks.every((c) => c.querySelector('.rsic-lock') && !c.querySelector('img')), 'a locked card has the padlock and no picture');
-  const withImg = cards.filter((c) => !c.classList.contains('rs-lock'));
-  assert.equal(withImg.length, 32);
+  assert.ok(locks.every((c) => c.querySelector('.rsic-lock') && !c.querySelector('.rsic-solo') && c.querySelector('img')), 'a locked card shows its own picture with the padlock badge');
+  assert.ok(locks.every((c) => c.querySelector('.rss').textContent.startsWith('Locked')), 'and still says in words that it is locked');
+  assert.equal(locks.map((c) => c.querySelector('.rsn').textContent).sort().join(','), 'Ammo Container,Components Container,Fast Refinery,Isotope Generator,Medical Container,Ore Container,Polar Fabricator,Sand Container');
+  const withImg = cards;
+  assert.equal(withImg.length, 40);
   for (const c of withImg) {
     const img = c.querySelector('img');
     assert.ok(img, c.textContent + ' has a picture');
@@ -3244,8 +3250,11 @@ test('Research tab Water Discipline: the style rules of the pictures are in plac
   assert.ok(/--rs-tint:brightness[(][^;]*sepia[(]1[)][^;]*hue-rotate[(]152deg[)]/.test(css), 'a filter chain tints the grey pictures');
   assert.ok(/[.]rscard [.]rsic img[{][^}]*filter:var[(]--rs-tint[)]/.test(css));
   assert.ok(/[.]rscard[.]rs-miss [.]rsic img[{]opacity:[.]6;filter:var[(]--rs-tint[)] grayscale[(][.]4[)][}]/.test(css), 'a card the save does not list shows its picture dimmed');
-  assert.ok(/[.]rsic-lock::before[{][^}]*mask:url[(]research[/]padlock[.]webp[)]/.test(css), 'the padlock is a mask of the one fixed file');
-  assert.ok(/forced-colors:active[)][{][^@]*[.]rscard [.]rsic-lock::before[{][^}]*CanvasText/.test(css), 'the padlock is drawn in the text colour when the system forces colours');
+  assert.ok(/[.]rsic-lock::before,[.]rscard [.]rsic-lock::after[{][^}]*mask:url[(]research[/]padlock[.]webp[)]/.test(css), 'the padlock is a mask of the one fixed file');
+  assert.ok(/[.]rsic-lock::after[{]position:absolute;right:1px;bottom:1px;width:20px;height:20px/.test(css), 'the badge sits in the corner of the plate over the picture');
+  assert.ok(/[.]rsic-solo::before[{]display:block;width:28px/.test(css) && /[.]rsic-solo::after[{]display:none/.test(css), 'a locked card with no picture shows the large padlock alone');
+  assert.ok(/[.]rscard [.]rsic-lock img[{]opacity:[.]6;filter:var[(]--rs-tint[)] grayscale[(][.]4[)][}]/.test(css), 'a locked card shows its picture dimmed');
+  assert.ok(/forced-colors:active[)][{][^@]*[.]rscard [.]rsic-lock::before,[.]rscard [.]rsic-lock::after[{][^}]*CanvasText/.test(css), 'the padlock is drawn in the text colour when the system forces colours');
   assert.ok(/grid-template-columns:repeat[(]auto-fill,minmax[(]min[(]100%,230px[)],1fr[)][)]/.test(css), 'the grid never asks for more than the page is wide');
   assert.ok(!/[.]rsgrid[{][^}]*minmax[(]1[0-9]0px/.test(css), 'the old narrow grid minimum is gone');
 });

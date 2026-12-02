@@ -82,6 +82,24 @@ const ENCODE = `(async (b64, size) => {
   return { w: img.naturalWidth, h: img.naturalHeight, webp: btoa(s) };
 })`;
 
+// The browser writes a 456-byte ICCP chunk (its standard sRGB profile) into every file. An untagged image is sRGB, so the chunk is cut out: the ICC flag of the VP8X header is cleared,
+// the chunk is dropped and the RIFF size is corrected; the pixel data (the VP8L chunk) is copied byte for byte.
+function stripIccp(buf) {
+  if (buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WEBP') throw new Error('not a WebP file');
+  const parts = [buf.subarray(0, 12)];
+  for (let i = 12; i < buf.length;) {
+    const tag = buf.toString('latin1', i, i + 4), n = buf.readUInt32LE(i + 4), end = i + 8 + n + (n & 1);
+    if (tag === 'ICCP') { i = end; continue; }
+    const chunk = Buffer.from(buf.subarray(i, end));
+    if (tag === 'VP8X') chunk[8] &= ~0x20;
+    parts.push(chunk);
+    i = end;
+  }
+  const out = Buffer.concat(parts);
+  out.writeUInt32LE(out.length - 8, 4);
+  return out;
+}
+
 const browser = findBrowser();
 if (!browser) { console.error('no browser found; set RESEARCH_ICONS_BROWSER'); process.exit(2); }
 const profile = path.join(os.tmpdir(), 'research-icons-profile');
@@ -93,17 +111,17 @@ try {
     if (png.readUInt32BE(0) !== 0x89504e47) throw new Error(j.src + ' is not a PNG');
     const r = await cdp.send('Runtime.evaluate', { expression: `${ENCODE}(${JSON.stringify(png.toString('base64'))}, ${SIZE})`, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(j.file + ': ' + JSON.stringify(r.exceptionDetails).slice(0, 300));
-    made.push({ ...j, srcW: r.result.value.w, srcH: r.result.value.h, bytes: Buffer.from(r.result.value.webp, 'base64') });
+    made.push({ ...j, srcW: r.result.value.w, srcH: r.result.value.h, bytes: stripIccp(Buffer.from(r.result.value.webp, 'base64')) });
   }
 } finally { await cdp.close(); }
 
 const section = {
   note: 'Pictures of the Water Discipline research cards (#1359): the game\'s own grey item textures of the tab\'s 64 entries (the "Icon" texture the game tints at run time; 59 files, some entries share one), and the game\'s padlock. Dune: Awakening game artwork that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/research_icons_test.go).',
   runtimeRoot: 'internal/web/static/research/',
-  format: 'lossless WebP with alpha, 128 x 128, each 256 x 256 source texture scaled once with the browser canvas (scripts/research-icons.mjs); the page tints them with a CSS filter and draws the padlock as a CSS mask in the warning colour',
+  format: 'lossless WebP with alpha, 128 x 128, each 256 x 256 item texture scaled down once with the browser canvas, and the 80 x 80 padlock texture scaled up to 128 x 128 (scripts/research-icons.mjs); the colour-profile chunk the browser adds (its standard sRGB profile, 456 bytes) is cut out of each file, which changes no pixel; the page tints them with a CSS filter and draws the padlock as a CSS mask in the warning colour',
   files: made.map((m) => ({
     file: m.file,
-    ...(m.padlock ? { role: 'padlock (replaces the picture of a card the game keeps locked)' } : { researchKeys: m.keys }),
+    ...(m.padlock ? { role: 'padlock (the corner badge on the dimmed picture of a card the game keeps locked; alone on a locked card with no picture)' } : { researchKeys: m.keys }),
     bytes: m.bytes.length,
     sha256: crypto.createHash('sha256').update(m.bytes).digest('hex'),
     width: SIZE,

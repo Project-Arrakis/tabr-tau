@@ -1358,8 +1358,10 @@ function rsCards() {
 function rsTabSections(cards, words, q) {
   const cats = [...RSSECTIONS, ...[...new Set(cards.map((c) => c.category))].filter((g) => !RSSECTIONS.includes(g)).sort()];
   const card = (c) => {
-    // the picture is decoration: the state is always said in words. A card the game keeps locked shows the padlock instead of its picture (the padlock is drawn by CSS, no file per card); a card the save does not list shows its picture dimmed (CSS, rs-miss).
-    const pic = c.kind == 'lock' ? html`<span class="rsic rsic-lock" aria-hidden="true"></span>` : c.icon ? html`<span class="rsic" aria-hidden="true"><img src="/research/${c.icon}.webp" alt="" width="44" height="44" decoding="async"></span>` : html`<span class="rsic" aria-hidden="true"></span>`;
+    // the picture is decoration: the state is always said in words. A card shows its own picture (from the table). A card the game keeps locked shows that picture dimmed with a small padlock badge in the corner of the plate, so what the item is stays visible (CSS draws the
+    // padlock, no file per card); a locked card with no picture in the table shows the padlock alone (rsic-solo). A card the save does not list shows its picture dimmed (CSS, rs-miss).
+    const img = c.icon ? html`<img src="/research/${c.icon}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">` : '';
+    const pic = c.kind == 'lock' ? html`<span class="rsic rsic-lock${c.icon ? '' : ' rsic-solo'}" aria-hidden="true">${img}</span>` : html`<span class="rsic" aria-hidden="true">${img}</span>`;
     const inner = html`${pic}<span class="rst"><span class="rsn">${c.name}</span><span class="rss">${c.text}</span>${c.more ? html`<span class="rsx">${c.more}</span>` : ''}</span>`;
     const cls = `rscard rs-${c.kind}${c.part ? ' rs-part' : ''}`;
     return c.act ? html`<li><button type="button" class="${cls}" data-act="${c.act}" data-key="${c.key}" title="${c.hint}">${inner}</button></li>` : html`<li><div class="${cls}" title="${c.hint}">${inner}</div></li>`;

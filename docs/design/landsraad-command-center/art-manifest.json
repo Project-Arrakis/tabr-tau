@@ -2127,15 +2127,15 @@
   "researchIcons": {
     "note": "Pictures of the Water Discipline research cards (#1359): the game's own grey item textures of the tab's 64 entries (the \"Icon\" texture the game tints at run time; 59 files, some entries share one), and the game's padlock. Dune: Awakening game artwork that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/research_icons_test.go).",
     "runtimeRoot": "internal/web/static/research/",
-    "format": "lossless WebP with alpha, 128 x 128, each 256 x 256 source texture scaled once with the browser canvas (scripts/research-icons.mjs); the page tints them with a CSS filter and draws the padlock as a CSS mask in the warning colour",
+    "format": "lossless WebP with alpha, 128 x 128, each 256 x 256 item texture scaled down once with the browser canvas, and the 80 x 80 padlock texture scaled up to 128 x 128 (scripts/research-icons.mjs); the colour-profile chunk the browser adds (its standard sRGB profile, 456 bytes) is cut out of each file, which changes no pixel; the page tints them with a CSS filter and draws the padlock as a CSS mask in the warning colour",
     "files": [
       {
         "file": "MTXPlacChoamAmmoContainerl.webp",
         "researchKeys": [
           "BLD_AmmoContainer_Patent"
         ],
-        "bytes": 9362,
-        "sha256": "e4ca28233a12d654a821da316e8f206ae7d36f1ae3ac48759d2ff9f89c0fc03c",
+        "bytes": 8898,
+        "sha256": "4daa68871fb231aad508932df8ae993f0170e4fbc601c610f7a8c7af45ebb44d",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamAmmoContainerl_D",
@@ -2147,8 +2147,8 @@
         "researchKeys": [
           "BLD_ComponentsContainer_Patent"
         ],
-        "bytes": 8812,
-        "sha256": "63cfad7aed9e651d41d3aeb6f96e119678704f31d47b4d3a2e0d9466957c4882",
+        "bytes": 8348,
+        "sha256": "10ecaf21448b20ac8df97053b09cd0fdc2a34e00585d1d766250250f5a9e4648",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamComponentsContainerl_D",
@@ -2160,8 +2160,8 @@
         "researchKeys": [
           "BLD_FastRefinery_Patent"
         ],
-        "bytes": 8546,
-        "sha256": "735d17ac25ba36d15cf235d3e0f6dfcf8b3987541ab45bbe58512f0fefb37fc2",
+        "bytes": 8082,
+        "sha256": "6aa5001f57a19a71b4b76417bda604448840b5587069b6dd3da59f355401b1cb",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamFastRefineryl_D",
@@ -2173,8 +2173,8 @@
         "researchKeys": [
           "BLD_IceRefinery_Patent"
         ],
-        "bytes": 8354,
-        "sha256": "1f8ac0f1777535783781311af196bdb909cf09156e93306dbe5aa58b90e1e78b",
+        "bytes": 7890,
+        "sha256": "abe2dc11792d7e57d0008d9d3d4608ef155370dfee46fa276459c1951fcadcf3",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconPlayerPropWaterSIceProcessorI_D",
@@ -2186,8 +2186,8 @@
         "researchKeys": [
           "BLD_IsotopeGenerator_Patent"
         ],
-        "bytes": 8508,
-        "sha256": "375470f0211fbd734b5f1fcdd088c3908d8d77fc4375ae4defbdbca56bc2ce63",
+        "bytes": 8044,
+        "sha256": "abb4d7e92f5afb7b0311b9e77b76d28d5f04f0953a2a6ae30bb58aae62cadbc5",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamIsotopeGeneratorl_D",
@@ -2199,8 +2199,8 @@
         "researchKeys": [
           "BLD_MedicalContainer_Patent"
         ],
-        "bytes": 7932,
-        "sha256": "c9cbc0f113c5b1a334a143649d6eb97cb9e8827bb1c27825f33f235eb4f70876",
+        "bytes": 7468,
+        "sha256": "fee6e141fa4e1e96e19ff3ec30af837f5e4be17fad6ce25ae651bc87ae1039a1",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamMedicalContainerl_D",
@@ -2212,8 +2212,8 @@
         "researchKeys": [
           "BLD_OreContainer_Patent"
         ],
-        "bytes": 7372,
-        "sha256": "3363740f9dbd9bb643f41e746dd4ffe1cfa9ae7d97b3c1644c844cf7b58c41e5",
+        "bytes": 6908,
+        "sha256": "ad3b5881121d6a007e6406e5eb86680cbae8853d6c3a73cea9e9c32467a80616",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamOreContainerl_D",
@@ -2225,8 +2225,8 @@
         "researchKeys": [
           "BLD_PolarFabricator_Patent"
         ],
-        "bytes": 11408,
-        "sha256": "d3d72312949e7d2db0fa33c2c5758784ef7ebb43d469e93fa0cdaac53958d20f",
+        "bytes": 10944,
+        "sha256": "74f383bce06022a99fe0fa7ebd0d047f4341aecfdcf7c2e1034ec76b813d0d4f",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconPlayerPropWaterSFabricatorI_D",
@@ -2238,8 +2238,8 @@
         "researchKeys": [
           "BLD_SandContainer_Patent"
         ],
-        "bytes": 6642,
-        "sha256": "d912158bcb3700b8ac0337ca85cb83fa352631968b89d72b154b122f06e7f882",
+        "bytes": 6178,
+        "sha256": "4633f0ab56d1d0bc8eda1ffc1eab1d6c19423aad101eb9e4b7b47f7fa893281c",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamSandContainerl_D",
@@ -2251,8 +2251,8 @@
         "researchKeys": [
           "BLD_SchematicContainer_Patent"
         ],
-        "bytes": 8160,
-        "sha256": "5b95ffe5915564aa8b3468c25deff52f6a14eafca28c6fbf954f0cc99e7bd6d7",
+        "bytes": 7696,
+        "sha256": "985801bc2085d6b04c1eb94876e242598f40742422d0358198378b1328f31ba2",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacChoamSchematicContainerl_D",
@@ -2264,8 +2264,8 @@
         "researchKeys": [
           "BLD_SuperCooler_Patent"
         ],
-        "bytes": 7118,
-        "sha256": "7a7f5a9eeae6cd3f249b026ecebeddbd7e640dbc3b18a84d07e8c1ff6eba2a93",
+        "bytes": 6654,
+        "sha256": "6386c20a87e2f4764c03b002cbacf5d1b17802244b9ecf332e2dc08d466d45b7",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconMTXPlacWaterSBaseCoolerl_D",
@@ -2277,8 +2277,8 @@
         "researchKeys": [
           "BLD_WaterTower_Patent"
         ],
-        "bytes": 7032,
-        "sha256": "4cc4fb7818ae0738a76091b8a92557632f1232c0aee526f2dc8f344921e4170e",
+        "bytes": 6568,
+        "sha256": "4ee5a5be365a9852c745ab63d2f53ccab666351b42eee70becdf2412412c7063",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconPlayerPropWaterSWaterTowerI_D",
@@ -2290,8 +2290,8 @@
         "researchKeys": [
           "DA_GRP_ChromiumBuggy"
         ],
-        "bytes": 9860,
-        "sha256": "74775d30d550911d098cb828d0cc442b01926eac7374474c712241065247c300",
+        "bytes": 9396,
+        "sha256": "27ae46704ab39f547234dea95f5f60efb77a832eb449d17772a1ba63abfabe3d",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCHBuggy_D",
@@ -2303,8 +2303,8 @@
         "researchKeys": [
           "DA_GRP_ChromiumSandbike"
         ],
-        "bytes": 7460,
-        "sha256": "72b4a629093dee31f8ddaaa5b87b91de04ce599a1f261894b9600d4ba2bcf4b5",
+        "bytes": 6996,
+        "sha256": "b7a685c25e16ea235dfefc036fe77083e5861297893cf72dc7034a5f845a106d",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCHSandBike_D",
@@ -2317,8 +2317,8 @@
           "DA_GRP_ExplorationSuit_Choam_06",
           "RCP_ExplorationSuit_Choam_06_Top_Recipe"
         ],
-        "bytes": 10472,
-        "sha256": "4d8a1bb7a4bd4ea4609e34c7aec437fe7c4307019d52c015021c34fae01463c2",
+        "bytes": 10008,
+        "sha256": "1c7fb4faa915ce742a9b956ef361aa060bc622de9c90ec7561c7db472b13439c",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleTop_D",
@@ -2331,8 +2331,8 @@
           "DA_GRP_Insulated_Combat_Choam_Heavy06",
           "RCP_Insulated_Combat_Choam_Heavy06_Top_Recipe"
         ],
-        "bytes": 7474,
-        "sha256": "9b042504dbbafb4d9e1a851e7e68b822417b0c1775d8f6903be333e18f52e430",
+        "bytes": 7010,
+        "sha256": "cc660ba21532df92e9dd952260d2b30b485e33674df71525fe5316192e3be35e",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleTop_D",
@@ -2345,8 +2345,8 @@
           "DA_GRP_Insulated_Combat_Choam_Light06",
           "RCP_Insulated_Combat_Choam_Light06_Top_Recipe"
         ],
-        "bytes": 8582,
-        "sha256": "45c59904ca61f6834dfbc17752892d3bd315fa465c15da19021eaf00c2c32e00",
+        "bytes": 8118,
+        "sha256": "6386138fd6b607493e670bfef6b3b741453145ddf5cfefd519c388fba4cc5a9b",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleTop_D",
@@ -2358,8 +2358,8 @@
         "researchKeys": [
           "RCP_B1C4_Unique_Consumable_Recipe"
         ],
-        "bytes": 6480,
-        "sha256": "7d8d9dfd824311cabae8b4313c3ce7c9e2b0bf9df81bbd38f62a8b5ac47149ac",
+        "bytes": 6016,
+        "sha256": "7fd0669f0f1c5111f8ad9c589759f5073e52431e750b1ce19b6d11d9fe2d149a",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconConsumThermoCap_D",
@@ -2371,8 +2371,8 @@
         "researchKeys": [
           "RCP_B1C4_Unique_Consumable_T2_Recipe"
         ],
-        "bytes": 6734,
-        "sha256": "be416b055ad5914debd4acc08b4483cbcf4b11c0082340d12ed51eddbe10ec8b",
+        "bytes": 6270,
+        "sha256": "9c1a770edbca988ff89646995266670fbfccfd767a074aa9b401069d67bc2c4e",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconConsumPotentThermoCap_D",
@@ -2384,8 +2384,8 @@
         "researchKeys": [
           "RCP_BuggyBoost_7_Recipe"
         ],
-        "bytes": 8270,
-        "sha256": "8dfc59f5bb631206418b05265f39ce7e737cc84ccac8f3f36c37bd8b06694395",
+        "bytes": 7806,
+        "sha256": "636745dc6518d2af898e91e1b4338edac55831b9aa16b1f8168ceaeb66a0bb05",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBBoost_D",
@@ -2397,8 +2397,8 @@
         "researchKeys": [
           "RCP_BuggyChassis_7_Recipe"
         ],
-        "bytes": 7272,
-        "sha256": "712f2e276f33c5f9842c2c9aa039b567b37c54dbfb051f7b2fbc5a9e7fd96bcf",
+        "bytes": 6808,
+        "sha256": "c4235e162a1872a70fa6147d776b686a32335d3339669d54b4db00f4438f9fd2",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBChassis_D",
@@ -2410,8 +2410,8 @@
         "researchKeys": [
           "RCP_BuggyEngine_7_Recipe"
         ],
-        "bytes": 7882,
-        "sha256": "69f0b456e25537bd70d03d61e77b712761865b2223571046952ffbbaaafa68d2",
+        "bytes": 7418,
+        "sha256": "970a401ccb363d3ba22c408476aedbae47964f1bb7e40dea8671f12334af80ce",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBEngine_D",
@@ -2423,8 +2423,8 @@
         "researchKeys": [
           "RCP_BuggyGenerator_PolarCap_6_Recipe"
         ],
-        "bytes": 6714,
-        "sha256": "61c0b8ef8d69a20773c4b3611d9324bb4c8eb772411559418d83485ff8dcd3e7",
+        "bytes": 6250,
+        "sha256": "23a2944716480f7382e39624393c59c9fe9084b293ab85b5fc4b56e026c89a43",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBPSU_D",
@@ -2436,8 +2436,8 @@
         "researchKeys": [
           "RCP_BuggyHullBackExtra_7_Recipe"
         ],
-        "bytes": 8612,
-        "sha256": "b223f038f4775e79ba09ee5905e0d1b3d28db0f54895fe3bed20cbb26eace231",
+        "bytes": 8148,
+        "sha256": "499bc3fa09d2e3946aa5a6d5e339b3f7689d48d3bd32d6a287cf771c294bb9b7",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBTurretHull_D",
@@ -2449,8 +2449,8 @@
         "researchKeys": [
           "RCP_BuggyHullBack_7_Recipe"
         ],
-        "bytes": 9236,
-        "sha256": "e655443fbf698e2934babcc145416e3668bb9182629e6f2761c8ffb052268312",
+        "bytes": 8772,
+        "sha256": "520ff14861306043a43fb4d1a8cd57361c78b65e9f39dc1f8ab180cd7d0ac6bb",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBBody_D",
@@ -2463,8 +2463,8 @@
           "RCP_BuggyHullFront_7_Recipe",
           "RCP_BuggyHullFront_Insulated_6_Recipe"
         ],
-        "bytes": 8242,
-        "sha256": "6ea1760ebc47e64cc6f56f86d545cc406d0984c30b54eb5b23043f23c364b6cf",
+        "bytes": 7778,
+        "sha256": "cc0676a62d683640e49d6bcefcd70046e62263fc496e7e97567815fc40f271d2",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBCockpit_D",
@@ -2476,8 +2476,8 @@
         "researchKeys": [
           "RCP_BuggyInventory_7_Recipe"
         ],
-        "bytes": 8266,
-        "sha256": "84276bbd81d3990d099c09cbc7a02718c4cbb97a2d945fd70119feebd12460c3",
+        "bytes": 7802,
+        "sha256": "db4b7c4f35aee665ac34350e2b02a65865b8363f60e51deec3d01e19ba09d987",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBInventory_D",
@@ -2489,8 +2489,8 @@
         "researchKeys": [
           "RCP_BuggyLocomotion_7_Recipe"
         ],
-        "bytes": 7076,
-        "sha256": "8e59c404dc438ee7d5b4a5bfda12a6f4ad11b301d8aa6582cb59822f6d57edb4",
+        "bytes": 6612,
+        "sha256": "314ac6823d15a9816e0673ebe509b8494e3cf2f2013daedc969f79ff9e0faa04",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBTreads_D",
@@ -2502,8 +2502,8 @@
         "researchKeys": [
           "RCP_BuggyMining_Polarcap_6_Recipe"
         ],
-        "bytes": 6742,
-        "sha256": "1ed8cc62024e17103ca11caa2a9c8f15a358df3198696201b36840f1fc008c1e",
+        "bytes": 6278,
+        "sha256": "75e230f2190a761f8bb50801676b9de94ad10b01e948654250b568158cf6c355",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCCBMiningLaser_D",
@@ -2515,8 +2515,8 @@
         "researchKeys": [
           "RCP_BuggyWaterStorage_1_Recipe"
         ],
-        "bytes": 9546,
-        "sha256": "6fc77be93d538b121cab0d150b32495d0f3ab96c9340b126c89817405fa7936e",
+        "bytes": 9082,
+        "sha256": "9bd3e03736ae53508022853831f3c5ba47e2cc54a1775a14ad0a6e0c1b4c87cf",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconCCBWaterSU_D",
@@ -2528,8 +2528,8 @@
         "researchKeys": [
           "RCP_ExplorationSuit_Choam_06_Boots_Recipe"
         ],
-        "bytes": 7760,
-        "sha256": "41f3e5bc5a2fa9905b2fefdef186e4a715d1330ec77395bf3ee39196c4c8ad42",
+        "bytes": 7296,
+        "sha256": "0ccae05b9411c9fd58e487faa1c6fb7907ed1a0fd6dc782acd902c09947c8377",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleShoes_D",
@@ -2541,8 +2541,8 @@
         "researchKeys": [
           "RCP_ExplorationSuit_Choam_06_Gloves_Recipe"
         ],
-        "bytes": 5082,
-        "sha256": "7770ae632f1f5d27a6c4b4e96276ba7a86ce998386de01ca5f26c2f8851482be",
+        "bytes": 4618,
+        "sha256": "d369b7f57a7f98225dd3573bd5624546c2ffef0020eb8531041c478b4a5882b4",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleGloves_D",
@@ -2554,8 +2554,8 @@
         "researchKeys": [
           "RCP_ExplorationSuit_Choam_06_Mask_Recipe"
         ],
-        "bytes": 7356,
-        "sha256": "027f94cfdca6310c976e32edccc0e6a65611629fb6f85af3f4c3e9ea14790a4a",
+        "bytes": 6892,
+        "sha256": "19f93d7ddfefd7ba9f12cace8582dbf1e5b556a6b97d7c8179c03f03f07224ea",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_WarmsuiMaleHead_D",
@@ -2567,8 +2567,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Heavy06_Bottom_Recipe"
         ],
-        "bytes": 7196,
-        "sha256": "81e7662f64c3ee0d3d8311087ee9d7fd98dbbe9df39a5e172e746473e2d79a01",
+        "bytes": 6732,
+        "sha256": "465f710cd7b77614a293bc38fb279c2a440e9137d2997370b04c3ca159206b4a",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleBottom_D",
@@ -2580,8 +2580,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Heavy06_Gloves_Recipe"
         ],
-        "bytes": 5038,
-        "sha256": "0c138ec2e98742b6223ac23fd6a80d671130cda72a22416e54020e11a02cfb31",
+        "bytes": 4574,
+        "sha256": "bb322f27fd82ae5ab91df0ade43dd5003224574674d0a8d7240002ce3174dadf",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleGloves_D",
@@ -2593,8 +2593,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Heavy06_Helmet_Recipe"
         ],
-        "bytes": 7412,
-        "sha256": "8add6a77483d0fadc0ef0c687609706365dc381f94ed585577afc8d99b3df539",
+        "bytes": 6948,
+        "sha256": "1e008f3556d6fc1bd523dacd98e238fdae1393fb422b74b37755c0a544b50717",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleHead_D",
@@ -2606,8 +2606,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Heavy06_Shoes_Recipe"
         ],
-        "bytes": 7772,
-        "sha256": "8d74f61906b495b5351ae3aac8de605028fec2970788f43ebfc7bfea9316a859",
+        "bytes": 7308,
+        "sha256": "77e7128525dad90ecddc9e1bb15f9bd21cab9db908b125ce2878d65de6523cc0",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_HeavyAmror_MaleShoes_D",
@@ -2619,8 +2619,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Light06_Boots_Recipe"
         ],
-        "bytes": 9062,
-        "sha256": "e176ed155e0ec162bf992f834fe6a44905fe42370e07a91bbfba65cd6cb2b5cc",
+        "bytes": 8598,
+        "sha256": "e04df0de40b27af220f5036dbc392067d91c7e1784c770cd6a26c9883b6b2a43",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleShoes_D",
@@ -2632,8 +2632,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Light06_Bottom_Recipe"
         ],
-        "bytes": 7544,
-        "sha256": "92a3455e13522402ac3713f3e4f81d2460cec2c6b754adcd3a80af57a47a22f7",
+        "bytes": 7080,
+        "sha256": "cf991e17fa373e747abd1d80b914c9ea44fca68030776d6cd3ebdbc892a2bbf9",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleBottom_D",
@@ -2645,8 +2645,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Light06_Gloves_Recipe"
         ],
-        "bytes": 4386,
-        "sha256": "591bf2b716128bcbd2fe97941c5c741c3608cd1c109bf6371c9c15cc33e2c417",
+        "bytes": 3922,
+        "sha256": "378f096f4a18c8a6eeb914ff8bdd50dccee294fdf0bf5c377aa162e4ca6b01e4",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleGloves_D",
@@ -2658,8 +2658,8 @@
         "researchKeys": [
           "RCP_Insulated_Combat_Choam_Light06_Helmet_Recipe"
         ],
-        "bytes": 7794,
-        "sha256": "4ed2668c05f10e3b25e244e605cf6a2f9fa43e971fc2fd5d0898c140379a4341",
+        "bytes": 7330,
+        "sha256": "bcfcbea8d603f137d3baa44544ca31ae50bfcdd79ffb957db3e855a6098fb13d",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconClothWaterS_Rusher_MaleHead_D",
@@ -2671,8 +2671,8 @@
         "researchKeys": [
           "RCP_OrnithopterLightGenerator_PolarCap_6_Recipe"
         ],
-        "bytes": 6312,
-        "sha256": "b148a8c3599843396c770f019c2d8bf2ad319f825023f5c8691ee608f3e0e47e",
+        "bytes": 5848,
+        "sha256": "54e3e2f6b34541088443fcc7350b02ef16af42a998f9539722af4db2e966004f",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCOLPSU_D",
@@ -2684,8 +2684,8 @@
         "researchKeys": [
           "RCP_OrnithopterLightHullFront_Insulated_6_Recipe"
         ],
-        "bytes": 9044,
-        "sha256": "407ea38480bd0cac62fa8cf7a0611bcf4f00f4bc896a11af08a9bc2360edcdf0",
+        "bytes": 8580,
+        "sha256": "c1f52d8e502e26d6ac6ae6aa789097e1dff29a800d3ea5b0146da7ddc7aebf13",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCOLCockpit_D",
@@ -2697,8 +2697,8 @@
         "researchKeys": [
           "RCP_OrnithopterLightWaterStorage_1_Recipe"
         ],
-        "bytes": 6048,
-        "sha256": "4e6f679730975c727031ae3ac1322ddabfb6df05e65896e3314f01de4b1ae726",
+        "bytes": 5584,
+        "sha256": "fcd3b76c6da78d11f33999feed9913d5dee45f52342e39b84e57773e8e6f0df5",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconCOLWaterSU_D",
@@ -2710,8 +2710,8 @@
         "researchKeys": [
           "RCP_OrnithopterMediumGenerator_PolarCap_6_Recipe"
         ],
-        "bytes": 7240,
-        "sha256": "26f1a6a84136c2b551fa064551b2a3c51874e5d43c71e86a4525c6058141516c",
+        "bytes": 6776,
+        "sha256": "9ac0484b343bbaa0028b789cf8fd845b3703e5e7f8ffe81389035be1b56b9fa3",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCMOPSU_D",
@@ -2723,8 +2723,8 @@
         "researchKeys": [
           "RCP_OrnithopterMediumHullFront_Insulated_6_Recipe"
         ],
-        "bytes": 7768,
-        "sha256": "eb1ab688301dbc6e6d8ed2d899322be5dc8bbd36dc0e30fa92ee4178a0c6551b",
+        "bytes": 7304,
+        "sha256": "d2a3ad2a7c1e0b2df0c30c4b4b4a68720500074e459a6f530806f6115a6df293",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCMOCockpit_D",
@@ -2736,8 +2736,8 @@
         "researchKeys": [
           "RCP_OrnithopterMediumWaterStorage_1_Recipe"
         ],
-        "bytes": 5822,
-        "sha256": "a5c313aca2610e46dc673d63b61a333a498879bcff2f7332307febabed0207cd",
+        "bytes": 5358,
+        "sha256": "2138bb96f86992a5814e5b9a56524aa572988b93fbf1008b5e6f70ad092e8f6e",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconCMOWaterSU_D",
@@ -2749,8 +2749,8 @@
         "researchKeys": [
           "RCP_OrnithopterTransportGenerator_PolarCap_6_Recipe"
         ],
-        "bytes": 7816,
-        "sha256": "013dd6770c9c599c9693a7b3fb511ed7645ae1d0ea387d42e63e9b9c5e4e5133",
+        "bytes": 7352,
+        "sha256": "390c1d25912409c8328afb88d984b4c94931074e18867256e1e161ecb85863a4",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCTOPSU_D",
@@ -2762,8 +2762,8 @@
         "researchKeys": [
           "RCP_OrnithopterTransportHullFront_Insulated_6_Recipe"
         ],
-        "bytes": 5528,
-        "sha256": "2e05737eb294c4b91c7ed23cc49ccf2af61d64d359f31a7cca6b71a477405df1",
+        "bytes": 5064,
+        "sha256": "d5194c13d08d0aed00c19be3df70df198ae43100bcbc1c6d43aa8645654e0db9",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCTOHull_D",
@@ -2775,8 +2775,8 @@
         "researchKeys": [
           "RCP_SandbikeBoost_7_Recipe"
         ],
-        "bytes": 7272,
-        "sha256": "e39f4955e002d46d0a294e209245dec90ae8074f6575b25d989db11722f623b4",
+        "bytes": 6808,
+        "sha256": "9717abfd7c303b1b020de63a22b87e9f62c6259ba8645ccfb4648e4b71691882",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCH1MGCBoost_D",
@@ -2788,8 +2788,8 @@
         "researchKeys": [
           "RCP_SandbikeChassis_7_Recipe"
         ],
-        "bytes": 9568,
-        "sha256": "4cb4fdee64a1d4ad085e3a498f10770ec85f00f1bd1391c69bdd1e15180b93d7",
+        "bytes": 9104,
+        "sha256": "c57227951418bd052f70ec992469ad7ef161009f7ab049b4d3cd273e26af8c22",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCH1MGCChassis_D",
@@ -2801,8 +2801,8 @@
         "researchKeys": [
           "RCP_SandbikeEngine_7_Recipe"
         ],
-        "bytes": 6372,
-        "sha256": "cc5ebfcf9d905a72bbd58aa58dc3695a06f81b5cc8ed381f922d0cfb67c6d51a",
+        "bytes": 5908,
+        "sha256": "47a8cc86920ec63b4e16eebf07e634d65204f7fc82493d3c8f68982381d4f906",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCH1MGCEngine_D",
@@ -2814,8 +2814,8 @@
         "researchKeys": [
           "RCP_SandbikeGenerator_PolarCap_6_Recipe"
         ],
-        "bytes": 6738,
-        "sha256": "ad8a2ec98005557229143894b8dfd9c2541adbfecc342eb0a79bec59e16baae7",
+        "bytes": 6274,
+        "sha256": "d0f385970d04faeabb7aacea597d6634fc8bbd067a431ae906ffb24b2b15a371",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCH1MGCPSU_D",
@@ -2828,8 +2828,8 @@
           "RCP_SandbikeHull_7_Recipe",
           "RCP_SandbikeHull_Insulated_6_Recipe"
         ],
-        "bytes": 7802,
-        "sha256": "2eeb7bf27e6de08ce463292143d797b4af78dc5e6b2d7e860e6c5f79cc9f1c5f",
+        "bytes": 7338,
+        "sha256": "789d582a4748067752a688bca3565de04982f1d240027d0f1be54ffcc1356032",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCH1MGCHull_D",
@@ -2841,8 +2841,8 @@
         "researchKeys": [
           "RCP_SandbikeInventory_7_Recipe"
         ],
-        "bytes": 7060,
-        "sha256": "8c3189ce5214fb6d4b47dd48e8a92e776bfa2e4c2d963c7d07bb1d3526a298c2",
+        "bytes": 6596,
+        "sha256": "f2a48950c43b25aef1ecb781dafd6e70754a4155d5828a7231912a523d85d108",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCH1MGCInventory_D",
@@ -2854,8 +2854,8 @@
         "researchKeys": [
           "RCP_SandbikeLocomotion_7_Recipe"
         ],
-        "bytes": 7498,
-        "sha256": "6a6ee4000b615457ed334b990e411b4b399533b4d03d7b18d53fe21cc911f375",
+        "bytes": 7034,
+        "sha256": "f8d3e71489dc6aab1535cb2d287e027a20b14c8b705e6b0b3db09507ec004cd7",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehCH1MGCLocomotion_D",
@@ -2867,8 +2867,8 @@
         "researchKeys": [
           "RCP_SandbikeScanner_7_Recipe"
         ],
-        "bytes": 6444,
-        "sha256": "32ba22f74c40269c761a8385bc2f22f9ba240c75db845cf5534d04d6dde8b348",
+        "bytes": 5980,
+        "sha256": "d320ae765559c82c2eede991ff57fe6585c1556bb9a8335b76c6eb5d7b5b47a8",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehChoamLOScanner_D",
@@ -2880,8 +2880,8 @@
         "researchKeys": [
           "RCP_TreadwheelGenerator_PolarCap_6_Recipe"
         ],
-        "bytes": 8814,
-        "sha256": "5ac0cd7ba0a3845af05fce9d63cf37268f2dd358eda4e8bdbbc8a2a9ff1e4f60",
+        "bytes": 8350,
+        "sha256": "48ec19424c9fcd235d61cbc28c4e20c629147e1323e0fcc6cc47b37e78b90375",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehOETreadwheelPSU_D",
@@ -2893,8 +2893,8 @@
         "researchKeys": [
           "RCP_TreadwheelHull_Insulated_6_Recipe"
         ],
-        "bytes": 11868,
-        "sha256": "ab0a5fca33d776ee0d0ab2a866d45ffef36b549c07c21ee7cffc802c4d26dbaf",
+        "bytes": 11404,
+        "sha256": "a790213d413949e60f45036c9994395a08f3ce29a0f4d59a8842f6790792bf33",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconVehOETreadwheelHull_D",
@@ -2903,9 +2903,9 @@
       },
       {
         "file": "padlock.webp",
-        "role": "padlock (replaces the picture of a card the game keeps locked)",
-        "bytes": 2590,
-        "sha256": "ffbe64ca7c9e822be40dbf5b4ef71662c8edc5871d2248ae9b28e926223028b2",
+        "role": "padlock (the corner badge on the dimmed picture of a card the game keeps locked; alone on a locked card with no picture)",
+        "bytes": 2126,
+        "sha256": "6a35cf8b1cb4d303a713c9f64f5f139f13cc6ae108f87433aec11556fb1043ea",
         "width": 128,
         "height": 128,
         "gameTexture": "T_UI_IconTechtreeLocked_D",
