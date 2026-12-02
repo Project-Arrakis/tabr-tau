@@ -285,6 +285,8 @@ const isSchematicId = (id) => !!(CATALOG && CATALOG.kindOf.get(id) === 'schemati
 // An item cell: the in-game name, with the template id on hover.
 // cold: what the game's tables say the piece does against the cold ({ protection, mitigation }, game 1.6.0.0), added to the tooltip when the row has it. Read only.
 const coldTip = (c) => (c && typeof c.protection === 'number' ? ` - Cold Protection ${Number(c.protection.toFixed(2))}${c.mitigation > 0 ? `, Cryo Mitigation ${Number((c.mitigation * 100).toFixed(1))}%` : ''}` : '');
+// The cold stage next to the level is an estimate: the save holds the level in absolute units but not the bar's maximum (100 is a guess), so no percent is shown.
+const coldStageTip = 'Estimate: the stage is guessed from the saved level (Cold from 33, Deep Cold from 70, Frostbite from 100). The save does not hold the maximum of the cold bar, so this may differ from the game.';
 const itemCell = (id, cold) => html`<span title="${id}${coldTip(cold)}">${itemName(id)}</span>`;
 // The picker: a text box with a drop-down of in-game names. Each option also carries its template id as its label, so
 // typing either the name or the id finds it; a name, a label or a raw template id are all accepted.
@@ -855,7 +857,7 @@ function summaryBody(m) {
   return html`<div class="card d-panel"><h3 class="d-head">Player summary</h3><div class="grid">
     ${kv('Character', m.name)}${kv('Status', m.status)}${kv('Map', m.map)}${kv('Faction', m.faction || 'Neutral')}
     ${kv('Level', m.level == null ? '-' : m.level)}${kv('XP', num(m.xp))}${kv('Skill points', sp ? `${num(sp.unspent)} unspent, ${num(sp.total)} earned` : '-')}${kv('Intel', it ? `${num(it.points)} of ${num(it.max)}` : '-')}
-    ${kv('Health', v.health == null ? '-' : `${f1(v.health)} (max ${Math.ceil(Math.max(v.healthMinMax, v.health))} or more)`)}${kv('Hydration', v.hydration == null ? '-' : `${f1(v.hydration)} of ${v.maxHydration}`)}${kv('Cold', v.cold == null ? '-' : `${f1(v.cold)}${v.frostbiteStacks > 0 ? `, ${v.frostbiteStacks} frostbite ${v.frostbiteStacks == 1 ? 'stack' : 'stacks'}` : ''}`)}${kv('Spice addiction', v.spiceAddiction == null ? '-' : `${f1(v.spiceAddiction)} of ${v.maxSpiceAddiction}`)}
+    ${kv('Health', v.health == null ? '-' : `${f1(v.health)} (max ${Math.ceil(Math.max(v.healthMinMax, v.health))} or more)`)}${kv('Hydration', v.hydration == null ? '-' : `${f1(v.hydration)} of ${v.maxHydration}`)}${kv('Cold', v.cold == null ? '-' : html`${f1(v.cold)}${v.coldStage ? html` <span title="${coldStageTip}">(${v.coldStage})</span>` : ''}${v.frostbiteStacks > 0 ? `, ${v.frostbiteStacks} frostbite ${v.frostbiteStacks == 1 ? 'stack' : 'stacks'}` : ''}`)}${kv('Spice addiction', v.spiceAddiction == null ? '-' : `${f1(v.spiceAddiction)} of ${v.maxSpiceAddiction}`)}
     ${(m.currency || []).map((c) => kv(c.label, num(c.balance)))}</div>
     <details class="ids"><summary>Account and database ids</summary><div class="grid">
     ${idKv('platformId', (id.platform || 'Platform') + ' ID', id.platformId)}${idKv('funcomId', 'Funcom ID', id.funcomId)}${idKv('flsId', 'FLS ID', id.flsId)}
