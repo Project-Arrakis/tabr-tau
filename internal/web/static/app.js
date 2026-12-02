@@ -192,6 +192,12 @@ function hydrationMessage(r) {
   if (String(NOT_SAVED) === '') return { text: `Hydration ${was} → ${r.after}`, warn: false };
   return { warn: true, text: `Fill hydration is queued, not applied. The save cannot be written while a world is loaded, so the edit is written once it can be, and the water changes when the game loads this save again (${was} → ${r.after} then). It will not help right now: a character who is thirsty now needs another source of water now.` };
 }
+// What Clear heat and cold says (#1376): the values it set to nothing, the ones that were clear already and the ones this save does not hold, by the game's own names (the base and the current value of one bar are one name).
+function heatColdMessage(r) {
+  const names = (l) => [...new Set((l || []).map((e) => String(e.label).replace(' (base)', '')))].join(', ');
+  const done = names(r.cleared), was = names(r.alreadyClear), none = names(r.missing);
+  return (done ? `Cleared: ${done}.` : 'Nothing to clear.') + (was ? ` Already clear: ${was}.` : '') + (none ? ` Not in this save: ${none}.` : '');
+}
 // immediate: the change is written at once (a config file, a setting) and never waits in the queue, so it never gets the hint.
 let backingUp = false; // Back up now is on its way: a second press waits for it
 async function act(fn, okMsg, refresh = true, immediate = false, toastOpts = null) {
@@ -958,6 +964,7 @@ async function fillCard() {
   const hydNote = hyd ? '' : 'The summary shows no hydration for the character, so this may be refused.';
   return html`<div class="card d-panel"><h3 class="d-head">Fill</h3>
     <div class="row">${tip('hydtip', 'Fills the character\'s own water to the maximum in the save. It is written at once at the game\'s main menu; while a world is loaded it is queued until the save can be written, and the game reads it when it loads the save again: it will not help a thirsty character right now.', html`<button class="b sec d-btn" data-act="fillWater" aria-describedby="${hydNote ? 'hydnote hydtip' : 'hydtip'}">Fill hydration</button>`)}${hydNote ? html`<span class="mut" id="hydnote">${hydNote}</span>` : ''}</div>
+    <div class="row">${tip('heatcoldtip', 'Sets the sunstroke of the character (the heat exhaustion bar and the sunstroke flag), cold level and frostbite stacks in the save to zero. A value the save does not hold is left alone, and a value of an unexpected kind stops the whole action with nothing changed. It is written at once at the main menu of the game; while a world is loaded it is queued until the save can be written, and the game reads it when it loads the save again. Not checked in the game yet: whether the game keeps the zeroed values is not proven.', html`<button class="b sec d-btn" data-act="clearHeatCold" aria-describedby="heatcoldtip">Clear heat and cold</button>`)}</div>
     ${bloodSacksRow(b)}
     <div class="row">${tip('refilltip', 'Fills the Literjons, stillsuits and other water containers you carry to their capacity.', html`<button class="b sec d-btn" data-act="refill" aria-describedby="refilltip">Refill Literjons</button>`)}</div>
     ${liquidsRow(l)}
@@ -3758,6 +3765,7 @@ const A = {
   faction: () => act(async () => { const r = await api('/api/player/faction', { faction_id: +val('facSel') }); toast(`Faction set to ${r.faction}` + NOT_SAVED); }, null),
   repair: () => act(async () => { const r = await api('/api/player/repair', {}); fillToast('repair', (r.repaired || 0) + (r.backpackRepaired || 0) > 0, gearRepairText(r) + NOT_SAVED); }, null),
   fillWater: () => act(async () => { const r = await api('/api/player/hydration', {}); const m = hydrationMessage(r); fillToast('fillWater', !m.warn && Math.round(r.before * 10) !== Math.round(r.after * 10), m.text, m.warn ? 'part' : 'note'); }, null),
+  clearHeatCold: () => act(async () => { const r = await api('/api/player/clear-heat-cold', {}); const msg = heatColdMessage(r); if ((r.cleared || []).length) toast(msg + NOT_SAVED); else toast(msg, 'note'); }, null),
   fillBlood: () => act(async () => {
     const r = await api('/api/player/fill-blood-sacks', {});
     const by = Object.entries(r.byTemplate || {}).sort().map(([k, n]) => `${n} x ${itemName(k)}`).join(', ');

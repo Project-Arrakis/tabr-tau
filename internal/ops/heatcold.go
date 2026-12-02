@@ -1,0 +1,190 @@
+package ops
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/Project-Arrakis/tabr-tau/internal/save"
+)
+
+// heatColdField is one value of the character that ClearHeatCold sets to nothing: where it is kept and what kind of value it is.
+type heatColdField struct {
+	id      string // the name the answer gives it
+	label   string // the words the page and the write log use
+	column  string // "gas_attributes" or "properties" of the character's actor row
+	path    string // JSON path in that column
+	boolean bool   // a JSON true or false; every other field is a JSON number
+}
+
+// heatColdFields are the six values the game saves for the heat and cold of a character (game 1.6.0.0; the evidence is in #1370 and #1376): the cold level (a base and a current
+// value, JSON reals), the frostbite stacks the pawn keeps (a number), the sunstroke bar HeatExhaustion (a base and a current value) and the sunstroke flag (a JSON boolean). The game's
+// Freezing and Warming effects are not saved, and neither are ColdLevelMax and the protection value, so there is nothing else to clear and no maximum to write.
+var heatColdFields = []heatColdField{
+	{"coldBase", "cold level (base)", "gas_attributes", "$.DuneColdnessAttributeSet.ColdLevelCurrent.BaseValue", false},
+	{"coldCurrent", "cold level", "gas_attributes", "$.DuneColdnessAttributeSet.ColdLevelCurrent.CurrentValue", false},
+	{"frostbiteStacks", "frostbite stacks", "properties", "$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount", false},
+	{"heatExhaustionBase", "heat exhaustion (base)", "gas_attributes", "$.DuneHydrationAttributeSet.HeatExhaustion.BaseValue", false},
+	{"heatExhaustionCurrent", "heat exhaustion", "gas_attributes", "$.DuneHydrationAttributeSet.HeatExhaustion.CurrentValue", false},
+	{"heatstroke", "sunstroke", "properties", "$.BP_DunePlayerCharacter_C.m_bHeatstroke", true},
+}
+
+// errNoHeatCold is the answer for a save that holds none of the six values for the character.
+var errNoHeatCold = errors.New("this save has no heat or cold record for the character")
+
+// readHeatCold reads the JSON type and the value at a path of one column of the character's actor row; the two column names are written out so no SQL is built from text. A row that
+// is not there, a column that is not JSONB and a path that is not there all give a nil type.
+var readHeatCold = map[string]string{
+	"gas_attributes": `select json_type(gas_attributes, ?) t, json_extract(gas_attributes, ?) v from actors where id=? and json_valid(gas_attributes, 8)`,
+	"properties":     `select json_type(properties, ?) t, json_extract(properties, ?) v from actors where id=? and json_valid(properties, 8)`,
+}
+
+// The three writes: one value of one column. A number is written back in the type it has (a real as 0.0, a whole number as 0); a flag as false.
+const (
+	setGasNumber  = `update actors set gas_attributes=jsonb_set(gas_attributes, ?, ?) where id=?`
+	setPropNumber = `update actors set properties=jsonb_set(properties, ?, ?) where id=?`
+	setPropFalse  = `update actors set properties=jsonb_set(properties, ?, jsonb('false')) where id=?`
+)
+
+// heatColdItem is what one field was and what became of it: Before is the value as read.
+type heatColdItem struct {
+	Field heatColdField
+	Type  any // the JSON type SQLite found; nil when the field is not in the save
+	Value any // the value as read
+}
+
+// heatColdWrite is what clearHeatColdTx found and did.
+type heatColdWrite struct {
+	Cleared      []heatColdItem // had a value other than zero or false, and was set to zero or false
+	AlreadyClear []heatColdItem // was zero or false already, and was not written
+	Missing      []heatColdItem // is not in this save, and was not made
+}
+
+// ClearHeatCold sets the character's heat and cold values to nothing: the cold level (base and current), the frostbite stacks, the heat exhaustion bar (base and current) and the
+// sunstroke flag. Each is written back as the type it has (a number as a number, 0 for a whole number and 0.0 for a real; the flag as false) and nothing else in the actor's records is
+// touched. A value the save does not hold is skipped and reported, never made; a value of another type than a number (or, for the flag, a boolean) is an error and nothing at all is
+// written. A cold value is never set above zero. The answer lists what was cleared (with the value it had), what was clear already and what the save does not hold.
+func (o *Ops) ClearHeatCold() (any, error) {
+	p, err := o.player()
+	if err != nil {
+		return nil, err
+	}
+	var w heatColdWrite
+	_, err = o.S.Mutate("clear heat and cold", func(m *save.Mut) error {
+		var err error
+		w, err = clearHeatColdTx(m, p.Pawn)
+		if err == nil && len(w.Cleared) > 0 {
+			m.Desc = "clear heat and cold (" + w.names(w.Cleared) + ")"
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	list := func(items []heatColdItem, withBefore bool) []map[string]any {
+		out := []map[string]any{}
+		for _, it := range items {
+			e := map[string]any{"field": it.Field.id, "label": it.Field.label}
+			if withBefore {
+				e["before"] = it.Value
+			}
+			out = append(out, e)
+		}
+		return out
+	}
+	return map[string]any{"ok": true, "cleared": list(w.Cleared, true), "alreadyClear": list(w.AlreadyClear, false), "missing": list(w.Missing, false)}, nil
+}
+
+// names is the labels of items, in the words the write log uses.
+func (heatColdWrite) names(items []heatColdItem) string {
+	l := make([]string, len(items))
+	for i, it := range items {
+		l[i] = it.Field.label
+	}
+	return strings.Join(l, ", ")
+}
+
+// clearHeatColdTx is ClearHeatCold inside the edit m, for the character whose pawn actor is pawn. It reads all six values first and refuses the edit for a value of the wrong type before
+// it writes any; a value that is zero or false already is not written, so a second run leaves no edit behind. It sets no description.
+func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
+	var w heatColdWrite
+	var todo []heatColdItem
+	for _, f := range heatColdFields {
+		rows, err := m.Query(readHeatCold[f.column], f.path, f.path, pawn)
+		if err != nil {
+			return heatColdWrite{}, err
+		}
+		it := heatColdItem{Field: f}
+		if len(rows) == 1 {
+			it.Type, it.Value = rows[0]["t"], rows[0]["v"]
+		}
+		if it.Type == nil {
+			w.Missing = append(w.Missing, it)
+			continue
+		}
+		if f.boolean {
+			switch it.Type {
+			case "true":
+				it.Value = true
+				todo = append(todo, it)
+			case "false":
+				it.Value = false
+				w.AlreadyClear = append(w.AlreadyClear, it)
+			default:
+				return heatColdWrite{}, wrongHeatColdType(f, it.Type, "true or false")
+			}
+			continue
+		}
+		// The JSON type decides, not the value read: SQLite reads true as 1 and "0" as text, and neither is a number here.
+		if it.Type != "real" && it.Type != "integer" {
+			return heatColdWrite{}, wrongHeatColdType(f, it.Type, "a number")
+		}
+		var zero bool
+		switch v := it.Value.(type) {
+		case float64:
+			zero = v == 0
+		case int64:
+			zero = v == 0
+		default:
+			return heatColdWrite{}, wrongHeatColdType(f, it.Type, "a number")
+		}
+		if zero {
+			w.AlreadyClear = append(w.AlreadyClear, it)
+		} else {
+			todo = append(todo, it)
+		}
+	}
+	if len(w.Missing) == len(heatColdFields) {
+		return heatColdWrite{}, errNoHeatCold
+	}
+	for _, it := range todo {
+		f := it.Field
+		var err error
+		switch {
+		case f.boolean:
+			_, err = m.Exec(setPropFalse, f.path, pawn)
+		case f.column == "gas_attributes":
+			_, err = m.Exec(setGasNumber, f.path, zeroOfType(it.Type), pawn)
+		default:
+			_, err = m.Exec(setPropNumber, f.path, zeroOfType(it.Type), pawn)
+		}
+		if err != nil {
+			return heatColdWrite{}, err
+		}
+	}
+	w.Cleared = todo
+	return w, nil
+}
+
+// zeroOfType is zero in the JSON number type a value has: 0 for a whole number, 0.0 (a real, as the game writes them) for anything else.
+func zeroOfType(jsonType any) any {
+	if jsonType == "integer" {
+		return int64(0)
+	}
+	return float64(0)
+}
+
+// wrongHeatColdType is the refusal for a value that is not what the game saves there. The save is left as it was.
+func wrongHeatColdType(f heatColdField, got any, want string) error {
+	return fmt.Errorf("the character's %s is saved as %v, not as %s: nothing was changed", f.label, got, want)
+}
