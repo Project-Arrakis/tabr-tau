@@ -1194,6 +1194,10 @@ test('Research tab Water Discipline: sections in the game\'s order, "learned / t
   const imgs = Object.fromEntries([...ui.doc.querySelectorAll('#rsout img')].map((i) => [i.closest('.rscard').querySelector('.rsn').textContent, i.getAttribute('src')]));
   assert.deepEqual(imgs, { 'Water Tower': '/research/PlayerPropWaterSWaterTowerI.webp', 'Ice Refinery': '/research/PlayerPropWaterSIceProcessorI.webp', 'Ammo Container': '/research/MTXPlacChoamAmmoContainerl.webp' }, 'only the cards whose key the table knows draw a picture (a locked one included), the file named by the table');
   for (const i of ui.doc.querySelectorAll('#rsout img')) { assert.equal(i.getAttribute('alt'), '', 'the picture is decoration, the state is in words'); assert.equal(i.parentElement.getAttribute('aria-hidden'), 'true'); assert.equal(i.closest('[data-act]'), i.closest('.rscard').hasAttribute('data-act') ? i.closest('.rscard') : null); }
+  for (const i of ui.doc.querySelectorAll('#rsout img')) {
+    assert.equal(i.getAttribute('loading'), 'lazy', 'a card picture below the fold is not fetched until it is near');
+    assert.equal(i.getAttribute('width') + 'x' + i.getAttribute('height'), '44x44', 'and keeps its box so the page does not jump');
+  }
   for (const n of ['Ammo Container', 'Odd Recipe', 'Held Group']) {
     const pl = cardOf(ui, n).querySelector('.rsic');
     assert.ok(pl.classList.contains('rsic-lock'), n + ' is marked locked (the padlock is CSS, no file per card)');
@@ -3195,14 +3199,19 @@ test('Research tab Water Discipline: pictures on the 40 cards, the padlock on th
   assert.ok(locks.every((c) => c.querySelector('.rsic-lock') && !c.querySelector('.rsic-solo') && c.querySelector('img')), 'a locked card shows its own picture with the padlock badge');
   assert.ok(locks.every((c) => c.querySelector('.rss').textContent.startsWith('Locked')), 'and still says in words that it is locked');
   assert.equal(locks.map((c) => c.querySelector('.rsn').textContent).sort().join(','), 'Ammo Container,Components Container,Fast Refinery,Isotope Generator,Medical Container,Ore Container,Polar Fabricator,Sand Container');
-  const withImg = cards;
-  assert.equal(withImg.length, 40);
-  for (const c of withImg) {
+  // each picture is the one the art manifest lists for the card's key (locked cards included), not just a file that exists
+  const manifest = JSON.parse(fs.readFileSync(path.join(static_, '..', '..', '..', 'docs', 'design', 'landsraad-command-center', 'art-manifest.json'), 'utf8')).researchIcons;
+  const fileOfKey = Object.fromEntries(manifest.files.flatMap((f) => (f.researchKeys || []).map((k) => [k, '/research/' + f.file])));
+  const keyOfName = new Map(); for (const e of TABLE) { assert.ok(!keyOfName.has(e.name), 'the name ' + e.name + ' is unique in the table'); keyOfName.set(e.name, e.itemKey); }
+  for (const c of cards) {
+    const name = c.querySelector('.rsn').textContent;
     const img = c.querySelector('img');
-    assert.ok(img, c.textContent + ' has a picture');
+    assert.ok(img, name + ' has a picture');
     const src = img.getAttribute('src');
     assert.match(src, /^[/]research[/][A-Za-z0-9_]+[.]webp$/);
     assert.ok(fs.existsSync(path.join(static_, src.slice(1))), src + ' is a file of the embedded folder');
+    assert.ok(keyOfName.has(name), name + ' is an entry of the table');
+    assert.equal(src, fileOfKey[keyOfName.get(name)], name + ' draws the picture the manifest lists for ' + keyOfName.get(name));
   }
   const dim = cards.filter((c) => c.classList.contains('rs-miss'));
   assert.equal(dim.length, 25);
@@ -3235,12 +3244,18 @@ test('Research tab Water Discipline: a click on the picture of a card is the car
 test('Research tab Water Discipline: a key that is not in the table of pictures, hostile or built like a property name, draws a blank plate and never a file name from the save (#1359)', async () => {
   const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Combat', tab: 'Water Discipline', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, locked: false, actionable: true, ...o });
   const keys = ['__proto__', 'constructor', 'hasOwnProperty', 'toString', 'valueOf', 'RCP_../../app', 'BLD_WaterTower_Patent '];
-  const rows = keys.map((k, i) => rr(k, { name: 'Card ' + i, category: 'Vehicles' })).concat([rr('BLD_WaterTower_Patent', { name: 'Real tower', category: 'Water Discipline', type: 'Building', unlockKind: 'building' })]);
+  const rows = keys.map((k, i) => rr(k, { name: 'Card ' + i, category: 'Vehicles' })).concat([rr('BLD_WaterTower_Patent', { name: 'Real tower', category: 'Water Discipline', type: 'Building', unlockKind: 'building' }),
+    rr('__proto__x', { name: 'Locked hostile', category: 'Vehicles', state: 'ManuallyLocked', locked: true, actionable: false }), rr('constructor', { name: 'Locked property name', category: 'Vehicles', state: 'ManuallyLocked', locked: true, actionable: false })]);
   const ui = await waterTab(rows);
   assertClean(ui.doc, 'water discipline tab with keys that are property names');
+  for (const n of ['Locked hostile', 'Locked property name']) {
+    const pl = cardOf(ui, n).querySelector('.rsic');
+    assert.ok(pl.classList.contains('rsic-lock') && pl.classList.contains('rsic-solo') && pl.querySelector('img') === null, n + ': a locked card with a key the table does not know shows the padlock alone, never a file from the save');
+    assert.ok(cardOf(ui, n).querySelector('.rss').textContent.startsWith('Locked'), n + ' still says in words that it is locked');
+  }
   const imgs = [...ui.doc.querySelectorAll('#rsout img')];
   assert.deepEqual(imgs.map((i) => i.getAttribute('src')), ['/research/PlayerPropWaterSWaterTowerI.webp'], 'only the exact key of the table draws a picture');
-  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 8, 'every card is still drawn');
+  assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 10, 'every card is still drawn');
   ui.dom.window.close();
 });
 
@@ -3250,11 +3265,13 @@ test('Research tab Water Discipline: the style rules of the pictures are in plac
   assert.ok(/--rs-tint:brightness[(][^;]*sepia[(]1[)][^;]*hue-rotate[(]152deg[)]/.test(css), 'a filter chain tints the grey pictures');
   assert.ok(/[.]rscard [.]rsic img[{][^}]*filter:var[(]--rs-tint[)]/.test(css));
   assert.ok(/[.]rscard[.]rs-miss [.]rsic img[{]opacity:[.]6;filter:var[(]--rs-tint[)] grayscale[(][.]4[)][}]/.test(css), 'a card the save does not list shows its picture dimmed');
-  assert.ok(/[.]rsic-lock::before,[.]rscard [.]rsic-lock::after[{][^}]*mask:url[(]research[/]padlock[.]webp[)]/.test(css), 'the padlock is a mask of the one fixed file');
-  assert.ok(/[.]rsic-lock::after[{]position:absolute;right:1px;bottom:1px;width:20px;height:20px/.test(css), 'the badge sits in the corner of the plate over the picture');
+  assert.ok(/[.]rsic-lock::after,[.]rscard [.]rsic-solo::before[{][^}]*mask:url[(]research[/]padlock[.]webp[)]/.test(css), 'the padlock is a mask of the one fixed file');
+  assert.ok(/[.]rsic-lock::after[{]position:absolute;right:4px;bottom:4px;width:16px;height:16px[}]/.test(css), 'the badge sits in the corner of the plate over the picture');
+  assert.ok(/[.]rsic-lock:not[(][.]rsic-solo[)]::before[{][^}]*position:absolute;right:1px;bottom:1px;width:22px;height:22px;border-radius:50%;background:rgb[(]0 0 0[/][.]62[)][}]/.test(css), 'a dark disc behind the badge keeps it readable over a bright picture');
+  assert.ok(!/[.]rsic-(lock|solo)[^{]*[{][^}]*drop-shadow/.test(css), 'no shadow filter on the badge (a mask would clip it)');
   assert.ok(/[.]rsic-solo::before[{]display:block;width:28px/.test(css) && /[.]rsic-solo::after[{]display:none/.test(css), 'a locked card with no picture shows the large padlock alone');
   assert.ok(/[.]rscard [.]rsic-lock img[{]opacity:[.]6;filter:var[(]--rs-tint[)] grayscale[(][.]4[)][}]/.test(css), 'a locked card shows its picture dimmed');
-  assert.ok(/forced-colors:active[)][{][^@]*[.]rscard [.]rsic-lock::before,[.]rscard [.]rsic-lock::after[{][^}]*CanvasText/.test(css), 'the padlock is drawn in the text colour when the system forces colours');
+  assert.ok(/forced-colors:active[)][{][^@]*[.]rscard [.]rsic-lock::after,[.]rscard [.]rsic-solo::before[{][^}]*background:CanvasText/.test(css) && /forced-colors:active[)][{][^@]*[.]rsic-lock:not[(][.]rsic-solo[)]::before[{][^}]*background:Canvas[}]/.test(css), 'the padlock is drawn in the text colour on a plain disc when the system forces colours');
   assert.ok(/grid-template-columns:repeat[(]auto-fill,minmax[(]min[(]100%,230px[)],1fr[)][)]/.test(css), 'the grid never asks for more than the page is wide');
   assert.ok(!/[.]rsgrid[{][^}]*minmax[(]1[0-9]0px/.test(css), 'the old narrow grid minimum is gone');
 });
