@@ -39,7 +39,7 @@ func TestAugmentItemWritesTheGamesShapeAndUnlocksOnlyTheMatchingSlots(t *testing
 	if r.(map[string]any)["slotsUnlocked"].(int64) != 2 {
 		t.Fatalf("clothing opens the two armour slots only: %v", r)
 	}
-	want := `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[5,5],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1,1,1,1]},{"AppliedEffectIndices":[],"StatRolls":[1,1]}],"AppliedAugments":[{"Name":"T6_Augment_Armor16"},{"Name":"T6_Augment_Armor10"}]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
+	want := `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[5,5],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1,1,1,1,1]},{"AppliedEffectIndices":[],"StatRolls":[1,1,1]}],"AppliedAugments":[{"Name":"T6_Augment_Armor16"},{"Name":"T6_Augment_Armor10"}]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
 	if got := statsOf(t, o, 301); got != want {
 		t.Fatalf("stats:\n got %s\nwant %s", got, want)
 	}
@@ -183,7 +183,7 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 	}
 	id := r.(map[string]any)["itemId"].(int64)
 	got := statsOf(t, o, id)
-	if !strings.Contains(got, `"FAugmentItemStats":[[],{"AppliedEffectIndices":[2],"StatRolls":[1,1,1,1]}]`) {
+	if !strings.Contains(got, `"FAugmentItemStats":[[],{"AppliedEffectIndices":[2],"StatRolls":[1,1,1,1,1]}]`) {
 		t.Fatalf("perfect rolls, the roll count of the augment, the copy's effect indices kept: %s", got)
 	}
 	row, _ := o.S.One(`select quality_level q from items where id=?`, id)
@@ -211,7 +211,7 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 		t.Fatal(err)
 	}
 	id2 := r.(map[string]any)["itemId"].(int64)
-	if got := statsOf(t, o2, id2); !strings.Contains(got, `"AppliedEffectIndices":[],"StatRolls":[1,1,1,1]`) {
+	if got := statsOf(t, o2, id2); !strings.Contains(got, `"AppliedEffectIndices":[],"StatRolls":[1,1,1,1,1]`) {
 		t.Fatalf("%s", got)
 	}
 	if row, _ := o2.S.One(`select quality_level q from items where id=?`, id2); row["q"].(int64) != 4 {
@@ -219,9 +219,10 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 	}
 }
 
-// #1360: the fit data (July 2026) lacks the 56 augments added in game 1.6.0.0, so none can be fitted. The options say so for an item that takes augments, by name,
-// and every id listed is refused by Check as before; nothing is offered for them, and the schematics (items, not augments) are not in the list.
-func TestAugmentOptionsNameTheAugmentsTheFitDataLacks(t *testing.T) {
+// #1360: the game's own data (augmentfitgen) fits the 24 new Ch5 augments to the gear the data lists. 32 augments are for power packs, shields and vehicle parts,
+// which the editor does not fit augments to: the options say so for an item that takes augments, by name, and every one of them is refused by Check as before.
+// Nothing is offered for them, and the schematics (items, not augments) are not in the list.
+func TestAugmentOptionsNameTheAugmentsNoItemTakes(t *testing.T) {
 	o := &Ops{S: testsave.PlayerWithSQL(t, augmentWorld)}
 	r, err := o.AugmentOptions(Args{"template_id": helmet})
 	if err != nil {
@@ -229,17 +230,17 @@ func TestAugmentOptionsNameTheAugmentsTheFitDataLacks(t *testing.T) {
 	}
 	m := r.(map[string]any)
 	list, ok := m["unfitted"].([]unfittedAugment)
-	if !ok || len(list) != 56 {
-		t.Fatalf("the 56 augments new in 1.6.0.0 are named: %v", m["unfitted"])
+	if !ok || len(list) != 32 {
+		t.Fatalf("the 32 power pack, shield and vehicle augments are named: %v", m["unfitted"])
 	}
 	have := map[string]bool{}
 	for _, a := range list {
 		have[a.ID] = true
-		if a.Name == "" || strings.HasSuffix(a.ID, "_Schematic") || augments.Known(a.ID) {
-			t.Fatalf("not an augment the fit data lacks: %v", a)
+		if a.Name == "" || strings.HasSuffix(a.ID, "_Schematic") || augments.Fittable(a.ID) || strings.Contains(a.ID, "Ch5") {
+			t.Fatalf("not an augment no item takes: %v", a)
 		}
 	}
-	for _, id := range []string{"T6_Augment_Ch5_BR2", "T6_Augment_Powerpack1", "T6_Augment_Shield4", "T6_Augment_Vehicle_Armor1"} {
+	for _, id := range []string{"T6_Augment_Powerpack1", "T6_Augment_Shield4", "T6_Augment_Vehicle_Armor1"} {
 		if !have[id] {
 			t.Fatalf("%s is missing from the list", id)
 		}
@@ -250,6 +251,21 @@ func TestAugmentOptionsNameTheAugmentsTheFitDataLacks(t *testing.T) {
 			if op.ID == id {
 				t.Fatalf("%s must not be offered", id)
 			}
+		}
+	}
+	// the Ch5 augments that suit clothing are offered for the helmet and accepted; the ones for guns and blades are not
+	offered := map[string]bool{}
+	for _, op := range m["options"].([]augments.Option) {
+		offered[op.ID] = true
+	}
+	for _, id := range []string{"T6_Augment_Ch5_Armor1", "T6_Augment_Ch5_ColdProtection1", "T6_Augment_Ch5_Volume1"} {
+		if have[id] || !offered[id] || checkAugments(helmet, []string{id}) != nil {
+			t.Fatalf("%s must fit the helmet and not be in the list of augments nothing takes", id)
+		}
+	}
+	for _, id := range []string{"T6_Augment_Ch5_BR2", "T6_Augment_Ch5_Melee2"} {
+		if have[id] || offered[id] || checkAugments(helmet, []string{id}) == nil {
+			t.Fatalf("%s fits a weapon, not the helmet", id)
 		}
 	}
 	if r, _ = o.AugmentOptions(Args{"template_id": "SolarisCoin"}); r.(map[string]any)["unfitted"] != nil {
