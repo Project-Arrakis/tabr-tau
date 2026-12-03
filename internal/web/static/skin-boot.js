@@ -9,7 +9,7 @@
 // Rules of the reader: the text is at most 16 KB and is parsed with JSON.parse in a try; a new object is built from the known keys only (an unknown key, __proto__, constructor and prototype are errors, never ignored);
 // enumerations are compared with a fixed list; numbers must be finite, in range and on their step; booleans are strict; colours match a strict pattern; text fields are short and may hold letters, digits, spaces and
 // . , ' & ( ) + - ! ? only (so no link, markup, quote, slash or colon can be typed) and never the words url( javascript expression; nothing from a file is ever used as markup, a selector, a property name or a file name.
-// A skin with custom colours must also pass the nine contrast checks below (the palettes' thresholds); one that fails is refused at import, never applied, never saved, and at boot it is dropped.
+// A skin with custom colours must also pass the contrast checks below (the twin of the palette rules: four surfaces, the tints, the button labels); one that fails is refused at import, never applied, never saved, and at boot it is dropped.
 // Where the skin shows: its colours win over the palette and show in their own appearance only (a Dayside skin does not recolour Dark); its type and shape apply in both. The standard look leaves the root clean.
 // Storage (browser only): tauSkin holds the skin on the page ({ id, skin }), tauSkins the saved profiles ({ v: 1, profiles: [{ id, skin }] }, at most 12). Every read goes through the reader; a key that cannot be read is
 // removed and the look's own colours show. Every storage call is in a try: where storage is off, a skin lasts until the page is closed.
@@ -22,6 +22,7 @@
   const MAX_PROFILES = 12;
   const MAX_LIST_BYTES = 262144;
   const MAX_ERRORS = 60;
+  const MAX_SCAN = 400; // stored entries looked at when the list is read: the cap of 12 applies to the good ones, after the bad ones are dropped
   const HEX = /^#[0-9a-fA-F]{6}$/;
   const ID = /^[a-z0-9-]{1,24}$/;
   const SAVED_ID = /^p[0-9]{1,6}$/;
@@ -32,6 +33,7 @@
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const clone = (v) => JSON.parse(JSON.stringify(v));
+  const deepFreeze = (o) => { Object.keys(o).forEach((k) => { if (o[k] && typeof o[k] === 'object') deepFreeze(o[k]); }); return Object.freeze(o); };
 
   /* ---- colour maths (the twin of the palette generator's rules: move a colour toward white or black in 4 % steps, only as far as the need requires) ---- */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -54,17 +56,17 @@
     dark: { ground: '#1c1b1a', panel: '#282726', blue: '#2a5cab', rust: '#e8883f', ok: '#8ab872', warn: '#e8a85c', bad: '#f77c74', sky: '#84b8c4' },
     light: { ground: '#e8e0d0', panel: '#f5f2ea', blue: '#1a4590', rust: '#8f3a1c', ok: '#2f5e3c', warn: '#7e3e08', bad: '#9e2c1c', sky: '#1f5a6e' },
   };
-  const BODY_FONTS = { tau: ['Tau standard', null], system: ['System', 'system-ui,"Segoe UI",sans-serif'], serif: ['Serif', 'Georgia,"Times New Roman",serif'], mono: ['Monospace', 'Consolas,"Cascadia Mono",monospace'] };
-  const HEAD_FONTS = { 'dune-rise': ["Dune Rise, the editor's heading font"], body: ['Same as the body font'] }; // Dune Rise is listed first: it is the editor's own heading face, already shipped (no new font file)
-  const DENSITY = { compact: ['Compact', 28, 0.85], standard: ['Standard', 32, 1], roomy: ['Roomy', 38, 1.2] };
-  const SHADOW = { flat: ['Flat (none)', 'none', 'none'], standard: ['Standard', null, null], deep: ['Deep', '0 4px 16px rgba(0,0,0,.55)', '0 24px 60px rgba(0,0,0,.7)'] };
+  const BODY_FONTS = deepFreeze({ tau: ['Tau standard', null], system: ['System', 'system-ui,"Segoe UI",sans-serif'], serif: ['Serif', 'Georgia,"Times New Roman",serif'], mono: ['Monospace', 'Consolas,"Cascadia Mono",monospace'] });
+  const HEAD_FONTS = deepFreeze({ 'dune-rise': ["Dune Rise, the editor's heading font"], body: ['Same as the body font'] }); // Dune Rise is listed first: it is the editor's own heading face, already shipped (no new font file)
+  const DENSITY = deepFreeze({ compact: ['Compact', 28, 0.85], standard: ['Standard', 32, 1], roomy: ['Roomy', 38, 1.2] });
+  const SHADOW = deepFreeze({ flat: ['Flat (none)', 'none', 'none'], standard: ['Standard', null, null], deep: ['Deep', '0 4px 16px rgba(0,0,0,.55)', '0 24px 60px rgba(0,0,0,.7)'] });
   const STD_SHADOW = { dark: ['0 6px 16px rgba(0,0,0,.45)', '0 16px 40px rgba(0,0,0,.55)'], light: ['0 6px 16px rgba(60,45,20,.2)', '0 16px 40px rgba(60,45,20,.28)'] };
   const BASE_T = { '--t-xs': 11, '--t-sm': 12, '--t-md': 13, '--t-lg': 15, '--t-xl': 18, '--t-2xl': 24 };
   const BASE_S = { '--s-1': 4, '--s-2': 8, '--s-3': 12, '--s-4': 16, '--s-5': 24, '--s-6': 32 };
   const TAU_BODY = '"Segoe UI Variable Text","Segoe UI","Trebuchet MS",system-ui,sans-serif';
   const TAU_DISPLAY = '"Segoe UI","Trebuchet MS",system-ui,sans-serif';
   const TAU_HEAD = '"Dune Rise",var(--t-display)';
-  const OVR = [['text', 'Text'], ['dim', 'Quiet text'], ['rule', 'Borders of controls'], ['heading', 'Headings'], ['focus', 'Focus ring']];
+  const OVR = deepFreeze([['text', 'Text'], ['dim', 'Quiet text'], ['rule', 'Borders of controls'], ['heading', 'Headings'], ['focus', 'Focus ring']]);
   const OVR_KEYS = OVR.map((x) => x[0]);
 
   /* ---- the skin: data, never code ---- */
@@ -78,7 +80,6 @@
     const s = STD[theme === 'light' ? 'light' : 'dark'];
     return mk('Tau standard', 'Tau', "The editor's own look. Your Look and palette choices stay in charge.", { custom: false, appearance: theme === 'light' ? 'light' : 'dark', background: s.ground, panel: s.panel, accent: s.blue, secondary: s.rust }, {}, {});
   };
-  const deepFreeze = (o) => { Object.keys(o).forEach((k) => { if (o[k] && typeof o[k] === 'object') deepFreeze(o[k]); }); return Object.freeze(o); };
   const PRESETS = deepFreeze([
     { id: 'dust-line', skin: mk('Dust Line', 'Tau', 'Warm charcoal with a sand-coloured accent. Close to the standard look, a little warmer.',
       { background: '#1d1a16', panel: '#28231d', accent: '#c9873f', secondary: '#d8bf8f' }, {}, {}) },
@@ -94,9 +95,36 @@
       { appearance: 'light', background: '#e9e1d3', panel: '#f6f1e6', accent: '#a1491f', secondary: '#54402a' }, { bodyFont: 'mono', headingFont: 'body' }, { radius: 2, density: 'compact' }) },
   ]);
   const PRESET_IDS = PRESETS.map((p) => p.id);
-  const builtinName = (n) => { const v = String(n).trim().toLowerCase(); return v === 'tau standard' || PRESETS.some((p) => p.skin.name.toLowerCase() === v); };
+  // a name is compared by its skeleton: Unicode-normalised (NFKC), lower case, and the Cyrillic and Greek letters that look like Latin ones written as those, so that a look-alike of a built-in name is that name
+  const LOOKALIKE = { '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p', '\u0441': 'c', '\u0443': 'y', '\u0445': 'x', '\u0456': 'i', '\u0458': 'j', '\u0455': 's', '\u0501': 'd', '\u04bb': 'h', '\u04cf': 'l', '\u0475': 'v', '\u051b': 'q', '\u051d': 'w',
+    '\u03bf': 'o', '\u03b1': 'a', '\u03bd': 'v', '\u03c1': 'p', '\u03b9': 'i', '\u03ba': 'k', '\u03c5': 'u', '\u03c7': 'x', '\u03b5': 'e', '\u0131': 'i', '\u0251': 'a', '\u0261': 'g', '\u1d0f': 'o', '\u1d00': 'a', '\u0269': 'i', '\u01c0': 'l' };
+  const nfkc = (s) => { try { return String(s).normalize('NFKC'); } catch (e) { return String(s); } };
+  const nameKey = (n) => Array.from(nfkc(n).trim().toLowerCase()).map((ch) => (own(LOOKALIKE, ch) ? LOOKALIKE[ch] : ch)).join('').replace(/\s+/g, ' ');
+  const BUILTIN_NAMES = ['Tau standard'].concat(PRESETS.map((p) => p.skin.name));
+  const BUILTIN_KEYS = BUILTIN_NAMES.map(nameKey);
+  const builtinName = (n) => BUILTIN_KEYS.indexOf(nameKey(n)) >= 0;
+  const BLANKISH = /[\u115f\u1160\u3164\uffa0\u17b4\u17b5\u180e\u2800\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\u00ad\u034f]/;
 
   /* ---- derive the tokens of a skin from its four colours, and check them ---- */
+  // The rules below are the twin of the palette generator's (design/palettes_gen_test.go): the same four surfaces (page, panel, raised, sunken), the same tints that the components compute from the accent and
+  // the status colours, the same label rule for a filled button (also hovered), and the same 3:1 for the lines, the focus ring and the switch. A colour is moved toward white (dark) or black (Dayside) in 4 % steps,
+  // only as far as a check needs; a colour typed in the fine-tune boxes is never moved and must pass on its own.
+  const FILL_HOVER = 86; // a hovered primary button keeps at least this percent of its fill (the rest is white): the least of the three looks
+  const WARN_HOVER = 20; // the strongest hover tint of an alert, in percent of its colour
+  const FLASH = 22; // the flash of a changed row, in percent of the accent
+  const TEXT_TINTS = [8, 9, 10, 12, 16, 20]; // the accent tints a component draws under text (percent; the strength --k-boost is 1)
+  const DIM_TINTS = [8, 9, 10, 12];
+  const INK = '#101010';
+  const BOARD_INKS = ['#c1995b', '#54bea9']; // the game's fixed inks of the category rail and the board: they are drawn on the page and panels in the dark look and do not change with a skin
+  const floorN = (v, n) => Math.floor(v * Math.pow(10, n)) / Math.pow(10, n);
+  const label = (fill) => {
+    let best = '#ffffff';
+    if (ratio(INK, fill) > ratio('#ffffff', fill)) best = INK;
+    if (ratio('#000000', fill) > ratio(best, fill) && ratio(best, fill) < 4.58) best = '#000000';
+    return best;
+  };
+  const labelHolds = (l, fill) => ratio(l, fill) >= 4.58 && ratio(l, mix(fill, '#ffffff', 1 - FILL_HOVER / 100)) >= 4.58;
+  const liftBy = (c, dir, ok) => { let t = 0; let out = c; while (!ok(out) && t < 1) { t = Math.min(1, t + 0.04); out = mix(c, dir, t); } return { color: out, t }; };
   function derive(skin) {
     const c = skin.colours;
     const light = c.appearance === 'light';
@@ -109,41 +137,60 @@
     const surfs = [ground, panel, raised, sunken];
     const dir = light ? '#000000' : '#ffffff';
     const ov = c.overrides || {};
-    const text = ov.text || lift(light ? '#2a2118' : '#efe6d8', surfs, 7, dir).color;
-    const dim = ov.dim || lift(mix(text, panel, 0.3), surfs, 5, dir).color;
-    const hair = mix(panel, text, 0.16);
-    const rule = ov.rule || lift(mix(panel, text, 0.45), surfs, 3.4, dir).color;
-    const sp = lift(c.accent, surfs, 5, dir);
+    // the accent as text, border and focus light, and as the fill of the primary button of two looks (its label must hold, also hovered)
+    const sp = liftBy(c.accent, dir, (v) => minOn(v, surfs) >= 5 && labelHolds(label(v), v));
     const spice = sp.t ? sp.color : c.accent;
-    if (sp.t) notes.push('Accent text moved ' + Math.round(sp.t * 100) + '% toward ' + (light ? 'black' : 'white') + ' so it reads on the panels.');
-    const blue = c.accent;
-    const onBlue = ratio('#ffffff', blue) >= ratio('#101010', blue) ? '#ffffff' : '#101010';
+    if (sp.t) notes.push('Accent text moved ' + Math.round(sp.t * 100) + '% toward ' + (light ? 'black' : 'white') + ' so it reads on the panels and carries a button label.');
+    const onSpice = label(spice);
+    const blue = c.accent; // the fill of the primary button of the third look and of the switch that is on: the accent itself
+    const onBlue = label(blue);
     const go = lift(c.secondary, surfs, 5, dir);
     const gold = ov.heading || go.color;
     if (!ov.heading && go.t) notes.push('Heading colour moved ' + Math.round(go.t * 100) + '% toward ' + (light ? 'black' : 'white') + ' so it reads on the panels.');
-    const focus = ov.focus || spice;
     const st = (k) => lift(S[k], surfs, 5, dir).color;
     const ok = st('ok'); const warn = st('warn'); const bad = st('bad'); const sky = st('sky');
+    // every tint a component draws from the accent or a status colour, which the text must hold on
+    const statusTints = [mix(panel, warn, 0.12), mix(panel, warn, WARN_HOVER / 100), mix(panel, bad, 0.12), mix(panel, bad, 0.14), mix(panel, sky, 0.1), mix(ground, spice, FLASH / 100), mix(sunken, spice, FLASH / 100)];
+    const accentTints = (pcts) => { const o = []; pcts.forEach((p) => { [raised, panel].forEach((b) => o.push(mix(b, spice, p / 100))); }); return o; };
+    const textTints = statusTints.concat(accentTints(TEXT_TINTS));
+    const dimTints = statusTints.concat(accentTints(DIM_TINTS));
+    const textLift = liftBy(light ? '#2a2118' : '#efe6d8', dir, (v) => minOn(v, surfs) >= 7 && minOn(v, textTints) >= 4.6);
+    const text = ov.text || textLift.color;
+    const dimLift = liftBy(mix(text, panel, 0.3), dir, (v) => minOn(v, surfs) >= 5 && minOn(v, dimTints) >= 4.6);
+    const dim = ov.dim || dimLift.color;
+    const hair = mix(panel, text, 0.16);
+    const rule = ov.rule || lift(mix(panel, text, 0.45), surfs, 3.4, dir).color;
+    const focus = ov.focus || spice;
     const tokens = {
       '--c-ground': ground, '--c-panel': panel, '--c-raised': raised, '--c-sunken': sunken, '--c-scrim': rgba(ground, 0.78),
       '--c-rule': rule, '--c-hair': hair, '--c-bronze': rule, '--c-stitch': hair,
-      '--c-text': text, '--c-dim': dim, '--c-spice': spice, '--c-on-spice': onBlue, '--c-blue': blue, '--c-on-blue': onBlue,
+      '--c-text': text, '--c-dim': dim, '--c-spice': spice, '--c-on-spice': onSpice, '--c-blue': blue, '--c-on-blue': onBlue,
       '--c-rust': gold, '--c-gold': gold, '--c-sky': sky, '--c-glow': rgba(c.accent, 0.28), '--c-ok': ok, '--c-warn': warn, '--c-bad': bad, '--c-focus': focus,
       '--c-switch': blue, '--c-on-switch': onBlue, '--c-dust-1': ground, '--c-dust-2': panel, '--c-dust-3': raised, '--k-boost': '1', '--aura': rgb(c.accent).join(', '),
     };
-    const round = (v) => Math.round(v * 100) / 100;
     const checks = [];
-    const add = (id, label, value, need, pass) => checks.push({ id, label, value, need, pass });
-    const fits = light ? (lum(ground) >= 0.3 && lum(panel) >= 0.3) : (lum(ground) <= 0.2 && lum(panel) <= 0.2);
-    add('appearance', 'The colours are ' + (light ? 'light' : 'dark') + ', as the appearance says', null, null, fits);
-    let v = minOn(text, surfs); add('text', 'Text on the page and every panel', round(v), 4.5, v >= 4.5);
-    v = minOn(dim, surfs); add('dim', 'Quiet text', round(v), 4.5, v >= 4.5);
-    v = minOn(rule, [ground, panel, raised]); add('rule', 'Borders of controls', round(v), 3, v >= 3);
-    v = minOn(spice, surfs); add('accent', 'Accent used as text', round(v), 4.5, v >= 4.5);
-    v = ratio(onBlue, blue); add('onblue', 'Label on an accent button', round(v), 4.5, v >= 4.5);
-    v = minOn(gold, surfs); add('heading', 'Headings', round(v), 4.5, v >= 4.5);
-    v = minOn(focus, [panel, raised]); add('focus', 'Focus ring', round(v), 3, v >= 3);
-    v = Math.min(minOn(ok, surfs), minOn(warn, surfs), minOn(bad, surfs)); add('status', 'Status colours (OK, warning, error)', round(v), 4.5, v >= 4.5);
+    // value: shown with two decimals when it passes, and cut (never rounded up) to four when it fails, so that "4.4996, needs 4.5" can be read
+    const add = (id, lab, raw, need, extra) => {
+      const pass = raw === null ? !!extra.pass : raw >= need;
+      const k = { id, label: lab, value: raw === null ? null : (pass ? Math.round(raw * 100) / 100 : floorN(raw, 4)), need: raw === null ? null : need, pass };
+      if (extra && extra.ovr) k.ovr = extra.ovr;
+      checks.push(k);
+    };
+    const fits = light ? (lum(ground) >= 0.45 && lum(panel) >= 0.45) : (lum(ground) <= 0.05 && lum(panel) <= 0.05);
+    add('appearance', 'The colours are ' + (light ? 'light enough for Dayside' : 'dark enough for Dark') + ', as the appearance says', null, null, { pass: fits });
+    add('text', 'Text on the page and every panel', minOn(text, surfs), 4.5, { ovr: 'text' });
+    add('texttint', 'Text on selected rows, hovers, alerts and flashes', minOn(text, textTints), 4.5, { ovr: 'text' });
+    add('dim', 'Quiet text', minOn(dim, surfs), 4.5, { ovr: 'dim' });
+    add('dimtint', 'Quiet text on selected rows, hovers and alerts', minOn(dim, dimTints), 4.5, { ovr: 'dim' });
+    add('rule', 'Borders of controls', minOn(rule, surfs), 3, {});
+    add('accent', 'Accent used as text', minOn(spice, surfs), 4.5, {});
+    add('onspice', 'Label on the accent button, also hovered', Math.min(ratio(onSpice, spice), ratio(onSpice, mix(spice, '#ffffff', 1 - FILL_HOVER / 100))), 4.5, {});
+    add('onblue', 'Label on a button filled with the plain accent, also hovered', Math.min(ratio(onBlue, blue), ratio(onBlue, mix(blue, '#ffffff', 1 - FILL_HOVER / 100))), 4.5, {});
+    add('switch', 'The plain accent as a switch or button fill, against the page and panel', Math.min(ratio(blue, ground), ratio(blue, panel)), 3, {});
+    add('heading', 'Headings', minOn(gold, surfs), 4.5, { ovr: 'heading' });
+    add('focus', 'Focus ring', minOn(focus, surfs), 3, { ovr: 'focus' });
+    add('status', 'Status colours (OK, warning, error, info)', Math.min(minOn(ok, surfs), minOn(warn, surfs), minOn(bad, surfs), minOn(sky, surfs)), 4.5, {});
+    if (!light) add('inks', 'The game\u2019s board and category inks on the page and panels', Math.min(minOn(BOARD_INKS[0], surfs), minOn(BOARD_INKS[1], surfs)), 3, {});
     return { tokens, checks, notes, ok: checks.every((k) => k.pass), colorScheme: light ? 'light' : 'dark' };
   }
   // what a preview shows when the skin has no colours of its own: the standard look's colours, so that a preview never inherits the skin on the page behind it
@@ -178,7 +225,7 @@
   }
   const COLOUR_KEYS = Object.keys(STD_TOK.dark);
   const SHAPE_KEYS = Object.keys(shapeTokens(PRESETS[0].skin, 'dark', true));
-  const ALLOWED = {};
+  const ALLOWED = Object.create(null); // no prototype: a name is on the list only when it was put there
   COLOUR_KEYS.concat(SHAPE_KEYS, ['color-scheme']).forEach((k) => { ALLOWED[k] = true; });
   Object.freeze(ALLOWED);
   const CAPS = 'data-skin-caps';
@@ -228,22 +275,28 @@
       else if (!path && ['shell', 'navigation', 'widgets'].indexOf(k) >= 0) add(at, 'Not available yet: this part of a skin comes in a later slice.');
       else add(at, 'Unknown key. Allowed here: ' + keys.join(', ') + '.');
     });
+    // text is read in its normalised form (NFKC); the length and the letters are judged on that form, and a name needs a visible letter or digit and no blank-looking character
     const text1 = (obj, key, path, min, max, label) => {
-      const v = obj[key];
-      if (typeof v !== 'string') { add(path, label + ' must be text.'); return ''; }
+      const raw = obj[key];
+      if (typeof raw !== 'string') { add(path, label + ' must be text.'); return ''; }
+      const v = nfkc(raw);
       if (v.length < min || v.length > max) add(path, label + ' must be ' + (min ? min + ' to ' : 'up to ') + max + ' characters (it is ' + v.length + ').');
       else if (!TEXT_OK.test(v) || TEXT_BAD.test(v)) add(path, label + ' may use letters, digits, spaces and . , \' & ( ) + - ! ? only. No link or code.');
+      else if (BLANKISH.test(v) || (min > 0 && !/[\p{L}\p{N}]/u.test(v))) add(path, label + ' must have a visible letter or digit and no blank-looking characters.');
       return v;
     };
-    const oneOf = (obj, key, path, list) => { if (typeof obj[key] !== 'string' || list.indexOf(obj[key]) < 0) { add(path, 'Must be one of: ' + list.join(', ') + '.'); return list[0]; } return obj[key]; };
+    const oneOf = (obj, key, path, list) => { const v = obj[key]; if (typeof v !== 'string' || list.indexOf(v) < 0) { add(path, 'Must be one of: ' + list.join(', ') + '.'); return list[0]; } return v; };
+    // a number must be finite, in range and on its step (a value within 1e-9 of a step is snapped to it, so 3.99999999999 is 4 and 1e-12 is 0)
     const num = (obj, key, path, lo, hi, step) => {
       const v = obj[key];
       if (typeof v !== 'number' || !isFinite(v)) { add(path, 'Must be a number from ' + lo + ' to ' + hi + '.'); return lo; }
-      if (v < lo || v > hi) add(path, v + ' is outside ' + lo + ' to ' + hi + '.');
-      else if (step && Math.abs(v / step - Math.round(v / step)) > 1e-9) add(path, v + ' must be a multiple of ' + step + '.');
-      return v;
+      if (v < lo || v > hi) { add(path, v + ' is outside ' + lo + ' to ' + hi + '.'); return lo; }
+      if (!step) return v;
+      const q = v / step;
+      if (Math.abs(q - Math.round(q)) > 1e-9) { add(path, v + ' must be a multiple of ' + step + '.'); return lo; }
+      return Math.round(Math.round(q) * step * 1e6) / 1e6;
     };
-    const flag = (obj, key, path) => { if (typeof obj[key] !== 'boolean') { add(path, 'Must be true or false.'); return false; } return obj[key]; };
+    const flag = (obj, key, path) => { const v = obj[key]; if (typeof v !== 'boolean') { add(path, 'Must be true or false.'); return false; } return v; };
     const hex = (obj, key, path) => { const v = obj[key]; if (typeof v !== 'string' || !HEX.test(v)) { add(path, (typeof v === 'string' ? '"' + clip(v, 20) + '"' : 'This') + ' is not a colour. Use six hex digits, like #c68b4a.'); return '#000000'; } return v.toLowerCase(); };
     const need = (obj, keys, path) => keys.forEach((k) => { if (!own(obj, k)) add(path ? path + '.' + k : k, 'Missing.'); });
     known(o, ['format', 'version', 'name', 'author', 'description', 'colours', 'type', 'shape'], '');
@@ -253,6 +306,9 @@
     const skin = mk('', '', '', {}, {}, {});
     if (own(o, 'name')) skin.name = text1(o, 'name', 'name', 1, 40, 'The name');
     if (own(o, 'author')) skin.author = text1(o, 'author', 'author', 0, 40, 'The author');
+    if (own(o, 'name') && typeof skin.name === 'string' && !errs.some((e) => e.path === 'name') && builtinName(skin.name) && !BUILTIN_NAMES.some((b) => b.toLowerCase() === skin.name.toLowerCase())) {
+      add('name', 'This name is too close to the name of a built-in skin (it only looks the same). Pick another name.');
+    }
     skin.description = own(o, 'description') ? text1(o, 'description', 'description', 0, 160, 'The description') : '';
     const sec = (key, keys, fn) => {
       if (!own(o, key)) return;
@@ -327,6 +383,7 @@
     try { return root.matchMedia && root.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; }
   };
   let current = { id: 'std', skin: standardSkin('dark') };
+  let lastWritten = []; // the list as this page last wrote it (kept in memory too, for a browser that does not keep it)
   let shows = false;
   const announce = () => {
     try { doc.dispatchEvent(new root.CustomEvent('tauskin', { detail: { id: current.id, name: current.skin.name, custom: current.skin.colours.custom, shows } })); } catch (e) { /* no listener can be told */ }
@@ -338,7 +395,10 @@
     if (id === 'std') return isStd(skin) ? 'std' : null;
     const p = PRESETS.find((x) => x.id === id);
     if (p) return same(p.skin, skin) ? id : null;
-    return SAVED_ID.test(id) ? id : null;
+    if (!SAVED_ID.test(id)) return null;
+    // a saved id only counts while the skin is that saved profile (the list in the browser, or the one this page just wrote): a changed copy is an unsaved variant
+    const hit = loadProfiles().concat(lastWritten).find((r) => r.id === id);
+    return hit && same(hit.skin, skin) ? id : null;
   };
   // the skin kept in the browser, or the standard look when there is none or it cannot be read (the key is then removed)
   const load = () => {
@@ -381,11 +441,11 @@
     const out = [];
     const ids = {};
     const names = {};
-    o.profiles.slice(0, MAX_PROFILES * 2).forEach((e) => {
+    o.profiles.slice(0, MAX_SCAN).forEach((e) => {
       if (out.length >= MAX_PROFILES) return;
       const rec = record(e);
       if (!rec || typeof rec.id !== 'string' || !SAVED_ID.test(rec.id) || own(ids, rec.id)) return;
-      const nm = rec.skin.name.trim().toLowerCase();
+      const nm = nameKey(rec.skin.name);
       if (!nm || builtinName(nm) || own(names, nm)) return;
       ids[rec.id] = true; names[nm] = true;
       out.push(rec);
@@ -401,13 +461,14 @@
     for (let i = 0; i < list.length; i++) {
       const rec = record(list[i]);
       if (!rec || typeof rec.id !== 'string' || !SAVED_ID.test(rec.id) || own(ids, rec.id)) return { ok: false, error: 'A profile in the list is not valid.' };
-      const nm = rec.skin.name.trim().toLowerCase();
+      const nm = nameKey(rec.skin.name);
       if (!nm || builtinName(nm) || own(names, nm)) return { ok: false, error: 'The name of "' + clip(rec.skin.name, 40) + '" is empty, a built-in name or used twice.' };
       ids[rec.id] = true; names[nm] = true;
       clean.push(rec);
     }
     const text = JSON.stringify({ v: 1, profiles: clean });
     if (text.length > MAX_LIST_BYTES) return { ok: false, error: 'The list is too large to keep.' };
+    lastWritten = clean;
     if (!clean.length) { forget(KEYS.list); return { ok: true }; }
     return writeKey(KEYS.list, text) ? { ok: true } : { ok: false, blocked: true, error: 'This browser does not allow the list to be kept.' };
   }
@@ -422,7 +483,7 @@
 
   root.TauSkin = Object.freeze({
     KEYS, MAX_BYTES, MAX_PROFILES, MAX_LIST_BYTES, PRESETS, PRESET_IDS, OVR, BODY_FONTS, HEAD_FONTS, DENSITY, SHADOW, ALLOWED, COLOUR_KEYS, SHAPE_KEYS,
-    validate, validateValue, exportText, same, derive, shapeTokens, paint, isStd, builtinName, standard: standardSkin, ratio, clone, theme,
+    validate, validateValue, exportText, same, derive, shapeTokens, paint, isStd, builtinName, nameKey, standard: standardSkin, ratio, clone, theme,
     active, setActive, reset, detach, loadProfiles, saveProfiles, nextId, shows: () => shows,
   });
 })(window);

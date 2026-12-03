@@ -2,7 +2,7 @@
 // no rule about what a skin may contain: every skin that is applied, saved, imported or exported goes through TauSkin (skin-boot.js), whose reader is the only gate.
 // What it does, as the approved mock does (docs/design/mock/skin-studio):
 //   Skin presets    the standard look and six presets as cards with Apply; the saved profiles (at most 12, kept in this browser only) with Apply and Delete (asks first)
-//   Colours         use custom colours, appearance, four colours and five fine-tune colours, a live preview, and the nine contrast checks; a skin that fails cannot be applied or saved, and the reason is shown in words
+//   Colours         use custom colours, appearance, four colours and five fine-tune colours, a live preview, and the contrast checks; a skin that fails cannot be applied or saved, and the reason is shown in words
 //   Type and shapes body and heading font, text size (100 to 125 %), heading letter spacing and capitals, corner roundness, row height and spacing, shadow; the same preview
 //   Later slices    Shell structure, Navigation builder and Widget layout are marked and hold no control yet
 //   Actions         Apply to the page, Save profile, Duplicate, Export JSON, Import JSON (a text box: pasted text is checked first, a good file becomes a draft, a bad one is listed and changes nothing),
@@ -34,6 +34,8 @@
   let built = false;
   let gateState = { ok: true, checks: [], notes: [] };
   let pending = null;
+  let listBlocked = false; // the browser did not keep the last list: what this dialog holds is then the only copy
+  const LISTMSG = 'The list of saved profiles was changed in another window, so it was read again.';
 
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const find = (id) => { const p = T.PRESETS.find((x) => x.id === id); if (p) return { id: p.id, skin: clone(p.skin) }; if (id === 'std') return { id: 'std', skin: T.standard(S.theme) }; const s = S.saved.find((x) => x.id === id); return s ? { id: s.id, skin: clone(s.skin) } : null; };
@@ -300,7 +302,7 @@
     d.checks.forEach((k) => rows.appendChild(h('tr', {}, [h('td', { text: k.label }), h('td', { text: k.value === null ? '' : k.value + ':1' }), h('td', { text: k.need === null ? '' : k.need + ':1' }), h('td', { text: k.pass ? 'Pass' : 'Fail' })])));
     d.notes.forEach((n) => notes.appendChild(h('li', { text: n })));
     OVR.forEach((x) => {
-      const f = $('o-' + x[0]); const er = $('o-' + x[0] + '-err'); const v = sk.colours.overrides[x[0]]; const chk = bad.find((k) => k.id === x[0]);
+      const f = $('o-' + x[0]); const er = $('o-' + x[0] + '-err'); const v = sk.colours.overrides[x[0]]; const chk = bad.find((k) => (k.ovr || k.id) === x[0]);
       if (v && chk) { f.setAttribute('aria-invalid', 'true'); f.setAttribute('data-fail', 'true'); er.textContent = 'This colour fails its check (' + chk.value + ':1, needs ' + chk.need + ':1). Pick another or clear the box for Auto.'; }
     });
   }
@@ -309,7 +311,7 @@
     const name = S.draft.name.trim();
     if (!name) return 'Give the skin a name.';
     if (T.builtinName(name)) return '"' + name + '" is a built-in skin. Change it and type your own name to save your version.';
-    if (S.saved.some((p) => p.id !== S.draftId && p.skin.name.trim().toLowerCase() === name.toLowerCase())) return 'Another saved profile is called "' + name + '". Pick another name, or open that profile and save over it.';
+    if (S.saved.some((p) => p.id !== S.draftId && T.nameKey(p.skin.name) === T.nameKey(name))) return 'Another saved profile is called "' + name + '". Pick another name, or open that profile and save over it.';
     if (!S.saved.some((p) => p.id === S.draftId) && S.saved.length >= T.MAX_PROFILES) return 'Your list is full (' + T.MAX_PROFILES + ' of ' + T.MAX_PROFILES + '). Delete a profile on the Skin presets tab, or open one of them and save over it.';
     return '';
   }
@@ -344,13 +346,26 @@
 
   /* ---- actions ---- */
   function takeActive() { S.applied = T.active(); }
+  // read the saved list again from the browser; true when it differs from what this dialog showed (another window changed it). What is written is always built from this fresh list, never from a stale one
+  function syncList() {
+    if (listBlocked) return false;
+    const fresh = T.loadProfiles();
+    if (fresh.length === S.saved.length && fresh.every((r, i) => r.id === S.saved[i].id && same(r.skin, S.saved[i].skin))) return false;
+    S.saved = fresh; loaded = true; stale = false;
+    if (S.confirmId && !S.saved.some((x) => x.id === S.confirmId)) S.confirmId = null;
+    renderSaved(); updateButtons();
+    return true;
+  }
   function applyDraft() {
     // a built-in skin that has been changed is no longer that skin: it is an unsaved variant, not "Applied" on the card
-    const base = S.draftId === 'std' ? { skin: T.standard(S.theme) } : T.PRESETS.find((p) => p.id === S.draftId);
+    // and so is a saved profile that has been changed and applied without Save: it is an unsaved variant, the saved profile stays as it was saved
+    const base = S.draftId === 'std' ? { skin: T.standard(S.theme) } : (T.PRESETS.find((p) => p.id === S.draftId) || S.saved.find((p) => p.id === S.draftId));
     if (base && !same(S.draft, base.skin)) S.draftId = null;
     const r = T.setActive(S.draft, S.draftId);
     if (!r.ok) { say('Not applied: ' + r.errors[0].msg); return false; }
-    takeActive(); updateShowLine(); updateCards(); renderSaved(); updateButtons();
+    takeActive();
+    if (!same(S.draft, S.applied.skin)) { S.draft = clone(S.applied.skin); syncMeta(); } // the reader writes a name in its normal form
+    updateShowLine(); updateCards(); renderSaved(); updateButtons();
     return r;
   }
   function doApply(source) {
@@ -361,26 +376,31 @@
     if (r) say(kept(r, ''));
   }
   function doSave() {
-    if (!gateState.ok) { say('Not saved: the colours fail the contrast checks.'); return; }
+    const nt = syncList() ? ' ' + LISTMSG : ''; // the list is read again first, so that nothing another window kept is lost
+    if (!gateState.ok) { say('Not saved: the colours fail the contrast checks.' + nt); return; }
     const name = S.draft.name.trim();
-    if (!name) { say('Not saved: give the skin a name first.'); $('name').focus(); return; }
+    if (!name) { say('Not saved: give the skin a name first.' + nt); $('name').focus(); return; }
     const why = saveReason();
-    if (why) { say('Not saved: ' + why); $('name').focus(); return; }
+    if (why) { say('Not saved: ' + why + nt); $('name').focus(); return; }
+    const read = T.validateValue(Object.assign(clone(S.draft), { name }));
+    if (!read.ok) { say('Not saved: ' + read.errors[0].msg + nt); return; }
+    const skin = read.skin;
     const own = S.saved.findIndex((p) => p.id === S.draftId);
-    const skin = clone(S.draft); skin.name = name;
     const next = S.saved.slice();
     let id = S.draftId;
     if (own >= 0) next[own] = { id, skin }; else { id = T.nextId(next); next.push({ id, skin }); }
     const r = T.saveProfiles(next);
-    if (!r.ok && !r.blocked) { say('Not saved: ' + r.error); return; }
+    if (!r.ok && !r.blocked) { say('Not saved: ' + r.error + nt); return; }
+    listBlocked = !!r.blocked;
     S.saved = next; S.draftId = id; S.draft = clone(skin);
     if (S.applied.id === id || (S.applied.id === null && same(skin, S.applied.skin))) T.setActive(skin, id); // the skin on the page becomes this profile
     takeActive(); renderSaved(); updateShowLine(); updateCards(); syncMeta(); updateButtons();
-    say(r.blocked ? 'Saved "' + name + '" for this page view only: this browser does not allow profiles to be kept. Use Export JSON to keep a copy.' : own >= 0 ? 'Saved "' + name + '".' : 'Saved "' + name + '" as a new profile. It is listed on the Skin presets tab.');
+    say((r.blocked ? 'Saved "' + skin.name + '" for this page view only: this browser does not allow profiles to be kept. Use Export JSON to keep a copy.' : own >= 0 ? 'Saved "' + skin.name + '".' : 'Saved "' + skin.name + '" as a new profile. It is listed on the Skin presets tab.') + nt);
   }
   function doDuplicate() {
+    const nt = syncList() ? ' ' + LISTMSG : '';
     S.draft = clone(S.draft); S.draft.name = (S.draft.name + ' (copy)').slice(0, MAX_NAME); S.draftId = null; syncMeta(); refresh();
-    say('Duplicated as a new draft. Name it, then Save profile.'); $('name').focus(); $('name').select();
+    say('Duplicated as a new draft. Name it, then Save profile.' + nt); $('name').focus(); $('name').select();
   }
   function doReset() {
     T.reset(); takeActive(); loadDraft(S.applied.skin, 'std'); updateShowLine(); updateCards(); renderSaved(); say('The standard look is back. Your saved profiles are kept.');
@@ -391,13 +411,15 @@
     else doReset();
   }
   function deleteProfile(id) {
-    const i = S.saved.findIndex((p) => p.id === id); if (i < 0) return;
+    const nt = syncList() ? ' ' + LISTMSG : '';
+    const i = S.saved.findIndex((p) => p.id === id);
+    if (i < 0) { S.confirmId = null; renderSaved(); say('That profile is not in the list any more.' + nt); return; }
     const nm = S.saved[i].skin.name;
     const next = S.saved.slice(); next.splice(i, 1);
-    T.saveProfiles(next); S.saved = next; S.confirmId = null;
+    listBlocked = !!T.saveProfiles(next).blocked; S.saved = next; S.confirmId = null;
     if (S.draftId === id) S.draftId = null;
     if (S.applied.id === id) { T.detach(); takeActive(); }
-    renderSaved(); $('saved-h').focus(); updateButtons(); updateCards(); say('Deleted "' + nm + '". The skin on the page stays until you change it.');
+    renderSaved(); $('saved-h').focus(); updateButtons(); updateCards(); say('Deleted "' + nm + '". The skin on the page stays until you change it.' + nt);
   }
 
   /* ---- Export JSON and Import JSON ---- */
@@ -525,21 +547,29 @@
     dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && typeof dlg.showModal !== 'function' && !escape(e)) closeStudio(); });
     dlg.addEventListener('mousedown', (e) => { dlg.__down = e.target === dlg; });
     dlg.addEventListener('click', (e) => { if (e.target === dlg && dlg.__down) requestClose(); });
-    // another window changed the saved profiles: the list is read again the next time the studio opens
-    root.addEventListener('storage', (e) => { if (e.key === null || e.key === T.KEYS.list) stale = true; });
+    // another window changed the saved profiles: the list is read again at once when the studio is open (and before every write), else the next time it opens
+    root.addEventListener('storage', (e) => {
+      if (e.key !== null && e.key !== T.KEYS.list) return;
+      stale = true;
+      if (dlg && (dlg.open || dlg.hasAttribute('open')) && syncList()) { updateCards(); say(LISTMSG); }
+    });
     // the theme changed: the standard card, the swatches and the line that says whether the skin's colours show follow it
     doc.addEventListener('taulook', onLook);
     doc.addEventListener('tauskin', () => { if (dlg.open) { takeActive(); updateShowLine(); updateCards(); renderSaved(); updateButtons(); } });
   }
   function onLook() {
     if (!built) return;
+    const before = S.theme;
     S.theme = T.theme();
+    // the standard look follows the theme; a draft that was changed from it is the user's work and stays (the state line then says it has changes)
+    const plain = S.draftId === 'std' && same(S.draft, T.standard(before));
     if (S.applied && S.applied.id === 'std') S.applied = { id: 'std', skin: T.standard(S.theme) };
-    if (S.draftId === 'std') { S.draft = clone(S.applied.skin); syncMeta(); syncColours(); }
-    renderPresets(); renderSaved(); updateShowLine(); updatePreview(); updateButtons();
+    if (plain) { S.draft = clone(S.applied.skin); syncMeta(); syncColours(); }
+    renderPresets(); renderSaved(); updateShowLine(); updatePreview(); updateGate(); updateButtons();
   }
   function escape(e) {
     if (pending) { e.preventDefault(); endAsk(true); return true; }
+    if (S.confirmId) { e.preventDefault(); const id = S.confirmId; S.confirmId = null; renderSaved('[data-del="' + id + '"]'); return true; } // the delete question closes alone
     if (S.json) { e.preventDefault(); closeJson(); return true; }
     if (isDirty()) { e.preventDefault(); requestClose(); return true; }
     return false;

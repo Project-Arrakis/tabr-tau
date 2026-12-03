@@ -63,7 +63,7 @@ const assertCleanRoot = (p) => {
   }
 };
 
-test('a good skin is read, and every one of the six presets reads back from its own export and passes all nine checks', () => {
+test('a good skin is read, and every one of the six presets reads back from its own export and passes every check', () => {
   const p = page();
   const r = p.T.validate(text(good()));
   assert.equal(r.ok, true, JSON.stringify(plain(r.errors)));
@@ -72,7 +72,7 @@ test('a good skin is read, and every one of the six presets reads back from its 
   assert.deepEqual(plain(p.T.PRESETS.map((x) => x.skin.name)), ['Dust Line', 'Night Watch', 'Salt Flat', 'Basalt Quiet', 'Lantern Hall', 'Copper Ledger']);
   for (const x of p.T.PRESETS) {
     const d = p.T.derive(x.skin);
-    assert.equal(d.checks.length, 9, x.skin.name);
+    assert.equal(d.checks.length, x.skin.colours.appearance === 'light' ? 13 : 14, x.skin.name); // the dark ones also check the game's fixed inks
     assert.deepEqual(plain(d.checks.filter((c) => !c.pass)), [], x.skin.name);
     const again = p.T.validate(p.T.exportText(x.skin));
     assert.equal(again.ok, true, x.skin.name);
@@ -338,7 +338,7 @@ test('colours that fail the contrast checks are refused on import, with the fail
   // the thresholds are the palettes': text 4.5 on four surfaces, borders and focus 3, the label on a fill 4.5
   const d = p.T.derive(good());
   const need = Object.fromEntries(plain(d.checks).map((c) => [c.id, c.need]));
-  assert.deepEqual(need, { appearance: null, text: 4.5, dim: 4.5, rule: 3, accent: 4.5, onblue: 4.5, heading: 4.5, focus: 3, status: 4.5 });
+  assert.deepEqual(need, { appearance: null, text: 4.5, texttint: 4.5, dim: 4.5, dimtint: 4.5, rule: 3, accent: 4.5, onspice: 4.5, onblue: 4.5, switch: 3, heading: 4.5, focus: 3, status: 4.5, inks: 3 });
 });
 
 test('every error is bounded: a file full of mistakes lists a limited number and counts the rest', () => {
@@ -450,9 +450,12 @@ test('a stored skin that is good is applied before anything else runs, its id on
   p = page({ store: { tauSkin: JSON.stringify({ id: 'std', skin: night.skin }) } });
   assert.equal(p.T.active().id, null);
   p.w.close();
-  // a saved id is kept as it is
-  p = page({ store: { tauSkin: JSON.stringify({ id: 'p3', skin: night.skin }) } });
+  // a saved id is kept while the skin is that saved profile (the list says so); without it the id is dropped
+  p = page({ store: { tauSkins: JSON.stringify({ v: 1, profiles: [{ id: 'p3', skin: { ...night.skin, name: 'Kept night' } }] }), tauSkin: JSON.stringify({ id: 'p3', skin: { ...night.skin, name: 'Kept night' } }) } });
   assert.equal(p.T.active().id, 'p3');
+  p.w.close();
+  p = page({ store: { tauSkin: JSON.stringify({ id: 'p3', skin: night.skin }) } });
+  assert.equal(p.T.active().id, null);
   p.w.close();
 });
 
@@ -617,4 +620,250 @@ test('the files keep to the rules: no markup from a string, no code from a strin
   assert.equal(/rgba?\(/.test(css), false);
   for (const m of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) assert.ok(Number(m[1]) >= 11, 'text under 11 px: ' + m[0]);
   for (const m of css.matchAll(/font:[^;}]*?(\d+(?:\.\d+)?)px/g)) assert.ok(Number(m[1]) >= 11, 'text under 11 px: ' + m[0]);
+});
+
+// ---- the review of PR 1484: the contrast gate is the twin of the palette rules, and the reader is stricter about numbers, names and tables ----
+const DARKGROUND = { background: '#1c1b1a', panel: '#282726' };
+const withColours = (c) => { const o = good(); o.colours = { ...o.colours, ...c }; return o; };
+const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hovered = (h) => '#' + hexRGB(h).map((v) => Math.round(v * 0.86 + 255 * 0.14).toString(16).padStart(2, '0')).join(''); // a hovered primary button: 86 % of its fill, the rest white
+const checkOf = (p, o, id) => plain(p.T.derive(o).checks).find((c) => c.id === id);
+
+test('the label on the accent button holds 4.5:1 on the colour the button is drawn in (the lifted accent), also hovered, for every accent', () => {
+  const p = page();
+  const accents = ['#3f6fc0', '#4a78c8', '#5a82cf', '#2a5cab', '#767676', '#808080', '#8a8a8a', '#b04040', '#40a060', '#d2a84c', '#ffffff', '#c0c0c0', '#000000', '#e0642a'];
+  for (const accent of accents) {
+    for (const [bg, panel] of [['#1c1b1a', '#282726'], ['#0e1319', '#161d26'], ['#2a2a2a', '#333333']]) {
+      const t = p.T.derive(withColours({ background: bg, panel, accent })).tokens;
+      assert.ok(p.T.ratio(t['--c-on-spice'], t['--c-spice']) >= 4.5, accent + ' on ' + bg + ': ' + t['--c-on-spice'] + ' on ' + t['--c-spice']);
+      assert.ok(p.T.ratio(t['--c-on-spice'], hovered(t['--c-spice'])) >= 4.5, accent + ' on ' + bg + ' hovered');
+    }
+  }
+  // the reviewer's accent: a white label on the lifted #90aad3 was 2.37:1
+  const t = p.T.derive(withColours({ ...DARKGROUND, accent: '#2a5cab' })).tokens;
+  assert.ok(p.T.ratio(t['--c-on-spice'], t['--c-spice']) >= 4.5);
+  // and the check exists and says so
+  assert.equal(checkOf(p, withColours({ ...DARKGROUND, accent: '#d2a84c' }), 'onspice').pass, true);
+  assert.equal(checkOf(p, withColours({ ...DARKGROUND, accent: '#d2a84c' }), 'onspice').need, 4.5);
+});
+
+test('the plain accent is the fill of a switch and of a button: it needs 3:1 against the page and the panel, or the skin is refused', () => {
+  const p = page();
+  for (const accent of ['#282726', '#2a2928', '#2a5cab']) {
+    const r = p.T.validateValue(withColours({ ...DARKGROUND, accent }));
+    assert.equal(r.ok, false, accent);
+    assert.ok(plain(r.errors).some((e) => /switch or button fill/.test(e.msg)), accent + ': ' + JSON.stringify(plain(r.errors)));
+    assert.equal(checkOf(p, withColours({ ...DARKGROUND, accent }), 'switch').pass, false);
+  }
+  assert.equal(p.T.validateValue(withColours({ ...DARKGROUND, accent: '#e8883f' })).ok, true);
+  // the same colour as the accent of a Dayside skin
+  const light = (accent) => withColours({ appearance: 'light', background: '#e8e0d0', panel: '#f5f2ea', accent });
+  assert.equal(p.T.validateValue(light('#f0ece0')).ok, false);
+  assert.equal(p.T.validateValue(light('#1f6b66')).ok, true);
+});
+
+test('a focus ring or a border typed in the fine-tune boxes must hold on all four surfaces (page, panel, raised and sunken)', () => {
+  const p = page();
+  // the reviewer's payloads
+  const focus = { background: '#000000', panel: '#5e5e5e', accent: '#ffffff', secondary: '#ffffff', overrides: { focus: '#000000' } };
+  assert.equal(p.T.validateValue(withColours(focus)).ok, false);
+  assert.equal(checkOf(p, withColours(focus), 'focus').pass, false);
+  assert.ok(checkOf(p, withColours(focus), 'focus').value < 3);
+  const rule = { background: '#666666', panel: '#666666', accent: '#ffffff', secondary: '#ffffff', overrides: { rule: '#000000' } };
+  assert.equal(p.T.validateValue(withColours(rule)).ok, false);
+  assert.equal(checkOf(p, withColours(rule), 'rule').pass, false, 'a border that holds on three surfaces but not on the sunken one');
+  // good overrides still pass
+  assert.equal(p.T.validateValue(withColours({ ...DARKGROUND, overrides: { focus: '#ffffff', rule: '#aaaaaa' } })).ok, true);
+});
+
+test('the appearance bounds are tight and the text must hold on the tints components draw from the accent and the status colours', () => {
+  const p = page();
+  const grey = withColours({ background: '#6c6c6c', panel: '#6c6c6c', accent: '#ffffff', secondary: '#ffffff' });
+  const r = p.T.validateValue(grey);
+  assert.equal(r.ok, false, 'a mid grey is not a dark skin');
+  assert.ok(plain(r.errors).some((e) => /dark enough for Dark/.test(e.msg)));
+  assert.equal(checkOf(p, grey, 'appearance').pass, false);
+  // text that holds on the four surfaces but not on a selected row (the accent tint) or an alert
+  const tinted = withColours({ background: '#101010', panel: '#181818', overrides: { text: '#9a9a9a' } });
+  assert.equal(checkOf(p, tinted, 'text').pass, true);
+  assert.equal(checkOf(p, tinted, 'texttint').pass, false);
+  assert.equal(p.T.validateValue(tinted).ok, false);
+  const quiet = withColours({ background: '#101010', panel: '#181818', overrides: { dim: '#9a9a9a' } });
+  assert.equal(checkOf(p, quiet, 'dim').pass, true);
+  assert.equal(checkOf(p, quiet, 'dimtint').pass, false);
+  // the fixed inks of the board and the category rail are drawn on the page and panels of a dark skin
+  assert.ok(checkOf(p, good(), 'inks'), 'a dark skin has the check');
+  assert.equal(checkOf(p, withColours({ appearance: 'light', background: '#e8e0d0', panel: '#f5f2ea', accent: '#1f6b66' }), 'inks'), undefined);
+  // every preset still passes every check (the Dayside ones too), and a light skin that is not light enough is refused
+  for (const x of p.T.PRESETS) assert.deepEqual(plain(p.T.derive(x.skin).checks.filter((c) => !c.pass)), [], x.skin.name);
+  assert.equal(p.T.validateValue(withColours({ appearance: 'light', background: '#a0a0a0', panel: '#a8a8a8', accent: '#1f6b66' })).ok, false);
+});
+
+test('a failing ratio is shown with enough decimals: 4.4996 and not 4.5, needs 4.5', () => {
+  const p = page();
+  let hit = null;
+  for (let v = 0x70; v < 0xb0 && !hit; v++) for (let d = 0; d < 24 && !hit; d++) {
+    const hex = '#' + [v, v, Math.min(255, v + d)].map((n) => n.toString(16).padStart(2, '0')).join('');
+    const c = checkOf(p, withColours({ background: '#101010', panel: '#181818', overrides: { text: hex } }), 'text');
+    if (!c.pass && c.value > 4.49 && c.value < 4.5) hit = { hex, c };
+  }
+  assert.ok(hit, 'a text colour just under 4.5:1 exists in the sweep');
+  assert.ok(hit.c.value < 4.5, 'cut, not rounded up to 4.5: ' + hit.c.value);
+  const r = p.T.validateValue(withColours({ background: '#101010', panel: '#181818', overrides: { text: hit.hex } }));
+  assert.ok(plain(r.errors).some((e) => e.msg.includes(String(hit.c.value) + ':1, needs 4.5:1')), JSON.stringify(plain(r.errors)));
+  // a passing value is still shown with two decimals
+  const ok = checkOf(p, good(), 'text');
+  assert.equal(ok.value, Math.round(ok.value * 100) / 100);
+});
+
+test('a saved id only counts while the skin is that saved profile: a changed copy applied without Save is an unsaved variant, and so is a stored one', () => {
+  const night = page().T.PRESETS[1].skin;
+  const saved = { ...JSON.parse(JSON.stringify(night)), name: 'Mine' };
+  const list = JSON.stringify({ v: 1, profiles: [{ id: 'p1', skin: saved }] });
+  const changed = { ...saved, colours: { ...saved.colours, accent: '#e0642a' } };
+  // applied through the API
+  let p = page({ store: { tauSkins: list } });
+  assert.equal(p.T.setActive(saved, 'p1').ok, true);
+  assert.equal(p.T.active().id, 'p1');
+  assert.equal(p.T.setActive(changed, 'p1').ok, true);
+  assert.equal(p.T.active().id, null, 'the id of a saved profile is not kept on a skin that differs from it');
+  assert.equal(JSON.parse(p.store.getItem('tauSkin')).id, null, 'and it is not stored');
+  p.w.close();
+  // found in the storage at load
+  p = page({ store: { tauSkins: list, tauSkin: JSON.stringify({ id: 'p1', skin: changed }) } });
+  assert.equal(p.T.active().id, null);
+  p.w.close();
+  p = page({ store: { tauSkins: list, tauSkin: JSON.stringify({ id: 'p1', skin: saved }) } });
+  assert.equal(p.T.active().id, 'p1');
+  p.w.close();
+  // an id of a profile that is not in the list is no profile
+  p = page({ store: { tauSkin: JSON.stringify({ id: 'p7', skin: saved }) } });
+  assert.equal(p.T.active().id, null);
+  p.w.close();
+});
+
+test('names are read in their normal form: look-alikes of a built-in name, blank-looking letters and a name without a visible letter are refused; width forms are folded', () => {
+  const p = page();
+  const cyrA = String.fromCharCode(0x430);
+  const cyrE = String.fromCharCode(0x435);
+  const greekO = String.fromCharCode(0x3bf);
+  const name = (v, field = 'name') => p.T.validateValue(withPath(good(), field, v));
+  for (const v of ['Tau st' + cyrA + 'ndard', 'Dust Lin' + cyrE, 'N' + greekO + 'rth', 'Basalt Quiet'.replace('a', cyrA)]) {
+    const r = name(v);
+    if (v.startsWith('N')) { assert.equal(r.ok, true, 'not a built-in name: ' + v); continue; }
+    assert.equal(r.ok, false, v);
+    assert.ok(plain(r.errors).some((e) => e.path === 'name' && /too close to the name of a built-in skin/.test(e.msg)), JSON.stringify(plain(r.errors)));
+  }
+  assert.equal(p.T.builtinName('Tau st' + cyrA + 'ndard'), true);
+  assert.equal(p.T.builtinName('TAU STANDARD'), true);
+  assert.equal(p.T.builtinName('Tau standards'), false);
+  // the real built-in name is a name like any other for the reader (the presets are such skins)
+  assert.equal(name('Dust Line').ok, true);
+  // blank-looking characters, in the name and in the author
+  for (const code of [0x3164, 0x115f, 0x1160, 0xffa0, 0x2800, 0x200b, 0x2060, 0xfeff, 0xad, 0x202e]) {
+    const ch = String.fromCharCode(code);
+    assert.equal(name(ch).ok, false, 'name of only U+' + code.toString(16));
+    assert.equal(name('A' + ch + 'B').ok, false, 'name with U+' + code.toString(16));
+    assert.equal(name('A' + ch + 'B', 'author').ok, false, 'author with U+' + code.toString(16));
+  }
+  assert.equal(name('   ').ok, false);
+  assert.equal(name('...').ok, false, 'a name needs a letter or a digit');
+  assert.equal(name('', 'author').ok, true, 'an empty author is fine');
+  // full-width forms are folded to the normal letters, in what is read and what is exported
+  const full = name(String.fromCharCode(0xff24) + 'usk ' + String.fromCharCode(0xff11));
+  assert.equal(full.ok, true);
+  assert.equal(full.skin.name, 'Dusk 1');
+  assert.equal(JSON.parse(p.T.exportText(full.skin)).name, 'Dusk 1');
+  // the length is the length of the normal form: ligatures that grow when folded count as grown
+  assert.equal(name(String.fromCharCode(0xfb03).repeat(14)).ok, false, '14 ffi ligatures are 42 letters');
+});
+
+test('numbers are snapped to their step: 3.99999999999 is 4 and 1e-12 is 0; what is not on a step is refused', () => {
+  const p = page();
+  const set = (path, v) => p.T.validateValue(withPath(good(), path, v));
+  const a = set('shape.radius', 3.99999999999);
+  assert.equal(a.ok, true);
+  assert.equal(a.skin.shape.radius, 4);
+  const b = set('type.headingTracking', 1e-12);
+  assert.equal(b.ok, true);
+  assert.equal(b.skin.type.headingTracking, 0);
+  assert.equal(Object.is(b.skin.type.headingTracking, 0), true);
+  assert.equal(set('type.textScale', 1.0500000000001).skin.type.textScale, 1.05);
+  assert.equal(set('type.headingTracking', 0.07).skin.type.headingTracking, 0.07);
+  assert.equal(set('shape.radius', 3.9999).ok, false);
+  assert.equal(set('shape.radius', 4.0000001).ok, false);
+  assert.equal(set('type.headingTracking', 0.0000001).ok, false);
+  assert.equal(set('type.headingTracking', -1e-12).ok, false, 'below the range');
+  // what is stored and exported is the snapped number, so it never writes 1e-12em
+  assert.ok(!/e-/.test(p.T.exportText(b.skin)));
+});
+
+test('a value is read once: a getter that answers differently the second time cannot get a value past the list or the type', () => {
+  const p = page();
+  const flip = (obj, key, first, then) => { let n = 0; Object.defineProperty(obj, key, { enumerable: true, configurable: true, get() { n += 1; return n === 1 ? first : then; } }); };
+  const o = good();
+  flip(o.type, 'bodyFont', 'serif', 'x; y');
+  flip(o.type, 'headingUppercase', true, 'yes');
+  flip(o.colours, 'appearance', 'dark', 'neon');
+  flip(o.shape, 'density', 'roomy', 'tiny');
+  const r = p.T.validateValue(o);
+  assert.equal(r.ok, true);
+  assert.equal(r.skin.type.bodyFont, 'serif');
+  assert.equal(r.skin.type.headingUppercase, true);
+  assert.equal(r.skin.colours.appearance, 'dark');
+  assert.equal(r.skin.shape.density, 'roomy');
+  const t = good();
+  flip(t, 'name', 'Fine', 'url(x)');
+  assert.equal(p.T.validateValue(t).skin.name, 'Fine');
+  const n = good();
+  flip(n.shape, 'radius', 4, 99);
+  assert.equal(p.T.validateValue(n).skin.shape.radius, 4);
+});
+
+test('the fixed lists cannot be changed by another script, and the list of properties has no prototype', () => {
+  const p = page();
+  for (const name of ['BODY_FONTS', 'HEAD_FONTS', 'DENSITY', 'SHADOW', 'OVR', 'ALLOWED', 'KEYS', 'PRESETS']) assert.equal(p.w.eval('Object.isFrozen(TauSkin.' + name + ')'), true, name + ' is frozen');
+  for (const name of ['BODY_FONTS', 'HEAD_FONTS', 'DENSITY', 'SHADOW']) assert.equal(p.w.eval('Object.values(TauSkin.' + name + ').every(Object.isFrozen)'), true, name + ': every entry is frozen');
+  assert.equal(p.w.eval('TauSkin.OVR.every(Object.isFrozen)'), true);
+  assert.equal(p.w.eval('Object.getPrototypeOf(TauSkin.ALLOWED)'), null);
+  assert.equal(p.w.eval("TauSkin.ALLOWED['toString']"), undefined);
+  assert.equal(p.w.eval("TauSkin.ALLOWED['__proto__']"), undefined);
+  assert.equal(p.w.eval("TauSkin.ALLOWED['--c-text']"), true);
+  // trying to add a font, a shadow or a property name has no effect (the page runs in strict mode here, so it throws or is ignored)
+  p.w.eval("try { TauSkin.BODY_FONTS.evil = ['Evil', 'x']; TauSkin.ALLOWED['--evil'] = true; TauSkin.DENSITY.compact[1] = 1; } catch (e) { /* frozen */ }");
+  assert.equal(p.w.eval("TauSkin.BODY_FONTS.evil"), undefined);
+  assert.equal(p.w.eval("TauSkin.ALLOWED['--evil']"), undefined);
+  assert.equal(p.w.eval('TauSkin.DENSITY.compact[1]'), 28);
+  assert.equal(p.T.validateValue(withPath(good(), 'type.bodyFont', 'evil')).ok, false);
+});
+
+test('a stored list with many bad entries before the good ones keeps the good ones; the cap of 12 counts what is kept', () => {
+  const p0 = page();
+  const goodOne = (i) => ({ id: 'p' + (100 + i), skin: { ...good(), name: 'Kept ' + String.fromCharCode(65 + i) } });
+  const bad = Array.from({ length: 24 }, (_, i) => ({ id: 'p' + (i + 1), skin: { __proto__: null, name: 'bad ' + i } }));
+  const badText = JSON.stringify({ v: 1, profiles: bad.map((b) => ({ id: b.id, skin: { name: b.skin.name } })).concat(Array.from({ length: 6 }, (_, i) => goodOne(i))) });
+  const p = page({ store: { tauSkins: badText } });
+  const list = plain(p.T.loadProfiles());
+  assert.equal(list.length, 6, 'the six good ones after 24 bad ones');
+  assert.deepEqual(list.map((r) => r.skin.name), ['Kept A', 'Kept B', 'Kept C', 'Kept D', 'Kept E', 'Kept F']);
+  // saving what was loaded keeps all six
+  assert.equal(p.T.saveProfiles(list).ok, true);
+  assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles.length, 6);
+  p.w.close();
+  // fourteen good ones after bad ones: 12 are kept
+  const many = JSON.stringify({ v: 1, profiles: bad.map((b) => ({ id: b.id, skin: { name: b.skin.name } })).concat(Array.from({ length: 14 }, (_, i) => goodOne(i))) });
+  const q = page({ store: { tauSkins: many } });
+  assert.equal(q.T.loadProfiles().length, 12);
+  q.w.close();
+  p0.w.close();
+});
+
+test('the heading capitals rule reaches the locked page too: its page links the stylesheet that holds the rule', () => {
+  const css = read('skin-studio.css');
+  assert.ok(/html\[data-skin-caps="on"\]\s*:is\(h1,\s*h2,\s*h3,\s*h4\)\s*\{[^}]*text-transform:\s*uppercase/.test(css), 'the rule is in skin-studio.css');
+  const locked = read('locked.html');
+  assert.ok(locked.includes('href="/skin-studio.css"'), 'locked.html links the stylesheet');
+  assert.ok(locked.includes('href="/skin-studio.css"') && locked.indexOf('href="/skin-studio.css"') < locked.indexOf('</head>'));
+  const idx = read('index.html');
+  assert.ok(idx.includes('href="/skin-studio.css"'));
 });

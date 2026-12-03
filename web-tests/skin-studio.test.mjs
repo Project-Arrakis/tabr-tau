@@ -72,7 +72,8 @@ test('the head and the body load the skin files in the right order, on the edito
   assert.ok(at('theme-menu.js') < at('app.js'));
   const locked = read('locked.html');
   assert.ok(locked.includes('src="/skin-boot.js"'));
-  assert.ok(!locked.includes('skin-studio'));
+  assert.ok(!locked.includes('src="/skin-studio.js"'), 'no studio on the locked page');
+  assert.ok(locked.includes('href="/skin-studio.css"'), 'but the stylesheet with the capitals rule');
   for (const f of [idx, locked]) assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(f), 'no inline script');
 });
 
@@ -320,8 +321,8 @@ test('the contrast gate: colours that fail switch Apply and Save off, say why in
   p.type(p.$('ss-name'), 'Grey');
   const onPage = p.props();
   p.tab('colours');
-  assert.match(p.text('ss-gate-sum'), /^All 9 checks pass\./);
-  assert.equal(p.qa('#ss-gate-rows tr').length, 9);
+  assert.match(p.text('ss-gate-sum'), /^All 14 checks pass\./);
+  assert.equal(p.qa('#ss-gate-rows tr').length, 14);
   p.type(p.$('ss-c-background-hex'), '#808080');
   p.type(p.$('ss-c-panel-hex'), '#8a8a8a');
   assert.equal(p.disabled('ss-apply'), true);
@@ -330,7 +331,7 @@ test('the contrast gate: colours that fail switch Apply and Save off, say why in
   assert.match(p.text('ss-block-t'), /These colours fail the contrast checks, so this skin cannot be applied or saved yet\./);
   assert.equal(p.$('ss-apply').getAttribute('aria-describedby'), 'ss-block');
   assert.equal(p.$('ss-save').getAttribute('aria-describedby'), 'ss-block');
-  assert.match(p.text('ss-gate-sum'), /\d of 9 checks fail\. Fix them to apply or save: /);
+  assert.match(p.text('ss-gate-sum'), /\d of 14 checks fail\. Fix them to apply or save: /);
   assert.ok(p.qa('#ss-gate-rows tr').some((r) => /Fail$/.test(r.textContent)), 'a failing check says Fail in words');
   assert.ok(p.qa('#ss-gate-rows tr').every((r) => /:1/.test(r.cells[1].textContent) || r.cells[1].textContent === ''));
   assert.equal(p.$('ss-goto').hidden, true, 'on the Colours tab the button that goes there is not shown');
@@ -678,4 +679,170 @@ test('no style attribute is written as text and every colour the dialog puts on 
   const src = read('skin-studio.js');
   assert.ok(!/setAttribute\(\s*['"]style/.test(src));
   assert.ok(!/\.setAttribute\(k, v\)/.test(src) || /k === 'style'/.test(src), 'the builder refuses a style or handler attribute');
+});
+
+// ---- the review of PR 1484 ----
+test('a saved profile that is changed and applied without Save is an unsaved variant, as a changed preset is: not Applied in the list, "(not saved)", Reset asks, and its id is not stored', async () => {
+  const p = page();
+  p.openStudio();
+  apply(p, 'night-watch');
+  p.type(p.$('ss-name'), 'Mine');
+  p.click(p.$('ss-save'));
+  assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles.length, 1);
+  p.click(p.q('[data-load="p1"]'));
+  assert.equal(JSON.parse(p.store.getItem('tauSkin')).id, 'p1');
+  assert.equal(p.q('#ss-saved li').getAttribute('data-applied'), 'true');
+  // change it and apply it without Save
+  p.tab('colours');
+  p.type(p.$('ss-c-accent-hex'), '#e0642a');
+  p.click(p.$('ss-apply'));
+  assert.equal(p.props()['--c-blue'], '#e0642a', 'it is on the page');
+  assert.equal(JSON.parse(p.store.getItem('tauSkin')).id, null, 'but not under the id of the saved profile');
+  assert.equal(p.T.active().id, null);
+  assert.equal(p.q('#ss-saved li').getAttribute('data-applied'), 'false', 'the saved profile is not shown as Applied');
+  assert.match(p.text('ss-applied'), /Mine \(not saved\)/);
+  assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles[0].skin.colours.accent, '#3f8fb4', 'the saved profile stays as it was saved');
+  // Reset asks, because the skin on the page is not kept anywhere
+  p.click(p.$('ss-reset'));
+  assert.equal(p.$('ss-ask').hidden, false);
+  assert.match(p.text('ss-ask-msg'), /not saved as a profile/);
+  p.click(p.$('ss-ask-keep'));
+  assert.equal(p.props()['--c-blue'], '#e0642a');
+  // a page reload shows the same: an unsaved variant
+  const q = page({ store: { tauSkins: p.store.getItem('tauSkins'), tauSkin: p.store.getItem('tauSkin') } });
+  q.openStudio();
+  assert.match(q.text('ss-applied'), /Mine \(not saved\)/);
+  assert.equal(q.q('#ss-saved li').getAttribute('data-applied'), 'false');
+  // the name is taken by the saved profile, so Save says so instead of making a second one
+  assert.equal(p.disabled('ss-save'), true);
+  assert.match(p.text('ss-savewhy'), /Another saved profile is called "Mine"/);
+  assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles.length, 1);
+});
+
+test('a change of the theme while the studio holds an edited draft keeps the draft; an untouched standard draft still follows the theme', () => {
+  const p = page();
+  p.openStudio();
+  p.type(p.$('ss-name'), 'Edited');
+  assert.equal(p.disabled('ss-apply'), false);
+  p.w.TauLook.setTheme('light');
+  assert.equal(p.$('ss-name').value, 'Edited', 'the name the user typed is still there');
+  assert.equal(p.$('ss-ask').hidden, true);
+  assert.match(p.text('ss-applied'), /You have changes that are not applied yet\./, 'the state line says so');
+  assert.equal(p.disabled('ss-apply'), false, 'and Apply is on, as the state line says');
+  p.w.TauLook.setTheme('dark');
+  assert.equal(p.$('ss-name').value, 'Edited');
+  // an unedited standard draft follows the theme, as before
+  const q = page();
+  q.openStudio();
+  q.w.TauLook.setTheme('light');
+  assert.equal(q.$('ss-name').value, 'Tau standard');
+  assert.equal(q.$('ss-c-background-hex').value, '#e8e0d0');
+});
+
+test('the list is read again before every Save, Duplicate and Delete, and when another window changes it; what another window kept is never written over, and the user is told', async () => {
+  // another window kept five while the studio holds three: Save adds the sixth
+  let p = page({ store: { tauSkins: MANY(3) } });
+  p.openStudio();
+  assert.equal(p.qa('#ss-saved li').length, 3);
+  p.store.setItem('tauSkins', MANY(5));
+  apply(p, 'dust-line');
+  p.type(p.$('ss-name'), 'Mine');
+  p.click(p.$('ss-save'));
+  const ids = JSON.parse(p.store.getItem('tauSkins')).profiles.map((x) => x.id);
+  assert.deepEqual(ids, ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], 'the five of the other window and the new one');
+  await p.wait();
+  assert.match(p.text('ss-msg'), /Saved "Mine" as a new profile\./);
+  assert.match(p.text('ss-msg'), /changed in another window, so it was read again/);
+  assert.equal(p.qa('#ss-saved li').length, 6);
+  // another window filled the list: Save is refused, with the reason and the notice, and nothing is lost
+  p = page({ store: { tauSkins: MANY(3) } });
+  p.openStudio();
+  p.store.setItem('tauSkins', MANY(12));
+  apply(p, 'dust-line');
+  p.type(p.$('ss-name'), 'Mine');
+  p.click(p.$('ss-save'));
+  assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles.length, 12, 'the twelve stay');
+  await p.wait();
+  assert.match(p.text('ss-msg'), /Not saved: Your list is full/);
+  await p.wait();
+  assert.match(p.text('ss-msg'), /changed in another window/);
+  // Delete: another window kept five, the studio holds three; deleting p2 deletes only p2
+  p = page({ store: { tauSkins: MANY(3) } });
+  p.openStudio();
+  p.store.setItem('tauSkins', MANY(5));
+  p.click(p.q('[data-del="p2"]')); p.click(p.q('[data-del-yes="p2"]'));
+  assert.deepEqual(JSON.parse(p.store.getItem('tauSkins')).profiles.map((x) => x.id), ['p1', 'p3', 'p4', 'p5']);
+  await p.wait();
+  assert.match(p.text('ss-msg'), /Deleted "Saved B"/);
+  await p.wait();
+  assert.match(p.text('ss-msg'), /changed in another window/);
+  // Delete of a profile that another window already deleted says so and changes nothing else
+  p = page({ store: { tauSkins: MANY(3) } });
+  p.openStudio();
+  p.click(p.q('[data-del="p2"]'));
+  p.store.setItem('tauSkins', MANY(1));
+  p.click(p.q('[data-del-yes="p2"]'));
+  assert.deepEqual(JSON.parse(p.store.getItem('tauSkins')).profiles.map((x) => x.id), ['p1']);
+  await p.wait();
+  assert.match(p.text('ss-msg'), /not in the list any more/);
+  // Duplicate reads the list again and says so
+  p = page({ store: { tauSkins: MANY(1) } });
+  p.openStudio();
+  p.store.setItem('tauSkins', MANY(2));
+  p.click(p.$('ss-dup'));
+  assert.equal(p.qa('#ss-saved li').length, 2);
+  await p.wait();
+  assert.match(p.text('ss-msg'), /Duplicated as a new draft/);
+  await p.wait();
+  assert.match(p.text('ss-msg'), /changed in another window/);
+});
+
+test('with the studio open, a change of the list in another window shows at once (not only the next time it opens)', async () => {
+  const p = page({ store: { tauSkins: MANY(2) } });
+  p.openStudio();
+  assert.equal(p.qa('#ss-saved li').length, 2);
+  p.store.setItem('tauSkins', MANY(4));
+  p.w.dispatchEvent(new p.w.StorageEvent('storage', { key: 'tauSkins' }));
+  assert.equal(p.qa('#ss-saved li').length, 4);
+  assert.match(p.text('ss-saved-count'), /^\(4 of 12\)$/);
+  await p.wait();
+  assert.match(p.text('ss-msg'), /changed in another window/);
+  // a change of another key does not re-read or say anything
+  p.store.setItem('tauSkins', MANY(1));
+  p.w.dispatchEvent(new p.w.StorageEvent('storage', { key: 'somethingElse' }));
+  assert.equal(p.qa('#ss-saved li').length, 4);
+});
+
+test('Escape inside the delete question closes only the question: the studio stays open, and focus goes back to Delete', () => {
+  const p = page({ store: { tauSkins: MANY(2) } });
+  p.openStudio();
+  p.click(p.q('[data-del="p1"]'));
+  assert.ok(p.q('.ss-confirm'));
+  p.key(p.$('ss-dialog'), 'Escape');
+  assert.equal(p.q('.ss-confirm'), null, 'the question is closed');
+  assert.equal(p.$('ss-dialog').hasAttribute('open'), true, 'the studio is still open');
+  assert.equal(p.d.activeElement, p.q('[data-del="p1"]'));
+  assert.equal(p.qa('#ss-saved li').length, 2, 'nothing was deleted');
+  // the cancel event of a real dialog is handled the same way
+  p.click(p.q('[data-del="p2"]'));
+  const ev = new p.w.Event('cancel', { cancelable: true });
+  p.$('ss-dialog').dispatchEvent(ev);
+  assert.equal(ev.defaultPrevented, true);
+  assert.equal(p.q('.ss-confirm'), null);
+  // the next Escape (nothing open, nothing changed) closes the studio
+  p.key(p.$('ss-dialog'), 'Escape');
+  assert.equal(p.$('ss-dialog').hasAttribute('open'), false);
+});
+
+test('a name is saved in its normal form, and a built-in look-alike is refused with its reason', async () => {
+  const p = page();
+  p.openStudio();
+  apply(p, 'dust-line');
+  p.type(p.$('ss-name'), 'Tau st' + String.fromCharCode(0x430) + 'ndard');
+  assert.equal(p.disabled('ss-save'), true);
+  assert.match(p.text('ss-savewhy'), /is a built-in skin\./);
+  p.type(p.$('ss-name'), String.fromCharCode(0xff2d) + 'y ember');
+  p.click(p.$('ss-save'));
+  assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles[0].skin.name, 'My ember', 'the full-width letter is folded');
+  assert.equal(p.$('ss-name').value, 'My ember');
 });
