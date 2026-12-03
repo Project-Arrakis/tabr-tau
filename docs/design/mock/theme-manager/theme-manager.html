@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>Theme manager mock (fixture data): colours picker with swatch cards</title>
+<!-- Design mock for tau #1422 (refs #1422). Docs only: static page, inline CSS and script, sample data, no network request, no external font, no storage.
+     Query: ?theme=dark|light, ?bare=1 (hide the mock strip), ?palette=ID (start with a palette; an unknown word shows the "saved colours are gone" notice), ?open=1 (open the picker),
+     ?menu=1 (open the Theme menu), ?q=text (start with a filter), ?all=1 (start with Show all on in Dayside).
+     The colour tokens are the editor's own (design/assets/tokens-fremen.css, dark and Dayside). The 18 palettes are the module's own (design/assets/palettes.css, values copied from it).
+     The House and Outfit entries are sample colours chosen for this mock (one hue number each); no colour values come from the Console or the wiki, and they are not the game's dyes. -->
+<style>
+:root{color-scheme:dark;
+  --c-ground:#1c1b1a;--c-panel:#282726;--c-raised:#343331;--c-sunken:#151313;--c-scrim:rgba(20,16,15,.78);
+  --c-rule:#9a866f;--c-hair:#4a3d34;--c-bronze:#a98b63;--c-stitch:#6b5c4e;
+  --c-text:#e8dcc8;--c-dim:#c9b79c;--c-on-spice:#0c1830;--c-spice:#7bb6ff;--c-blue:#2a5cab;--c-on-blue:#f8f2e6;--c-rust:#e8883f;--c-gold:#d9c3a0;--c-sky:#84b8c4;
+  --c-glow:rgba(80,140,230,.28);--c-ok:#8ab872;--c-warn:#e8a85c;--c-bad:#f77c74;--c-focus:#8fc0ff;
+  --k-boost:1;
+  --t-display:"Segoe UI","Trebuchet MS",system-ui,sans-serif;
+  --t-body:"Segoe UI Variable Text","Segoe UI","Trebuchet MS",system-ui,sans-serif;
+  --t-heading:"Dune Rise",var(--t-display);--t-xs:11px;--t-sm:12px;--t-md:13px;--t-lg:15px;--t-xl:18px;--t-2xl:24px;--t-track-caps:.12em;
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--r-1:2px;--r-2:3px;--r-3:4px;--hit:32px;
+  --e-3:0 16px 40px rgba(0,0,0,.55);}
+:root[data-theme=light]{color-scheme:light;
+  --c-ground:#e8e0d0;--c-panel:#f5f2ea;--c-raised:#ded4c0;--c-sunken:#faf8f3;--c-scrim:rgba(50,32,20,.5);
+  --c-rule:#7d6648;--c-hair:#b8a890;--c-bronze:#8b7355;--c-stitch:#b5a283;
+  --c-text:#2c2416;--c-dim:#4a3f2e;--c-on-spice:#fff;--c-spice:#1a4590;--c-blue:#1a4590;--c-on-blue:#fff;--c-rust:#8f3a1c;--c-gold:#5e4a28;--c-sky:#1f5a6e;--c-glow:rgba(31,78,153,.22);
+  --c-ok:#2f5e3c;--c-warn:#7e3e08;--c-bad:#9e2c1c;--c-focus:#143a78;--e-3:0 16px 40px rgba(60,45,20,.28);}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{background:var(--c-ground)}
+body{margin:0;background:var(--c-ground);color:var(--c-text);font:var(--t-md)/1.45 var(--t-body);min-width:320px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 96px}
+.mut{color:var(--c-dim)}
+button,input{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+svg.i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* mock-only strip (not part of the design) */
+.mockbar{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);align-items:center;margin:var(--s-3) 0 0;padding:var(--s-2) var(--s-3);border:1px dashed var(--c-rule);border-radius:var(--r-3);font-size:var(--t-sm);color:var(--c-dim)}
+.mockbar b{color:var(--c-text)}
+.mockbar label{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);cursor:pointer}
+.mockbar a{color:var(--c-spice)}
+body.bare .mockbar,body.bare .mocknote{display:none}
+.mocknote{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-dim)}
+
+/* the editor's own buttons (design/assets/components-fremen.css .d-btn, trimmed) */
+.d-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--hit);padding:0 var(--s-3);background-color:var(--c-raised);color:var(--c-text);border:1px solid var(--c-rule);border-radius:var(--r-2);font:600 var(--t-md)/1 var(--t-display);cursor:pointer}
+.d-btn:hover{border-color:var(--c-spice);background-color:color-mix(in srgb,var(--c-spice) calc(8% * var(--k-boost)),var(--c-raised));box-shadow:inset 0 0 12px var(--c-glow)}
+.d-btn.primary{background-color:var(--c-blue);border-color:var(--c-spice);color:var(--c-on-blue)}
+.d-btn.quiet{background-color:transparent;border-color:transparent;color:var(--c-dim)}
+.d-btn.quiet:hover{color:var(--c-text);background-color:var(--c-raised);border-color:var(--c-hair)}
+.d-btn.icon{width:var(--hit);padding:0}
+.d-btn.sm{min-height:26px;padding:0 var(--s-2);font-size:var(--t-sm)}
+.d-input{min-height:var(--hit);padding:0 var(--s-2);background-color:var(--c-sunken);color:var(--c-text);border:1px solid var(--c-rule);border-radius:var(--r-2);font:500 var(--t-md)/1.2 var(--t-body)}
+.d-input::-webkit-search-cancel-button{display:none}
+
+/* the editor page (sample): everything here reads the tokens, so a palette recolours it */
+.app{margin-top:var(--s-3);background:var(--c-panel);border:1px solid var(--c-hair);border-radius:var(--r-3)}
+.apphead{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--c-hair);position:relative}
+.apphead h1{margin:0;font:700 var(--t-lg)/1.2 var(--t-heading);color:var(--c-gold);letter-spacing:.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-host{display:inline-flex;align-items:center;gap:var(--s-1);position:relative;flex:none}
+.theme-host .d-btn.sm{white-space:nowrap}
+.appbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s-3);padding:var(--s-3)}
+.card{background:var(--c-raised);border:1px solid var(--c-hair);border-radius:var(--r-3);padding:var(--s-3)}
+.card h2{margin:0 0 var(--s-2);font:700 var(--t-xs)/1.2 var(--t-body);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-gold)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s-2) 0}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid currentColor;border-radius:var(--r-1);font-size:var(--t-xs);font-weight:600}
+.chip.ok{color:var(--c-ok)}.chip.warn{color:var(--c-warn)}.chip.bad{color:var(--c-bad)}.chip.info{color:var(--c-sky)}
+.bar{height:8px;background:var(--c-sunken);border:1px solid var(--c-hair);border-radius:var(--r-1);overflow:hidden}
+.bar i{display:block;height:100%;width:62%;background:var(--c-spice)}
+table.sample{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+table.sample td,table.sample th{padding:5px 6px;border-bottom:1px solid var(--c-hair);text-align:left}
+table.sample th{color:var(--c-dim);font-weight:600}
+table.sample tr:hover td{background:color-mix(in srgb,var(--c-spice) 10%,var(--c-raised))}
+a.lnk{color:var(--c-spice)}
+
+/* ---- the Theme menu (app.css .x-thmenu, as it is today). The menu keeps no filter: it moves into the picker. ---- */
+.x-thmenu{position:absolute;z-index:40;top:calc(100% + 4px);right:var(--s-3);width:288px;max-width:calc(100vw - 16px);max-height:min(78vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:4px 4px 8px;background-color:var(--c-raised);color:var(--c-text);border:1px solid var(--c-rule);border-radius:var(--r-3);box-shadow:var(--e-3)}
+.x-thg{margin:8px 8px 2px;color:var(--c-dim);font:700 var(--t-xs)/1.2 var(--t-body);letter-spacing:.12em;text-transform:uppercase}
+.x-thmenu [role=menuitemradio],.x-thmenu [role=menuitem]{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;margin:0;padding:0 8px;border:0;border-radius:var(--r-2);background:none;color:var(--c-text);font:500 var(--t-md)/1.2 var(--t-body);text-align:left;cursor:pointer}
+.x-thmenu [role=menuitemradio]:hover,.x-thmenu [role=menuitem]:hover,.x-thmenu [role=menuitemradio]:focus,.x-thmenu [role=menuitem]:focus{background-color:color-mix(in srgb,var(--c-spice) 10%,var(--c-panel));outline:none}
+.x-thmenu [role=menuitemradio]:focus-visible,.x-thmenu [role=menuitem]:focus-visible{outline:2px solid var(--c-focus);outline-offset:-2px}
+.x-thdot{flex:none;width:14px;height:14px;border:1.5px solid var(--c-rule);border-radius:50%}
+[aria-checked=true]>.x-thdot{border-color:var(--c-spice);background:radial-gradient(circle,var(--c-spice) 0 38%,transparent 42%)}
+.x-thname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x-thtag{flex:none;color:var(--c-dim);font:400 var(--t-xs)/1.2 var(--t-body);white-space:nowrap}
+.x-thnote{margin:6px 8px 2px;color:var(--c-dim);font:400 var(--t-sm)/1.3 var(--t-body)}
+.x-thmenu [role=menuitem].choose{min-height:40px}
+
+/* NEW: the strip of three marks on a card: a split tile (page left, panel right), the accent, the heading colour. A picture of the palette: hidden from assistive tech, the name carries the meaning. */
+.sw{display:inline-flex;flex:none;gap:3px;forced-color-adjust:none}
+.sw i{display:block;width:18px;height:18px;border-radius:var(--r-1);outline:1px solid color-mix(in srgb,var(--c-text) 40%,transparent);outline-offset:-1px}
+.sw i.tile{width:26px}
+.x-thmenu .sw i{width:14px;height:14px}.x-thmenu .sw i.tile{width:20px}
+
+/* ---- NEW: the Colours picker ---- */
+dialog.cp{padding:0;border:1px solid var(--c-rule);border-radius:var(--r-3);background:var(--c-panel);color:var(--c-text);width:min(960px,calc(100vw - 32px));max-height:min(86dvh,820px);box-shadow:var(--e-3);overflow:hidden}
+dialog.cp[open]{display:flex;flex-direction:column}
+dialog.cp::backdrop{background:var(--c-scrim)}
+.cp-head{padding:var(--s-3) var(--s-4) var(--s-2);border-bottom:1px solid var(--c-hair);background:var(--c-panel)}
+.cp-title{display:flex;align-items:center;gap:var(--s-2)}
+.cp-title h2{margin:0;flex:1;font:700 var(--t-xl)/1.2 var(--t-heading);color:var(--c-gold);letter-spacing:.02em}
+.cp-find{display:flex;gap:6px;margin-top:var(--s-2)}
+.cp-find .d-input{flex:1;min-width:0}
+.cp-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--s-4);margin:4px 0 0}
+.cp-count{margin:0;font-size:var(--t-sm);color:var(--c-dim);flex:1;min-width:0}
+.cp-all{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);font-size:var(--t-sm);cursor:pointer}
+.cp-all input{width:16px;height:16px;margin:0;accent-color:var(--c-spice)}
+.cp-state{margin:0;padding:var(--s-2) var(--s-4);border-bottom:1px solid var(--c-hair);background:var(--c-raised);font-size:var(--t-sm);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3)}
+.cp-state span{flex:1;min-width:12em}
+.cp-body{overflow-y:auto;overscroll-behavior:contain;padding:0 var(--s-4) var(--s-4);flex:1;min-height:0}
+.cp-sec{margin:0}
+.cp-gh{position:sticky;top:0;z-index:2;margin:0;padding:var(--s-3) 0 6px;background:var(--c-panel);font:700 var(--t-xs)/1.2 var(--t-body);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-dim)}
+.cp-gh .n{font-weight:400;letter-spacing:0;text-transform:none}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:6px}
+.pc{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;min-width:0;padding:6px 10px;text-align:left;background:var(--c-raised);color:var(--c-text);border:1px solid var(--c-hair);border-radius:var(--r-3);cursor:pointer;scroll-margin-top:44px}
+.pc:hover{border-color:var(--c-rule)}
+.pc[aria-selected=true]{border-color:var(--c-spice);box-shadow:0 0 0 1px var(--c-spice)}
+.pc-name{display:flex;align-items:center;gap:6px;min-width:0;flex:1;font-weight:600;font-size:var(--t-md)}
+.pc-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-name svg{visibility:hidden;color:var(--c-spice)}
+.pc[aria-selected=true] .pc-name svg{visibility:visible}
+.pc-tag{flex:none;font-size:var(--t-xs);color:var(--c-dim);white-space:nowrap}
+.pc.off .nm{color:var(--c-dim)}
+.cp-empty{margin:var(--s-4) 0 0;color:var(--c-dim);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.cp-note{margin:var(--s-4) 0 0;font-size:var(--t-sm);color:var(--c-dim)}
+.cp-foot{display:none}
+.mockflag{font-weight:400;letter-spacing:0;text-transform:none;color:var(--c-dim)}
+@media (max-width:640px){
+  dialog.cp{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border-width:0;margin:0}
+  .cp-grid{grid-template-columns:1fr}
+  .cp-head{padding:max(var(--s-2),env(safe-area-inset-top)) var(--s-3) var(--s-2)}
+  .cp-state{padding:var(--s-2) var(--s-3)}
+  .cp-body{padding:0 var(--s-3) var(--s-3)}
+  .pc{min-height:48px}
+  .cp-foot{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-3) max(var(--s-2),env(safe-area-inset-bottom));border-top:1px solid var(--c-hair);background:var(--c-panel)}
+  .cp-foot span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-sm);color:var(--c-dim)}
+  .cp-foot b{color:var(--c-text)}
+  .x-thmenu{right:var(--s-2)}
+  .theme-host .pre{display:none}
+}
+@media (pointer:coarse),(max-width:640px){
+  .x-thmenu [role=menuitemradio],.x-thmenu [role=menuitem]{min-height:44px}
+  .d-input,.cp .d-btn,.d-btn.icon,.cp-all{min-height:44px}.d-btn.icon{width:44px}
+}
+@media (max-width:640px){.apphead .d-btn.sm{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+@media (forced-colors:active){
+  .pc[aria-selected=true]{border:2px solid Highlight;box-shadow:none}
+  .pc:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
+  [aria-checked=true]>.x-thdot{border-color:Highlight;background:Highlight}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="mockbar" id="mockbar">
+  <span><b>Mock</b> (tau #1422): the Colours part of the Theme manager. Nothing is stored. The House dyes and Outfit dyes are <b>sample colours chosen for the mock</b>, not the game's dyes.</span>
+  <span role="radiogroup" aria-label="Theme"><b>Theme</b>
+    <label><input type="radio" name="mtheme" value="dark"> Dark</label>
+    <label><input type="radio" name="mtheme" value="light"> Dayside</label></span>
+  <span><b>States</b> <a href="?palette=gone&open=1">saved colours gone</a> &middot; <a href="?theme=light&palette=violet-iron&open=1">Dark palette chosen, in Dayside</a> &middot; <a href="?menu=1">menu</a></span>
+</div>
+<p class="mocknote" id="mocknote">Open the Theme menu, then "Choose colours...". The filter moves from the menu into the picker. Arrows move focus only; Space or Enter chooses.</p>
+
+<div class="app" aria-label="The editor page (sample)">
+  <div class="apphead">
+    <h1>Tabr Tau</h1>
+    <div class="theme-host" id="theme-host">
+      <button type="button" class="d-btn icon quiet" id="bulb"></button>
+      <button type="button" class="d-btn sm quiet" id="theme-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu"></button>
+      <div class="x-thmenu" id="theme-menu" role="menu" aria-label="Theme: look, dark or dayside, colours, font, motion" hidden></div>
+    </div>
+  </div>
+  <div class="appbody">
+    <section class="card"><h2>Skill points</h2>
+      <p style="margin:0 0 6px">Unspent <b>12</b> &middot; spent <b>148</b></p>
+      <div class="bar" role="img" aria-label="62 percent of the points spent"><i></i></div>
+      <div class="chips"><span class="chip ok">Learned</span><span class="chip warn">Locked</span><span class="chip bad">Missing</span><span class="chip info">Info</span></div>
+      <button type="button" class="d-btn primary">Pay for changes</button> <button type="button" class="d-btn">Undo</button>
+    </section>
+    <section class="card"><h2>Recent changes</h2>
+      <table class="sample"><thead><tr><th scope="col">Skill</th><th scope="col">Rank</th></tr></thead>
+        <tbody><tr><td>Gunnery</td><td>3 of 5</td></tr><tr><td>Suspensor Training</td><td>2 of 5</td></tr><tr><td>Tactical Tech</td><td>1 of 5</td></tr></tbody></table>
+      <p class="mut" style="margin:8px 0 0">See the <a class="lnk" href="#" onclick="return false">full list</a>. Quiet text, a link and a status chip are all drawn from the palette.</p>
+    </section>
+  </div>
+</div>
+
+<dialog class="cp" id="cp" aria-labelledby="cp-title">
+  <div class="cp-head">
+    <div class="cp-title"><h2 id="cp-title">Colours</h2>
+      <button type="button" class="d-btn icon quiet" id="cp-close" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="cp-find"><input type="search" class="d-input" id="cp-q" placeholder="Filter by name or group" autocomplete="off" spellcheck="false" aria-label="Filter colours by name or group. Type Dayside for the Dayside palettes">
+      <button type="button" class="d-btn quiet" id="cp-clear" hidden aria-label="Clear filter">Clear</button></div>
+    <div class="cp-line"><p class="cp-count" id="cp-count" role="status" aria-live="polite"></p>
+      <label class="cp-all" id="cp-allwrap" hidden><input type="checkbox" role="switch" id="cp-all"><span id="cp-alltext"></span></label></div>
+  </div>
+  <p class="cp-state" id="cp-state" role="status" hidden><span id="cp-statetext"></span><button type="button" class="d-btn sm" id="cp-statebtn" hidden></button></p>
+  <div class="cp-body" id="cp-body"></div>
+  <div class="cp-foot"><span id="cp-chosen"></span><button type="button" class="d-btn primary" id="cp-done">Done</button></div>
+</dialog>
+
+</div>
+<script>
+(function () {
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var html = document.documentElement;
+var qs = new URLSearchParams(location.search);
+
+/* ---- data ---- */
+/* the module's own 18 palettes, in the module's order (design.Palettes): id, name, group, the one theme each applies in; the colours are copied from design/assets/palettes.css (the forced-theme block) */
+var REAL = [
+  ['warm-charcoal','Arrakis Incandescent','Planet','dark'],['umber-sand','Sandworm','Planet','dark'],['deep-teal','Kaitain','Planet','dark'],['storm-blue','Caladan Storm','Planet','dark'],['ember-red','Salusa Secundus','Planet','dark'],['circuit-indigo','Ix Technology','Planet','dark'],
+  ['mono-grey','Giedi Prime','House & faction','dark'],['cold-slate','Harkonnen','House & faction','dark'],['navy-blue','House Atreides','House & faction','dark'],['violet-iron','Sardaukar Imperial','House & faction','dark'],['ink-blue','Bene Gesserit','House & faction','dark'],
+  ['desert-dusk',"Muad'Dib",'Character','dark'],['sand-linen','Fremen Sietch','Character','light'],['void-violet','Guild Navigator','Guild & commerce','dark'],['steel-night','Spacing Guild','Guild & commerce','dark'],
+  ['deep-ocean','Water of Life','Mystical & mental','dark'],['paper-grey','Mentat','Mystical & mental','light'],['copper-cyan','Spice Vision','Mystical & mental','dark']];
+var REALCOLOURS = {"warm-charcoal":{"theme":"dark","t":{"ground":"#151313","panel":"#1c1b1a","raised":"#282726","sunken":"#151313","hair":"#343331","rule":"#878580","bronze":"#878580","text":"#cecdc3","dim":"#a9a7a4","spice":"#5a96bc","on-spice":"#101010","blue":"#5a96bc","on-blue":"#101010","focus":"#5a96bc","gold":"#e2ad4a","rust":"#e8b04b","sky":"#5a96bc","ok":"#7fb069","warn":"#e8b04b","bad":"#cd796d"}},"umber-sand":{"theme":"dark","t":{"ground":"#1a1611","panel":"#221e17","raised":"#342d22","sunken":"#1a1611","hair":"#5a4a36","rule":"#8a775e","bronze":"#8a775e","text":"#e8dcc4","dim":"#b5a792","spice":"#5ca7e8","on-spice":"#101010","blue":"#5ca7e8","on-blue":"#101010","focus":"#5ca7e8","gold":"#e8b88c","rust":"#e8a85c","sky":"#6cb4ee","ok":"#8ca674","warn":"#e8a85c","bad":"#d88163"}},"deep-teal":{"theme":"dark","t":{"ground":"#0f191c","panel":"#021015","raised":"#081e26","sunken":"#0f191c","hair":"#1b3743","rule":"#5e8c80","bronze":"#5e8c80","text":"#a8bcc9","dim":"#8ca1b3","spice":"#3f9aca","on-spice":"#101010","blue":"#3f9aca","on-blue":"#101010","focus":"#3f9aca","gold":"#d4a52a","rust":"#ccad31","sky":"#55a2c2","ok":"#4a9a4a","warn":"#ccad31","bad":"#d06363"}},"storm-blue":{"theme":"dark","t":{"ground":"#0d1117","panel":"#161b22","raised":"#272e38","sunken":"#0d1117","hair":"#484f5b","rule":"#747b86","bronze":"#747b86","text":"#e6edf3","dim":"#a2a9b1","spice":"#58a6ff","on-spice":"#101010","blue":"#58a6ff","on-blue":"#101010","focus":"#58a6ff","gold":"#ff9b54","rust":"#ffa657","sky":"#79c0ff","ok":"#7ee787","warn":"#ffa657","bad":"#ff7b72"}},"ember-red":{"theme":"dark","t":{"ground":"#0f0d0d","panel":"#1a1616","raised":"#2e2828","sunken":"#0f0d0d","hair":"#524848","rule":"#7d7171","bronze":"#7d7171","text":"#e8d6d6","dim":"#b19d9d","spice":"#ff6b6b","on-spice":"#101010","blue":"#ff6b6b","on-blue":"#101010","focus":"#ff6b6b","gold":"#ffb86c","rust":"#ffa500","sky":"#ff8c42","ok":"#c78860","warn":"#ffa500","bad":"#ff5858"}},"circuit-indigo":{"theme":"dark","t":{"ground":"#0a0c0f","panel":"#121517","raised":"#242930","sunken":"#0a0c0f","hair":"#4a5361","rule":"#6b7585","bronze":"#6b7585","text":"#e8ecf0","dim":"#99a1af","spice":"#8894ba","on-spice":"#101010","blue":"#6878a8","on-blue":"#000000","focus":"#8894ba","gold":"#ffb86c","rust":"#f1b644","sky":"#8894ba","ok":"#50fa7b","warn":"#f1b644","bad":"#ff5555"}},"mono-grey":{"theme":"dark","t":{"ground":"#0a0a0a","panel":"#121212","raised":"#252525","sunken":"#0a0a0a","hair":"#2a2a2a","rule":"#7c7c7c","bronze":"#7c7c7c","text":"#d4d4d4","dim":"#9e9e9e","spice":"#969696","on-spice":"#101010","blue":"#969696","on-blue":"#101010","focus":"#969696","gold":"#e3bdad","rust":"#a28f70","sky":"#8293ae","ok":"#769776","warn":"#a28f70","bad":"#ae8282"}},"cold-slate":{"theme":"dark","t":{"ground":"#090a0c","panel":"#1a1b21","raised":"#282931","sunken":"#090a0c","hair":"#46474f","rule":"#787980","bronze":"#787980","text":"#d4d7de","dim":"#b8bcc8","spice":"#7797c2","on-spice":"#101010","blue":"#6b8ebd","on-blue":"#101010","focus":"#7797c2","gold":"#d2d895","rust":"#c4c7a0","sky":"#8fa9d0","ok":"#8fb5a3","warn":"#c4c7a0","bad":"#cb7e7f"}},"navy-blue":{"theme":"dark","t":{"ground":"#11161c","panel":"#191f27","raised":"#28333d","sunken":"#11161c","hair":"#3f4d5c","rule":"#6e7d8d","bronze":"#6e7d8d","text":"#e4edf7","dim":"#9eacbb","spice":"#629bf8","on-spice":"#101010","blue":"#3b82f6","on-blue":"#101010","focus":"#629bf8","gold":"#22d3ee","rust":"#f59e0b","sky":"#629bf8","ok":"#10b981","warn":"#f59e0b","bad":"#f37878"}},"violet-iron":{"theme":"dark","t":{"ground":"#0c0c0e","panel":"#141418","raised":"#26262e","sunken":"#0c0c0e","hair":"#4a4a58","rule":"#707081","bronze":"#707081","text":"#e8e8f0","dim":"#9d9db2","spice":"#a980d2","on-spice":"#101010","blue":"#9d6fcc","on-blue":"#101010","focus":"#a980d2","gold":"#ffd700","rust":"#ffaa40","sky":"#9983ce","ok":"#6b9e6b","warn":"#ffaa40","bad":"#ff5050"}},"ink-blue":{"theme":"dark","t":{"ground":"#08090d","panel":"#101318","raised":"#20252e","sunken":"#08090d","hair":"#404854","rule":"#6d7483","bronze":"#6d7483","text":"#e0e4e8","dim":"#969dab","spice":"#7092b1","on-spice":"#101010","blue":"#2c5f8d","on-blue":"#ffffff","focus":"#7092b1","gold":"#c9934e","rust":"#c9934e","sky":"#6e96b1","ok":"#77956c","warn":"#c9934e","bad":"#bb7c7c"}},"desert-dusk":{"theme":"dark","t":{"ground":"#0f0e0c","panel":"#181614","raised":"#2a2822","sunken":"#0f0e0c","hair":"#4e4a40","rule":"#7a7465","bronze":"#7a7465","text":"#e8e2d0","dim":"#a8a08e","spice":"#4a9eff","on-spice":"#101010","blue":"#4a9eff","on-blue":"#101010","focus":"#4a9eff","gold":"#d4a85c","rust":"#e8a85c","sky":"#5ca8e8","ok":"#7ca668","warn":"#e8a85c","bad":"#d67e60"}},"sand-linen":{"theme":"light","t":{"ground":"#faf8f3","panel":"#f5f2ea","raised":"#e8e0d0","sunken":"#faf8f3","hair":"#b8a890","rule":"#8b7355","bronze":"#8b7355","text":"#2c2416","dim":"#625642","spice":"#1d6786","on-spice":"#ffffff","blue":"#1d6786","on-blue":"#ffffff","focus":"#1d6786","gold":"#805a34","rust":"#9e4908","sky":"#22667e","ok":"#3e684b","warn":"#9e4908","bad":"#ab390b"}},"void-violet":{"theme":"dark","t":{"ground":"#050308","panel":"#0d0a14","raised":"#1e1a26","sunken":"#050308","hair":"#3f3848","rule":"#71697a","bronze":"#71697a","text":"#f0e8ff","dim":"#a092b6","spice":"#4ca8ff","on-spice":"#101010","blue":"#4ca8ff","on-blue":"#101010","focus":"#4ca8ff","gold":"#c8884c","rust":"#ffa94d","sky":"#5ca7ff","ok":"#69db7c","warn":"#ffa94d","bad":"#ff6b6b"}},"steel-night":{"theme":"dark","t":{"ground":"#0a0b0d","panel":"#12141a","raised":"#24272e","sunken":"#0a0b0d","hair":"#484e58","rule":"#6e7681","bronze":"#6e7681","text":"#e8ecf4","dim":"#99a2af","spice":"#5194e3","on-spice":"#101010","blue":"#4a90e2","on-blue":"#101010","focus":"#5194e3","gold":"#ff9940","rust":"#ffaa40","sky":"#5ca7ff","ok":"#6bc46d","warn":"#ffaa40","bad":"#ea6563"}},"deep-ocean":{"theme":"dark","t":{"ground":"#0a0e14","panel":"#111621","raised":"#202938","sunken":"#0a0e14","hair":"#3f4e66","rule":"#677792","bronze":"#677792","text":"#e8f0ff","dim":"#98a7c1","spice":"#5eb3ff","on-spice":"#101010","blue":"#5eb3ff","on-blue":"#101010","focus":"#5eb3ff","gold":"#ffd700","rust":"#feca57","sky":"#54a0ff","ok":"#48dbfb","warn":"#feca57","bad":"#ff6b9d"}},"paper-grey":{"theme":"light","t":{"ground":"#fafafa","panel":"#f4f4f4","raised":"#e8e8e8","sunken":"#fafafa","hair":"#c0c0c0","rule":"#848484","bronze":"#848484","text":"#1a1a1a","dim":"#585858","spice":"#0550ae","on-spice":"#ffffff","blue":"#0550ae","on-blue":"#ffffff","focus":"#0550ae","gold":"#c7212c","rust":"#885b00","sky":"#0861c9","ok":"#187533","warn":"#885b00","bad":"#a40e26"}},"copper-cyan":{"theme":"dark","t":{"ground":"#140f0a","panel":"#1c1611","raised":"#2e251f","sunken":"#140f0a","hair":"#524438","rule":"#7f6e5e","bronze":"#7f6e5e","text":"#ffedc6","dim":"#b3a186","spice":"#00bfff","on-spice":"#101010","blue":"#00bfff","on-blue":"#101010","focus":"#00bfff","gold":"#ffd700","rust":"#ffa502","sky":"#00bfff","ok":"#26de81","warn":"#ffa502","bad":"#ff4e5e"}}};
+/* Sample colours chosen for this mock for the two groups that #683 plans (House dyes, Outfit dyes): one hue number each, made into a dark palette by the same formula every time.
+   The hues are picked to be unrelated to the colours of the real swatches of the same name. No colour value comes from the Console or the wiki. */
+var SAMPLE = [
+  ['House dyes',['Atreides dyes',300],['Harkonnen dyes',70],['Alexin',240],['Argosaz',330],['Ecaz',140],['Hagal',100],['Imota',0],['Kenola',30]],
+  ['Outfit dyes',['Sunset Dye',50],['Dusk Rider',265],['Blue Dasher',215],['Maula',160],['CHOAM',180]]];
+function hsl(h, s, l) { return 'hsl(' + h + ',' + s + '%,' + l + '%)'; }
+function sampleTokens(h) {
+  return { ground: hsl(h, 22, 8), panel: hsl(h, 20, 12), raised: hsl(h, 18, 17), sunken: hsl(h, 22, 6), hair: hsl(h, 14, 24), rule: hsl(h, 12, 58), bronze: hsl(h, 12, 58), text: hsl(h, 14, 86), dim: hsl(h, 12, 74),
+    spice: hsl(h, 62, 70), 'on-spice': '#101010', blue: hsl(h, 50, 36), 'on-blue': '#f8f2e6', focus: hsl(h, 70, 76), gold: hsl((h + 30) % 360, 45, 72), rust: hsl((h + 160) % 360, 55, 66), sky: hsl((h + 200) % 360, 45, 70), ok: '#7fb069', warn: '#e8b04b', bad: '#e58a7e' };
+}
+var PALETTES = REAL.map(function (r) { return { id: r[0], name: r[1], group: r[2], theme: r[3], t: REALCOLOURS[r[0]].t, sample: false }; });
+SAMPLE.forEach(function (g) {
+  g.slice(1).sort(function (a, b) { return a[0].localeCompare(b[0]); }).forEach(function (e) {
+    PALETTES.push({ id: 'sample-' + e[0].toLowerCase().replace(/[^a-z]+/g, '-'), name: e[0], group: g[0], theme: 'dark', t: sampleTokens(e[1]), sample: true });
+  });
+});
+var TOTAL = PALETTES.length;
+var GROUPS = []; PALETTES.forEach(function (p) { if (GROUPS.indexOf(p.group) < 0) GROUPS.push(p.group); });
+var THEMEWORD = { dark: 'Dark', light: 'Dayside' };
+var KEYS = ['ground','panel','raised','sunken','hair','rule','bronze','text','dim','spice','on-spice','blue','on-blue','focus','gold','rust','sky','ok','warn','bad'];
+
+/* ---- state ---- */
+var st = { palette: null, theme: qs.get('theme') === 'light' ? 'light' : 'dark', q: qs.get('q') || '', showAll: qs.get('all') === '1', lost: null };
+var wanted = qs.get('palette');
+if (wanted) { if (PALETTES.some(function (p) { return p.id === wanted; })) st.palette = wanted; else st.lost = wanted; }
+function byId(id) { return PALETTES.filter(function (p) { return p.id === id; })[0] || null; }
+function chosen() { return byId(st.palette); }
+function inert(p) { return p.theme !== st.theme; }
+function shows() { var p = chosen(); return !!p && !inert(p); }
+/* in Dayside the list starts with the palettes that work there; Show all brings the Dark-only ones back */
+function hideInert() { return st.theme === 'light' && !st.showAll; }
+
+/* ---- apply: a palette recolours in its own theme only (the mock sets the tokens inline; the real page uses html[data-palette] and palettes.css) ---- */
+function applyAll() {
+  html.setAttribute('data-theme', st.theme);
+  KEYS.forEach(function (k) { html.style.removeProperty('--c-' + k); });
+  html.style.removeProperty('--c-glow');
+  /* the look's own colours, read before the palette is set: the strip of None shows them (they differ between Dark and Dayside) */
+  var cs = getComputedStyle(html); ['ground', 'panel', 'spice', 'gold'].forEach(function (k) { html.style.setProperty('--look-' + k, cs.getPropertyValue('--c-' + k)); });
+  var p = chosen();
+  if (p && !inert(p)) {
+    KEYS.forEach(function (k) { if (p.t[k]) html.style.setProperty('--c-' + k, p.t[k]); });
+    html.style.setProperty('--c-glow', 'color-mix(in srgb,' + p.t.spice + ' 28%,transparent)');
+    html.style.setProperty('--k-boost', '1.5');
+  } else html.style.removeProperty('--k-boost');
+}
+
+/* ---- filter: every word typed must be in the name or group; "Dayside" (or "light") finds the Dayside palettes. "Dark" is not a search word: it would match nearly all of them. ---- */
+function fold(s) { return String(s).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function hay(p) { return fold(p.name + ' ' + p.group + (p.theme === 'light' ? ' Dayside light' : '')); }
+function terms() { return fold(st.q).split(' ').filter(Boolean); }
+function matches(p) { var h = hay(p); return terms().every(function (t) { return h.indexOf(t) >= 0; }); }
+function visible() { return PALETTES.filter(function (p) { return (!hideInert() || !inert(p)) && matches(p); }); }
+function pinned() { var p = chosen(); return p && visible().indexOf(p) < 0 ? p : null; }
+function shorten(t) { t = t.trim(); return t.length > 24 ? t.slice(0, 24) + '…' : t; }
+function countLine(n) {
+  if (terms().length) return n ? n + ' of ' + TOTAL + ' palettes' : 'No palette matches “' + shorten(st.q) + '”. Clear the box to see all ' + TOTAL + '.';
+  return hideInert() ? n + ' of ' + TOTAL + ' palettes show in Dayside' : TOTAL + ' palettes';
+}
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function svgEl(d, lit) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.appendChild(p); return s; }
+function check() { return svgEl('M5 12.5l4.5 4.5L19 7.5'); }
+function bulbIcon(lit) { return svgEl(lit ? 'M12 4.5a5.2 5.2 0 0 0-3 9.5c.6.5.9 1.2.9 2v.5h4.2V16c0-.8.3-1.5.9-2a5.2 5.2 0 0 0-3-9.5zM9.5 18.5h5M10.5 21h3' : 'M12 3.5a6 6 0 0 0-3.4 10.9c.6.5.9 1.2.9 2v.6h5v-.6c0-.8.3-1.5.9-2A6 6 0 0 0 12 3.5zM9.5 18.5h5M10.5 21h3'); }
+/* the strip: page|panel split tile, accent, heading colour (colours set through the CSSOM, never a style attribute) */
+function stripEl(p) {
+  var s = el('span', 'sw'); s.setAttribute('aria-hidden', 'true');
+  var tile = el('i', 'tile'); tile.style.background = p ? 'linear-gradient(90deg,' + p.t.ground + ' 50%,' + p.t.panel + ' 50%)' : 'linear-gradient(90deg,var(--look-ground) 50%,var(--look-panel) 50%)'; s.appendChild(tile);
+  [p ? p.t.spice : 'var(--look-spice)', p ? p.t.gold : 'var(--look-gold)'].forEach(function (c) { var i = el('i'); i.style.background = c; s.appendChild(i); });
+  return s;
+}
+/* a tag only when it is information: a Dayside palette, or anything in Dayside (Dark only: not applied there) */
+function tagFor(p) { return (st.theme === 'light' || p.theme === 'light') ? THEMEWORD[p.theme] + ' only' : ''; }
+
+/* ---- header: the palette is named only while it is applied; otherwise the plain look (the menu and the picker say why) ---- */
+var bulb = $('#bulb'), btn = $('#theme-btn'), menu = $('#theme-menu');
+function header() {
+  bulb.replaceChildren(bulbIcon(st.theme === 'light'));
+  bulb.setAttribute('aria-label', 'Switch to ' + (st.theme === 'light' ? 'Dark' : 'Dayside'));
+  var p = chosen();
+  btn.replaceChildren(el('span', 'pre', 'Theme: '), document.createTextNode('Fremen' + (p && !inert(p) ? ' · ' + p.name : '')));
+  btn.setAttribute('aria-label', 'Theme: Fremen' + (p && !inert(p) ? ' · ' + p.name : '') + '. ' + (p && inert(p) ? 'Colours: ' + p.name + ' is chosen but shows in ' + THEMEWORD[p.theme] + ' only. ' : '') + 'Open the menu');
+}
+
+/* ---- the menu: Look, Dark / Dayside, Font and Motion are as they are today (drawn, inert here); Colours is "Choose colours..." and None ---- */
+var FIXED = [['Look', ['Fremen', 'Awakening', 'Sietch'], 0], ['Dark / Dayside', ['Follow the system', 'Dark', 'Dayside'], -1], ['Font', ['System', 'Dune Rise: headings'], 1], ['Motion', ['Full', 'Calm', 'Off'], 0]];
+function fixedGroup(title, values, on) {
+  var head = el('div', 'x-thg', title); head.setAttribute('role', 'presentation'); head.id = 'g-' + title.replace(/\W+/g, '');
+  var box = el('div'); box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', head.id);
+  values.forEach(function (v, i) {
+    var it = el('button'); it.type = 'button'; it.setAttribute('role', 'menuitemradio'); it.tabIndex = -1; it.setAttribute('data-fixed', title);
+    it.setAttribute('aria-checked', String(title === 'Dark / Dayside' ? v === (st.theme === 'dark' ? 'Dark' : 'Dayside') : i === on));
+    it.appendChild(el('span', 'x-thdot')).setAttribute('aria-hidden', 'true'); it.appendChild(el('span', 'x-thname', v));
+    box.appendChild(it);
+  });
+  return [head, box];
+}
+function nowText() { var p = chosen(); return p ? p.name + (inert(p) ? ' (shows in ' + THEMEWORD[p.theme] + ' only)' : '') : 'None, the look’s own colours'; }
+function buildMenu() {
+  menu.replaceChildren();
+  FIXED.slice(0, 2).forEach(function (g) { fixedGroup(g[0], g[1], g[2]).forEach(function (n) { menu.appendChild(n); }); });
+  var head = el('div', 'x-thg', 'Colours'); head.id = 'g-colours'; head.setAttribute('role', 'presentation'); menu.appendChild(head);
+  var box = el('div'); box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', 'g-colours'); menu.appendChild(box);
+  var open = el('button', 'choose'); open.type = 'button'; open.setAttribute('role', 'menuitem'); open.tabIndex = -1; open.id = 'open-cp'; open.setAttribute('aria-haspopup', 'dialog'); open.setAttribute('aria-describedby', 'menu-now');
+  open.appendChild(stripEl(chosen())); open.appendChild(el('span', 'x-thname', 'Choose colours…'));
+  var p = chosen(); open.appendChild(el('span', 'x-thtag', p ? p.name : 'None')); box.appendChild(open);
+  var now = el('span', 'vh', 'Now: ' + nowText()); now.id = 'menu-now'; box.appendChild(now);
+  var none = el('button'); none.type = 'button'; none.setAttribute('role', 'menuitemradio'); none.tabIndex = -1; none.setAttribute('data-pal', 'none'); none.setAttribute('aria-checked', String(!st.palette));
+  none.appendChild(el('span', 'x-thdot')).setAttribute('aria-hidden', 'true'); none.appendChild(el('span', 'x-thname', 'None (the look’s own)')); box.appendChild(none);
+  FIXED.slice(2).forEach(function (g) { fixedGroup(g[0], g[1], g[2]).forEach(function (n) { menu.appendChild(n); }); });
+  var dark = PALETTES.filter(function (p) { return p.theme === 'dark'; }).length, day = TOTAL - dark;
+  menu.appendChild(el('p', 'x-thnote', 'A palette applies in its own theme only: ' + dark + ' are dark, ' + day + ' are Dayside palettes (' + PALETTES.filter(function (p) { return p.theme === 'light'; }).map(function (p) { return p.name; }).join(', ') + ').'));
+}
+function items() { return Array.prototype.slice.call(menu.querySelectorAll('[role=menuitemradio], [role=menuitem]')); }
+function focusItem(list, i) { list.forEach(function (x) { x.tabIndex = -1; }); list[i].tabIndex = 0; list[i].focus(); try { list[i].scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+function openMenu(last) {
+  buildMenu(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  var l = items(); var at = last ? l.length - 1 : Math.max(0, l.findIndex(function (x) { return x.getAttribute('aria-checked') === 'true'; })); focusItem(l, at);
+}
+function closeMenu(back) { if (menu.hidden) return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); }
+btn.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openMenu(false); else closeMenu(true); });
+btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(false); } else if (e.key === 'ArrowUp') { e.preventDefault(); openMenu(true); } });
+bulb.addEventListener('click', function () { st.theme = st.theme === 'light' ? 'dark' : 'light'; sync(); });
+function sync() {
+  applyAll(); header(); syncMockbar();
+  if (!menu.hidden) { var keep = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-pal') || document.activeElement.id : null; buildMenu(); var again = keep && (menu.querySelector('[data-pal="' + keep + '"]') || menu.querySelector('#' + keep)); if (again) focusItem(items(), items().indexOf(again)); }
+  if (cp.open) fillA();
+}
+menu.addEventListener('click', function (e) {
+  var it = e.target.closest ? e.target.closest('[role=menuitemradio],[role=menuitem]') : null; if (!it) return;
+  if (it.id === 'open-cp') { closeMenu(false); openPicker(); return; }
+  var pal = it.getAttribute('data-pal');
+  if (pal) { st.palette = pal === 'none' ? null : pal; st.lost = null; sync(); return; }
+  if (it.getAttribute('data-fixed') === 'Dark / Dayside') { var v = it.textContent; if (v === 'Dark' || v === 'Dayside') { st.theme = v === 'Dark' ? 'dark' : 'light'; sync(); } }
+});
+menu.addEventListener('keydown', function (e) {
+  var k = e.key; var list = items(); var i = list.indexOf(document.activeElement);
+  if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') { e.preventDefault(); focusItem(list, k === 'Home' ? 0 : k === 'End' ? list.length - 1 : (i + (k === 'ArrowDown' ? 1 : -1) + list.length) % list.length); }
+  else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (list[i]) list[i].click(); }
+  else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+  else if (k === 'Tab') closeMenu(false);
+});
+document.addEventListener('click', function (e) { if (!e.target.isConnected) return; /* the menu was drawn again by this click */ if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) closeMenu(false); });
+
+/* ---- the picker: one listbox, None first, then the groups; options are aria-selected; arrows move the focus only ---- */
+var cp = $('#cp'), cpq = $('#cp-q'), cpClear = $('#cp-clear'), cpCount = $('#cp-count'), cpBody = $('#cp-body'), cpState = $('#cp-state'), cpAll = $('#cp-all'), cpAllWrap = $('#cp-allwrap');
+function option(p, none) {
+  var o = el('div', 'pc' + (p && inert(p) ? ' off' : '')); o.setAttribute('role', 'option'); o.tabIndex = -1; o.setAttribute('data-pal', p ? p.id : 'none');
+  o.setAttribute('aria-selected', String(p ? p.id === st.palette : !st.palette));
+  var nm = el('span', 'pc-name'); var label = el('span', 'nm', p ? p.name : 'None (the look’s own colours)'); label.id = 'o-' + (p ? p.id : 'none'); nm.appendChild(label); nm.appendChild(check());
+  o.setAttribute('aria-labelledby', label.id); o.appendChild(nm);
+  var tag = p ? tagFor(p) : '';
+  if (tag) { var t = el('span', 'pc-tag', tag); t.id = 't-' + p.id; o.appendChild(t); o.setAttribute('aria-describedby', t.id); }
+  o.appendChild(stripEl(p)); return o;
+}
+function section(title, list, flag) {
+  var sec = el('div', 'cp-sec'); sec.setAttribute('role', 'presentation');
+  var h = el('div', 'cp-gh'); h.setAttribute('role', 'presentation'); h.id = 'cpg-' + title.replace(/\W+/g, '');
+  h.appendChild(document.createTextNode(title + ' ')); if (flag) h.appendChild(el('span', 'mockflag', '(sample colours) ')); h.appendChild(el('span', 'n', '(' + list.length + ')')); sec.appendChild(h);
+  var grid = el('div', 'cp-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-labelledby', h.id);
+  list.forEach(function (p) { grid.appendChild(option(p)); }); sec.appendChild(grid); return sec;
+}
+var countTimer = null;
+function setCount(now) { var n = visible().length; var write = function () { cpCount.textContent = countLine(n); }; clearTimeout(countTimer); if (now) write(); else countTimer = setTimeout(write, 300); }
+function stateLine() {
+  var p = chosen(), text = '', label = '';
+  if (st.lost) text = 'Your saved colours (' + shorten(st.lost) + ') are no longer available. The look’s own colours are showing.';
+  else if (p && inert(p)) { text = p.name + ' is chosen. It shows in ' + THEMEWORD[p.theme] + '.'; label = 'Switch to ' + THEMEWORD[p.theme]; }
+  $('#cp-statetext').textContent = text; var b = $('#cp-statebtn'); b.hidden = !label; b.textContent = label; cpState.hidden = !text;
+}
+function chosenFoot() { var p = chosen(); $('#cp-chosen').replaceChildren(document.createTextNode('Chosen: '), el('b', '', p ? p.name : 'None')); }
+function fillA(focusPal, countNow) {
+  var vis = visible(), pin = pinned();
+  cpBody.replaceChildren();
+  var list = el('div'); list.id = 'cp-list'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Colours');
+  var nsec = el('div', 'cp-sec'); nsec.setAttribute('role', 'presentation'); var ngrid = el('div', 'cp-grid'); ngrid.style.marginTop = '12px'; ngrid.appendChild(option(null)); nsec.appendChild(ngrid); list.appendChild(nsec);
+  if (pin) list.appendChild(section('Still shown: your choice', [pin]));
+  GROUPS.forEach(function (g) { var items = vis.filter(function (p) { return p.group === g; }); if (items.length) list.appendChild(section(g, items, items[0].sample)); });
+  cpBody.appendChild(list);
+  if (terms().length && !vis.length) {
+    var empty = el('p', 'cp-empty'); empty.appendChild(el('span', '', hideInert() ? 'Nothing shows in Dayside under that name. Try Show all.' : 'Nothing matches.'));
+    var c = el('button', 'd-btn sm', 'Clear filter'); c.type = 'button'; c.addEventListener('click', function () { st.q = ''; cpq.value = ''; fillA(null, true); cpq.focus(); }); empty.appendChild(c); cpBody.appendChild(empty);
+  }
+  var dark = PALETTES.filter(function (p) { return p.theme === 'dark'; }).length;
+  cpBody.appendChild(el('p', 'cp-note', 'This choice is kept in this browser only. A palette shows in its own theme only (' + dark + ' Dark, ' + (TOTAL - dark) + ' Dayside). None puts the look’s own colours back.'));
+  var nInert = PALETTES.filter(inert).length;
+  cpAllWrap.hidden = st.theme !== 'light'; cpAll.checked = st.showAll; $('#cp-alltext').textContent = 'Show all (' + nInert + ' Dark only)';
+  cpClear.hidden = !st.q; stateLine(); chosenFoot(); setCount(countNow !== false);
+  setRoving(); if (focusPal) { var f = cpBody.querySelector('[data-pal="' + focusPal + '"]'); if (f) f.focus(); }
+}
+function opts() { return Array.prototype.slice.call(cpBody.querySelectorAll('[role=option]')); }
+function setRoving() { var l = opts(); var sel = l.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0] || l[0]; l.forEach(function (x) { x.tabIndex = x === sel ? 0 : -1; }); }
+function openPicker() { cpq.value = st.q; document.body.style.overflow = 'hidden'; fillA(null, true); if (!cp.open) cp.showModal(); var s = opts().filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0]; (s || cpq).focus(); }
+/* choose: the options are updated where they stand (no rebuild), unless the set shown changes because of the choice */
+function choose(id) {
+  var before = pinned() && pinned().id; st.palette = id === 'none' ? null : id; st.lost = null;
+  applyAll(); header(); syncMockbar();
+  var after = pinned() && pinned().id;
+  if (before !== after || hideInert()) { fillA(id, true); return; }
+  opts().forEach(function (x) { x.setAttribute('aria-selected', String(x.getAttribute('data-pal') === id)); x.tabIndex = x.getAttribute('data-pal') === id ? 0 : -1; });
+  stateLine(); chosenFoot();
+}
+cpBody.addEventListener('click', function (e) { var o = e.target.closest ? e.target.closest('[role=option]') : null; if (!o) return; choose(o.getAttribute('data-pal')); o.focus(); });
+cpq.addEventListener('input', function () { st.q = cpq.value; fillA(null, false); });
+cpClear.addEventListener('click', function () { st.q = ''; cpq.value = ''; fillA(null, true); cpq.focus(); });
+cpAll.addEventListener('change', function () { st.showAll = cpAll.checked; fillA(null, true); });
+$('#cp-statebtn').addEventListener('click', function () { var p = chosen(); if (p) { st.theme = p.theme; sync(); cpq.focus(); } });
+$('#cp-close').addEventListener('click', function () { cp.close(); });
+$('#cp-done').addEventListener('click', function () { cp.close(); });
+cp.addEventListener('cancel', function (e) { if (st.q) { e.preventDefault(); st.q = ''; cpq.value = ''; fillA(null, true); cpq.focus(); } }); /* Escape clears the filter first, the next press closes */
+cp.addEventListener('close', function () { st.q = ''; st.lost = null; cpq.value = ''; document.body.style.overflow = ''; btn.focus(); });
+/* a drag that starts in the filter and ends on the backdrop does not close the dialog: only a press that began on the backdrop does */
+var downOnBackdrop = false;
+cp.addEventListener('mousedown', function (e) { downOnBackdrop = e.target === cp; });
+cp.addEventListener('click', function (e) { if (e.target === cp && downOnBackdrop) cp.close(); downOnBackdrop = false; });
+/* Up and Down go to the card above or below in the same column (by where the cards are drawn); with no layout they go to the previous or next card */
+function vertical(list, i, dir) {
+  var r = list[i].getBoundingClientRect();
+  if (!r.height) return dir > 0 ? (i + 1) % list.length : i - 1;
+  var cx = r.left + r.width / 2;
+  var rects = list.map(function (x) { return x.getBoundingClientRect(); });
+  var cand = []; rects.forEach(function (q, j) { if (dir > 0 ? q.top > r.bottom - 2 : q.bottom < r.top + 2) cand.push(j); });
+  if (!cand.length) return dir > 0 ? 0 : -1;
+  var edge = dir > 0 ? Math.min.apply(null, cand.map(function (j) { return rects[j].top; })) : Math.max.apply(null, cand.map(function (j) { return rects[j].bottom; }));
+  var row = cand.filter(function (j) { return dir > 0 ? rects[j].top - edge < 3 : edge - rects[j].bottom < 3; });
+  var best = row[0]; row.forEach(function (j) { if (Math.abs(rects[j].left + rects[j].width / 2 - cx) < Math.abs(rects[best].left + rects[best].width / 2 - cx)) best = j; });
+  return best;
+}
+function moveTo(list, to) { list.forEach(function (x) { x.tabIndex = -1; }); list[to].tabIndex = 0; list[to].focus(); try { list[to].scrollIntoView({ block: 'nearest' }); } catch (er) {} }
+cp.addEventListener('keydown', function (e) {
+  var k = e.key;
+  if (e.target === cpq) { if (k === 'ArrowDown') { e.preventDefault(); setRoving(); var s = opts().filter(function (x) { return x.tabIndex === 0; })[0]; if (s) s.focus(); } return; }
+  var list = opts(); var i = list.indexOf(document.activeElement); if (i < 0) return;
+  if (k === 'Enter' || k === ' ') { e.preventDefault(); choose(list[i].getAttribute('data-pal')); return; }
+  var to;
+  if (k === 'Home') to = 0; else if (k === 'End') to = list.length - 1;
+  else if (k === 'ArrowRight') to = (i + 1) % list.length; else if (k === 'ArrowLeft') to = (i - 1 + list.length) % list.length;
+  else if (k === 'ArrowDown') to = vertical(list, i, 1); else if (k === 'ArrowUp') to = vertical(list, i, -1);
+  else { if (k.length === 1 && /[a-z0-9]/i.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey) cpq.focus(); return; }
+  e.preventDefault();
+  if (to < 0) { cpq.focus(); return; }
+  moveTo(list, to);
+});
+
+/* ---- the mock's own strip ---- */
+function syncMockbar() { Array.prototype.forEach.call(document.querySelectorAll('input[name=mtheme]'), function (r) { r.checked = r.value === st.theme; }); }
+Array.prototype.forEach.call(document.querySelectorAll('input[name=mtheme]'), function (r) { r.addEventListener('change', function () { st.theme = r.value; sync(); }); });
+if (qs.get('bare') === '1') document.body.classList.add('bare');
+sync();
+if (qs.get('menu') === '1') openMenu(false); else if (qs.get('open') === '1') openPicker();
+})();
+</script>
+</body>
+</html>
