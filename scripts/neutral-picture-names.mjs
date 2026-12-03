@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK = process.argv.includes('--check');
 const STEM = /^[0-9a-f]{12}$/;
-const stemOf = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+const fullOf = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 // JSON the way the manifests are written: one line per entry with ", " and ": " between the parts
@@ -63,12 +63,18 @@ function plan(kind, dir) {
   const textureNames = kind === 'item' ? null : Object.keys(m.textures);
   const byOld = new Map(); // current file name -> neutral file name
   const sums = new Map(); // neutral file name -> bytes
+  const fulls = new Map(); // neutral file name -> full sha256 (two pictures that share the 12 hex prefix must be the same picture)
   for (const old of [...new Set(holders.map((e) => e.file))].sort(cmp)) {
     const p = path.join(folder, old);
     if (!fs.existsSync(p)) { problems.push(dir + '/' + old + ' is named in the manifest but missing'); continue; }
     const bytes = fs.readFileSync(p);
-    const name = stemOf(bytes) + '.png';
+    const full = fullOf(bytes);
+    const name = full.slice(0, 12) + '.png';
+    if (fulls.has(name) && fulls.get(name) !== full) problems.push(dir + '/' + name + ': two different pictures share the 12 hex digit prefix; widen the name before going on');
+    const there = path.join(folder, name);
+    if (!byOld.has(name) && name !== old && fs.existsSync(there) && fullOf(fs.readFileSync(there)) !== full) problems.push(dir + '/' + name + ': a different picture already has this name');
     byOld.set(old, name);
+    fulls.set(name, full);
     sums.set(name, bytes.length);
   }
   const taken = new Set();
@@ -137,6 +143,8 @@ const sourcesDoc = {
 const sourcesText = '{\n' + Object.entries(sourcesDoc).map(([k, v]) => ' ' + JSON.stringify(k) + ': ' + (v && typeof v === 'object' ? '{\n' + Object.entries(v).map(([f, t]) => '  ' + JSON.stringify(f) + ': ' + oneLine(t)).join(',\n') + '\n }' : JSON.stringify(v))).join(',\n') + '\n}\n';
 writes.push({ file: sourcesPath, text: sourcesText, crlf: item.crlf });
 
+// every check comes before the first write or rename, so a refusal leaves nothing half-written
+if (problems.length) { for (const p of problems.slice(0, 20)) console.error(p); process.exit(1); }
 let stale = renames.length;
 for (const w of writes) {
   const text = w.crlf ? w.text.replace(/\n/g, '\r\n') : w.text;
@@ -144,7 +152,6 @@ for (const w of writes) {
   if (now !== text) { stale++; if (CHECK) console.error('not what a run writes: ' + path.relative(root, w.file)); }
   if (!CHECK && now !== text) fs.writeFileSync(w.file, text);
 }
-if (problems.length) { for (const p of problems.slice(0, 20)) console.error(p); process.exit(1); }
 if (CHECK) {
   if (renames.length) console.error(renames.length + ' picture files are not named by their content');
   if (stale) process.exit(1);

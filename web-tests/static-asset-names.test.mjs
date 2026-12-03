@@ -17,7 +17,8 @@ const RULES = [
   [/\bT_[A-Z][A-Za-z0-9]*_[A-Za-z0-9_]+/, 'a game texture identifier'],
   [/\.uasset\b|\.umap\b|\/Game\/[A-Z]/, 'a game-internal asset path'],
 ];
-const TEXT = /\.(md|json|csv|html|js|mjs|css|svg|txt)$/i;
+const TEXT = /\.(md|json|csv|html|js|mjs|css|svg|txt|map)$/i;
+const IMAGE = /\.(png|webp)$/i; // the only files that are not read as text; any other extension fails the scan until it is listed on purpose (fail closed)
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -54,7 +55,9 @@ test('the rule finds an extensionless identifier in a text, a name with or witho
 test('no file under internal/web/static/ is named with, or holds, a game-internal asset identifier (the item and row pictures included)', () => {
   const files = walk(staticDir);
   assert.ok(files.length > 2000, 'files found: ' + files.length); // the two picture folders alone hold about 1,950
-  const list = files.map((p) => ({ name: rel(p), text: TEXT.test(p) ? fs.readFileSync(p, 'utf8') : null }));
+  const unknown = files.filter((p) => !IMAGE.test(p) && !TEXT.test(p)).map(rel);
+  assert.deepEqual(unknown, [], 'a file of an unknown type is not scanned: list its extension in TEXT or IMAGE');
+  const list = files.map((p) => ({ name: rel(p), text: IMAGE.test(p) ? null : fs.readFileSync(p, 'utf8') }));
   assert.ok(list.some((f) => f.name.startsWith('item-pictures/map.json')) && list.some((f) => f.name.startsWith('row-pictures/map.json')), 'the two picture tables are checked as text');
   assert.deepEqual(hits(list), []);
 });

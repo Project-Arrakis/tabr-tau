@@ -367,7 +367,7 @@ func TestRowPictureMapIsWhatTheManifestSays(t *testing.T) {
 	}
 }
 
-// The notices name the folder, the manifest, the owner of the art and the removal on request; the page builds a file name in one place only, from a texture name of the table.
+// The notices name the folder, the manifest, the owner of the art and the removal on request; the page builds a file name in one place only, from a 12 hex digit picture name of the table.
 func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 	notice, err := os.ReadFile("../../docs/art-notice.md")
 	if err != nil {

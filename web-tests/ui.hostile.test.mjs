@@ -159,7 +159,7 @@ for (const [sub, sel, folder] of PICVIEWS) {
     const ui = await openPicView(sub);
     const srcs = [...ui.doc.querySelectorAll(sel)].map((i) => i.getAttribute('src'));
     assert.ok(srcs.length > 0, `${sub}: no picture was drawn, so the walk would not see the picture paths`);
-    for (const s of srcs) assert.ok(s.startsWith(folder) && /^[/A-Za-z0-9_.-]+\.png$/.test(s) && !s.includes('..'), `${sub}: ${s}`);
+    for (const s of srcs) assert.ok(s.startsWith(folder) && /^\/(?:item|row)-pictures\/[0-9a-f]{12}\.png$/.test(s), `${sub}: ${s}`);
     assertClean(ui.doc, sub);
     ui.dom.window.close();
   });
