@@ -174,6 +174,33 @@ func TestItemCatalogNoticeCountMatchesTheCatalog(t *testing.T) {
 	}
 }
 
+// The files of the data section "Stack sizes and cosmetic unlock ids" are numbered in the order they are listed: "Three files", then "A fourth file",
+// "A fifth file" and so on, with none repeated or out of order (audit TAU-D02-207, #1444).
+func TestCatalogDataSectionNumbersItsFilesInOrder(t *testing.T) {
+	const head = "## Stack sizes and cosmetic unlock ids"
+	i := strings.Index(Text, head)
+	if i < 0 {
+		t.Fatal("the section on stack sizes and cosmetic unlock ids is missing")
+	}
+	sec := Text[i+len(head):]
+	if j := strings.Index(sec, "\n## "); j >= 0 {
+		sec = sec[:j]
+	}
+	if !strings.Contains(sec, "Three files under `internal/catalog/`") {
+		t.Error("the section no longer opens with its three files; update this test with the numbering")
+	}
+	ordinals := regexp.MustCompile(`(?m)^A (\w+) file `).FindAllStringSubmatch(sec, -1)
+	want := []string{"fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"}
+	if len(ordinals) == 0 || len(ordinals) > len(want) {
+		t.Fatalf("found %d numbered files after the first three, want between 1 and %d", len(ordinals), len(want))
+	}
+	for k, m := range ordinals {
+		if m[1] != want[k] {
+			t.Errorf("file %d after the first three is called %q, want %q", k+1, m[1], want[k])
+		}
+	}
+}
+
 // The marker pictures in the Live Map's icon folder are counted in the notices and the README, and the 36 that are the game's own interface textures
 // (not copied from the console) are named as such, so adding a picture without updating the counts fails here (audit TAU-D01-1, #1324).
 func TestMarkerPictureCountsMatchTheFolder(t *testing.T) {

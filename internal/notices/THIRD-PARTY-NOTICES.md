@@ -513,7 +513,7 @@ Three files under `internal/catalog/` hold data that comes from the game's own i
   unlocks (`DT_ItemTableCustomizations`, `CustomizationItemStats.UnlockableCustomizations`); 694 entries naming 684 distinct customization ids.
   It holds ids only.
 
-A sixth file holds the specialization keystones of the game's own tracks (game 1.6.0.0, Steam build 26983797):
+A fourth file holds the specialization keystones of the game's own tracks (game 1.6.0.0, Steam build 26983797):
 
 - `internal/catalog/keystones.json` (added for #1379): for each of the five specializations, the 47 keystones the game's track asset lists (`DA_<Line>Track`, `m_Keystones`: 235 in all): the keystone's id (`m_UniqueIdentifier`, the name the save's keystone list uses), the level the track lists it at (`m_Level`) and the name the game shows for it (the English `m_Name` of the keystone's GUI data asset, read through the keystone asset's `m_GUIData`). The names are the game's own short text (235 entries, 73 distinct names); no description, artwork or other text is copied. It was read from the installed client with PakRead, read-only. It is shown read-only on the Specializations view, which lists the keystones of the selected specialization, earned or not; which keystones a save holds is the save's own list, not this file. `tools/keystonesgen` makes it.
 
@@ -525,7 +525,7 @@ A sixth file lists the emote items whose ability the game removed (game 1.6.0.0,
 
 - `internal/catalog/emote_no_ability.json` (added 2026-12-02): the template ids of the emote items whose row in the game's emote table (`DT_ItemTableEmotes`, `EmoteStats.EmoteAbilityRef`) names an ability package that is not in the installed client's file list; one id today. It holds template ids only, no names, text, images or code of the game. It is shown read-only as a note in Give item; `tools/emoteabilitygen` makes it.
 
-A fourth file holds vehicle data from the game's own vehicle tables (added in #401, 2026-10-27, game build 1.5.15.0):
+A seventh file holds vehicle data from the game's own vehicle tables (added in #401, 2026-10-27, game build 1.5.15.0):
 
 - `kit/gamedata/vehicles/vehicles.json` (until #555 `internal/catalog/vehicles.json`): for the seven classes of vehicle that appear in saves, the class's actor path, its slots, the game's named templates (tier and the module id of each
   slot) and one row per module id of those classes (slot, kind, grade, durability of a new module, health, fuel capacity, cargo slots and volume): 398 modules. It holds identifiers and
