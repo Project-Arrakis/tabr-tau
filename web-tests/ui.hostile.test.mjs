@@ -1097,6 +1097,7 @@ test('Skills: schools, rank pips, set rank (with and without paying), starter sk
   on.click('[data-skgrp="Other"]'); await on.settle();
   assert.equal(on.doc.querySelectorAll('#skout [role="radio"]').length, 0, 'a skill the catalog does not know cannot be given a rank');
   assert.ok(on.doc.querySelector('#skout').textContent.includes('Rank unknown'));
+  on.dom.window.close(); // a window left open keeps the page's poll timer, and with it the test process, alive
 });
 
 test('Research and Crafting: categories, filter, hostile names as text, and Unlock posts the right key', async () => {
