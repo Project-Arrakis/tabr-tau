@@ -1308,10 +1308,10 @@ async function playerSection(s) {
         { k: 'quality_level', label: 'Grade', f: (r) => html`<select data-item="${r.id}" data-field="quality" data-name="${itemName(r.template_id)}" aria-label="Grade of ${itemName(r.template_id)}">${[0, 1, 2, 3, 4, 5].map((n) => html`<option ${n == r.quality_level ? 'selected' : ''}>${n}</option>`)}</select>` },
         { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) },
         { k: 'durability', label: 'Durability', f: (r) => (r.durability == null ? '' : Number(r.durability).toFixed(1) + (r.max_durability ? ' / ' + Number(r.max_durability).toFixed(0) : '')) },
-        { k: 'augments', label: 'Augments', f: (r) => (r.augments || []).map((a) => html`<span class="tag" title="${a.name}${a.quality == null ? '' : ' (quality ' + a.quality + ')'}">${itemName(a.name)}</span>`) }], rows,
+        { k: 'augments', label: 'Augments', f: (r) => (r.augments || []).map((a) => r.aug_limit ? html`<button class="tag aug-tag" data-act="augTag" data-id="${r.id}" title="${a.name}${a.quality == null ? '' : ' (quality ' + a.quality + ')'}: edit the augments of ${itemName(r.template_id)}" aria-label="Edit the augments of ${itemName(r.template_id)}: ${itemName(a.name)}">${itemName(a.name)}</button>` : html`<span class="tag" title="${a.name}${a.quality == null ? '' : ' (quality ' + a.quality + ')'}">${itemName(a.name)}</span>`) }], rows,
         { actions: (r) => html`${r.aug_limit ? html`<button class="b sec sm d-btn sm" data-act="augEdit" data-id="${r.id}">Augments</button>` : ''}<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}">Delete</button>`, empty: terms.length ? 'No item in this group matches the filter.' : 'Nothing in this group.' })}
       ${about('inventory.card', 'Inventory', html`<p class="mut">The fill actions (Fill hydration, Fill blood sacks, Refill Literjons, Fill all liquids) are on Character &gt; Overview. <button class="b sec sm d-btn sm" data-goto="character:overview">Go to Character</button></p>`)}</div>`;
-    const augCard = augItem ? html`<div class="card d-panel"><h3>Augments: ${itemName(augItem.template_id)}</h3>
+    const augCard = augItem ? html`<div class="card d-panel" id="augcard"><h3>Augments: ${itemName(augItem.template_id)}</h3>
       <p class="mut">Holds up to ${augItem.limit}.</p>
       ${augBlock('au', augItem, augItem.applied.map((a) => a.id), 'augG')}
       <div class="row"><label><input type="checkbox" id="augU" checked> Also unlock the augment slots (specialization keystones)</label>
@@ -4129,6 +4129,18 @@ async function baseInvCard(d) {
 
 // the one request of Add XP; the handler spAddCC checks the number first (#1032). Not a handler of the table: a button reaches it only through spAddCC.
 const specXpSend = (d) => act(async () => { const r = await api('/api/player/specs/xp', { track: d.t, amount: +val('spx' + d.t) }); toast(`${d.t}: ${Number(r.before).toLocaleString()} → ${Number(r.after).toLocaleString()} XP, level ${Math.floor(r.level)}` + NOT_SAVED); }, null);
+// #1468: the Augments card of an inventory item is above the list. A redraw that keeps the place (render('scroll')) leaves the page where it was, so pressing Augments, or an augment of the item, seemed to do
+// nothing. askReveal(augReveal) brings the card into view once, after the draw, and puts the focus on its first control unless the focus is already inside it. With the system's reduced motion the move is
+// at once, not smooth. Nothing is written or asked of the server.
+const augReveal = () => {
+  const card = $('#augcard');
+  if (!card) return;
+  const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  if (card.contains(document.activeElement)) return;
+  const first = card.querySelector('select:not(:disabled), input:not(:disabled), button:not(:disabled)');
+  if (first) first.focus({ preventScroll: true });
+};
 const A = {
   retry: () => render(true),
   askOk: () => { if (tooSoon()) return; if (askState && askState.typed && $('#atype').value.trim().toLowerCase() !== askState.typed.toLowerCase()) return; endAsk(true); }, // the typed word is checked here too, not only by the disabled button
@@ -4182,7 +4194,8 @@ const A = {
   }, null),
   intel: () => act(async () => { const r = await api('/api/player/intel', { amount: +val('intelAmt') }); toast(r.applied ? `Intel ${Number(r.before).toLocaleString()} → ${Number(r.after).toLocaleString()}` + (r.capped ? ' (capped at 2,779)' : '') + NOT_SAVED : 'Intel is already at the cap (2,779).'); }, null),
   teleport: () => act(async () => { const body = { x: +val('tx'), y: +val('ty'), z: +val('tz') }; if (val('tdyaw') !== '') body.yaw = +val('tdyaw'); const pick = GO.pick === null ? null : TD[GO.pick]; if (pick && pick.map) body.map = pick.map; else if (val('tmap') !== '') body.map = val('tmap'); const r = await api('/api/player/teleport', body); goClear(); toast(r.message || ('Teleport set' + NOT_SAVED), r.warn ? 'part' : false, 15000); return r; }, null),
-  augEdit: (d) => act(async () => { const r = await api('/api/items/augment-options', { item_id: +d.id }); r.options.forEach((o) => AUG_NAMES.set(o.id, o.name)); augItem = { ...r, item_id: +d.id }; render('scroll'); }, null, false),
+  augEdit: (d) => act(async () => { const r = await api('/api/items/augment-options', { item_id: +d.id }); r.options.forEach((o) => AUG_NAMES.set(o.id, o.name)); augItem = { ...r, item_id: +d.id }; askReveal(augReveal); render('scroll'); }, null, false),
+  augTag: (d) => A.augEdit(d), // an augment shown in the row of an item that takes augments: the same as the Augments button of the row (#1468)
   augCancel: () => { augItem = null; render(true); },
   augApply: (d) => act(async () => { const r = await api('/api/items/augment', { item_id: +d.id, augments: augPicked('au', augItem.limit), grade: +val('augG'), unlock_slots: $('#augU').checked }); augItem = null; if (r.changed === false) { const t = String(r.note || 'Nothing was changed.'); toast(t, 'note', toastMs(t)); } else toast(`Augments set (${r.augments})` + (r.slotsUnlocked ? `, ${r.slotsUnlocked} slot keystones unlocked` : '') + NOT_SAVED); }, null), // an answer that says nothing changed (the item already had these augments) is a note, not a success, and nothing is waiting to be saved (#1428)
   queueAdd: () => { let t; try { t = needItem('gt'); } catch (e) { return toast(e.message, 'err'); } const e = { template_id: t, quantity: Math.max(1, +val('gq') || 1), quality: +val('gg') }; const ids = augPicked('ga', 3); if (ids.length) { e.augments = ids; e.grade = +val('gag'); } giveQueue.push(e); keepQueue(); render('scroll'); },
