@@ -698,6 +698,11 @@ func (o *Ops) GiveToInventory(a Args) (any, error) {
 	if err := o.requireBaseContainer(inv); err != nil {
 		return nil, err
 	}
+	if typed, err := o.typedBoxInventory(inv); err != nil {
+		return nil, err
+	} else if typed { // a type-restricted box (game 1.6.0.0) takes only certain items and the editor does not know which (#1408): nothing is put into it
+		return nil, apierr.New(apierr.ErrBadArgument, "This box takes only certain items (ammunition, components, medicine, ores, sand or schematics), and the editor does not know which yet, so it does not add items to it. Nothing was changed.")
+	}
 	var out giveOutcome
 	suffix := fmt.Sprintf("to container %d", inv)
 	if _, err := o.S.Mutate(fmt.Sprintf("Give %s x %s %s", commas(qty), itemLabel(tmpl), suffix), func(m *save.Mut) (e error) {
