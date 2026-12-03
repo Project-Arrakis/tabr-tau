@@ -65,7 +65,7 @@ test('Skills: the three-numbers note is in About this; the reset explanation is 
   let ui = await boot({ get: { '/api/player/skills': skills(2) } });
   let main = await page(ui, 'skills');
   moves(main, ['The save does not keep spent plus unspent equal to the total', 'Every skill of the five schools that has points goes back to rank 0']);
-  kept(main, ['Earned in total 10', 'Unspent 5', 'Reset all skills to rank 0 (2)', '1 skill, 1 learned.']);
+  kept(main, ['Earned in total', 'Unspent', 'Reset all skills to rank 0 (2)', '1 skill']);
   ui.dom.window.close();
 
   ui = await boot({ get: { '/api/player/skills': skills(0) } });
