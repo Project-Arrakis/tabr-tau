@@ -27,6 +27,7 @@
   const HEX = /^#[0-9a-fA-F]{6}$/;
   const ID = /^[a-z0-9-]{1,24}$/;
   const SAVED_ID = /^p[0-9]{1,6}$/;
+  const FP = /^[0-9a-f]{1,14}$/;
   const TEXT_OK = /^[\p{L}\p{N} .,'&()+!?-]*$/u;
   const TEXT_BAD = /(url\s*\(|javascript\s*:|expression\s*\()/i;
   const VALUE_BAD = /(url\s*\(|javascript|expression|[;{}<>\\/@])/i; // a last check on every value before it reaches a style
@@ -159,6 +160,9 @@
     const sw = fillOf(c.accent, (v) => Math.min(ratio(v, ground), ratio(v, panel)) >= 3.05);
     const onBlue = label(blue);
     const onSw = label(sw);
+    const moves = [];
+    if (blue !== c.accent) moves.push({ from: c.accent, to: blue });
+    else if (sw !== c.accent) moves.push({ from: c.accent, to: sw });
     if (blue !== c.accent) notes.push('The accent as a button fill moved from ' + c.accent + ' to ' + blue + ' so that a label holds on it.');
     if (sw !== c.accent) notes.push('The accent as a switch moved from ' + c.accent + ' to ' + sw + ' for contrast against the page and the panel.');
     const go = lift(c.secondary, surfs, 5, dir);
@@ -208,7 +212,7 @@
     add('focus', 'Focus ring', minOn(focus, surfs), 3, { ovr: 'focus' });
     add('status', 'Status colours (OK, warning, error, info)', Math.min(minOn(ok, surfs), minOn(warn, surfs), minOn(bad, surfs), minOn(sky, surfs)), 4.5, {});
     add('inks', 'The game\u2019s board and category inks on the page and panels', Math.min.apply(null, BOARD_INKS[light ? 'light' : 'dark'].map((k) => minOn(k, surfs))), 3, {});
-    return { tokens, checks, notes, ok: checks.every((k) => k.pass), colorScheme: light ? 'light' : 'dark' };
+    return { tokens, checks, notes, moves, ok: checks.every((k) => k.pass), colorScheme: light ? 'light' : 'dark' };
   }
   // what a preview shows when the skin has no colours of its own: the standard look's colours, so that a preview never inherits the skin on the page behind it
   const STD_TOK = {
@@ -376,6 +380,16 @@
   }
   const exportText = (skin) => JSON.stringify({ format: 'tau-skin', version: 1, name: skin.name, author: skin.author, description: skin.description, colours: skin.colours, type: skin.type, shape: skin.shape }, null, 2);
   const same = (a, b) => exportText(a) === exportText(b);
+  // a short fingerprint of a skin, to notice that a saved profile is no longer what it was (change detection only, not a security measure: a 53-bit hash of the exported text, as lower-case hex)
+  const fingerprint = (skin) => {
+    const t = exportText(skin);
+    let h1 = 0xdeadbeef;
+    let h2 = 0x41c6ce57;
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  };
 
   /* ---- storage (every call in a try: where storage is off, a skin lasts until the page is closed) ---- */
   const readKey = (key, cap) => {
@@ -399,7 +413,16 @@
     if (L && typeof L.theme === 'function') { try { return L.theme() === 'light' ? 'light' : 'dark'; } catch (e) { /* fall through */ } }
     try { return root.matchMedia && root.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; }
   };
-  let current = { id: 'std', skin: standardSkin('dark') };
+  // the origin of an unsaved variant: { id, fp } of the saved profile it was opened from and a fingerprint of that profile as it was then; exactly these two keys, else none
+  const fromOk = (f) => (isObj(f) && Object.keys(f).length === 2 && own(f, 'id') && own(f, 'fp') && typeof f.id === 'string' && SAVED_ID.test(f.id) && typeof f.fp === 'string' && FP.test(f.fp) ? { id: f.id, fp: f.fp } : null);
+  // the record of the skin on the page: { id, skin } and, kept beside an unsaved variant, from; an origin that is not valid is dropped (the skin is still read)
+  const activeRecord = (o) => {
+    if (!isObj(o) || Object.keys(o).some((k) => k !== 'id' && k !== 'skin' && k !== 'from') || !own(o, 'skin')) return null;
+    const rec = record(own(o, 'id') ? { id: o.id, skin: o.skin } : { skin: o.skin });
+    if (rec) rec.from = own(o, 'from') ? fromOk(o.from) : null;
+    return rec;
+  };
+  let current = { id: 'std', skin: standardSkin('dark'), from: null };
   let memNext = 1; // the least number a new saved id may have: an id that was used once is never used again (also kept in the list, so that it survives a delete)
   const idNum = (id) => Number(id.slice(1));
   const maxId = (list) => list.reduce((m, r) => Math.max(m, idNum(r.id)), 0);
@@ -426,34 +449,38 @@
   // the skin kept in the browser, or the standard look when there is none or it cannot be read (the key is then removed)
   const load = () => {
     const raw = readKey(KEYS.active, MAX_BYTES + 512);
-    if (raw === null) return { id: 'std', skin: standardSkin(theme()) };
+    if (raw === null) return { id: 'std', skin: standardSkin(theme()), from: null };
     const o = raw ? parse(raw) : undefined;
-    const rec = o === undefined ? null : record(o);
-    if (!rec || isStd(rec.skin)) { forget(KEYS.active); return { id: 'std', skin: standardSkin(theme()) }; }
-    return { id: normId(rec.skin, rec.id), skin: rec.skin };
+    const rec = o === undefined ? null : activeRecord(o);
+    if (!rec || isStd(rec.skin)) { forget(KEYS.active); return { id: 'std', skin: standardSkin(theme()), from: null }; }
+    const id = normId(rec.skin, rec.id);
+    return { id, skin: rec.skin, from: id === null ? rec.from : null };
   };
-  const reload = () => { try { current = load(); } catch (e) { current = { id: 'std', skin: standardSkin(theme()) }; } repaint(); };
+  const reload = () => { try { current = load(); } catch (e) { current = { id: 'std', skin: standardSkin(theme()), from: null }; } repaint(); };
   reload();
 
   // what is on the page now: { id, skin } (a copy); id is 'std', a preset id, a saved id or null (a changed skin that is not saved)
-  const active = () => ({ id: current.id, skin: clone(current.skin) });
+  // from is { id, fp } for an unsaved variant of a saved profile (see fromOk), else null
+  const active = () => ({ id: current.id, skin: clone(current.skin), from: current.from ? { id: current.from.id, fp: current.from.fp } : null });
   // put a skin on the page and keep it; the skin goes through the reader first. Returns { ok, errors, stored }
-  function setActive(skin, id) {
+  // from (optional): { id, fp } of the saved profile an unsaved variant was opened from; it is kept (and stored) with the skin only when the skin is not a profile itself
+  function setActive(skin, id, from) {
     const r = validateValue(skin);
     if (!r.ok) return { ok: false, errors: r.errors, stored: false };
     const rid = normId(r.skin, id);
     let stored = true;
-    if (isStd(r.skin)) { current = { id: 'std', skin: standardSkin(theme()) }; forget(KEYS.active); } else {
-      current = { id: rid, skin: r.skin };
-      stored = writeKey(KEYS.active, JSON.stringify({ id: rid, skin: r.skin }));
+    if (isStd(r.skin)) { current = { id: 'std', skin: standardSkin(theme()), from: null }; forget(KEYS.active); } else {
+      const fr = rid === null ? fromOk(from) : null;
+      current = { id: rid, skin: r.skin, from: fr };
+      stored = writeKey(KEYS.active, JSON.stringify(fr ? { id: rid, skin: r.skin, from: fr } : { id: rid, skin: r.skin }));
     }
     repaint(); announce();
     return { ok: true, errors: [], stored };
   }
   // back to the standard look; the saved profiles are kept
-  function reset() { current = { id: 'std', skin: standardSkin(theme()) }; forget(KEYS.active); repaint(); announce(); }
+  function reset() { current = { id: 'std', skin: standardSkin(theme()), from: null }; forget(KEYS.active); repaint(); announce(); }
   // the id of the skin on the page when its profile has been deleted: the skin stays, it is no longer a saved profile
-  function detach() { if (current.id !== 'std') { current = { id: null, skin: current.skin }; if (!isStd(current.skin)) writeKey(KEYS.active, JSON.stringify({ id: null, skin: current.skin })); } }
+  function detach() { if (current.id !== 'std') { current = { id: null, skin: current.skin, from: null }; if (!isStd(current.skin)) writeKey(KEYS.active, JSON.stringify({ id: null, skin: current.skin })); } }
 
   // the saved profiles: [{ id, skin }], at most 12; an entry that does not pass the reader, repeats an id or a name, or uses a built-in name is dropped; the rest is kept
   function loadProfiles() {
@@ -513,11 +540,11 @@
     if (e.key !== null && e.key !== KEYS.active) return;
     reload(); announce();
   });
-  doc.addEventListener('taulook', () => { if (current.id === 'std') current = { id: 'std', skin: standardSkin(theme()) }; repaint(); announce(); });
+  doc.addEventListener('taulook', () => { if (current.id === 'std') current = { id: 'std', skin: standardSkin(theme()), from: null }; repaint(); announce(); });
 
   root.TauSkin = Object.freeze({
     KEYS, MAX_BYTES, MAX_PROFILES, MAX_LIST_BYTES, PRESETS, PRESET_IDS, OVR, BODY_FONTS, HEAD_FONTS, DENSITY, SHADOW, ALLOWED, COLOUR_KEYS, SHAPE_KEYS,
     validate, validateValue, exportText, same, derive, shapeTokens, paint, isStd, builtinName, nameKey, standard: standardSkin, ratio, clone, theme,
-    RULES: Object.freeze({ FILL_HOVER, WARN_HOVER, FLASH }), active, setActive, reset, detach, loadProfiles, saveProfiles, nextId, shows: () => shows,
+    fingerprint, RULES: Object.freeze({ FILL_HOVER, WARN_HOVER, FLASH }), active, setActive, reset, detach, loadProfiles, saveProfiles, nextId, shows: () => shows,
   });
 })(window);

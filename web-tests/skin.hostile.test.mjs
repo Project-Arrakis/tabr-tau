@@ -1021,3 +1021,50 @@ test('the capitals of a skin do not leak into the studio: the preset names and t
   assert.ok(css.includes('.ss-dlg .ss-pv[data-skin-caps="on"] :is(h1,h2,h3,h4){text-transform:uppercase}'), 'and shows them when it does');
   assert.ok(css.includes('html[data-skin-caps="on"] :is(h1,h2,h3,h4){text-transform:uppercase}'), 'the page rule is still there');
 });
+
+// ---- the delta review of PR 1484 ----
+test('the origin of an unsaved variant is kept beside it: bounded, validated, dropped when it is not exactly { id, fp } of a saved id, and it survives a reload', () => {
+  const p = page();
+  const T = p.T;
+  const saved = { ...good(), name: 'Mine' };
+  assert.equal(T.saveProfiles([{ id: 'p1', skin: saved }]).ok, true);
+  const fp = T.fingerprint(saved);
+  assert.match(fp, /^[0-9a-f]{1,14}$/);
+  assert.notEqual(T.fingerprint({ ...saved, name: 'Mine too' }), fp, 'a changed skin has another fingerprint');
+  assert.equal(T.fingerprint(JSON.parse(JSON.stringify(saved))), fp, 'and the same skin the same one');
+  const changed = { ...saved, shape: { ...saved.shape, radius: 9 } };
+  assert.equal(T.setActive(changed, 'p1', { id: 'p1', fp }).ok, true);
+  assert.equal(T.active().id, null, 'a changed copy is not the profile');
+  assert.deepEqual(plain(T.active().from), { id: 'p1', fp });
+  assert.deepEqual(plain(JSON.parse(p.store.getItem('tauSkin')).from), { id: 'p1', fp });
+  // a reload (another page over the same storage) keeps it
+  const q = page({ store: { tauSkins: p.store.getItem('tauSkins'), tauSkin: p.store.getItem('tauSkin') } });
+  assert.equal(q.T.active().id, null);
+  assert.deepEqual(plain(q.T.active().from), { id: 'p1', fp });
+  q.w.close();
+  // an origin that is not exactly that is dropped, the skin is still read
+  const bads = [{ id: 'p1' }, { fp: 'ab' }, { id: 'p1', fp: 'zz' }, { id: 'p1', fp: 'A1' }, { id: 'p1', fp: 'a'.repeat(15) }, { id: 'x1', fp: 'ab' }, { id: 'std', fp: 'ab' }, { id: 'dust-line', fp: 'ab' }, { id: '__proto__', fp: 'ab' },
+    { id: 'p1', fp: 'ab', extra: 1 }, { id: 5, fp: 'ab' }, { id: 'p1', fp: 5 }, 'p1', 5, null, [], {}, [{ id: 'p1', fp: 'ab' }]];
+  for (const bad of bads) {
+    const h = page({ store: { tauSkin: JSON.stringify({ id: null, skin: changed, from: bad }) } });
+    assert.equal(h.T.active().skin.name, 'Mine', JSON.stringify(bad));
+    assert.equal(h.T.active().from, null, 'dropped: ' + JSON.stringify(bad));
+    h.w.close();
+  }
+  // a key beside id, skin and from still refuses the whole record
+  const x = page({ store: { tauSkin: JSON.stringify({ id: null, skin: changed, from: { id: 'p1', fp }, extra: 1 }) } });
+  assert.equal(x.T.active().id, 'std');
+  x.w.close();
+  // an origin is kept only with a skin that is not a profile: a skin that is the profile has none, and Reset clears it
+  assert.equal(T.setActive(saved, 'p1', { id: 'p1', fp }).ok, true);
+  assert.equal(T.active().id, 'p1');
+  assert.equal(T.active().from, null);
+  assert.equal(JSON.parse(p.store.getItem('tauSkin')).from, undefined);
+  T.setActive(changed, null, { id: 'p1', fp });
+  T.reset();
+  assert.equal(T.active().from, null);
+  T.setActive(changed, null, { id: 'p1', fp });
+  T.detach();
+  assert.equal(T.active().from, null, 'a deleted profile is no origin');
+  p.w.close();
+});

@@ -333,7 +333,9 @@
   function refresh() { updatePreview(); updateGate(); updateButtons(); }
   // the saved profile a draft was opened from, as it was then ({ id, skin }): kept when the draft is applied without Save (which makes it an unsaved variant), so that Save can write it back to its profile, and so that a
   // change made to that profile in another window since is noticed before it is written over
-  const originOf = (id) => { const r = id ? S.saved.find((x) => x.id === id) : null; return r ? { id, skin: clone(r.skin) } : null; };
+  // origin is { id, fp }: the id of the saved profile and a fingerprint of it as it was then (see TauSkin.fingerprint); it also lives with the skin on the page, so that it survives closing the studio and a reload
+  const isSavedId = (id) => typeof id === 'string' && id !== 'std' && T.PRESET_IDS.indexOf(id) < 0;
+  const originOf = (id) => { const r = isSavedId(id) ? S.saved.find((x) => x.id === id) : null; return r ? { id, fp: T.fingerprint(r.skin) } : null; };
   // the saved profile a Save writes to: the draft's own id, or the one it was opened from; null means a new profile
   const saveTarget = () => { const id = S.draftId !== null ? S.draftId : (S.origin ? S.origin.id : null); return id !== null && S.saved.some((x) => x.id === id) ? id : null; };
   function loadDraft(skin, id) { S.origin = originOf(id); S.draft = clone(skin); S.draftId = id; syncMeta(); syncColours(); syncType(); refresh(); }
@@ -367,7 +369,7 @@
     // and so is a saved profile that has been changed and applied without Save: it is an unsaved variant, the saved profile stays as it was saved
     const base = S.draftId === 'std' ? { skin: T.standard(S.theme) } : (T.PRESETS.find((p) => p.id === S.draftId) || S.saved.find((p) => p.id === S.draftId));
     if (base && !same(S.draft, base.skin)) S.draftId = null;
-    const r = T.setActive(S.draft, S.draftId);
+    const r = T.setActive(S.draft, S.draftId, S.origin);
     if (!r.ok) { say('Not applied: ' + r.errors[0].msg); return false; }
     takeActive();
     if (!same(S.draft, S.applied.skin)) { S.draft = clone(S.applied.skin); syncMeta(); } // the reader writes a name in its normal form
@@ -375,8 +377,9 @@
     return r;
   }
   function doApply(source) {
-    const moved = S.draft.colours.custom && T.derive(S.draft).notes.length ? ' Some colours were moved a little for contrast; the Colours tab lists them.' : '';
-    const kept = (r, extra) => (r.stored ? S.draft.name + ' is on the page.' + extra + moved : S.draft.name + ' is on the page for this page view only: this browser does not allow it to be kept.' + moved);
+    // said of the draft that was applied (read after it is loaded), and only when the accent was moved where it fills a button or a switch: the usual lift of the accent as text is not news
+    const movedText = () => { const m = S.draft.colours.custom ? T.derive(S.draft).moves : []; return m.length ? ' The accent was moved from ' + m[0].from + ' to ' + m[0].to + ' where it fills a button or a switch, for contrast; the Colours tab lists it.' : ''; };
+    const kept = (r, extra) => (r.stored ? S.draft.name + ' is on the page.' + extra + movedText() : S.draft.name + ' is on the page for this page view only: this browser does not allow it to be kept.' + movedText());
     if (source) { loadDraft(source.skin, source.id); const r = applyDraft(); if (r) say(kept(r, ' To change it, use the Colours or Type and shapes tab, then Save profile under your own name.')); return; }
     if (aria($('apply'))) { say(!gateState.ok ? 'Fix the failed contrast checks first.' : fieldProblem() || 'There is nothing new to apply.'); return; }
     const r = applyDraft();
@@ -394,7 +397,7 @@
     const skin = read.skin;
     const tid = saveTarget();
     const cur = tid ? S.saved.find((p) => p.id === tid) : null;
-    if (cur && S.origin && S.origin.id === tid && !same(cur.skin, S.origin.skin)) { // another window changed this profile since it was opened here: do not write over that
+    if (cur && S.origin && S.origin.id === tid && T.fingerprint(cur.skin) !== S.origin.fp) { // another window changed this profile since it was opened here: do not write over that
       say('Not saved: "' + cur.skin.name + '" was changed in another window after you opened it here, and saving would write over that change. Use Duplicate to keep your version under a new name, or open the profile again.' + nt);
       return;
     }
@@ -406,10 +409,10 @@
     const r = T.saveProfiles(next);
     if (!r.ok && !r.blocked) { say('Not saved: ' + r.error + nt); return; }
     listBlocked = !!r.blocked;
-    S.saved = next; S.draftId = id; S.draft = clone(skin); S.origin = { id, skin: clone(skin) };
+    S.saved = next; S.draftId = id; S.draft = clone(skin); S.origin = { id, fp: T.fingerprint(skin) };
     if (S.applied.id === id || (S.applied.id === null && same(skin, S.applied.skin))) T.setActive(skin, id); // the skin on the page becomes this profile
     takeActive(); renderSaved(); updateShowLine(); updateCards(); syncMeta(); updateButtons();
-    say((r.blocked ? 'Saved "' + skin.name + '" for this page view only: this browser does not allow profiles to be kept. Use Export JSON to keep a copy.' : own >= 0 ? 'Saved "' + skin.name + '".' : 'Saved "' + skin.name + '" as a new profile. It is listed on the Skin presets tab.') + gone + nt);
+    say((r.blocked ? 'Saved "' + skin.name + '" for this page view only: this browser does not allow profiles to be kept. Use Export JSON to keep a copy.' : own >= 0 ? 'Saved "' + skin.name + '"' + (cur && cur.skin.name !== skin.name ? ', replacing "' + cur.skin.name + '"' : '') + '.' : 'Saved "' + skin.name + '" as a new profile. It is listed on the Skin presets tab.') + gone + nt);
   }
   // "X (copy)" within the length of a name, cut by whole characters (a pair of code units is one character) and never the same as X
   const cut = (n, room) => { let out = ''; for (const ch of n) { if ((out + ch).length > room) break; out += ch; } return out; };
@@ -584,8 +587,8 @@
     S.theme = T.theme();
     // the standard look follows the theme; a draft that was changed from it is the user's work and stays (the state line then says it has changes)
     const plain = S.draftId === 'std' && same(S.draft, T.standard(before));
-    if (S.applied && S.applied.id === 'std') S.applied = { id: 'std', skin: T.standard(S.theme) };
-    if (plain) { S.draft = clone(S.applied.skin); syncMeta(); syncColours(); }
+    if (S.applied && S.applied.id === 'std') S.applied = { id: 'std', skin: T.standard(S.theme), from: null };
+    if (plain) { S.draft = T.standard(S.theme); syncMeta(); syncColours(); } // the standard look of the new theme, whatever is on the page now
     renderPresets(); renderSaved(); updateShowLine(); updatePreview(); updateGate(); updateButtons();
   }
   function escape(e) {
@@ -609,7 +612,7 @@
     if (!dlg.open) {
       if (!loaded || stale) { S.saved = T.loadProfiles(); loaded = true; stale = false; }
       takeActive();
-      S.draft = clone(S.applied.skin); S.draftId = S.applied.id; S.origin = originOf(S.applied.id); S.confirmId = null; S.json = null;
+      S.draft = clone(S.applied.skin); S.draftId = S.applied.id; S.origin = isSavedId(S.applied.id) ? { id: S.applied.id, fp: T.fingerprint(S.applied.skin) } : S.applied.from; S.confirmId = null; S.json = null;
       $('jx').hidden = true; $('export').setAttribute('aria-expanded', 'false'); $('import').setAttribute('aria-expanded', 'false'); $('ask').hidden = true; pending = null; $('msg').textContent = '';
       renderAll();
     }

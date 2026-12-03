@@ -931,7 +931,7 @@ test('colours that were moved for contrast are listed on the Colours tab, and ap
   assert.equal(p.disabled('ss-apply'), false, 'a moved accent is not a refusal');
   p.click(p.$('ss-apply'));
   await p.wait();
-  assert.match(p.text('ss-msg'), /moved a little for contrast/);
+  assert.match(p.text('ss-msg'), /The accent was moved from #2a5cab to #[0-9a-f]{6}/);
 });
 
 test('Duplicate of a name of the full length gives a different name that fits, and never cuts a pair of code units', () => {
@@ -949,4 +949,119 @@ test('Duplicate of a name of the full length gives a different name that fits, a
     assert.match(dup, /\(copy( 2)?\)$/);
   }
   assert.equal(p.$('ss-name').value, 'Short name (copy)');
+});
+
+// ---- the delta review of PR 1484 ----
+const ONE = () => JSON.parse(MANY(1)).profiles[0].skin; // the skin of the saved profile p1 "Saved A"
+
+test('the profile a draft was opened from is the one the page had, not the one the list holds now: a change another window made to it meanwhile is not written over', async () => {
+  const p = page({ store: { tauSkins: MANY(1), tauSkin: JSON.stringify({ id: 'p1', skin: ONE() }) } });
+  assert.equal(p.T.active().id, 'p1');
+  // window B saves p1 with another accent while the studio has never been opened here
+  const b = JSON.parse(p.store.getItem('tauSkins'));
+  b.profiles[0].skin.colours.accent = '#55aaff';
+  p.store.setItem('tauSkins', JSON.stringify(b));
+  p.openStudio();
+  p.type(p.$('ss-author'), 'Someone');
+  p.click(p.$('ss-save'));
+  await p.wait();
+  assert.match(p.text('ss-msg'), /Not saved: "Saved A" was changed in another window after you opened it here/);
+  const kept = JSON.parse(p.store.getItem('tauSkins')).profiles[0];
+  assert.equal(kept.skin.colours.accent, '#55aaff', 'the other window\'s accent stays');
+  assert.equal(kept.skin.author, 'A friend');
+});
+
+test('a changed profile that was applied without Save can still be saved back to its profile after the studio is closed, and after a reload', async () => {
+  const p = page({ store: { tauSkins: MANY(1) } });
+  p.openStudio();
+  p.click(p.q('[data-load="p1"]'));
+  p.tab('colours');
+  p.type(p.$('ss-c-accent-hex'), '#e0642a');
+  p.click(p.$('ss-apply'));
+  assert.equal(JSON.parse(p.store.getItem('tauSkin')).id, null);
+  assert.equal(JSON.parse(p.store.getItem('tauSkin')).from.id, 'p1', 'the origin is kept with the skin on the page');
+  p.click(p.$('ss-close'));
+  assert.equal(p.$('ss-dialog').hasAttribute('open'), false);
+  // the same page, opened again
+  p.openStudio();
+  assert.match(p.text('ss-applied'), /Saved A \(not saved\)/);
+  assert.equal(p.disabled('ss-save'), false, 'no dead end');
+  assert.equal(p.$('ss-savewhy').hidden, true);
+  p.click(p.$('ss-close'));
+  // a reload
+  const q = page({ store: { tauSkins: p.store.getItem('tauSkins'), tauSkin: p.store.getItem('tauSkin') } });
+  q.openStudio();
+  assert.match(q.text('ss-applied'), /Saved A \(not saved\)/);
+  assert.equal(q.disabled('ss-save'), false);
+  q.click(q.$('ss-save'));
+  await q.wait();
+  const list = JSON.parse(q.store.getItem('tauSkins')).profiles;
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, 'p1');
+  assert.equal(list[0].skin.colours.accent, '#e0642a');
+  assert.equal(JSON.parse(q.store.getItem('tauSkin')).id, 'p1');
+  assert.doesNotMatch(q.text('ss-applied'), /not saved/);
+  // and the check for another window's change still holds after the reload
+  const r = page({ store: { tauSkins: MANY(1) } });
+  r.openStudio();
+  r.click(r.q('[data-load="p1"]'));
+  r.tab('colours');
+  r.type(r.$('ss-c-accent-hex'), '#e0642a');
+  r.click(r.$('ss-apply'));
+  const b = JSON.parse(r.store.getItem('tauSkins'));
+  b.profiles[0].skin.colours.accent = '#55aaff';
+  const reloaded = page({ store: { tauSkins: JSON.stringify(b), tauSkin: r.store.getItem('tauSkin') } });
+  reloaded.openStudio();
+  reloaded.click(reloaded.$('ss-save'));
+  await reloaded.wait();
+  assert.match(reloaded.text('ss-msg'), /was changed in another window after you opened it here/);
+  assert.equal(JSON.parse(reloaded.store.getItem('tauSkins')).profiles[0].skin.colours.accent, '#55aaff');
+});
+
+test('applying a skin says nothing about moved colours that belong to the skin before it, nor for the usual lift of the accent as text; a move of the accent as a fill is said', async () => {
+  const p = page();
+  p.openStudio();
+  apply(p, 'dust-line');
+  await p.wait();
+  assert.equal(p.text('ss-msg'), 'Dust Line is on the page. To change it, use the Colours or Type and shapes tab, then Save profile under your own name.');
+  apply(p, 'lantern-hall');
+  await p.wait();
+  assert.match(p.text('ss-msg'), /^Lantern Hall is on the page\./);
+  assert.doesNotMatch(p.text('ss-msg'), /moved/);
+  apply(p, 'dust-line');
+  await p.wait();
+  assert.doesNotMatch(p.text('ss-msg'), /moved/, 'the lift of the accent text that every preset gets is not news');
+  p.tab('colours');
+  p.type(p.$('ss-c-accent-hex'), '#2a5cab');
+  p.click(p.$('ss-apply'));
+  await p.wait();
+  assert.match(p.text('ss-msg'), /The accent was moved from #2a5cab to #[0-9a-f]{6} where it fills a button or a switch, for contrast/);
+});
+
+test('a change of the theme with an untouched standard draft gives the standard look of the new theme, even when another window has put a saved profile on the page', () => {
+  const p = page({ store: { tauSkins: MANY(1) } });
+  p.openStudio();
+  p.store.setItem('tauSkin', JSON.stringify({ id: 'p1', skin: ONE() }));
+  p.w.dispatchEvent(new p.w.StorageEvent('storage', { key: 'tauSkin' }));
+  assert.equal(p.T.active().id, 'p1', 'another window applied the profile');
+  p.w.TauLook.setTheme('light');
+  assert.equal(p.$('ss-name').value, 'Tau standard', 'the draft is the standard look, not the profile on the page');
+  p.tab('colours');
+  assert.equal(p.$('ss-c-background-hex').value, '#e8e0d0');
+  assert.equal(p.T.active().id, 'p1', 'and the profile on the page was not touched');
+});
+
+test('saving a renamed copy over the profile it was opened from says which profile it replaced', async () => {
+  const p = page({ store: { tauSkins: MANY(2) } });
+  p.openStudio();
+  p.click(p.q('[data-load="p1"]'));
+  p.type(p.$('ss-name'), 'Gamma');
+  p.click(p.$('ss-save'));
+  await p.wait();
+  assert.match(p.text('ss-msg'), /^Saved "Gamma", replacing "Saved A"\./);
+  assert.deepEqual(JSON.parse(p.store.getItem('tauSkins')).profiles.map((x) => x.skin.name), ['Gamma', 'Saved B']);
+  p.type(p.$('ss-author'), 'Me');
+  p.click(p.$('ss-save'));
+  await p.wait();
+  assert.match(p.text('ss-msg'), /^Saved "Gamma"\./, 'saving under the same name says no more');
 });
