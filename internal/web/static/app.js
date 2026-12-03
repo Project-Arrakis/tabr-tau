@@ -387,10 +387,11 @@ function ibDraw(id) {
   setHTML(g, p.cards);
   g.scrollTop = 0;
   const c = $('#' + id + '-count');
-  if (c) c.textContent = p.count;
+  if (c && c.textContent !== p.count) c.textContent = p.count; // a status line: written only when its words change, so a keystroke that leaves them as they were is not announced again (#1450)
   ibMark(id);
 }
-// The summary of the chosen item, with its picture, below the grid.
+// The summary of the chosen item, with its picture, below the grid. It is an aria-live region: ibMark writes it only when what it says changes (ibSumLast), never for a keystroke in the filter.
+const ibSumLast = new WeakMap(); // summary element -> the markup last written into it; a redrawn page has a new element, so it is written once
 function ibSummary(st, sel) {
   const e = sel && st.src ? st.src.list.find((x) => x.id === sel) : null;
   if (!e) return html`<span class="mut ib-none">No item chosen</span>`;
@@ -407,7 +408,7 @@ function ibMark(id) {
   const tab0 = on || cards[0];
   for (const c of cards) c.tabIndex = c === tab0 ? 0 : -1;
   const out = $('#' + id + '-sel');
-  if (out) setHTML(out, ibSummary(st, sel));
+  if (out) { const s = ibSummary(st, sel); if (ibSumLast.get(out) !== s.s) { setHTML(out, s); ibSumLast.set(out, s.s); } }
 }
 // A card was pressed (or Enter was pressed over a filter that names one item): the item goes into the box and the box says it changed, as when the name is typed there.
 function ibPick(id, itemId) {
