@@ -47,9 +47,12 @@ test('#1390: the browser is above the Give item row; the box, Qty, Grade, Give a
   assert.equal(card.querySelector('h3').textContent, 'Give item');
   assert.ok(q(ui, '.ibrowser').compareDocumentPosition(q(ui, '#gt')) & ui.w.Node.DOCUMENT_POSITION_FOLLOWING, 'the box comes after the browser');
   for (const s of ['#gt', '#gq', '#gg', '#gaug', '[data-act="give"]', '[data-act="queueAdd"]']) assert.ok(q(ui, s), s);
-  assert.equal(q(ui, '[data-act="give"]').textContent, 'Give');
-  assert.equal(q(ui, '[data-act="queueAdd"]').textContent, 'Add to queue');
-  assert.equal(q(ui, '#gt').getAttribute('aria-label'), 'Selected item (pick one above, or type a name or id)');
+  assert.equal(q(ui, '[data-act="give"]').textContent, 'Give Item');
+  assert.equal(q(ui, '[data-act="queueAdd"]').textContent, 'Add Item');
+  assert.equal(q(ui, '#gt').getAttribute('aria-label'), 'Selected item');
+  assert.equal(q(ui, '#gt').closest('label').textContent.trim(), 'Selected item', 'the box has a visible label, around it');
+  assert.equal(q(ui, '#gq').closest('label').textContent.trim(), 'Quantity');
+  assert.equal(q(ui, '#gg').closest('label').textContent.replace(/s+/g, ' ').trim().startsWith('Grade'), true);
   assert.equal(all(ui, '[data-ib]').length, 1, 'only Give item uses it: the other item boxes keep the picker they have');
   assert.ok(q(ui, '#gt-dl option'), 'the box still lists names for the browser\'s own drop-down');
 });
@@ -76,7 +79,7 @@ test('#1390: the shipped catalog gives the 13 categories with counts that add up
   assert.equal(sum, items.length);
   assert.equal(cards(ui).length, 120);
   assert.equal(q(ui, '#gt-count').textContent, `Showing 120 of ${items.length}`);
-  assert.equal(q(ui, '[data-ibmore]').textContent, `Show more (${items.length - 120} left)`);
+  assert.equal(q(ui, '[data-ibmore]').textContent, `Show 120 more (${items.length - 120} left)`);
 });
 
 test('#1390: the filter matches the name, the template id, the category and the source, in any case, and says how many it found', async () => {
@@ -87,7 +90,7 @@ test('#1390: the filter matches the name, the template id, the category and the 
   assert.equal(q(ui, '#gt-count').textContent, '1 item');
   setFilter(ui, 'rifle_'); assert.deepEqual(ids(ui), ['Rifle_1'], 'by template id');
   setFilter(ui, 'weapons'); assert.deepEqual(ids(ui), ['Rifle_1'], 'by category');
-  setFilter(ui, 'filmic'); assert.deepEqual(ids(ui), [], 'the DLC is not searched');
+  setFilter(ui, 'filmic'); assert.deepEqual(ids(ui), ['MTX_1'], 'by the DLC an item needs');
   setFilter(ui, 'customizations'); assert.deepEqual(ids(ui), ['MTX_1'], 'by source');
   setFilter(ui, 'dyvetz'); assert.deepEqual(ids(ui), ['Helm_1', 'Helm_1_Schematic'], 'an item and its schematic are two cards');
   assert.deepEqual(names(ui), ['Dyvetz Helm', 'Dyvetz Helm (schematic)']);
@@ -356,9 +359,82 @@ test('#1390: the style uses only tokens for colour and size, and no text under t
   for (const m of block.matchAll(/font-size:var\((--t-[a-z0-9]+)\)/g)) assert.ok(['--t-xs', '--t-sm', '--t-md', '--t-base'].includes(m[1]), m[1]);
 });
 
+// ---- UX review of PR 1398 (2026-12-02): must 1 (the queue on a phone), must 2 (nothing found), and the should-fixes
+
+test('#1390 UX M2: nothing found says so inside the panel, with the filter, the category and the way back', async () => {
+  const ui = await open();
+  setFilter(ui, 'zzz');
+  assert.equal(cards(ui).length, 0);
+  const e = q(ui, '#gt-grid .ib-empty');
+  assert.ok(e);
+  assert.equal(e.textContent.trim(), 'No item matches "zzz". Clear the filter.');
+  setCat(ui, 'weapons');
+  assert.equal(q(ui, '#gt-grid .ib-empty').textContent.trim(), 'No item matches "zzz" in Weapons. Clear the filter or choose All categories.');
+  setFilter(ui, '');
+  assert.equal(cards(ui).length, 1);
+  assert.equal(q(ui, '#gt-grid .ib-empty'), null);
+  setFilter(ui, '<b>x</b>'); setCat(ui, '');
+  assert.equal(q(ui, '#gt-grid .ib-empty').textContent.trim(), 'No item matches "<b>x</b>". Clear the filter.');
+  assert.equal(q(ui, '#gt-grid .ib-empty b'), null, 'the filter text is text');
+  assert.equal(q(ui, '#gt-count').textContent, 'No item matches');
+});
+
+test('#1390 UX M1: the queue has no empty picture tile, no empty Augments column, no height cap, and a 36 px Remove with a cross', async () => {
+  const ui = await open();
+  await press(ui, q(ui, '[data-ibpick="IronBar"]'));
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  assert.deepEqual([...ui.doc.querySelectorAll('.ib-queue thead th')].map((t) => t.textContent.trim()), ['Item', 'Quantity', 'Grade', 'Remove from the queue'], 'no Augments column when no line has augments');
+  assert.equal(all(ui, '.ib-queue .ib-pic').length, 0);
+  assert.equal(q(ui, '.ib-queue [data-act="queueDel"]').textContent, '\u00d7');
+  assert.equal(q(ui, '.ib-queue [data-act="queueDel"]').getAttribute('aria-label'), 'Remove Iron Bar from the queue');
+  const css = fs.readFileSync(path.join(here, '..', 'internal', 'web', 'static', 'app.css'), 'utf8').replace(/\r/g, '');
+  assert.ok(/\.ib-queue\{max-height:none/.test(css), 'the queue does not scroll inside itself');
+  assert.ok(/\.ib-queue td\.ib-qx button\{min-width:36px\}/.test(css), 'Remove is 36 px wide');
+  const phone = css.slice(css.indexOf('@media screen and (max-width:720px){\n  .ib-queue'));
+  assert.ok(/\.ib-queue tr\{display:flex;flex-wrap:wrap/.test(phone), 'on a phone a line is a block that wraps');
+  assert.ok(/\.ib-queue td\.ib-qx\{order:1[^}]*\}\.ib-queue td\.ib-qx button\{min-width:44px;min-height:44px\}/.test(phone), 'Remove is in the first row, 44 px on a phone');
+  assert.ok(/\.ib-queue thead\{position:absolute/.test(phone), 'the header row is for screen readers only on a phone');
+  assert.ok(/td\[data-label\]:not\(:first-child\)::before\{content:attr\(data-label\)/.test(phone), 'each value names itself');
+  for (const td of all(ui, '.ib-queue tbody td:not(.ib-qx)')) assert.ok(td.dataset.label, 'a data-label on every cell');
+});
+
+test('#1390 UX: a queued line with augments gets the Augments column, with the cells in order', async () => {
+  const ui = await open();
+  await press(ui, q(ui, '[data-ibpick="Helm_1"]'));
+  q(ui, '#ga0').value = 'Aug_A'; q(ui, '#gag').value = '4';
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  await press(ui, q(ui, '[data-ibpick="IronBar"]'));
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  assert.deepEqual([...ui.doc.querySelectorAll('.ib-queue thead th')].map((t) => t.textContent.trim()), ['Item', 'Quantity', 'Grade', 'Augments', 'Remove from the queue']);
+  assert.equal(all(ui, '.ib-queue tbody tr').length, 2);
+  for (const r of all(ui, '.ib-queue tbody tr')) assert.equal(r.cells.length, 5);
+});
+
+test('#1390 UX: the chosen card has a fill and a check mark, a name wraps, the id gives way to the category, and the empty tile is left out of a list', async () => {
+  const css = fs.readFileSync(path.join(here, '..', 'internal', 'web', 'static', 'app.css'), 'utf8').replace(/\r/g, '');
+  assert.ok(/\.ib-card\[aria-pressed="true"\]\{[^}]*background:color-mix\(in srgb,var\(--acc\) \d+%,var\(--panel2\)\)/.test(css), 'a tinted fill');
+  assert.ok(/\.ib-card\[aria-pressed="true"\] \.ib-name::before\{content:"\\2713/.test(css), 'a check mark');
+  assert.ok(/\.ib-name\{[^}]*-webkit-line-clamp:2/.test(css), 'a name wraps to two lines');
+  assert.ok(/\.ib-sel \.ib-name\{display:block;overflow:visible/.test(css), 'the chosen item wraps whole');
+  assert.ok(/\.ib-id\{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis/.test(css), 'the id shrinks first');
+  assert.ok(/\.ib-cat\{flex:none/.test(css), 'the category stays');
+  assert.ok(/\.ib-list:not\(:has\(\.ib-img\)\) \.ib-nopic/.test(css), 'no empty tile in a list until pictures exist');
+  assert.ok(/\.ib-list \.ib-card:has\(\.ib-dlc\)\{min-height:3\.5rem/.test(css), 'a row with a DLC line has room');
+  assert.ok(/button\.ib-v\[aria-pressed="true"\]\{outline:2px solid Highlight/.test(css), 'the pressed view button shows in forced colours');
+});
+
+test('#1390 UX: Enter in the filter with several items left moves to the first card; with one it picks it', async () => {
+  const ui = await open();
+  setFilter(ui, 'dyvetz');
+  const f = q(ui, '#gt-q'); f.focus();
+  keydown(ui, f, 'Enter');
+  assert.equal(ui.doc.activeElement, cards(ui)[0]);
+  assert.equal(q(ui, '#gt').value, '', 'nothing is chosen yet');
+});
+
 // ---- slice 3: the queue of Give item as a table
 
-const rowsOf = (ui) => [...ui.doc.querySelectorAll('.ib-queue tbody tr')].map((r) => [...r.cells].slice(0, 4).map((c) => c.textContent.trim()));
+const rowsOf = (ui) => [...ui.doc.querySelectorAll('.ib-queue tbody tr')].map((r) => [...r.cells].filter((c) => !c.classList.contains('ib-qx')).map((c) => c.textContent.trim()));
 
 test('#1390: the queue is a table of item, quantity, grade and augments, with a picture slot, and a button that removes a line', async () => {
   const ui = await open();
@@ -372,10 +448,10 @@ test('#1390: the queue is a table of item, quantity, grade and augments, with a 
   assert.deepEqual([...ui.doc.querySelectorAll('.ib-queue thead th')].map((t) => t.textContent.trim()), ['Item', 'Quantity', 'Grade', 'Augments', 'Remove from the queue']);
   assert.deepEqual(rowsOf(ui), [['Dyvetz Helm (item)', '3', '2', 'Plate (grade 4)'], ['Iron Bar', '10', '0', '']]);
   assert.match(q(ui, '#main').textContent, /Queue \(2\)/);
-  assert.equal(all(ui, '.ib-queue .ib-pic.ib-nopic').length, 2, 'the picture slot shows the tile until a picture is known');
+  assert.equal(all(ui, '.ib-queue .ib-pic').length, 0, 'no picture slot (and no empty tile) until a picture is known');
   assert.equal(q(ui, '.ib-queue [data-act="queueDel"][data-id="0"]').getAttribute('aria-label'), 'Remove Dyvetz Helm (item) from the queue');
   await press(ui, q(ui, '.ib-queue [data-act="queueDel"][data-id="0"]'));
-  assert.deepEqual(rowsOf(ui), [['Iron Bar', '10', '0', '']]);
+  assert.deepEqual(rowsOf(ui), [['Iron Bar', '10', '0']]);
 });
 
 test('#1390: Give queued items sends the queue as it was (the table only shows it), and a hostile name is text', async () => {

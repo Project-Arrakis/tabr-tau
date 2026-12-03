@@ -299,8 +299,9 @@ const itemCell = (id, cold) => html`<span title="${id}${coldTip(cold)}">${itemNa
 // The picker: a text box with a drop-down of in-game names. Each option also carries its template id as its label, so
 // typing either the name or the id finds it; a name, a label or a raw template id are all accepted.
 // wide: the browser's drop-down is as wide as its box, so the box that is to show whole names (and the kind of the row) is made wide; it never exceeds the screen.
-function itemPicker(inputId, cat, placeholder = 'Item name, e.g. Spice Melange', wide = false) {
-  return html`<input id="${inputId}" list="${inputId}-dl" aria-label="${placeholder}" placeholder="${placeholder}" size="34"${wide ? html` class="pick-wide"` : ''}><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist>`;
+// label: the name the box has when it is not its placeholder (Give item calls it "Selected item" and shows that word beside it).
+function itemPicker(inputId, cat, placeholder = 'Item name, e.g. Spice Melange', wide = false, label = '') {
+  return html`<input id="${inputId}" list="${inputId}-dl" aria-label="${label || placeholder}" placeholder="${placeholder}" size="34"${wide ? html` class="pick-wide"` : ''}><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist>`;
 }
 // What the picker holds -> the template id to send. An exact template id always wins; otherwise a shown label.
 // The id of the item typed or picked in an item box, or '' when the text is not an item: a catalog name, a catalog id or an id already in
@@ -316,7 +317,9 @@ function needItem(inputId) {
   const t = pickedItemId(inputId);
   if (!t) {
     const v = val(inputId).trim();
-    throw new Error(v ? `"${v}" is not an item. Type part of its name and choose it from the list.` : 'Pick an item first: type part of its name and choose it from the list.');
+    // Give item has the browser above its box (#1390): its wording says so; the other item boxes only have the list.
+    const browser = inputId === 'gt';
+    throw new Error(v ? `"${v}" is not an item. ${browser ? 'Choose an item above, or type part of its name and choose it from the list.' : 'Type part of its name and choose it from the list.'}` : browser ? 'Pick an item first: choose one above, or type part of its name.' : 'Pick an item first: type part of its name and choose it from the list.');
   }
   return t;
 }
@@ -335,7 +338,7 @@ const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
 const ibCatLabel = (e) => (e.extra ? 'In your save' : itemCatLabel(itemCatKey(e.category)));
 // What a filter looks at: the name, the template id, the category and the source (lower case, made once per entry).
 function ibHay(e) {
-  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source].filter(Boolean).join('\n').toLowerCase();
+  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).join('\n').toLowerCase();
   return e.hay;
 }
 function ibList(st) {
@@ -351,7 +354,10 @@ function ibParts(id) {
   const st = ibState(id), hits = ibList(st), shown = hits.slice(0, st.shown);
   const left = hits.length - shown.length;
   const count = !hits.length ? 'No item matches' : left > 0 ? `Showing ${shown.length} of ${hits.length}` : `${hits.length} item${hits.length === 1 ? '' : 's'}`;
-  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${shown.map((e) => ibCard(st, e))}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show more (${left} left)</button>` : ''}`;
+  // Nothing found: one line inside the panel says what was looked for, where, and how to get items back.
+  const q = st.q.trim(), where = st.cat ? (st.cat === IB_SAVE ? 'In your save' : itemCatLabel(st.cat)) : '';
+  const none = html`<p class="ib-empty" role="note">${q ? `No item matches "${q}"${where ? ` in ${where}` : ''}.` : `No item in ${where || 'the catalog'}.`} ${q && where ? 'Clear the filter or choose All categories.' : q ? 'Clear the filter.' : 'Choose All categories.'}</p>`;
+  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${hits.length ? shown.map((e) => ibCard(st, e)) : none}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show ${Math.min(st.max, left)} more (${left} left)</button>` : ''}`;
   return { cards, count };
 }
 function ibDraw(id) {
@@ -439,6 +445,7 @@ document.addEventListener('keydown', (e) => {
       const exact = st.src.list.find((x) => x.id === v) || st.src.list.find((x) => x.label.toLowerCase() === lower);
       const hits = exact ? [exact] : ibList(st);
       if (hits.length === 1) ibPick(q, hits[0].id);
+      else if (hits.length > 1) { const first = document.querySelector('.ibrowser[data-ib="' + q + '"] [data-ibpick]'); if (first) first.focus(); } // several items left: the keys move on to the cards
     }
     return;
   }
@@ -484,7 +491,9 @@ document.addEventListener('click', (e) => {
 // and what Give queued items sends is giveQueue unchanged; only the way it is shown differs.
 function giveQueueTable() {
   const aug = (q) => (q.augments && q.augments.length ? q.augments.map((a) => augName(a)).join(', ') + ' (grade ' + (q.grade || 0) + ')' : '');
-  return html`<div class="scroll ib-queue"><table><thead><tr><th>Item</th><th>Quantity</th><th>Grade</th><th>Augments</th><th><span class="sr">Remove from the queue</span></th></tr></thead><tbody>${giveQueue.map((q, i) => html`<tr><td><span class="ib-qi">${ibPic(String(pictureFor(q.template_id) || ''))}<span title="${q.template_id}">${itemKindName(q.template_id)}</span></span></td><td>${q.quantity}</td><td>${q.quality || 0}</td><td>${aug(q)}</td><td><button class="b sec sm d-btn sm" data-act="queueDel" data-id="${i}" title="Remove from the queue" aria-label="Remove ${itemKindName(q.template_id)} from the queue">x</button></td></tr>`)}</tbody></table></div>`;
+  // The picture slot is drawn only for an item that has a picture (#1389): an empty tile in every row would look like a broken image. The Augments column is drawn only when a line has augments.
+  const anyAug = giveQueue.some((q) => q.augments && q.augments.length);
+  return html`<div class="scroll ib-queue"><table><thead><tr><th>Item</th><th>Quantity</th><th>Grade</th>${anyAug ? html`<th>Augments</th>` : ''}<th><span class="sr">Remove from the queue</span></th></tr></thead><tbody>${giveQueue.map((q, i) => { const pic = String(pictureFor(q.template_id) || ''); return html`<tr><td data-label="Item"><span class="ib-qi">${pic ? ibPic(pic) : ''}<span title="${q.template_id}">${itemKindName(q.template_id)}</span></span></td><td data-label="Quantity">${q.quantity}</td><td data-label="Grade">${q.quality || 0}</td>${anyAug ? html`<td data-label="Augments">${aug(q)}</td>` : ''}<td class="ib-qx"><button class="b sec sm d-btn sm" data-act="queueDel" data-id="${i}" title="Remove from the queue" aria-label="Remove ${itemKindName(q.template_id)} from the queue">×</button></td></tr>`; })}</tbody></table></div>`;
 }
 
 // Augments (#96). The slots are one drop-down each, with the augments that fit the item (from the console's compatibility data) and their
@@ -1266,11 +1275,11 @@ async function playerSection(s) {
       ${tip('augtip', 'Pick what to apply; an augment already on the item keeps its grade, new ones get the grade above. Choose (none) in every slot to remove them all.', html`<button class="b d-btn primary" data-act="augApply" data-id="${augItem.item_id}" aria-describedby="augtip">Apply</button>`)}<button class="b sec d-btn" data-act="augCancel">Cancel</button></div></div>` : '';
     h.push(augCard);
     h.push(html`<div class="card d-panel"><h3 class="d-head">Repair</h3><div class="row">${tip('repairtip', 'Everything you wear, everything in your loadout and everything in your backpack is made as good as new: full durability, with a maximum that repairs wore down restored. Chests and the items of other characters are not touched.', html`<button class="b d-btn primary" data-act="repair" aria-describedby="repairtip">Repair all worn items, loadouts and backpack</button>`)}</div></div>`);
-    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${itemBrowser('gt', cat)}<div class="row">${itemPicker("gt", cat, 'Selected item (pick one above, or type a name or id)', true)}
-    Qty<input id="gq" aria-label="Quantity to give" type="number" value="1" min="1">Grade<select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select><button class="b d-btn primary" data-act="give">Give</button><button class="b sec d-btn" data-act="queueAdd">Add to queue</button></div>
+    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${itemBrowser('gt', cat)}<div class="row ib-give"><label class="ib-u ib-u-sel">Selected item ${itemPicker("gt", cat, 'Pick one above, or type a name or id', true, 'Selected item')}</label>
+    <label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give Item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add Item</button></div>
     <div class="row" id="gaug"></div>
     ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b></div>${giveQueueTable()}<div class="row"><button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
-    ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
+    ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name: choose a card above, or type it in the Selected item box. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
     ${invCard}`);
   } else if (c == 'carepackage') {
     KITS = await api('/api/kits');
