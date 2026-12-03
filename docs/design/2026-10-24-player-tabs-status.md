@@ -7,7 +7,7 @@ character, so the Player tab opens straight to it (no player list).
 
 | # | Console tab | What the save holds | In tabr-tau | Not built, and why |
 |---|---|---|---|---|
-| 1 | Character | `actors`, `fgl_entities` (level, health), `items`, `inventories`, `player_virtual_currency_balances`, `player_faction*` | Player summary; Overview (Solari, Blood Marks, Give XP / currency / Intel, teleport lives on Admin); Inventory in the four groups with augments, give queue, delete, repair, refill and fill buttons, Clear this container; Reputation | Nothing the save supports is missing. The console's server-side Action Log has no save equivalent (the editor's write log is its counterpart) |
+| 1 | Character | `actors`, `fgl_entities` (level, health), `items`, `inventories`, `player_virtual_currency_balances`, `player_faction*` | Player summary; Overview (Solari, Give XP / currency / Intel, teleport lives on Admin); Inventory in the four groups with augments, give queue, delete, repair, refill and fill buttons, Clear this container; Reputation | Nothing the save supports is missing. The console's server-side Action Log has no save equivalent (the editor's write log is its counterpart) |
 | 2 | Crafting | `actors.properties` `CraftingRecipesLibraryActorComponent` | Recipes known and offered by the research tree, Unlock, Unlock all | - |
 | 3 | Research | `TechKnowledgePlayerComponent` (entries, Intel) | Tree by category, Unlock, Repair unlock, Unlock all, Reset research (#112, the starting state read from a save of a new character) | Intel refunds: the save does not say what an entry cost |
 | 4 | Building Sets | `building_progression_learned_building_sets`, `..._new_buildable_pieces` | Learned / in inventory, Give, Unlock all | - |
