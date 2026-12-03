@@ -18,7 +18,7 @@ func TestTestHooksAreNotCalledByProductionCode(t *testing.T) {
 		filepath.Join("internal", "ops", "testhook.go"):             true, // defines SpawnCheckReadFailsForTests
 		filepath.Join("internal", "save", "testhook_guard_test.go"): true,
 	}
-	hooks := []string{"NoGameRunningForTests(", "ActiveSessionForTests(", "GameAtMenuForTests(", "GameAtMenuOnAClockForTests(", "GameJustLeftWorldForTests(", "UntrustedLocationForTests(", "CommitForTests(", "FailedGameCheckForTests(", "DeadlinesForTests(", "RealOwnSaveCheckForTests(", "LogDescForTests(", "SpawnCheckReadFailsForTests("}
+	hooks := []string{"NoGameRunningForTests(", "ActiveSessionForTests(", "GameAtMenuForTests(", "GameAtMenuOnAClockForTests(", "GameJustLeftWorldForTests(", "UntrustedLocationForTests(", "CommitForTests(", "FailedGameCheckForTests(", "DeadlinesForTests(", "RealOwnSaveCheckForTests(", "LogDescForTests(", "SpawnCheckReadFailsForTests(", "KnownLayoutForTests("}
 	checked := 0
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

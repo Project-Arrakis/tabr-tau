@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Project-Arrakis/tabr-tau/internal/save"
 	"github.com/Project-Arrakis/tabr-tau/internal/testsave"
 )
 
@@ -56,6 +57,8 @@ func TestThePlayerRecordWithoutAnAccountIsAnErrorNotAPanic(t *testing.T) {
 
 // The time of a new item is a number: strftime answers text, and a column without a declared type would keep it as text.
 func TestANewItemsTimeIsStoredAsANumber(t *testing.T) {
+	// the layout guard knows only the game's layouts; this table is made differently on purpose, so the test declares it known
+	defer save.KnownLayoutForTests(`create table items(id integer primary key, inventory_id, stack_size, position_index, template_id, is_new, acquisition_time, stats, quality_level, volume_override);`)()
 	o := &Ops{S: testsave.PlayerWithSQL(t, `pragma foreign_keys=off; drop table items;
 		create table items(id integer primary key, inventory_id, stack_size, position_index, template_id, is_new, acquisition_time, stats, quality_level, volume_override);
 		insert into items values (10, 1, 100, 0, 'SolarisCoin', 0, 1790000000, '{"FItemStackAndDurabilityStats":[[],{}],"FCustomizationStats":[[],{}]}', 0, NULL);`)}

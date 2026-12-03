@@ -156,6 +156,8 @@ type Mut struct {
 	jw    *jsonWatch // the check of the JSON cells this edit writes (its notes are rows changed too, see changes)
 	notes []Note     // what the edit asks to be remembered once it is written (notes.go)
 	s     *Save      // the save, for the notes of the edits already queued (Pending); set by mutateLocked, whose caller holds its lock
+	// layoutOK holds the tables whose layout this edit has checked and the hash of what it read (layoutguard.go)
+	layoutOK map[string]string
 }
 
 // changes is the number of rows the edit has changed so far in its transaction: SQLite's total_changes() less the notes the JSON check has written about the cells the
@@ -175,8 +177,11 @@ func (m *Mut) changes() (int64, error) {
 	return n, nil
 }
 
-// Exec runs one statement (or, with no arguments, a script of several) inside the edit's transaction.
+// Exec runs one statement (or, with no arguments, a script of several) inside the edit's transaction. An INSERT first has the layout of its table checked (layoutguard.go).
 func (m *Mut) Exec(q string, args ...any) (sql.Result, error) {
+	if err := m.guardInsert(q); err != nil {
+		return nil, err
+	}
 	return m.ExecContext(context.Background(), q, args...)
 }
 

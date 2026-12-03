@@ -37,6 +37,8 @@ insert into landsraad_tasks values (1, 0, null, null);
 // edit through the editor could no longer put there (the JSON check refuses it).
 func newOps(t *testing.T, extra ...string) *Ops {
 	t.Helper()
+	// the toy tables below are not the game's layout; the layout guard (save/layoutguard.go) knows only the game's, so this save's tables are declared known
+	t.Cleanup(save.KnownLayoutForTests(handSchema))
 	dir := t.TempDir()
 	plain := filepath.Join(dir, "p.sqlite")
 	db, _ := sql.Open("sqlite", plain)
