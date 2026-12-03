@@ -167,3 +167,60 @@ func TestVolumesProvenanceSizesMatch(t *testing.T) {
 		}
 	}
 }
+
+// The 51 ids #1367 took out of the catalog keep the answer they had: an item of the game's tables (a volumes.json row) that is in no stacks.json row holds one per slot, so give,
+// a stack edit and a base import stay capped for an item of one of them that is in a save. An id the tables do not list is still unknown (#1434).
+func TestMaxStackOfAnIdRemovedFromTheCatalogStaysOne(t *testing.T) {
+	const removed = "Combat_Heavy_B1C4_Unique_Top1" // out of items.json by #1367; has a volumes.json row, none in stacks.json
+	if _, ok := Name(removed); ok {
+		t.Fatalf("%s is expected to be out of the catalog; the test's premise is wrong", removed)
+	}
+	if _, ok := Volume(removed); !ok {
+		t.Fatalf("%s is expected in the game's item tables (volumes.json); the test's premise is wrong", removed)
+	}
+	if n, ok := MaxStack(removed); !ok || n != 1 {
+		t.Errorf("%s: %d %v, want 1 true", removed, n, ok)
+	}
+	// one that stacks keeps the table's number although it is out of the catalog
+	if n, ok := MaxStack("EventChoamCargo"); !ok || n < 2 {
+		t.Errorf("EventChoamCargo: %d %v, want its stacks.json size", n, ok)
+	}
+	for id := range volumes {
+		if _, ok := MaxStack(id); !ok {
+			t.Errorf("%s is in the game's tables and has no stack size", id)
+		}
+	}
+}
+
+// The notes on the 51 ids #1367 removed name the four that are in stacks.json and keep their stack size, and do not say that none of them is (#1435).
+func TestProvenanceNamesTheRemovedIdsThatKeepAStackSize(t *testing.T) {
+	b, err := os.ReadFile("PROVENANCE.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(b)
+	if strings.Contains(doc, "none is in `stacks.json`") {
+		t.Error("PROVENANCE.md says none of the removed ids is in stacks.json")
+	}
+	// the three ids #1344 removed: all keep a volumes.json row, only B1C4_Unique_Consumable keeps a stacks.json row
+	for _, id := range []string{"B1C4_Unique_Consumable", "HoltzmanShieldActiveDrain_Unique_B1C4_1", "Heatsource"} {
+		_, inStacks := stacks[id]
+		if _, inVolumes := Volume(id); !inVolumes || inStacks != (id == "B1C4_Unique_Consumable") {
+			t.Errorf("%s: volumes row %v, stacks row %v: the notes on the three removed in #1344 are wrong", id, inVolumes, inStacks)
+		}
+	}
+	if strings.Contains(doc, "Their rows stay in `stacks.json` and `volumes.json`") {
+		t.Error("PROVENANCE.md says all three ids removed in #1344 keep a stacks.json row")
+	}
+	for _, id := range []string{"EventChoamCargo", "OrnithopterScannerDirectionalAbility", "OrnithopterScannerOmniAbility", "SandbikeScannerDirectionalAbility"} {
+		if _, ok := byID[id]; ok {
+			t.Errorf("%s is expected to be out of the catalog; the test's premise is wrong", id)
+		}
+		if n, ok := stacks[id]; !ok || n < 2 {
+			t.Errorf("%s: the notes say it is in stacks.json, the data has %d %v", id, n, ok)
+		}
+		if !strings.Contains(doc, "`"+id+"`") {
+			t.Errorf("PROVENANCE.md does not name %s as a removed id that keeps its stack size", id)
+		}
+	}
+}

@@ -5,6 +5,7 @@ package gui
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"syscall"
 	"unicode/utf16"
@@ -259,7 +260,7 @@ func PickFile(title string) (string, error) {
 	filter := utf16Z("Dune save (game.db, *.bak)\x00game.db;*.bak\x00All files\x00*.*\x00")
 	t, _ := syscall.UTF16PtrFromString(title)
 	var dir *uint16
-	if base := os.Getenv("LOCALAPPDATA"); base != "" {
+	if base := os.Getenv("LOCALAPPDATA"); base != "" && filepath.IsAbs(base) { // a relative value would open the dialog in a folder under the working directory
 		dir, _ = syscall.UTF16PtrFromString(gamefolder.ClientStorageDir(gamefolder.SavedDir(base)))
 	}
 	const ofnFileMustExist, ofnPathMustExist, ofnNoChangeDir, ofnExplorer = 0x1000, 0x800, 0x8, 0x80000
