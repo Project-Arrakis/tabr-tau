@@ -57,7 +57,15 @@ test('only one of the two is known: the flag alone, the bar alone', async () => 
 });
 
 test('hostile values are shown as text and the page writes nothing to show the line', async () => {
-  const ui = await show({ heatExhaustion: '<img src=x onerror=alert(1)>', maxHeatExhaustion: 100, sunstroke: true });
-  assert.equal(ui.doc.querySelector('#sumcard img'), null);
+  // maxHeatExhaustion is the one value drawn as the save sent it (no Number()), so the payload goes there.
+  const payload = '<img src=x onerror=alert(1)><script>alert(2)</script>';
+  const ui = await show({ heatExhaustion: 12.5, maxHeatExhaustion: payload, sunstroke: true });
+  const card = ui.doc.querySelector('#sumcard');
+  assert.equal(card.querySelector('img'), null, 'no element was made from the text');
+  assert.equal(card.querySelector('script'), null, 'no script element was made from the text');
+  const span = row(ui, 'Sunstroke').querySelector('span');
+  assert.ok(span.textContent.includes(payload), 'the payload is on the page as text: ' + span.textContent);
+  assert.ok(span.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'), 'and it is escaped in the markup: ' + span.innerHTML);
+  assert.ok(!span.innerHTML.includes('<img'), 'no raw tag in the markup');
   assert.equal(ui.posted.length, 0, 'no POST was made');
 });
