@@ -128,7 +128,7 @@ func TestEquipmentWriteKeepsTheRollsAlreadyThereAndDropsNativeEntries(t *testing
 // the same item must never leave a stale hash, an entry with only a hash, or another item's hash on a new item (review of #1401).
 const hashedHelmetStats = `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[5,5],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1,1,1]},{"AppliedEffectIndices":[],"StatRolls":[1,1,1]}],"AppliedAugments":[{"Name":"T6_Augment_Armor12"},{"Name":"T6_Augment_Armor4"}],"AugmentedItemHash":3}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
 
-func TestAugmentedItemHashIsNeverKeptOrCopied(t *testing.T) {
+func TestAugmentedItemHashIsKeptOnlyWhenNothingChangesAndNeverCopied(t *testing.T) {
 	world := equipmentWorld + "\ninsert into items(id,inventory_id,stack_size,position_index,template_id,is_new,acquisition_time,stats,quality_level) values (410,1,1,11,'" + helmet + "',0,1790000000,'" + hashedHelmetStats + "',5);"
 	o := equipOps(t, world)
 	if _, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{"T6_Augment_Armor14", "T6_Augment_Armor3"}, "grade": 5.0}); err != nil {
@@ -492,13 +492,38 @@ func TestApplyingTheSameAugmentsAgainMakesNoEdit(t *testing.T) {
 			t.Fatalf("%v: %v %v %s", ids, a, o.S.Ops(), statsOf(t, o, 410))
 		}
 	}
-	// asking for the slot keystones with the same augments is still an edit when one is missing
+	// asking for the slot keystones with the same augments is still an edit when one is missing (the helmet's clothing keystones are not bought in this world): the keystones are
+	// bought, the answer says changed, one operation is queued, and the item's stats are byte for byte as they were
 	o = equipOps(t, world)
 	r, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{"T6_Augment_Armor12", "T6_Augment_Armor4"}, "unlock_slots": true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a := r.(map[string]any); (a["slotsUnlocked"] != int64(0)) != (a["changed"] == true) {
-		t.Fatalf("changed follows the slots unlocked: %v", a)
+	if a := r.(map[string]any); a["slotsUnlocked"].(int64) <= 0 || a["changed"] != true || a["note"] != nil || len(o.S.Ops()) != 1 || statsOf(t, o, 410) != hashedHelmetStats {
+		t.Fatalf("the keystones were missing: %v %v %s", a, o.S.Ops(), statsOf(t, o, 410))
+	}
+}
+
+// Taking every augment off still writes when the item's stats hold an FAugmentedItemStats entry that holds no augment ReadApplied can read (an entry cut short, or one with an empty list):
+// the entry is removed, as before. Only an item with no such entry at all is left alone (#1428).
+func TestRemovingAllAugmentsStillWritesWhenTheEntryHoldsNoReadableAugment(t *testing.T) {
+	for name, stats := range map[string]string{
+		"an entry cut short":    `{"FAugmentedItemStats":[[]],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`,
+		"an empty augment list": `{"FAugmentedItemStats":[[],{"AppliedAugments":[],"AppliedAugmentQualities":[],"AppliedAugmentRollData":[]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`,
+	} {
+		o := equipOps(t, equipmentWorld+"\ninsert into items(id,inventory_id,stack_size,position_index,template_id,is_new,acquisition_time,stats,quality_level) values (410,1,1,11,'"+helmet+"',0,1790000000,'"+stats+"',5);")
+		r, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{}})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := statsOf(t, o, 410); strings.Contains(got, "FAugmentedItemStats") || !strings.Contains(got, "CurrentDurability") || len(o.S.Ops()) != 1 || r.(map[string]any)["changed"] != true {
+			t.Fatalf("%s: %s %v %v", name, got, o.S.Ops(), r)
+		}
+	}
+	// an item with no such entry is not an edit
+	o := equipOps(t, equipmentWorld)
+	r, err := o.AugmentItem(Args{"item_id": 402.0, "augments": []any{}})
+	if err != nil || r.(map[string]any)["changed"] != false || len(o.S.Ops()) != 0 {
+		t.Fatalf("%v %v %v", r, err, o.S.Ops())
 	}
 }

@@ -235,7 +235,8 @@ func setAugmentsTx(m *save.Mut, itemID int64, ids []string, grade int) (string, 
 	if err != nil {
 		return "", false, err
 	}
-	if sameApplied(before, next) {
+	// The skip needs the item to hold the augments in a form ReadApplied reads: removing them all from stats it could not read (len(next) == 0 and an FAugmentedItemStats entry in the text) still writes, as before.
+	if sameApplied(before, next) && (len(next) > 0 || !strings.Contains(stats, "FAugmentedItemStats")) {
 		return tmpl, false, nil
 	}
 	if _, err := m.Exec(`update items set stats=? where id=?`, out, itemID); err != nil {

@@ -222,6 +222,11 @@ func TestAResearchKeyHeldTwiceIsUnlockedOnlyWhenEveryEntryIsBuyable(t *testing.T
 	if _, err := o.UnlockResearch(Args{"item_key": "RCP_T4_Rifle_Recipe"}); err != nil {
 		t.Fatalf("both entries are buyable: %v", err)
 	}
+	// the write goes to the first entry (index 0) and to nothing else: it is bought and no longer new, the second is as it was
+	if row := mustOne(t, o, `select json_extract(properties,'$.TechKnowledgePlayerComponent.m_TechKnowledge.m_TechKnowledgeData[0].UnlockedState') s0, json_extract(properties,'$.TechKnowledgePlayerComponent.m_TechKnowledge.m_TechKnowledgeData[0].bIsNewEntry') n0,
+		json_extract(properties,'$.TechKnowledgePlayerComponent.m_TechKnowledge.m_TechKnowledgeData[1].UnlockedState') s1, json_extract(properties,'$.TechKnowledgePlayerComponent.m_TechKnowledge.m_TechKnowledgeData[1].bIsNewEntry') n1 from actors where id=2`); row["s0"] != "Purchased" || row["n0"] != int64(0) || row["s1"] != "Purchased" || row["n1"] != int64(1) {
+		t.Fatalf("the entry written: %v", row)
+	}
 	o = dupResearchOps(t, "NotPurchased", "Purchased")
 	if _, err := o.UnlockRecipe(Args{"recipe_id": "T4_Rifle_Recipe"}); err != nil {
 		t.Fatalf("both entries are buyable: %v", err)
