@@ -32,13 +32,14 @@ var heatColdFields = []heatColdField{
 var errNoHeatCold = errors.New("this save has no heat or cold record for the character")
 
 // shapeHeatCold reads what a write depends on and the game does not rewrite: how the column is kept ("null" for no record, "jsonb", or "other" for anything the game does not write
-// there) and the JSON type at a path (nil when the path is not there; a true and a false are both "boolean", because which of them it is is the value, which the game changes). It is
+// there) and the JSON type at a path (nil when the path is not there; a true and a false are both "boolean", because which of them it is is the value, which the game changes, and an
+// integer and a real are both "number", because a whole number turning real is not a change of what the write depends on, #1427: the zero is given its type by the write itself). It is
 // read the ordinary way, so a queued edit is put back only onto a file whose values are still of the kinds it wrote them as. The column names are written out so no SQL is built from text.
 var shapeHeatCold = map[string]string{
 	"gas_attributes": `select case when gas_attributes is null then 'null' when json_valid(gas_attributes, 8) then 'jsonb' else 'other' end k,
-		case when json_valid(gas_attributes, 8) then case json_type(gas_attributes, ?) when 'true' then 'boolean' when 'false' then 'boolean' else json_type(gas_attributes, ?) end end t from actors where id=?`,
+		case when json_valid(gas_attributes, 8) then case json_type(gas_attributes, ?) when 'true' then 'boolean' when 'false' then 'boolean' when 'integer' then 'number' when 'real' then 'number' else json_type(gas_attributes, ?) end end t from actors where id=?`,
 	"properties": `select case when properties is null then 'null' when json_valid(properties, 8) then 'jsonb' else 'other' end k,
-		case when json_valid(properties, 8) then case json_type(properties, ?) when 'true' then 'boolean' when 'false' then 'boolean' else json_type(properties, ?) end end t from actors where id=?`,
+		case when json_valid(properties, 8) then case json_type(properties, ?) when 'true' then 'boolean' when 'false' then 'boolean' when 'integer' then 'number' when 'real' then 'number' else json_type(properties, ?) end end t from actors where id=?`,
 }
 
 // readHeatCold reads the JSON type and the value at a path of one column of the character's actor row, as volatile values (the game rewrites them, and the action sets them to nothing
@@ -48,17 +49,18 @@ var readHeatCold = map[string]string{
 	"properties":     `select json_type(properties, ?) t, json_extract(properties, ?) v from actors where id=? and json_valid(properties, 8)`,
 }
 
-// The three writes: one value of one column. A number is written back in the type it has (a real as 0.0, a whole number as 0); a flag as false.
+// The three writes: one value of one column. A number is written back in the type it has in the file written onto, decided by the statement itself (a whole number as 0, anything else as
+// 0.0, a real, as the game writes them), so the replay of a queued edit never writes a type read when it was queued; a flag as false.
 const (
-	setGasNumber  = `update actors set gas_attributes=jsonb_set(gas_attributes, ?, ?) where id=?`
-	setPropNumber = `update actors set properties=jsonb_set(properties, ?, ?) where id=?`
+	setGasNumber  = `update actors set gas_attributes=jsonb_set(gas_attributes, ?, case json_type(gas_attributes, ?) when 'integer' then 0 else 0.0 end) where id=?`
+	setPropNumber = `update actors set properties=jsonb_set(properties, ?, case json_type(properties, ?) when 'integer' then 0 else 0.0 end) where id=?`
 	setPropFalse  = `update actors set properties=jsonb_set(properties, ?, jsonb('false')) where id=?`
 )
 
 // heatColdItem is what one field was and what became of it: Before is the value as read.
 type heatColdItem struct {
 	Field heatColdField
-	Type  any // the JSON type SQLite found; nil when the field is not in the save
+	Type  any // the kind SQLite found ("number" for an integer or a real, else the JSON type); nil when the field is not in the save
 	Value any // the value as read
 }
 
@@ -135,7 +137,7 @@ func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
 		if f.boolean && it.Type != "boolean" {
 			return heatColdWrite{}, wrongHeatColdType(f, it.Type, "true or false")
 		}
-		if !f.boolean && it.Type != "real" && it.Type != "integer" {
+		if !f.boolean && it.Type != "number" {
 			return heatColdWrite{}, wrongHeatColdType(f, it.Type, "a number")
 		}
 		rows, err := m.QueryVolatile(readHeatCold[f.column], f.path, f.path, pawn)
@@ -163,7 +165,7 @@ func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
 			case int64:
 				clear = v == 0
 			default:
-				return heatColdWrite{}, wrongHeatColdType(f, it.Type, "a number")
+				return heatColdWrite{}, wrongHeatColdType(f, rows[0]["t"], "a number")
 			}
 		}
 		present = append(present, it)
@@ -186,9 +188,9 @@ func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
 		case f.boolean:
 			_, err = m.Exec(setPropFalse, f.path, pawn)
 		case f.column == "gas_attributes":
-			_, err = m.Exec(setGasNumber, f.path, zeroOfType(it.Type), pawn)
+			_, err = m.Exec(setGasNumber, f.path, f.path, pawn)
 		default:
-			_, err = m.Exec(setPropNumber, f.path, zeroOfType(it.Type), pawn)
+			_, err = m.Exec(setPropNumber, f.path, f.path, pawn)
 		}
 		if err != nil {
 			return heatColdWrite{}, err
@@ -196,14 +198,6 @@ func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
 	}
 	w.Cleared = todo
 	return w, nil
-}
-
-// zeroOfType is zero in the JSON number type a value has: 0 for a whole number, 0.0 (a real, as the game writes them) for anything else.
-func zeroOfType(jsonType any) any {
-	if jsonType == "integer" {
-		return int64(0)
-	}
-	return float64(0)
 }
 
 // wrongHeatColdType is the refusal for a value that is not what the game saves there. The save is left as it was.

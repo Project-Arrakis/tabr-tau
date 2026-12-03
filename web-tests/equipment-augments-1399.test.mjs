@@ -103,3 +103,36 @@ test('#1399: the Augments button and card of an inventory shield and PSU, and th
   assert.equal(card.querySelectorAll('.aug-slots select').length, 1);
   assert.equal(card.querySelector('.aug-psu'), null);
 });
+
+// #1428: an Apply that changed nothing (the item already had these augments) is answered changed:false with a note. The page shows the note as a note, not "Augments set", and not as
+// something waiting to be saved; an answer that changed something reads as before.
+async function applyWith(answer) {
+  const ui = await page();
+  const orig = ui.w.fetch;
+  ui.w.fetch = async (p, opt = {}) => {
+    if (new URL(p, 'http://127.0.0.1:8090').pathname === '/api/items/augment') {
+      ui.posted.push({ path: '/api/items/augment', body: JSON.parse(opt.body) });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => answer };
+    }
+    return orig(p, opt);
+  };
+  ui.click('[data-act="augEdit"][data-id="12"]'); await ui.settle();
+  ui.click('[data-act="augApply"]'); await ui.settle();
+  return ui;
+}
+
+test('#1428: Apply with nothing changed shows the server\'s note as a note, not "Augments set"', async () => {
+  const note = 'The item already has exactly these augments, so nothing was changed.';
+  const ui = await applyWith({ ok: true, augments: 1, slotsUnlocked: 0, changed: false, note });
+  const toasts = [...ui.doc.querySelectorAll('#toast .d-toast')];
+  assert.equal(toasts.length, 1, 'one message');
+  assert.equal(text(toasts[0]), note);
+  assert.ok(toasts[0].classList.contains('warn') && toasts[0].classList.contains('note') && !toasts[0].classList.contains('err'), 'a note, not a success and not an error');
+  assert.ok(!text(ui.doc.querySelector('#toast')).includes('Augments set'));
+});
+
+test('#1428: Apply that changed something still says "Augments set"', async () => {
+  const ui = await applyWith({ ok: true, augments: 2, slotsUnlocked: 1, changed: true });
+  const t = text(ui.doc.querySelector('#toast'));
+  assert.match(t, /Augments set \(2\), 1 slot keystones unlocked/);
+});

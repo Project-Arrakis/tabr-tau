@@ -591,7 +591,7 @@ func giveLinesInTx(m *save.Mut, inv int64, lines []giveLine) (ids []int64, req, 
 		}
 		for _, id := range out.IDs {
 			if len(l.aug) > 0 {
-				if _, e := setAugmentsTx(m, id, l.aug, l.grade); e != nil {
+				if _, _, e := setAugmentsTx(m, id, l.aug, l.grade); e != nil {
 					return nil, 0, 0, nil, fmt.Errorf("item %d (%s): %w", i+1, l.tmpl, e)
 				}
 			}

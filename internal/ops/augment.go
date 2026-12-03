@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"sort"
@@ -197,27 +198,29 @@ func unlockSlots(m *save.Mut, controller int64, template string) (int64, error) 
 }
 
 // setAugmentsTx writes exactly the given augments onto an item (the ones already on it keep their stored grade and rolls; new
-// ones get the grade with perfect rolls). It returns the item's template id.
-func setAugmentsTx(m *save.Mut, itemID int64, ids []string, grade int) (string, error) {
+// ones get the grade with perfect rolls). It returns the item's template id and whether it wrote anything: when the item already has exactly these augments (the same ids in the same
+// order, with the same grades and rolls) it writes nothing, so the stats stay as they are, a hash the game added included, and no edit is made (#1428).
+func setAugmentsTx(m *save.Mut, itemID int64, ids []string, grade int) (string, bool, error) {
 	rows, err := m.Query(`select template_id, stats from items where id=?`, itemID)
 	if err != nil || len(rows) == 0 {
-		return "", apierr.New(apierr.ErrNotFound, "item not found")
+		return "", false, apierr.New(apierr.ErrNotFound, "item not found")
 	}
 	tmpl := fmt.Sprint(rows[0]["template_id"])
 	if err := checkAugments(tmpl, ids); err != nil {
-		return "", err
+		return "", false, err
 	}
 	if len(ids) > 0 { // removing augments never needs the keystones
 		if err := requireEquipmentKeystones(m, tmpl); err != nil {
-			return "", err
+			return "", false, err
 		}
 	}
 	stats := ""
 	if s, ok := rows[0]["stats"].(string); ok {
 		stats = s
 	}
+	before := augments.ReadApplied(stats)
 	have := map[string]augments.Applied{}
-	for _, ap := range augments.ReadApplied(stats) {
+	for _, ap := range before {
 		have[ap.ID] = ap
 	}
 	next := make([]augments.Applied, 0, len(ids))
@@ -230,12 +233,29 @@ func setAugmentsTx(m *save.Mut, itemID int64, ids []string, grade int) (string, 
 	}
 	out, err := augments.Stats(stats, next)
 	if err != nil {
-		return "", err
+		return "", false, err
+	}
+	// The skip needs the item to hold the augments in a form ReadApplied reads: removing them all from stats it could not read (len(next) == 0 and an FAugmentedItemStats entry in the text) still writes, as before.
+	if sameApplied(before, next) && (len(next) > 0 || !strings.Contains(stats, "FAugmentedItemStats")) {
+		return tmpl, false, nil
 	}
 	if _, err := m.Exec(`update items set stats=? where id=?`, out, itemID); err != nil {
-		return "", err
+		return "", false, err
 	}
-	return tmpl, nil
+	return tmpl, true, nil
+}
+
+// sameApplied says whether two lists of applied augments are the same: the same ids in the same order, each with the same stored grade and rolls.
+func sameApplied(a, b []augments.Applied) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].ID != b[i].ID || !bytes.Equal(a[i].Quality, b[i].Quality) || !bytes.Equal(a[i].RollData, b[i].RollData) {
+			return false
+		}
+	}
+	return true
 }
 
 func (o *Ops) ownedItem(itemID int64) (template, stats string, err error) {
@@ -309,6 +329,7 @@ func (o *Ops) AugmentItem(a Args) (any, error) {
 	}
 	unlock, _ := a["unlock_slots"].(bool)
 	var unlocked int64
+	var written bool
 	label := fmt.Sprintf("set %d augment(s) on item %d (%s)", len(ids), id, tmpl)
 	if _, err := o.S.Mutate(label, func(m *save.Mut) error {
 		// the item must still be in this character's inventory when the edit runs, and when it is put back from the queue: this read is hashed with the edit, so an item that left the
@@ -318,7 +339,8 @@ func (o *Ops) AugmentItem(a Args) (any, error) {
 		} else if len(own) == 0 {
 			return errors.New("that item is not in the player's inventory")
 		}
-		if _, err := setAugmentsTx(m, id, ids, grade); err != nil {
+		var err error
+		if _, written, err = setAugmentsTx(m, id, ids, grade); err != nil {
 			return err
 		}
 		if unlock && len(ids) > 0 {
@@ -330,5 +352,9 @@ func (o *Ops) AugmentItem(a Args) (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return map[string]any{"ok": true, "augments": len(ids), "slotsUnlocked": unlocked}, nil
+	ans := map[string]any{"ok": true, "augments": len(ids), "slotsUnlocked": unlocked, "changed": written || unlocked > 0}
+	if !written && unlocked == 0 {
+		ans["note"] = "The item already has exactly these augments, so nothing was changed."
+	}
+	return ans, nil
 }

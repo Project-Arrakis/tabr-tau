@@ -295,3 +295,27 @@ func TestAQueuedAutoPassDoesNotFillWaterThatWasFullAtQueueTime(t *testing.T) {
 		t.Fatalf("the water the game saved stays: %v", row)
 	}
 }
+
+// A whole number turning real (or a real turning whole) between the queue and the put-back is not a change of kind: the queued Clear heat and cold is written, not held (#1427). The
+// zero it writes is of the kind the value has on the file it is written onto, not the kind it had when the edit was queued: a type read at queue time would be written by the replay.
+func TestAQueuedClearHeatColdIsWrittenWhenAValueChangesBetweenWholeAndReal(t *testing.T) {
+	defer save.NoGameRunningForTests()()
+	o := hcOps(t, hcGas, hcProps)
+	journaledQueue(t, o, o.ClearHeatCold)
+	// the game saves the cold level and the heat exhaustion base as whole numbers, and the frostbite stacks as a real
+	gameChanges(t, o.S.Path, `update actors set
+		gas_attributes=jsonb_set(jsonb_set(gas_attributes,'$.DuneColdnessAttributeSet.ColdLevelCurrent.CurrentValue',json('0')),'$.DuneHydrationAttributeSet.HeatExhaustion.BaseValue',json('3')),
+		properties=jsonb_set(properties,'$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount',json('4.0')) where id=2`)
+	f := o.S.Flush()
+	if !f.Saved || o.S.Held() != nil {
+		t.Fatalf("the queued clear is written onto the game's file, not held: %+v", f)
+	}
+	rec := diskRecords(t, o.S.Path)
+	wantG := `{"DuneHydrationAttributeSet":{"CurrentHydration":{"BaseValue":59.289321,"CurrentValue":59.289321},"HeatExhaustion":{"BaseValue":0,"CurrentValue":0.0}},` +
+		`"DuneColdnessAttributeSet":{"ColdLevelCurrent":{"BaseValue":0.0,"CurrentValue":0}},` +
+		`"DuneSpiceAddictionAttributeSet":{"SpiceAddictionLevel":{"BaseValue":1.5,"CurrentValue":1.5}}}`
+	wantP := `{"TechKnowledgePlayerComponent":{"m_TechKnowledgePoints":300},"ColdnessLevelActorComponent":{"m_PersistedFrostbiteStackCount":0.0,"m_Other":7},"BP_DunePlayerCharacter_C":{"m_bHeatstroke":false,"m_bOther":true}}`
+	if rec["g"] != wantG || rec["p"] != wantP {
+		t.Fatalf("each zero has the kind the value has on the game's file:\n%v\n%v", rec["g"], rec["p"])
+	}
+}
