@@ -359,6 +359,8 @@ function itemPicsLoad() {
     if (m && m.ids && m.textures) for (const [t, n] of Object.entries(m.textures)) names[n] = t;
     ITEMPICS = { ids: (m && m.ids) || {}, names };
     for (const box of document.querySelectorAll('#main .ibrowser')) ibDraw(box.dataset.ib); // the cards that were drawn before the table came get their pictures
+    if (RS && $('#rsout')) researchList(); // the Research and Crafting rows with no picture of their own fall back to an item picture (#1483), so they are drawn again too
+    if (CR && $('#crout')) craftingList();
   });
 }
 function pictureFor(id) {
@@ -1760,17 +1762,33 @@ function rowPicsLoad() {
   });
 }
 const rowPicFile = (names, i) => { const t = Number.isInteger(i) ? names[i] : null; return typeof t == 'string' && /^[0-9a-f]{12}$/.test(t) ? '/row-pictures/' + t + '.png' : ''; };
-// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate), or null when it has none
+// The item a row stands for, when it has no row picture of its own (#1483): the building set's item of a Building research key (BLD_<set>, the set's item has that id) and the outcome item of a recipe (RCP_<recipe>_Recipe, the item is named without the suffix). The id
+// is only ever looked up in the item picture table (own keys only, through pictureFor), never turned into a file name, so a hostile key finds nothing. A key of another shape has no such item.
+function rowItemId(key) {
+  const m = typeof key == 'string' ? /^(?:BLD|RCP)_(.+?)(?:_recipe)?$/i.exec(key) : null;
+  return m ? m[1] : '';
+}
+// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate); { wait: true } while a table it may need has not come yet (the slot stays blank, so no
+// neutral tile flashes); or null when it has none. The one place the pictures of these rows are chosen: the row picture of the key first, else the picture of its item (the same URL the item cards use), else none.
 function rowPic(key) {
   rowPicsLoad();
-  if (!ROWPICS || !Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) return null;
-  const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
-  return src ? { src, dark: ROWPICS.dark.has(i) } : null;
+  if (!ROWPICS) return { wait: true };
+  if (Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) {
+    const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
+    if (src) return { src, dark: ROWPICS.dark.has(i) };
+  }
+  const id = rowItemId(key);
+  if (!id) return null;
+  const src = pictureFor(id); // asks for the item table once, when the first row needs it
+  if (src) return { src, dark: false };
+  return ITEMPICS ? null : { wait: true };
 }
-// the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line.
+// the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line: a row with no picture
+// at all shows a plain neutral tile (no text, decoration), so the missing picture is plain to see; while a table is still coming the slot is blank.
 function rowName(picKey, name, title, extra) {
   const p = rowPic(picKey);
-  return html`<span class="rowcell" title="${title}"><span class="rowpic${p ? (p.dark ? ' rowpic-dark' : '') : ' rowpic-none'}" aria-hidden="true">${p ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
+  const cls = p && p.src ? (p.dark ? ' rowpic-dark' : '') : p ? ' rowpic-wait' : ' rowpic-none';
+  return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}" aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
 }
 
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not

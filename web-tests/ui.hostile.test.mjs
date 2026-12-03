@@ -173,7 +173,10 @@ for (const [sub, sel, folder] of PICVIEWS) {
     } else {
       const keys = JSON.parse('{"__proto__": 0, "constructor": 1}');
       for (const k of Object.keys(picmap('/row-pictures/map.json').keys)) keys[k] = 2;
-      get = { '/row-pictures/map.json': { textures: hostileNames, keys, dark: [0, 1, 2] } };
+      // a row with no row picture falls back to the picture of its item (#1483), so the item table is hostile too: no picture at all
+      const ids = JSON.parse('{"__proto__": 0, "constructor": 1}');
+      for (const k of Object.keys(picmap('/item-pictures/map.json').ids)) ids[k] = 2;
+      get = { '/row-pictures/map.json': { textures: hostileNames, keys, dark: [0, 1, 2] }, '/item-pictures/map.json': { ids, textures: Object.fromEntries(hostileNames.map((n, i) => [n, i])) } };
     }
     const ui = await openPicView(sub, get);
     assert.equal(ui.doc.querySelectorAll(sel).length, 0, `${sub}: a hostile texture name drew a picture`);
