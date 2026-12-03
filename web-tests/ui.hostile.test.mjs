@@ -67,7 +67,7 @@ function haystack(doc) {
   return h;
 }
 
-async function boot({ post = {}, get = {}, confused = false, noStorage = false } = {}) {
+async function boot({ post = {}, get = {}, confused = false, noStorage = false, patchApp = null } = {}) {
   const dom = new JSDOM(read('index.html'), { url: 'http://127.0.0.1:8090/', runScripts: 'dangerously', pretendToBeVisual: true });
   const w = dom.window;
   if (noStorage) Object.defineProperty(w, 'localStorage', { get() { throw new w.DOMException('The operation is insecure.', 'SecurityError'); }, configurable: true }); // a browser that blocks site storage
@@ -99,7 +99,7 @@ async function boot({ post = {}, get = {}, confused = false, noStorage = false }
   w.eval(read('livemap.js'));
   w.eval(read('help.js'));
   for (const f of ['lcc/lcc.js', 'lcc/lcc-model.js', 'lcc/lcc-board.js', 'lcc/lcc-spec.js', 'lcc/lcc-term.js']) w.eval(read(f)); // the page links these five before app.js; the Landsraad page is the Command Center board only (#1028)
-  w.eval(read('app.js'));
+  w.eval(patchApp ? patchApp(read('app.js')) : read('app.js')); // patchApp: a test's edit of the page script's text (a one-line switch turned the other way)
   const settle = async () => { for (let i = 0; i < 40; i++) { await new Promise((r) => w.setTimeout(r, 0)); if (inflight === 0 && i > 4) return; } };
   await settle();
   return { dom, w, doc: w.document, settle, posted, click: (sel) => { const el = w.document.querySelector(sel); assert.ok(el, `no element for ${sel}`); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); } };
@@ -173,7 +173,10 @@ for (const [sub, sel, folder] of PICVIEWS) {
     } else {
       const keys = JSON.parse('{"__proto__": 0, "constructor": 1}');
       for (const k of Object.keys(picmap('/row-pictures/map.json').keys)) keys[k] = 2;
-      get = { '/row-pictures/map.json': { textures: hostileNames, keys, dark: [0, 1, 2] } };
+      // a row with no row picture falls back to the picture of its item (#1483), so the item table is hostile too: no picture at all
+      const ids = JSON.parse('{"__proto__": 0, "constructor": 1}');
+      for (const k of Object.keys(picmap('/item-pictures/map.json').ids)) ids[k] = 2;
+      get = { '/row-pictures/map.json': { textures: hostileNames, keys, dark: [0, 1, 2] }, '/item-pictures/map.json': { ids, textures: Object.fromEntries(hostileNames.map((n, i) => [n, i])) } };
     }
     const ui = await openPicView(sub, get);
     assert.equal(ui.doc.querySelectorAll(sel).length, 0, `${sub}: a hostile texture name drew a picture`);
@@ -1088,10 +1091,16 @@ test('Skills: schools, rank pips, set rank (with and without paying), starter sk
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/starter').map((p) => p.body), [{ school: 'Trooper' }]);
   ui.doc.querySelector('#skPts').value = '90'; ui.click('[data-act="skPoints"]'); await ui.settle();
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/points').map((p) => p.body), [{ points: 90 }]);
-  ui.click('[data-skgrp="Other"]'); await ui.settle();
-  assert.equal(ui.doc.querySelectorAll('#skout [role="radio"]').length, 0, 'a skill the catalog does not know cannot be given a rank');
-  assert.ok(ui.doc.querySelector('#skout').textContent.includes('Rank unknown'));
+  assert.equal(ui.doc.querySelector('[data-skgrp="Other"]'), null, 'the Other tab is hidden by the switch (#1478)');
   ui.dom.window.close();
+  // with SK_HIDE_KEYS_AND_OTHER turned off the Other tab is back, and a hostile skill the catalog does not know is still text without a rank control
+  const on = await boot({ get: { '/api/player/skills': sk }, patchApp: (src) => src.replace('const SK_HIDE_KEYS_AND_OTHER = true;', 'const SK_HIDE_KEYS_AND_OTHER = false;') });
+  on.click('[data-tab="player"]'); await on.settle();
+  on.click('[data-sub="player:skills"]'); await on.settle();
+  on.click('[data-skgrp="Other"]'); await on.settle();
+  assert.equal(on.doc.querySelectorAll('#skout [role="radio"]').length, 0, 'a skill the catalog does not know cannot be given a rank');
+  assert.ok(on.doc.querySelector('#skout').textContent.includes('Rank unknown'));
+  on.dom.window.close(); // a window left open keeps the page's poll timer, and with it the test process, alive
 });
 
 test('Research and Crafting: categories, filter, hostile names as text, and Unlock posts the right key', async () => {
