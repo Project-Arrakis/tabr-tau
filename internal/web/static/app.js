@@ -343,13 +343,16 @@ function restoreAugBlocks(place) {
 }
 const augName = (id) => (AUG_NAMES.get(id) || id);
 const AUG_NAMES = new Map(); // augment id -> name, filled from the options the server sent
-const augLabel = (o) => (o.effects && o.effects.length ? `${o.name} (${o.effects.join('; ')})` : o.name);
+// #1399: an augment the game does not make below a grade says so ("from grade 3"); the one grade chosen for the block is raised to it when the augment is written, never stored lower.
+const augLabel = (o) => (o.effects && o.effects.length ? `${o.name} (${o.effects.join('; ')})` : o.name) + (o.minGrade > 1 ? ` [from grade ${o.minGrade}]` : '');
 const augSlots = (prefix, fit, applied) => html`${Array.from({ length: fit.limit }, (_, i) => html`<label>Slot ${i + 1} <select id="${prefix}${i}"><option value="">(none)</option>${fit.options.map((o) => html`<option value="${o.id}" ${applied[i] === o.id ? 'selected' : ''}>${augLabel(o)}</option>`)}</select></label> `)}`;
 // One layout for both places that draw the pair (#1136): a heading row with the one grade of the added augments beside it, then one slot per line under it, all the same width.
 // #1360: some augments the game has are for items this editor does not fit augments to (power packs, shields, vehicle parts), so the lists above cannot offer them; the block says so, and that they can still be given as items.
 const augUnfittedNote = (fit) => (fit.unfitted && fit.unfitted.length ? html`<p class="mut aug-unfitted" title="${fit.unfitted.map((a) => a.name).join(', ')}">${fit.unfitted.length} augments the game has are for items this editor cannot fit augments to (for example ${fit.unfitted[0].name}), so they cannot be fitted here. They can still be given as items.</p>` : '');
 const emoteNoAbilityNote = (id) => html`<p class="mut emote-noability" title="${id}">Does nothing in game 1.6.0 (its ability was removed). It can still be given.</p>`;
-const augBlock = (prefix, fit, applied, gradeId) => html`<div class="augbox"><div class="aug-head"><b>Augments</b>${augGradeSel(gradeId)}</div><div class="aug-slots">${augSlots(prefix, fit, applied)}</div>${augUnfittedNote(fit)}</div>`;
+// #1399: a vehicle PSU (game 1.6.0.0) takes augments only while the character carries it; one installed in a vehicle cannot be edited, so the block says so wherever it is drawn.
+const augPsuNote = (fit) => (fit.kind === 'vehiclePsu' ? html`<p class="mut aug-psu">A vehicle PSU must be in the character's inventory to take augments: take it out of the vehicle first.</p>` : '');
+const augBlock = (prefix, fit, applied, gradeId) => html`<div class="augbox"><div class="aug-head"><b>Augments</b>${augGradeSel(gradeId)}</div><div class="aug-slots">${augSlots(prefix, fit, applied)}</div>${augPsuNote(fit)}${augUnfittedNote(fit)}</div>`;
 const augPicked = (prefix, n) => Array.from({ length: n }, (_, i) => { const e = $('#' + prefix + i); return e ? e.value : ''; }).filter(Boolean);
 const augGradeSel = (id) => html`<label>Grade of added augments <select id="${id}">${[1, 2, 3, 4, 5].map((n) => html`<option ${n == 5 ? 'selected' : ''}>${n}</option>`)}</select></label>`;
 // ---------- tabs

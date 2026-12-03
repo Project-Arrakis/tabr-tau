@@ -219,9 +219,8 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
 	}
 }
 
-// #1360: the game's own data (augmentfitgen) fits the 24 new Ch5 augments to the gear the data lists. 32 augments are for power packs, shields and vehicle parts,
-// which the editor does not fit augments to: the options say so for an item that takes augments, by name, and every one of them is refused by Check as before.
-// Nothing is offered for them, and the schematics (items, not augments) are not in the list.
+// #1360: the game's own data (augmentfitgen) fits the 24 new Ch5 augments to the gear the data lists. The 32 augments for power packs, shields and vehicle parts fit the equipment of game 1.6.0.0
+// since #1399 (see equipment_augment_test.go), so no augment is left in the list of augments no item takes; each of them is still refused on a helmet, and is not offered for it.
 func TestAugmentOptionsNameTheAugmentsNoItemTakes(t *testing.T) {
 	o := &Ops{S: testsave.PlayerWithSQL(t, augmentWorld)}
 	r, err := o.AugmentOptions(Args{"template_id": helmet})
@@ -230,8 +229,8 @@ func TestAugmentOptionsNameTheAugmentsNoItemTakes(t *testing.T) {
 	}
 	m := r.(map[string]any)
 	list, ok := m["unfitted"].([]unfittedAugment)
-	if !ok || len(list) != 32 {
-		t.Fatalf("the 32 power pack, shield and vehicle augments are named: %v", m["unfitted"])
+	if !ok || len(list) != 0 {
+		t.Fatalf("every augment the game has fits some item: %v", m["unfitted"])
 	}
 	have := map[string]bool{}
 	for _, a := range list {
@@ -241,8 +240,8 @@ func TestAugmentOptionsNameTheAugmentsNoItemTakes(t *testing.T) {
 		}
 	}
 	for _, id := range []string{"T6_Augment_Powerpack1", "T6_Augment_Shield4", "T6_Augment_Vehicle_Armor1"} {
-		if !have[id] {
-			t.Fatalf("%s is missing from the list", id)
+		if have[id] {
+			t.Fatalf("%s fits the equipment of game 1.6.0.0 and is not in the list", id)
 		}
 		if err := checkAugments(helmet, []string{id}); err == nil || !strings.Contains(err.Error(), "does not fit") {
 			t.Fatalf("%s must still be refused: %v", id, err)
