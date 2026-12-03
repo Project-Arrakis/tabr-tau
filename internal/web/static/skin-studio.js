@@ -26,7 +26,7 @@
   const OVR = T.OVR;
 
   const S = {
-    tab: 'presets', theme: 'dark', applied: null, draft: null, draftId: null, saved: [], json: null, jsonOpener: null, opener: null, confirmId: null, msg: '',
+    tab: 'presets', theme: 'dark', applied: null, draft: null, draftId: null, origin: null, saved: [], json: null, jsonOpener: null, opener: null, confirmId: null, msg: '',
   };
   let loaded = false;
   let stale = false;
@@ -311,8 +311,9 @@
     const name = S.draft.name.trim();
     if (!name) return 'Give the skin a name.';
     if (T.builtinName(name)) return '"' + name + '" is a built-in skin. Change it and type your own name to save your version.';
-    if (S.saved.some((p) => p.id !== S.draftId && T.nameKey(p.skin.name) === T.nameKey(name))) return 'Another saved profile is called "' + name + '". Pick another name, or open that profile and save over it.';
-    if (!S.saved.some((p) => p.id === S.draftId) && S.saved.length >= T.MAX_PROFILES) return 'Your list is full (' + T.MAX_PROFILES + ' of ' + T.MAX_PROFILES + '). Delete a profile on the Skin presets tab, or open one of them and save over it.';
+    const tid = saveTarget();
+    if (S.saved.some((p) => p.id !== tid && T.nameKey(p.skin.name) === T.nameKey(name))) return 'Another saved profile is called "' + name + '". Pick another name, or open that profile and save over it.';
+    if (!tid && S.saved.length >= T.MAX_PROFILES) return 'Your list is full (' + T.MAX_PROFILES + ' of ' + T.MAX_PROFILES + '). Delete a profile on the Skin presets tab, or open one of them and save over it.';
     return '';
   }
   const aria = (b) => b.getAttribute('aria-disabled') === 'true';
@@ -330,7 +331,12 @@
     $('applied').textContent = 'On the page: ' + S.applied.skin.name + (S.applied.id === null && !T.isStd(S.applied.skin) ? ' (not saved)' : '') + (dirty && !blocked ? '. You have changes that are not applied yet.' : dirty ? '.' : '. Nothing to apply.');
   }
   function refresh() { updatePreview(); updateGate(); updateButtons(); }
-  function loadDraft(skin, id) { S.draft = clone(skin); S.draftId = id; syncMeta(); syncColours(); syncType(); refresh(); }
+  // the saved profile a draft was opened from, as it was then ({ id, skin }): kept when the draft is applied without Save (which makes it an unsaved variant), so that Save can write it back to its profile, and so that a
+  // change made to that profile in another window since is noticed before it is written over
+  const originOf = (id) => { const r = id ? S.saved.find((x) => x.id === id) : null; return r ? { id, skin: clone(r.skin) } : null; };
+  // the saved profile a Save writes to: the draft's own id, or the one it was opened from; null means a new profile
+  const saveTarget = () => { const id = S.draftId !== null ? S.draftId : (S.origin ? S.origin.id : null); return id !== null && S.saved.some((x) => x.id === id) ? id : null; };
+  function loadDraft(skin, id) { S.origin = originOf(id); S.draft = clone(skin); S.draftId = id; syncMeta(); syncColours(); syncType(); refresh(); }
   function renderAll() { renderPresets(); renderSaved(); updateShowLine(); syncMeta(); syncColours(); syncType(); refresh(); }
 
   // a question inside the dialog before something throws changes away (focus goes to Keep editing; Escape means Keep editing)
@@ -369,7 +375,8 @@
     return r;
   }
   function doApply(source) {
-    const kept = (r, extra) => (r.stored ? S.draft.name + ' is on the page.' + extra : S.draft.name + ' is on the page for this page view only: this browser does not allow it to be kept.');
+    const moved = S.draft.colours.custom && T.derive(S.draft).notes.length ? ' Some colours were moved a little for contrast; the Colours tab lists them.' : '';
+    const kept = (r, extra) => (r.stored ? S.draft.name + ' is on the page.' + extra + moved : S.draft.name + ' is on the page for this page view only: this browser does not allow it to be kept.' + moved);
     if (source) { loadDraft(source.skin, source.id); const r = applyDraft(); if (r) say(kept(r, ' To change it, use the Colours or Type and shapes tab, then Save profile under your own name.')); return; }
     if (aria($('apply'))) { say(!gateState.ok ? 'Fix the failed contrast checks first.' : fieldProblem() || 'There is nothing new to apply.'); return; }
     const r = applyDraft();
@@ -385,21 +392,34 @@
     const read = T.validateValue(Object.assign(clone(S.draft), { name }));
     if (!read.ok) { say('Not saved: ' + read.errors[0].msg + nt); return; }
     const skin = read.skin;
-    const own = S.saved.findIndex((p) => p.id === S.draftId);
+    const tid = saveTarget();
+    const cur = tid ? S.saved.find((p) => p.id === tid) : null;
+    if (cur && S.origin && S.origin.id === tid && !same(cur.skin, S.origin.skin)) { // another window changed this profile since it was opened here: do not write over that
+      say('Not saved: "' + cur.skin.name + '" was changed in another window after you opened it here, and saving would write over that change. Use Duplicate to keep your version under a new name, or open the profile again.' + nt);
+      return;
+    }
+    const gone = !tid && S.origin !== null ? ' The profile you opened was deleted in another window, so this is saved as a new profile.' : '';
+    const own = tid ? S.saved.findIndex((p) => p.id === tid) : -1;
     const next = S.saved.slice();
-    let id = S.draftId;
+    let id = tid;
     if (own >= 0) next[own] = { id, skin }; else { id = T.nextId(next); next.push({ id, skin }); }
     const r = T.saveProfiles(next);
     if (!r.ok && !r.blocked) { say('Not saved: ' + r.error + nt); return; }
     listBlocked = !!r.blocked;
-    S.saved = next; S.draftId = id; S.draft = clone(skin);
+    S.saved = next; S.draftId = id; S.draft = clone(skin); S.origin = { id, skin: clone(skin) };
     if (S.applied.id === id || (S.applied.id === null && same(skin, S.applied.skin))) T.setActive(skin, id); // the skin on the page becomes this profile
     takeActive(); renderSaved(); updateShowLine(); updateCards(); syncMeta(); updateButtons();
-    say((r.blocked ? 'Saved "' + skin.name + '" for this page view only: this browser does not allow profiles to be kept. Use Export JSON to keep a copy.' : own >= 0 ? 'Saved "' + skin.name + '".' : 'Saved "' + skin.name + '" as a new profile. It is listed on the Skin presets tab.') + nt);
+    say((r.blocked ? 'Saved "' + skin.name + '" for this page view only: this browser does not allow profiles to be kept. Use Export JSON to keep a copy.' : own >= 0 ? 'Saved "' + skin.name + '".' : 'Saved "' + skin.name + '" as a new profile. It is listed on the Skin presets tab.') + gone + nt);
   }
+  // "X (copy)" within the length of a name, cut by whole characters (a pair of code units is one character) and never the same as X
+  const cut = (n, room) => { let out = ''; for (const ch of n) { if ((out + ch).length > room) break; out += ch; } return out; };
+  const copyName = (n) => {
+    const a = cut(n, MAX_NAME - ' (copy)'.length) + ' (copy)';
+    return a !== n ? a : cut(n, MAX_NAME - ' (copy 2)'.length) + ' (copy 2)';
+  };
   function doDuplicate() {
     const nt = syncList() ? ' ' + LISTMSG : '';
-    S.draft = clone(S.draft); S.draft.name = (S.draft.name + ' (copy)').slice(0, MAX_NAME); S.draftId = null; syncMeta(); refresh();
+    S.draft = clone(S.draft); S.draft.name = copyName(S.draft.name); S.draftId = null; S.origin = null; syncMeta(); refresh();
     say('Duplicated as a new draft. Name it, then Save profile.' + nt); $('name').focus(); $('name').select();
   }
   function doReset() {
@@ -418,6 +438,7 @@
     const next = S.saved.slice(); next.splice(i, 1);
     listBlocked = !!T.saveProfiles(next).blocked; S.saved = next; S.confirmId = null;
     if (S.draftId === id) S.draftId = null;
+    if (S.origin && S.origin.id === id) S.origin = null;
     if (S.applied.id === id) { T.detach(); takeActive(); }
     renderSaved(); $('saved-h').focus(); updateButtons(); updateCards(); say('Deleted "' + nm + '". The skin on the page stays until you change it.' + nt);
   }
@@ -454,7 +475,7 @@
       if (total > shown.length) ul.appendChild(h('li', { text: 'and ' + (total - shown.length) + ' more.' }));
       box.appendChild(ul); out.appendChild(box); return;
     }
-    S.draft = r.skin; S.draftId = null; syncMeta(); syncColours(); syncType(); refresh();
+    S.draft = r.skin; S.draftId = null; S.origin = null; syncMeta(); syncColours(); syncType(); refresh();
     out.appendChild(h('div', { class: 'ss-okmsg' }, [h('span', { text: '"' + r.skin.name + '" was read without problems and is a draft now. Nothing is applied or saved yet: look at it in the preview, then Apply to the page or Save profile.' }), ' ', h('button', { type: 'button', class: 'd-btn sm', id: 'ss-jx-see', text: 'See it in the preview' })]));
   }
 
@@ -588,7 +609,7 @@
     if (!dlg.open) {
       if (!loaded || stale) { S.saved = T.loadProfiles(); loaded = true; stale = false; }
       takeActive();
-      S.draft = clone(S.applied.skin); S.draftId = S.applied.id; S.confirmId = null; S.json = null;
+      S.draft = clone(S.applied.skin); S.draftId = S.applied.id; S.origin = originOf(S.applied.id); S.confirmId = null; S.json = null;
       $('jx').hidden = true; $('export').setAttribute('aria-expanded', 'false'); $('import').setAttribute('aria-expanded', 'false'); $('ask').hidden = true; pending = null; $('msg').textContent = '';
       renderAll();
     }

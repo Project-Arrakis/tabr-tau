@@ -72,7 +72,7 @@ test('a good skin is read, and every one of the six presets reads back from its 
   assert.deepEqual(plain(p.T.PRESETS.map((x) => x.skin.name)), ['Dust Line', 'Night Watch', 'Salt Flat', 'Basalt Quiet', 'Lantern Hall', 'Copper Ledger']);
   for (const x of p.T.PRESETS) {
     const d = p.T.derive(x.skin);
-    assert.equal(d.checks.length, x.skin.colours.appearance === 'light' ? 13 : 14, x.skin.name); // the dark ones also check the game's fixed inks
+    assert.equal(d.checks.length, 14, x.skin.name);
     assert.deepEqual(plain(d.checks.filter((c) => !c.pass)), [], x.skin.name);
     const again = p.T.validate(p.T.exportText(x.skin));
     assert.equal(again.ok, true, x.skin.name);
@@ -247,7 +247,7 @@ test('colours must be exactly a hash and six hex digits, in every colour field',
 test('a link, markup or code in any text field is refused, whatever it is wrapped in', () => {
   const p = page();
   const payloads = [
-    'url(http://example.invalid/x.png)', 'URL (x)', 'a url ( b', 'javascript:alert(1)', 'JaVaScRiPt:1', 'java' + 'script', 'expression(alert(1))', 'EXPRESSION (1)', "@import 'x'", '@import url(x)',
+    'url(http://example.invalid/x.png)', 'URL (x)', 'a url ( b', 'javascript:alert(1)', 'JaVaScRiPt:1', 'expression(alert(1))', 'EXPRESSION (1)', "@import 'x'", '@import url(x)',
     TAG + 'x', LT + '/style' + GT, LT + 'img src=x onerror=1' + GT, 'a' + GT, LT + 'b', QUOTE + GT, "'; drop", 'a;b', 'a{b}', 'a:b', 'a/b', 'a\\b', 'a=b', 'a#b', 'a%b', 'a*b', 'a@b', 'a[b]', 'a|b', 'a`b', 'a$b', 'a^b', 'a~b',
     '\u202e' + 'abc', 'a\u200bb', 'a\u0000b', 'a\nb', 'a\tb', 'a\u2028b', '😀', 'https://example.invalid', '//example.invalid', 'data:text/html,x',
   ];
@@ -560,11 +560,17 @@ test('the saved list: at most 12, names unique without regard to case, built-in 
   assert.equal(T.loadProfiles().length, 12, 'a refused save leaves the list as it was');
   // not a list, hostile entries
   for (const bad of [null, undefined, {}, 'x', 5, [null], [5], [{}], [{ id: 'p1' }], [{ skin: good() }], [profile('p1', withPath(good(), 'colours.background', 'red'))], [{ id: 'p1', skin: good(), extra: 1 }]]) assert.equal(T.saveProfiles(bad).ok, false, JSON.stringify(bad));
-  // an empty list removes the key
+  // an empty list keeps the counter (an id that was used is not used again); a browser that never kept a profile has no key
   assert.equal(T.saveProfiles([]).ok, true);
-  assert.equal(p.store.getItem('tauSkins'), null);
-  assert.equal(T.nextId([profile('p1', good()), profile('p2', good()), profile('p4', good())]), 'p3');
+  assert.deepEqual(plain(JSON.parse(p.store.getItem('tauSkins'))), { v: 1, profiles: [], next: 13 });
+  assert.deepEqual(plain(T.loadProfiles()), []);
+  assert.equal(T.nextId([]), 'p13');
   p.w.close();
+  const fresh = page();
+  assert.equal(fresh.T.saveProfiles([]).ok, true);
+  assert.equal(fresh.store.getItem('tauSkins'), null, 'nothing was ever kept: no key');
+  assert.equal(fresh.T.nextId([profile('p1', good()), profile('p2', good()), profile('p4', good())]), 'p5', 'the next number, not the lowest free one');
+  fresh.w.close();
 });
 
 test('a stored list that is corrupt or hostile: the bad entries are dropped, the good ones kept, a broken blob is removed, nothing throws', () => {
@@ -627,6 +633,7 @@ const DARKGROUND = { background: '#1c1b1a', panel: '#282726' };
 const withColours = (c) => { const o = good(); o.colours = { ...o.colours, ...c }; return o; };
 const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const hovered = (h) => '#' + hexRGB(h).map((v) => Math.round(v * 0.86 + 255 * 0.14).toString(16).padStart(2, '0')).join(''); // a hovered primary button: 86 % of its fill, the rest white
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const checkOf = (p, o, id) => plain(p.T.derive(o).checks).find((c) => c.id === id);
 
 test('the label on the accent button holds 4.5:1 on the colour the button is drawn in (the lifted accent), also hovered, for every accent', () => {
@@ -647,19 +654,45 @@ test('the label on the accent button holds 4.5:1 on the colour the button is dra
   assert.equal(checkOf(p, withColours({ ...DARKGROUND, accent: '#d2a84c' }), 'onspice').need, 4.5);
 });
 
-test('the plain accent is the fill of a switch and of a button: it needs 3:1 against the page and the panel, or the skin is refused', () => {
+test('the accent as a fill of a button and a switch is moved to the nearest colour that works, and the user is told; nothing is refused for it', () => {
   const p = page();
-  for (const accent of ['#282726', '#2a2928', '#2a5cab']) {
-    const r = p.T.validateValue(withColours({ ...DARKGROUND, accent }));
-    assert.equal(r.ok, false, accent);
-    assert.ok(plain(r.errors).some((e) => /switch or button fill/.test(e.msg)), accent + ': ' + JSON.stringify(plain(r.errors)));
-    assert.equal(checkOf(p, withColours({ ...DARKGROUND, accent }), 'switch').pass, false);
+  // stock dark with "use custom colours" ticked passes every check (the standard accent is 2.6:1 on the page and would fail as a switch)
+  for (const theme of ['dark', 'light']) {
+    const stock = JSON.parse(JSON.stringify(p.T.standard(theme)));
+    stock.colours.custom = true;
+    const r = p.T.validateValue(stock);
+    assert.equal(r.ok, true, theme + ': ' + JSON.stringify(plain(r.errors)));
+    assert.deepEqual(plain(p.T.derive(stock).checks.filter((c) => !c.pass)), [], theme);
   }
-  assert.equal(p.T.validateValue(withColours({ ...DARKGROUND, accent: '#e8883f' })).ok, true);
-  // the same colour as the accent of a Dayside skin
-  const light = (accent) => withColours({ appearance: 'light', background: '#e8e0d0', panel: '#f5f2ea', accent });
-  assert.equal(p.T.validateValue(light('#f0ece0')).ok, false);
-  assert.equal(p.T.validateValue(light('#1f6b66')).ok, true);
+  // the five accents of the review are accepted on every preset's colours (in the preset's own appearance)
+  for (const x of p.T.PRESETS) for (const accent of ['#2a5cab', '#c0392b', '#8e44ad', '#2c5f8d', '#6272a4']) {
+    const o = JSON.parse(JSON.stringify(x.skin));
+    o.colours.accent = accent;
+    const r = p.T.validateValue(o);
+    assert.equal(r.ok, true, x.skin.name + ' with ' + accent + ': ' + JSON.stringify(plain(r.errors)));
+    const t = p.T.derive(o).tokens;
+    assert.ok(Math.min(p.T.ratio(t['--c-switch'], o.colours.background), p.T.ratio(t['--c-switch'], o.colours.panel)) >= 3, x.skin.name + ' ' + accent + ': the switch holds 3:1');
+    assert.ok(p.T.ratio(t['--c-on-switch'], t['--c-switch']) >= 4.5 && p.T.ratio(t['--c-on-blue'], t['--c-blue']) >= 4.5, 'the labels hold');
+  }
+  // a moved accent says so, with both colours, and a colour that already works is left alone
+  const dark = withColours({ ...DARKGROUND, accent: '#2a5cab' });
+  const d = p.T.derive(dark);
+  const note = plain(d.notes).find((n) => /as a switch moved from #2a5cab to #[0-9a-f]{6} for contrast/.test(n));
+  assert.ok(note, JSON.stringify(plain(d.notes)));
+  assert.notEqual(d.tokens['--c-switch'], '#2a5cab');
+  assert.ok(note.includes(d.tokens['--c-switch']), 'the note names the colour it moved to');
+  const fine = p.T.derive(withColours({ ...DARKGROUND, accent: '#e8883f' }));
+  assert.equal(fine.tokens['--c-switch'], '#e8883f');
+  assert.equal(fine.notes.some((n) => /switch moved|button fill moved/.test(n)), false);
+  // the colour that is moved keeps its hue family: a blue stays blue
+  const sw = rgbOf(d.tokens['--c-switch']);
+  assert.ok(sw[2] > sw[0] && sw[2] > sw[1] - 1, 'a blue accent is still a blue: ' + d.tokens['--c-switch']);
+  // an accent equal to the panel is moved too (it used to be refused)
+  assert.equal(p.T.validateValue(withColours({ ...DARKGROUND, accent: '#282726' })).ok, true);
+  assert.equal(p.T.validateValue(withColours({ appearance: 'light', background: '#e8e0d0', panel: '#f5f2ea', accent: '#f0ece0' })).ok, true);
+  // the checks still exist and pass on the moved colours
+  assert.equal(checkOf(p, dark, 'switch').pass, true);
+  assert.equal(checkOf(p, dark, 'onblue').pass, true);
 });
 
 test('a focus ring or a border typed in the fine-tune boxes must hold on all four surfaces (page, panel, raised and sunken)', () => {
@@ -693,7 +726,7 @@ test('the appearance bounds are tight and the text must hold on the tints compon
   assert.equal(checkOf(p, quiet, 'dimtint').pass, false);
   // the fixed inks of the board and the category rail are drawn on the page and panels of a dark skin
   assert.ok(checkOf(p, good(), 'inks'), 'a dark skin has the check');
-  assert.equal(checkOf(p, withColours({ appearance: 'light', background: '#e8e0d0', panel: '#f5f2ea', accent: '#1f6b66' }), 'inks'), undefined);
+  assert.ok(checkOf(p, withColours({ appearance: 'light', background: '#e8e0d0', panel: '#f5f2ea', accent: '#1f6b66' }), 'inks'), 'and a Dayside skin has it too, with the Dayside inks');
   // every preset still passes every check (the Dayside ones too), and a light skin that is not light enough is refused
   for (const x of p.T.PRESETS) assert.deepEqual(plain(p.T.derive(x.skin).checks.filter((c) => !c.pass)), [], x.skin.name);
   assert.equal(p.T.validateValue(withColours({ appearance: 'light', background: '#a0a0a0', panel: '#a8a8a8', accent: '#1f6b66' })).ok, false);
@@ -866,4 +899,125 @@ test('the heading capitals rule reaches the locked page too: its page links the 
   assert.ok(locked.includes('href="/skin-studio.css"') && locked.indexOf('href="/skin-studio.css"') < locked.indexOf('</head>'));
   const idx = read('index.html');
   assert.ok(idx.includes('href="/skin-studio.css"'));
+});
+
+// ---- the second review of PR 1484 ----
+const profileOf = (id, name) => ({ id, skin: { ...good(), name } });
+
+test('a saved id is never used again: the counter is kept with the list, survives a delete and a reload, and a hostile counter is ignored', () => {
+  const p = page();
+  const T = p.T;
+  assert.equal(T.saveProfiles([profileOf('p1', 'One'), profileOf('p2', 'Two')]).ok, true);
+  assert.equal(T.saveProfiles([profileOf('p2', 'Two')]).ok, true, 'p1 is deleted');
+  assert.equal(T.nextId(plain(T.loadProfiles())), 'p3', 'the lowest free id was p1: it is not handed out again');
+  assert.equal(T.saveProfiles([]).ok, true, 'and when everything is deleted');
+  assert.equal(T.nextId([]), 'p3');
+  // another page over the same storage (a reload, or another window) goes on from the counter
+  const q = page({ store: { tauSkins: p.store.getItem('tauSkins') } });
+  assert.equal(q.T.nextId([]), 'p3');
+  assert.equal(q.T.saveProfiles([profileOf('p3', 'Three')]).ok, true);
+  assert.equal(JSON.parse(q.store.getItem('tauSkins')).next, 4);
+  // a counter raised by another window is honoured by this one at its next save
+  q.store.setItem('tauSkins', JSON.stringify({ v: 1, profiles: [], next: 9 }));
+  assert.equal(q.T.nextId([]), 'p9');
+  assert.equal(q.T.saveProfiles([profileOf('p9', 'Nine')]).ok, true);
+  // a counter that is not a whole number in range is ignored; the ids in the list still count
+  for (const bad of ['x', -1, 0, 1.5, null, 1e9, [], {}]) {
+    const h = page({ store: { tauSkins: JSON.stringify({ v: 1, profiles: [profileOf('p5', 'Five')], next: bad }) } });
+    assert.equal(h.T.loadProfiles().length, 1);
+    assert.equal(h.T.nextId(plain(h.T.loadProfiles())), 'p6', 'counter ' + JSON.stringify(bad));
+    h.w.close();
+  }
+  // when the counter has run out the lowest free number is the last resort
+  const big = page({ store: { tauSkins: JSON.stringify({ v: 1, profiles: [profileOf('p999999', 'Last')], next: 999999 }) } });
+  assert.equal(big.T.nextId(plain(big.T.loadProfiles())), 'p1');
+  big.w.close();
+  q.w.close();
+  p.w.close();
+});
+
+test('the Dayside inks of the board and the category rail are checked as the dark ones are: a Dayside skin that is only just light enough is refused', () => {
+  const p = page();
+  // the reviewer's payload: the rail gold of the Dayside looks was 2.42:1 on this page
+  const dim = { appearance: 'light', background: '#b4b4b4', panel: '#b9b9b9', accent: '#1a4590', secondary: '#3a2a10' };
+  const r = p.T.validateValue(withColours(dim));
+  assert.equal(r.ok, false);
+  assert.ok(plain(r.errors).some((e) => /board and category inks/.test(e.msg)), JSON.stringify(plain(r.errors)));
+  assert.equal(checkOf(p, withColours(dim), 'appearance').pass, true, 'the appearance bound alone lets it through; the inks do not');
+  assert.equal(checkOf(p, withColours(dim), 'inks').pass, false);
+  assert.ok(checkOf(p, withColours(dim), 'inks').value < 3);
+  // the standard look's own Dayside colours and the two Dayside presets pass
+  assert.equal(checkOf(p, withColours({ appearance: 'light', background: '#e8e0d0', panel: '#f5f2ea', accent: '#1a4590' }), 'inks').pass, true);
+  for (const x of p.T.PRESETS.filter((y) => y.skin.colours.appearance === 'light')) assert.equal(checkOf(p, x.skin, 'inks').pass, true, x.skin.name);
+  // a Dayside skin one step lighter passes
+  assert.equal(p.T.validateValue(withColours({ ...dim, background: '#e0e0e0', panel: '#ececec' })).ok, true);
+});
+
+test('the standard look the page holds follows the theme: after a switch to Dayside or back, the skin the studio starts from has the colours that show', () => {
+  // booted in Dark, switched to Dayside
+  let p = page();
+  assert.equal(p.T.active().skin.colours.background, '#1c1b1a');
+  p.w.TauLook.setTheme('light');
+  assert.equal(p.T.active().id, 'std');
+  assert.equal(p.T.active().skin.colours.appearance, 'light');
+  assert.equal(p.T.active().skin.colours.background, '#e8e0d0');
+  // booted in Dayside, switched to Dark: ticking "use custom colours" and applying shows the colours in Dark
+  p.w.close();
+  p = page({ light: true });
+  assert.equal(p.T.active().skin.colours.appearance, 'light');
+  p.w.TauLook.setTheme('dark');
+  const a = p.T.active().skin;
+  assert.equal(a.colours.appearance, 'dark');
+  assert.equal(a.colours.background, '#1c1b1a');
+  a.colours.custom = true;
+  assert.equal(p.T.setActive(a, 'std').ok, true);
+  assert.equal(p.T.shows(), true, 'the colours show in Dark');
+  assert.equal(p.props()['--c-ground'], '#1c1b1a');
+  // an applied skin is not replaced by a theme change
+  p.w.TauLook.setTheme('light');
+  assert.equal(p.T.active().skin.colours.custom, true);
+  assert.equal(p.T.active().skin.colours.appearance, 'dark');
+  p.w.close();
+});
+
+test('a name may hold the words of a link or code ("Expressionist", "Javascript fans") but not a link or a call', () => {
+  const p = page();
+  const name = (v) => p.T.validateValue(withPath(good(), 'name', v));
+  for (const v of ['Expressionist', 'Javascript fans', 'My url', 'Expression of dusk', 'java script']) assert.equal(name(v).ok, true, v);
+  for (const v of ['url(x)', 'URL (x)', 'expression(1)', 'EXPRESSION (1)', 'javascript:1', 'JaVaScRiPt :1']) assert.equal(name(v).ok, false, v);
+  assert.equal(p.T.validateValue(withPath(good(), 'description', 'Javascript and expression, in words')).ok, true);
+});
+
+test('the numbers the contrast rules use are the ones the stylesheets of the design module use (hover of a primary button, hover of an alert, flash of a changed row)', () => {
+  const p = page();
+  const css = (f) => fs.readFileSync(path.join(here, '..', 'design', 'assets', f), 'utf8');
+  const pct = (file, selector, token) => {
+    const body = css(file);
+    const i = body.indexOf(selector + ' {');
+    assert.ok(i >= 0, file + ': ' + selector);
+    const rule = body.slice(i, body.indexOf('}', i));
+    const key = 'color-mix(in srgb, var(' + token + ') ';
+    const j = rule.indexOf(key);
+    assert.ok(j >= 0, file + ': ' + selector + ' has no mix of ' + token);
+    return parseInt(rule.slice(j + key.length), 10);
+  };
+  let fill = 100;
+  let warn = 0;
+  for (const look of ['awakening', 'fremen', 'sietch']) {
+    const f = 'components-' + look + '.css';
+    fill = Math.min(fill, pct(f, '.d-btn.primary:hover:not(:disabled)', look === 'fremen' ? '--c-blue' : '--c-spice'));
+    warn = Math.max(warn, pct(f, '.d-alert:hover', '--c-warn'));
+  }
+  const flash = pct('motion.css', '@keyframes d-flash { from', '--c-spice');
+  assert.deepEqual(plain(p.T.RULES), { FILL_HOVER: fill, WARN_HOVER: warn, FLASH: flash });
+});
+
+test('the capitals of a skin do not leak into the studio: the preset names and the preview follow their own rules, not the page\'s', () => {
+  const css = read('skin-studio.css').replace(/\r\n/g, '\n');
+  // the page's rule has the specificity of an attribute and a type; the studio's rules for its own headings are more specific than that
+  assert.ok(css.includes('.ss-dlg .ss-pcard h4{'), 'preset card names');
+  assert.ok(/\.ss-dlg \.ss-pcard h4\{[^}]*text-transform:none/.test(css));
+  assert.ok(css.includes('.ss-dlg .ss-pv :is(h1,h2,h3,h4){text-transform:none}'), 'the preview shows no capitals unless its draft asks');
+  assert.ok(css.includes('.ss-dlg .ss-pv[data-skin-caps="on"] :is(h1,h2,h3,h4){text-transform:uppercase}'), 'and shows them when it does');
+  assert.ok(css.includes('html[data-skin-caps="on"] :is(h1,h2,h3,h4){text-transform:uppercase}'), 'the page rule is still there');
 });

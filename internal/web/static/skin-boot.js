@@ -22,12 +22,13 @@
   const MAX_PROFILES = 12;
   const MAX_LIST_BYTES = 262144;
   const MAX_ERRORS = 60;
+  const NEXT_MAX = 999999;
   const MAX_SCAN = 400; // stored entries looked at when the list is read: the cap of 12 applies to the good ones, after the bad ones are dropped
   const HEX = /^#[0-9a-fA-F]{6}$/;
   const ID = /^[a-z0-9-]{1,24}$/;
   const SAVED_ID = /^p[0-9]{1,6}$/;
   const TEXT_OK = /^[\p{L}\p{N} .,'&()+!?-]*$/u;
-  const TEXT_BAD = /(url\s*\(|javascript|expression)/i;
+  const TEXT_BAD = /(url\s*\(|javascript\s*:|expression\s*\()/i;
   const VALUE_BAD = /(url\s*\(|javascript|expression|[;{}<>\\/@])/i; // a last check on every value before it reaches a style
   const FORBIDDEN = ['__proto__', 'constructor', 'prototype'];
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -92,7 +93,7 @@
     { id: 'lantern-hall', skin: mk('Lantern Hall', 'Tau', 'Dark wood and amber lamplight. A serif body font, roomy rows and a deep shadow.',
       { background: '#1a120d', panel: '#261a12', accent: '#d9952f', secondary: '#e8cfa0' }, { bodyFont: 'serif', textScale: 1.05, headingTracking: 0.04 }, { radius: 6, density: 'roomy', shadow: 'deep' }) },
     { id: 'copper-ledger', skin: mk('Copper Ledger', 'Tau', 'Ledger paper with a copper accent and monospace text. Compact and square.',
-      { appearance: 'light', background: '#e9e1d3', panel: '#f6f1e6', accent: '#a1491f', secondary: '#54402a' }, { bodyFont: 'mono', headingFont: 'body' }, { radius: 2, density: 'compact' }) },
+      { appearance: 'light', background: '#e9e1d3', panel: '#f6f1e6', accent: '#9b461e', secondary: '#54402a' }, { bodyFont: 'mono', headingFont: 'body' }, { radius: 2, density: 'compact' }) },
   ]);
   const PRESET_IDS = PRESETS.map((p) => p.id);
   // a name is compared by its skeleton: Unicode-normalised (NFKC), lower case, and the Cyrillic and Greek letters that look like Latin ones written as those, so that a look-alike of a built-in name is that name
@@ -108,14 +109,16 @@
   /* ---- derive the tokens of a skin from its four colours, and check them ---- */
   // The rules below are the twin of the palette generator's (design/palettes_gen_test.go): the same four surfaces (page, panel, raised, sunken), the same tints that the components compute from the accent and
   // the status colours, the same label rule for a filled button (also hovered), and the same 3:1 for the lines, the focus ring and the switch. A colour is moved toward white (dark) or black (Dayside) in 4 % steps,
-  // only as far as a check needs; a colour typed in the fine-tune boxes is never moved and must pass on its own.
+  // only as far as a check needs: the accent text, the heading colour, the status colours, the text colours and the accent as the fill of a button and of a switch are moved like that and the change is told in the notes
+  // ("moved from X to Y"); a colour typed in the fine-tune boxes is never moved and must pass on its own. A skin is refused only when no move makes a check pass.
   const FILL_HOVER = 86; // a hovered primary button keeps at least this percent of its fill (the rest is white): the least of the three looks
   const WARN_HOVER = 20; // the strongest hover tint of an alert, in percent of its colour
-  const FLASH = 22; // the flash of a changed row, in percent of the accent
+  const FLASH = 22; // the flash of a changed row, in percent of the accent (these three are tested against the stylesheets of the design module)
   const TEXT_TINTS = [8, 9, 10, 12, 16, 20]; // the accent tints a component draws under text (percent; the strength --k-boost is 1)
   const DIM_TINTS = [8, 9, 10, 12];
   const INK = '#101010';
-  const BOARD_INKS = ['#c1995b', '#54bea9']; // the game's fixed inks of the category rail and the board: they are drawn on the page and panels in the dark look and do not change with a skin
+  // the fixed inks of the category rail and the board (the game's own colours, with the darker set of the Dayside looks, app.css and lcc.css): drawn on the page and the panels, they do not change with a skin
+  const BOARD_INKS = { dark: ['#c1995b', '#54bea9'], light: ['#8a6a2c', '#7b3f85', '#8a5a10', '#16715e'] };
   const floorN = (v, n) => Math.floor(v * Math.pow(10, n)) / Math.pow(10, n);
   const label = (fill) => {
     let best = '#ffffff';
@@ -142,8 +145,22 @@
     const spice = sp.t ? sp.color : c.accent;
     if (sp.t) notes.push('Accent text moved ' + Math.round(sp.t * 100) + '% toward ' + (light ? 'black' : 'white') + ' so it reads on the panels and carries a button label.');
     const onSpice = label(spice);
-    const blue = c.accent; // the fill of the primary button of the third look and of the switch that is on: the accent itself
+    // the accent as a fill: the primary button of the third look (its label must hold, also hovered) and the switch that is on (3:1 from the page and the panel it sits on). It is the accent itself when that works,
+    // else the nearest colour toward white or toward black that does (the twin of the palette generator's fill())
+    const dist = (a, b) => { const A = rgb(a); const B = rgb(b); return (A[0] - B[0]) * (A[0] - B[0]) + (A[1] - B[1]) * (A[1] - B[1]) + (A[2] - B[2]) * (A[2] - B[2]); };
+    const fillOf = (raw, extra) => {
+      const good = (v) => labelHolds(label(v), v) && extra(v);
+      if (good(raw)) return raw;
+      const a = liftBy(raw, '#ffffff', good).color;
+      const b = liftBy(raw, '#000000', good).color;
+      return good(b) && (!good(a) || dist(raw, b) < dist(raw, a)) ? b : a;
+    };
+    const blue = fillOf(c.accent, () => true);
+    const sw = fillOf(c.accent, (v) => Math.min(ratio(v, ground), ratio(v, panel)) >= 3.05);
     const onBlue = label(blue);
+    const onSw = label(sw);
+    if (blue !== c.accent) notes.push('The accent as a button fill moved from ' + c.accent + ' to ' + blue + ' so that a label holds on it.');
+    if (sw !== c.accent) notes.push('The accent as a switch moved from ' + c.accent + ' to ' + sw + ' for contrast against the page and the panel.');
     const go = lift(c.secondary, surfs, 5, dir);
     const gold = ov.heading || go.color;
     if (!ov.heading && go.t) notes.push('Heading colour moved ' + Math.round(go.t * 100) + '% toward ' + (light ? 'black' : 'white') + ' so it reads on the panels.');
@@ -166,7 +183,7 @@
       '--c-rule': rule, '--c-hair': hair, '--c-bronze': rule, '--c-stitch': hair,
       '--c-text': text, '--c-dim': dim, '--c-spice': spice, '--c-on-spice': onSpice, '--c-blue': blue, '--c-on-blue': onBlue,
       '--c-rust': gold, '--c-gold': gold, '--c-sky': sky, '--c-glow': rgba(c.accent, 0.28), '--c-ok': ok, '--c-warn': warn, '--c-bad': bad, '--c-focus': focus,
-      '--c-switch': blue, '--c-on-switch': onBlue, '--c-dust-1': ground, '--c-dust-2': panel, '--c-dust-3': raised, '--k-boost': '1', '--aura': rgb(c.accent).join(', '),
+      '--c-switch': sw, '--c-on-switch': onSw, '--c-dust-1': ground, '--c-dust-2': panel, '--c-dust-3': raised, '--k-boost': '1', '--aura': rgb(c.accent).join(', '),
     };
     const checks = [];
     // value: shown with two decimals when it passes, and cut (never rounded up) to four when it fails, so that "4.4996, needs 4.5" can be read
@@ -185,12 +202,12 @@
     add('rule', 'Borders of controls', minOn(rule, surfs), 3, {});
     add('accent', 'Accent used as text', minOn(spice, surfs), 4.5, {});
     add('onspice', 'Label on the accent button, also hovered', Math.min(ratio(onSpice, spice), ratio(onSpice, mix(spice, '#ffffff', 1 - FILL_HOVER / 100))), 4.5, {});
-    add('onblue', 'Label on a button filled with the plain accent, also hovered', Math.min(ratio(onBlue, blue), ratio(onBlue, mix(blue, '#ffffff', 1 - FILL_HOVER / 100))), 4.5, {});
-    add('switch', 'The plain accent as a switch or button fill, against the page and panel', Math.min(ratio(blue, ground), ratio(blue, panel)), 3, {});
+    add('onblue', 'Label on the accent as a button fill or a switch, also hovered', Math.min(ratio(onBlue, blue), ratio(onBlue, mix(blue, '#ffffff', 1 - FILL_HOVER / 100)), ratio(onSw, sw), ratio(onSw, mix(sw, '#ffffff', 1 - FILL_HOVER / 100))), 4.5, {});
+    add('switch', 'The accent as a switch, against the page and panel', Math.min(ratio(sw, ground), ratio(sw, panel)), 3, {});
     add('heading', 'Headings', minOn(gold, surfs), 4.5, { ovr: 'heading' });
     add('focus', 'Focus ring', minOn(focus, surfs), 3, { ovr: 'focus' });
     add('status', 'Status colours (OK, warning, error, info)', Math.min(minOn(ok, surfs), minOn(warn, surfs), minOn(bad, surfs), minOn(sky, surfs)), 4.5, {});
-    if (!light) add('inks', 'The game\u2019s board and category inks on the page and panels', Math.min(minOn(BOARD_INKS[0], surfs), minOn(BOARD_INKS[1], surfs)), 3, {});
+    add('inks', 'The game\u2019s board and category inks on the page and panels', Math.min.apply(null, BOARD_INKS[light ? 'light' : 'dark'].map((k) => minOn(k, surfs))), 3, {});
     return { tokens, checks, notes, ok: checks.every((k) => k.pass), colorScheme: light ? 'light' : 'dark' };
   }
   // what a preview shows when the skin has no colours of its own: the standard look's colours, so that a preview never inherits the skin on the page behind it
@@ -383,6 +400,12 @@
     try { return root.matchMedia && root.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; }
   };
   let current = { id: 'std', skin: standardSkin('dark') };
+  let memNext = 1; // the least number a new saved id may have: an id that was used once is never used again (also kept in the list, so that it survives a delete)
+  const idNum = (id) => Number(id.slice(1));
+  const maxId = (list) => list.reduce((m, r) => Math.max(m, idNum(r.id)), 0);
+  const nextIn = (o) => (own(o, 'next') && Number.isInteger(o.next) && o.next >= 1 && o.next <= NEXT_MAX ? o.next : 1);
+  // the counter as the browser holds it now (another window may have raised it)
+  const storedNext = () => { const raw = readKey(KEYS.list, MAX_LIST_BYTES); const o = raw ? parse(raw) : undefined; return isObj(o) && o.v === 1 ? nextIn(o) : 1; };
   let lastWritten = []; // the list as this page last wrote it (kept in memory too, for a browser that does not keep it)
   let shows = false;
   const announce = () => {
@@ -438,6 +461,7 @@
     if (!raw) { if (raw === false) forget(KEYS.list); return []; }
     const o = parse(raw);
     if (!isObj(o) || o.v !== 1 || !Array.isArray(o.profiles)) { forget(KEYS.list); return []; }
+    memNext = Math.max(memNext, nextIn(o));
     const out = [];
     const ids = {};
     const names = {};
@@ -450,6 +474,7 @@
       ids[rec.id] = true; names[nm] = true;
       out.push(rec);
     });
+    memNext = Math.max(memNext, maxId(out) + 1);
     return out;
   }
   // keep the list; returns { ok, error } (ok is false and error says why when the list is not valid, or { ok: false, blocked: true } when the browser will not store it)
@@ -466,24 +491,33 @@
       ids[rec.id] = true; names[nm] = true;
       clean.push(rec);
     }
-    const text = JSON.stringify({ v: 1, profiles: clean });
+    const nx = Math.min(NEXT_MAX + 1, Math.max(storedNext(), memNext, maxId(clean) + 1));
+    memNext = nx;
+    const text = JSON.stringify({ v: 1, profiles: clean, next: nx });
     if (text.length > MAX_LIST_BYTES) return { ok: false, error: 'The list is too large to keep.' };
     lastWritten = clean;
-    if (!clean.length) { forget(KEYS.list); return { ok: true }; }
+    if (!clean.length && nx <= 1) { forget(KEYS.list); return { ok: true }; } // never used: nothing to keep
     return writeKey(KEYS.list, text) ? { ok: true } : { ok: false, blocked: true, error: 'This browser does not allow the list to be kept.' };
   }
-  const nextId = (list) => { let n = 1; const used = {}; list.forEach((r) => { used[r.id] = true; }); while (used['p' + n]) n += 1; return 'p' + n; };
+  // the id of a new profile: the counter of the list (an id that was used and deleted is not used again); the lowest free number only when the counter has run out
+  const nextId = (list) => {
+    const n = Math.max(storedNext(), memNext, maxId(list) + 1);
+    if (n <= NEXT_MAX) return 'p' + n;
+    const used = {}; list.forEach((r) => { used[r.id] = true; });
+    let k = 1; while (used['p' + k]) k += 1;
+    return 'p' + k;
+  };
 
   // another window of the editor changed a key, or the theme changed (a skin's colours show in their own appearance only)
   root.addEventListener('storage', (e) => {
     if (e.key !== null && e.key !== KEYS.active) return;
     reload(); announce();
   });
-  doc.addEventListener('taulook', () => { repaint(); announce(); });
+  doc.addEventListener('taulook', () => { if (current.id === 'std') current = { id: 'std', skin: standardSkin(theme()) }; repaint(); announce(); });
 
   root.TauSkin = Object.freeze({
     KEYS, MAX_BYTES, MAX_PROFILES, MAX_LIST_BYTES, PRESETS, PRESET_IDS, OVR, BODY_FONTS, HEAD_FONTS, DENSITY, SHADOW, ALLOWED, COLOUR_KEYS, SHAPE_KEYS,
     validate, validateValue, exportText, same, derive, shapeTokens, paint, isStd, builtinName, nameKey, standard: standardSkin, ratio, clone, theme,
-    active, setActive, reset, detach, loadProfiles, saveProfiles, nextId, shows: () => shows,
+    RULES: Object.freeze({ FILL_HOVER, WARN_HOVER, FLASH }), active, setActive, reset, detach, loadProfiles, saveProfiles, nextId, shows: () => shows,
   });
 })(window);

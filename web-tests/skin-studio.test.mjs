@@ -274,7 +274,7 @@ test('Save profile: a changed skin is saved under its own name, listed, kept in 
   p.click(p.q('[data-del="p1"]')); p.click(p.q('[data-del-yes="p1"]'));
   assert.equal(p.qa('#ss-saved li').length, 0);
   assert.equal(p.d.activeElement, p.$('ss-saved-h'));
-  assert.equal(p.store.getItem('tauSkins'), null);
+  assert.deepEqual(JSON.parse(p.store.getItem('tauSkins')).profiles, [], 'the list is empty (its counter stays, so the id p1 is not used again)');
   assert.match(p.text('ss-applied'), /My ember \(not saved\)/);
   assert.equal(JSON.parse(p.store.getItem('tauSkin')).id, null);
   assert.equal(p.props()['--c-blue'], '#e0642a', 'the skin stays until you change it');
@@ -713,10 +713,17 @@ test('a saved profile that is changed and applied without Save is an unsaved var
   q.openStudio();
   assert.match(q.text('ss-applied'), /Mine \(not saved\)/);
   assert.equal(q.q('#ss-saved li').getAttribute('data-applied'), 'false');
-  // the name is taken by the saved profile, so Save says so instead of making a second one
-  assert.equal(p.disabled('ss-save'), true);
-  assert.match(p.text('ss-savewhy'), /Another saved profile is called "Mine"/);
-  assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles.length, 1);
+  // Save writes the change back to the profile it was opened from, as the line above says: no dead end, still one profile, and the skin on the page is that profile again
+  assert.equal(p.$('ss-savewhy').hidden, true, 'no reason blocks Save');
+  assert.equal(p.disabled('ss-save'), false);
+  p.click(p.$('ss-save'));
+  const kept = JSON.parse(p.store.getItem('tauSkins')).profiles;
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].id, 'p1');
+  assert.equal(kept[0].skin.colours.accent, '#e0642a');
+  assert.equal(JSON.parse(p.store.getItem('tauSkin')).id, 'p1');
+  assert.equal(p.q('#ss-saved li').getAttribute('data-applied'), 'true');
+  assert.doesNotMatch(p.text('ss-applied'), /not saved/);
 });
 
 test('a change of the theme while the studio holds an edited draft keeps the draft; an untouched standard draft still follows the theme', () => {
@@ -845,4 +852,101 @@ test('a name is saved in its normal form, and a built-in look-alike is refused w
   p.click(p.$('ss-save'));
   assert.equal(JSON.parse(p.store.getItem('tauSkins')).profiles[0].skin.name, 'My ember', 'the full-width letter is folded');
   assert.equal(p.$('ss-name').value, 'My ember');
+});
+
+// ---- the second review of PR 1484 ----
+test('another window that deleted the profile this draft was opened from and saved new work cannot be written over (ids are not reused), and a profile changed there is not overwritten here', async () => {
+  const p = page({ store: { tauSkins: MANY(2) } });
+  p.openStudio();
+  p.click(p.q('[data-load="p1"]'));
+  // window B deletes p1 and saves new work, which gets the next id and not p1
+  const rest = JSON.parse(p.store.getItem('tauSkins')).profiles.filter((x) => x.id !== 'p1');
+  const idB = p.T.nextId(rest);
+  assert.notEqual(idB, 'p1', 'an id that was used is not handed out again');
+  assert.equal(p.T.saveProfiles(rest.concat([{ id: idB, skin: { ...GOOD(), name: 'B work' } }])).ok, true);
+  // window A changes its draft and saves
+  p.tab('type');
+  p.type(p.$('ss-s-radius'), '9');
+  p.click(p.$('ss-save'));
+  await p.wait();
+  const list = JSON.parse(p.store.getItem('tauSkins')).profiles;
+  assert.equal(list.length, 3);
+  assert.equal(list.find((x) => x.id === idB).skin.name, 'B work', 'the other window\'s work is intact');
+  assert.equal(list.find((x) => x.id === idB).skin.shape.radius, 5);
+  const mine = list.find((x) => x.skin.name === 'Saved A');
+  assert.ok(mine && mine.id !== idB && mine.id !== 'p1' && mine.skin.shape.radius === 9, 'the draft was saved as a new profile');
+  assert.match(p.text('ss-msg'), /deleted in another window, so this is saved as a new profile/);
+  // a profile that another window changed (same id) is not written over either
+  const q = page({ store: { tauSkins: MANY(2) } });
+  q.openStudio();
+  q.click(q.q('[data-load="p1"]'));
+  const l = JSON.parse(q.store.getItem('tauSkins'));
+  l.profiles[0].skin.colours.accent = '#e0642a';
+  q.store.setItem('tauSkins', JSON.stringify(l));
+  q.tab('type');
+  q.type(q.$('ss-s-radius'), '9');
+  q.click(q.$('ss-save'));
+  await q.wait();
+  assert.match(q.text('ss-msg'), /Not saved: "Saved A" was changed in another window after you opened it here/);
+  const after = JSON.parse(q.store.getItem('tauSkins')).profiles;
+  assert.equal(after[0].skin.colours.accent, '#e0642a', 'the other window\'s change stays');
+  assert.equal(after[0].skin.shape.radius, 5);
+  assert.equal(after.length, 2);
+  // Duplicate keeps the user's version: it saves under a new name
+  q.click(q.$('ss-dup'));
+  q.type(q.$('ss-name'), 'Mine on top');
+  q.click(q.$('ss-save'));
+  const final = JSON.parse(q.store.getItem('tauSkins')).profiles;
+  assert.equal(final.length, 3);
+  assert.equal(final.find((x) => x.skin.name === 'Mine on top').skin.shape.radius, 9);
+  assert.equal(final[0].skin.colours.accent, '#e0642a');
+});
+
+test('after a theme switch the studio starts from the standard look that shows; ticking Use custom colours and applying shows the colours in that theme', () => {
+  const p = page();
+  p.w.TauLook.setTheme('light');
+  p.openStudio();
+  p.tab('colours');
+  assert.equal(p.$('ss-c-background-hex').value, '#e8e0d0');
+  assert.equal(p.q('input[name="ss-c-app"]:checked').value, 'light');
+  const q = page({ light: true });
+  q.w.TauLook.setTheme('dark');
+  q.openStudio();
+  q.tab('colours');
+  assert.equal(q.$('ss-c-background-hex').value, '#1c1b1a');
+  q.check(q.$('ss-c-custom'), true);
+  assert.match(q.text('ss-gate-sum'), /^All 14 checks pass\./, 'the stock colours pass every check');
+  q.click(q.$('ss-apply'));
+  assert.equal(q.T.shows(), true, 'the colours show in Dark');
+  assert.equal(q.props()['--c-ground'], '#1c1b1a');
+});
+
+test('colours that were moved for contrast are listed on the Colours tab, and applying them says so', async () => {
+  const p = page();
+  p.openStudio();
+  apply(p, 'dust-line');
+  p.tab('colours');
+  p.type(p.$('ss-c-accent-hex'), '#2a5cab');
+  assert.ok(p.qa('#ss-gate-notes li').some((li) => /as a switch moved from #2a5cab to #[0-9a-f]{6} for contrast/.test(li.textContent)));
+  assert.equal(p.disabled('ss-apply'), false, 'a moved accent is not a refusal');
+  p.click(p.$('ss-apply'));
+  await p.wait();
+  assert.match(p.text('ss-msg'), /moved a little for contrast/);
+});
+
+test('Duplicate of a name of the full length gives a different name that fits, and never cuts a pair of code units', () => {
+  const p = page();
+  p.openStudio();
+  const astral = String.fromCodePoint(0x10400); // a letter outside the basic plane: two code units
+  const whole = (s) => [...s].every((ch) => ch.length === 2 || ch.codePointAt(0) < 0xd800 || ch.codePointAt(0) > 0xdfff);
+  for (const name of ['a'.repeat(32) + astral + 'b'.repeat(6), 'a'.repeat(40), 'c'.repeat(33) + ' (copy)', 'Short name']) {
+    p.type(p.$('ss-name'), name);
+    p.click(p.$('ss-dup'));
+    const dup = p.$('ss-name').value;
+    assert.notEqual(dup, name, name);
+    assert.ok(dup.length <= 40, dup);
+    assert.ok(whole(dup), 'no half of a pair: ' + dup);
+    assert.match(dup, /\(copy( 2)?\)$/);
+  }
+  assert.equal(p.$('ss-name').value, 'Short name (copy)');
 });
