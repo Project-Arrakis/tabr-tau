@@ -314,7 +314,7 @@ func (o *Ops) LiveMapFollowing(key string, follow bool) (any, error) {
 		left join `+o.S.PlayerMarkersTable()+` pm on pm.marker_hash_id=m.marker_hash_id and pm.dimension_index=m.dimension_index and pm.map_name=m.map_name and pm.player_id=?
 		where m.map_name=? and m.x is not null and m.y is not null order by m.marker_type, m.marker_hash_id`, p.Controller, cfg.Key)
 	out["markers"] = withFixedRepresentatives(markers, cfg) // a hub also shows the representatives its table of fixed places puts there (#758)
-	if cfg.MaxX <= cfg.MinX { // a map with no fixed frame (no picture): the frame is the square around what the save holds on it
+	if cfg.MaxX <= cfg.MinX {                               // a map with no fixed frame (no picture): the frame is the square around what the save holds on it
 		var pts [][2]float64
 		if ch, ok := out["character"].(map[string]any); ok {
 			if q, ok := pointOf(ch); ok {
