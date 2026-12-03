@@ -208,7 +208,7 @@ test('the Water Discipline tab slot has the game\'s cube, drawn as a diamond wit
   assert.equal(tab.dataset.catname, 'Water Discipline');
   const cat = ui.doc.querySelector('[data-rscat="Water Discipline"]');
   assert.equal(srcOf(cat), '/categories/water_discipline_icon.png', 'the category keeps its drop');
-  assert.match(css, /\.catbtn \.catcube\{[^}]*mask:url\(category-glyphs\/T_UI_CatIconPolar_D\.png\)/);
+  assert.match(css, /\.catbtn \.catcube\{[^}]*mask:url\(category-glyphs\/water-discipline-cube.png\)/);
   ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
   assert.ok(ui.doc.querySelector('[data-rscat="tab:Water Discipline"]').classList.contains('on'));
   assert.equal(cap(ui, 'rshead'), 'Water Discipline');
