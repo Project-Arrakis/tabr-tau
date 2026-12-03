@@ -1469,7 +1469,7 @@ const CATGLYPHS = new Set(['tab_water_discipline']);
 const catName = (i) => (i.name != null ? i.name : String(i.label).replace(/ \([^()]*\)$/, ''));
 function catRail(attr, items, cur) {
   const sel = items.find((i) => i.value === cur);
-  return html`<div class="catrail" role="group" aria-label="Category"><div class="catrail-items"><div class="catrail-icons">${items.map((i) => {
+  return html`<div class="catrail" data-n="${items.length}" role="group" aria-label="Category"><div class="catrail-items"><div class="catrail-icons">${items.map((i) => {
     const on = i.value === cur, k = catKey(i.key), f = catFiles(i.key), g = !f && CATGLYPHS.has(k), nm = catName(i);
     return html`<button type="button" class="catbtn${on ? ' on' : ''}${f || g ? '' : ' cattext'}${g ? ' catglyph' : ''}" ${raw(attr)}="${i.value}" data-category="${k}" data-catname="${nm}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${i.label}" title="${i.title || i.label}">${f ? html`<img class="catic" src="/categories/${f[on ? 1 : 0]}" alt="" width="55" height="55" decoding="async">` : g ? html`<span class="catdia"></span><span class="catcube"></span>` : html`<span>${nm}</span>`}</button>`;
   })}</div>${sel ? html`<span class="catrail-label">${catName(sel)}</span>` : ''}</div></div>`;
