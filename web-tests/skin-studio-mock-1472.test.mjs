@@ -408,6 +408,7 @@ test('Reset and a preset Apply ask before they throw away changes that are not a
   const p = page('?open=1&tab=type');
   await wait(p.w);
   p.type(p.$('#s-radius'), '9');
+  p.click(p.$('#tab-presets')); // the preset cards are on the Presets tab; a hidden button cannot take focus (jsdom 31 enforces it, as a browser does)
   p.click(p.$('[data-apply="dust-line"]'));
   assert.ok(!p.$('#ss-ask').hidden);
   assert.match(p.$('#ss-ask-msg').textContent, /Applying "Dust Line" throws them away/);
