@@ -215,7 +215,7 @@ func TestCategoryIconTableNamesListedFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, must := range []string{".catbtn{", ".catbtn img{", ".catbtn.on{", ".catbtn:focus-visible", ".catbtn.cattext", ".catrail-cap{min-height"} {
+	for _, must := range []string{".catbtn{", ".catbtn img{", ".catbtn.on{", ".catbtn:focus-visible", ".catbtn.cattext", ".catrail-label{", ".catrail::before{"} {
 		if !strings.Contains(string(css), must) {
 			t.Errorf("app.css has no %s rule for the category rail", must)
 		}
