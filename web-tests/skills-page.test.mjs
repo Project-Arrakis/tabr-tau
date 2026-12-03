@@ -27,10 +27,14 @@ const PICS = { icons: ['sk-001', 'sk-002', '../../x', 'sk-1'], skills: { 'Skills
   schools: { Trooper: { nav: 'school-trooper-nav', art: 'school-trooper-art' }, Mentat: { nav: '../evil', art: 'school-trooper-nav' } } };
 const phone = (w) => { w.matchMedia = (s) => ({ matches: /760/.test(s), media: s, addEventListener() {}, removeEventListener() {} }); };
 
+// The page hides the School keys card and the Other tab by one switch (#1478, SK_HIDE_KEYS_AND_OTHER in app.js). The tests of the Other group and the key cards run with the switch turned off (the way the page was before),
+// by editing that one line of the source before it runs; extra.hidden = true runs the page as shipped.
+const SWITCH = 'const SK_HIDE_KEYS_AND_OTHER = true;';
+const switchOff = (src) => { assert.ok(src.includes(SWITCH), 'the switch line is where the tests expect it'); return src.replace(SWITCH, 'const SK_HIDE_KEYS_AND_OTHER = false;'); };
 // extra.sim: the skill requests change the ranks the page reads back (skills-sim.mjs), as the server does; without it the page reads the same ranks again after a change
 async function open(over = {}, extra = {}) {
   const data = sk(over);
-  const ui = await boot({ get: { '/api/player/skills': data, '/skill-pictures/map.json': PICS, ...(extra.get || {}) }, post: { '/api/player/skills/module': { ok: true, pointsBefore: 4, pointsAfter: 8 }, '/api/player/skills/max': { ok: true, changed: 2 }, '/api/player/skills/reset': { ok: true, changed: 1, noop: false }, '/api/player/skills/points': { ok: true }, ...(extra.post || {}) }, pre: extra.pre });
+  const ui = await boot({ get: { '/api/player/skills': data, '/skill-pictures/map.json': PICS, ...(extra.get || {}) }, post: { '/api/player/skills/module': { ok: true, pointsBefore: 4, pointsAfter: 8 }, '/api/player/skills/max': { ok: true, changed: 2 }, '/api/player/skills/reset': { ok: true, changed: 1, noop: false }, '/api/player/skills/points': { ok: true }, ...(extra.post || {}) }, pre: extra.pre, patchApp: (src) => { if (!extra.hidden) src = switchOff(src); return extra.patch ? extra.patch(src) : src; } });
   ui.freeze();
   if (extra.sim) simulateSkills(ui, data);
   ui.click('[data-tab="player"]'); await ui.settle();
@@ -360,4 +364,138 @@ test('Undo reads the skills again before it writes: a working copy newer than th
   assert.equal(modulePosts(ui).length, 0, 'the stale ranks are not written');
   assert.ok(q(ui, '#toast').textContent.includes('Undo is no longer offered') && q(ui, '#toast').textContent.includes('Nothing was changed'), q(ui, '#toast').textContent);
   assert.equal(q(ui, '[data-act="skUndo"]'), null, 'and the offer is gone from the page');
+});
+
+// ---- The School keys card and the Other tab are hidden by one switch (#1478)
+const hid = (o = {}, e = {}) => open(o, { ...e, hidden: true });
+const tabKeys = (ui) => qa(ui, '#skhead [role="tab"]').map((t) => t.dataset.skgrp);
+const labelOf = (ui, sel) => q(ui, sel).textContent.replace(/\s+/g, ' ').trim();
+
+test('hidden by default: no School keys card, no key rows, no Other tab; the trees stay and the list count leaves the keys out', async () => {
+  const ui = await hid();
+  assert.deepEqual(tabKeys(ui), ['Trooper', 'Mentat'], 'no Other tab');
+  assert.equal(q(ui, '#skhead [data-skgrp="Other"]'), null);
+  assert.deepEqual(qa(ui, '#skout h4').map((h) => h.textContent.trim()), ['Gunnery', 'Suspensor Training'], 'the key card is not drawn');
+  assert.equal(q(ui, '#skout [data-id="Skills.Key.Trooper1"]'), null, 'no key row is listed');
+  assert.ok(!q(ui, '#skout').textContent.includes('Trooper Key'));
+  assert.equal(q(ui, '#skout .sk-note'), null, 'nor the note of the key card');
+  assert.equal(labelOf(ui, '#skcount'), '5 skills', 'the list count is the rows that are listed (six rows in the school, one is a key)');
+  assert.equal(q(ui, '#skhead .sk-tabs').classList.contains('sk-n5'), false, 'two schools: the tab grid keeps its class');
+  assert.equal(ui.posted.length, 0);
+});
+
+test('turning the switch off brings the key card, the key rows and the Other tab back', async () => {
+  const ui = await open(); // the shipped page with SK_HIDE_KEYS_AND_OTHER = false
+  assert.deepEqual(tabKeys(ui), ['Trooper', 'Mentat', 'Other']);
+  assert.ok(card(ui, 'School keys'));
+  assert.ok(q(ui, '#skout [data-id="Skills.Key.Trooper1"]'));
+  assert.equal(labelOf(ui, '#skcount'), '6 skills');
+  click(ui, q(ui, '[data-skgrp="Other"]')); await ui.settle();
+  assert.deepEqual(qa(ui, '#skout .sk-nm').map((n) => n.textContent), ['Control Space', 'Explorer6']);
+});
+
+test('the Other tab goes with the switch even for five schools: five tabs, one class for the grid', async () => {
+  const five = ['Trooper', 'Mentat', 'Swordmaster', 'BeneGesserit', 'Planetologist'].map((k) => ({ key: k, label: k }));
+  const ui = await hid({ schools: five });
+  assert.deepEqual(tabKeys(ui), five.map((x) => x.key));
+  assert.ok(q(ui, '#skhead .sk-tabs').classList.contains('sk-n5'));
+  const on = await open({ schools: five });
+  assert.equal(tabKeys(on).length, 6);
+  assert.equal(q(on, '#skhead .sk-tabs').classList.contains('sk-n5'), false);
+});
+
+test('counts, Max and Reset use the same rows as before: the key rows are in them, hidden or not', async () => {
+  const shown = await open({ unspent: 50 });
+  const hidden = await hid({ unspent: 50 });
+  await charge(shown); await charge(hidden);
+  for (const sel of ['[data-act="skMax"][data-school="Trooper"]', '[data-act="skMax"][data-school="all"]', '[data-act="skReset"]']) assert.equal(labelOf(hidden, sel), labelOf(shown, sel), sel + ' says the same');
+  // Trooper to max with Pay for changes costs what it cost with the key row in it: Energy Capsule 2, Ranged Damage 4, Center of Mass 7, Suspensor Blast 2, Suspensor Dash 0, Trooper Key 1
+  assert.ok(labelOf(hidden, '[data-act="skMax"][data-school="Trooper"]').includes('(16 pts)'), labelOf(hidden, '[data-act="skMax"][data-school="Trooper"]'));
+  const stat = (ui) => qa(ui, '#skschool .sk-stat').map((x) => x.textContent);
+  assert.deepEqual(stat(hidden), stat(shown), 'the school header counts every row of the school');
+  assert.ok(stat(hidden)[0].includes('/ 6'), stat(hidden)[0]);
+  assert.equal(qa(hidden, '#skhead .sk-tt span').map((x) => x.textContent)[0], qa(shown, '#skhead .sk-tt span').map((x) => x.textContent)[0], 'the tab says the same learned count');
+});
+
+test('Max of all schools and its Undo carry the key rows too, with the card hidden', async () => {
+  const ui = await hid({}, { sim: true });
+  click(ui, q(ui, '[data-act="skMax"][data-school="all"]')); await ui.settle();
+  ui.tick(450); click(ui, q(ui, '#aok')); await ui.settle();
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/max').map((p) => p.body), [{ school: 'all', charge: false }], 'the same request as with the card shown');
+  click(ui, q(ui, '[data-act="skUndo"]')); await ui.settle();
+  const b = modulePosts(ui).at(-1);
+  assert.equal(b.ranks['Skills.Key.Trooper1'], 0, 'the key row is in the ranks Undo puts back');
+  assert.ok(Object.hasOwn(b.ranks, 'Skills.Ability.Mind'));
+});
+
+test('the Reset request counts the key rows: the count the page confirms is the same with the card hidden', async () => {
+  const ui = await hid({ resetCount: 5 }, { sim: true });
+  click(ui, q(ui, '[data-act="skReset"]')); await ui.settle();
+  ui.tick(450); click(ui, q(ui, '#aok')); await ui.settle();
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/reset').map((p) => p.body), [{ expected: 5, charge: false }]);
+});
+
+test('a filter that matches only a hidden row says nothing matches, and every count leaves hidden rows out', async () => {
+  const ui = await hid();
+  const box = q(ui, '#skQ'); box.value = 'Trooper Key'; box.dispatchEvent(new ui.w.Event('input', { bubbles: true })); await ui.settle();
+  assert.ok(q(ui, '#skout .sk-nomatch').textContent.includes('No skills match'), q(ui, '#skout').textContent);
+  assert.ok(q(ui, '#skout .sk-nomatch').textContent.includes('Trooper Key'));
+  assert.equal(labelOf(ui, '#skcount'), '0 of 5 skills shown');
+  assert.deepEqual(qa(ui, '#skfilter [data-m] em').map((e) => e.textContent), ['0', '0', '0']);
+  click(ui, q(ui, '[data-act="skClear"]')); await ui.settle();
+  assert.equal(q(ui, '#skout .sk-nomatch'), null);
+  assert.equal(qa(ui, '#skout .sk-row').length, 5);
+  assert.deepEqual(qa(ui, '#skfilter [data-m] em').map((e) => e.textContent), ['5', '3', '2'], 'All, Learned, Not learned: the listed rows only');
+  // with the switch off the same words find the key row
+  const on = await open();
+  const b2 = q(on, '#skQ'); b2.value = 'Trooper Key'; b2.dispatchEvent(new on.w.Event('input', { bubbles: true })); await on.settle();
+  assert.deepEqual(qa(on, '#skout .sk-nm').map((n) => n.textContent), ['Trooper Key']);
+  assert.equal(labelOf(on, '#skcount'), '1 of 6 skills shown');
+});
+
+test('a school whose only rows are key rows says so instead of drawing nothing; with the switch off the key card is drawn', async () => {
+  const only = { trees: TREES, modules: [m({ id: 'Skills.Key.Trooper1', name: 'Trooper Key', kind: 'Key', type: 'Key', tree: 3, max: 1, ladder: [1] }), m({ id: 'Skills.Ability.Mind', name: 'Mind', school: 'Mentat', tree: 0 })] };
+  const ui = await hid(only);
+  assert.equal(qa(ui, '#skout .sk-card').length, 0);
+  assert.ok(q(ui, '#skout [role="status"]').textContent.includes('only its keys'), q(ui, '#skout').textContent);
+  assert.equal(labelOf(ui, '#skcount'), '0 skills');
+  key(ui, q(ui, '#skhead [data-skgrp="Trooper"]'), 'ArrowRight'); await ui.settle();
+  assert.deepEqual(qa(ui, '#skout .sk-nm').map((n) => n.textContent), ['Mind'], 'the other school draws normally');
+  const on = await open(only);
+  assert.deepEqual(qa(on, '#skout h4').map((h) => h.textContent.trim()), ['School keys']);
+});
+
+test('a selected school of Other falls back to the first school when the tab is hidden; with the switch off it stays', async () => {
+  const toOther = (src) => { const a = "skSchool = 'Trooper'"; assert.ok(src.includes(a)); return src.replace(a, "skSchool = 'Other'"); };
+  const ui = await hid({}, { patch: toOther });
+  assert.equal(q(ui, '#skschool h3').textContent, 'Trooper');
+  assert.deepEqual(qa(ui, '#skhead [role="tab"]').map((t) => [t.dataset.skgrp, t.getAttribute('aria-selected'), t.tabIndex]), [['Trooper', 'true', 0], ['Mentat', 'false', -1]]);
+  assert.equal(q(ui, '#skpanel').getAttribute('aria-labelledby'), 'sktab-0');
+  assert.ok(q(ui, '[data-act="skStarter"]'), 'the Trooper tools are back (no school tools show for Other)');
+  const on = await open({}, { patch: toOther });
+  assert.equal(q(on, '#skschool h3').textContent, 'Other');
+});
+
+test('keyboard: arrow keys, Home and End go round the two listed tabs, one tab stop, and the focus stays on the chosen tab', async () => {
+  const ui = await hid();
+  const tab = (k) => q(ui, `#skhead [data-skgrp="${k}"]`);
+  key(ui, tab('Trooper'), 'ArrowLeft'); await ui.settle();
+  assert.equal(tab('Mentat').getAttribute('aria-selected'), 'true', 'left of the first is the last listed school, not Other');
+  assert.equal(ui.doc.activeElement.dataset.skgrp, 'Mentat');
+  assert.deepEqual(qa(ui, '#skhead [role="tab"]').map((t) => t.tabIndex), [-1, 0]);
+  key(ui, tab('Mentat'), 'ArrowRight'); await ui.settle();
+  assert.equal(tab('Trooper').getAttribute('aria-selected'), 'true', 'it wraps round');
+  key(ui, tab('Trooper'), 'End'); await ui.settle();
+  assert.equal(tab('Mentat').getAttribute('aria-selected'), 'true');
+  key(ui, tab('Mentat'), 'Home'); await ui.settle();
+  assert.equal(ui.doc.activeElement.dataset.skgrp, 'Trooper');
+  assert.equal(ui.posted.length, 0);
+});
+
+test('phone: the hidden card leaves the folding of the others alone (the first tree open, the rest folded) and the tabs are two', async () => {
+  const ui = await hid({}, { pre: phone });
+  assert.deepEqual(tabKeys(ui), ['Trooper', 'Mentat']);
+  assert.deepEqual(qa(ui, '#skout .sk-tog').map((b) => [b.textContent.trim(), b.getAttribute('aria-expanded')]), [['Gunnery', 'true'], ['Suspensor Training', 'false']]);
+  const on = await open({}, { pre: phone });
+  assert.deepEqual(qa(on, '#skout .sk-tog').map((b) => b.getAttribute('aria-expanded')), ['true', 'false', 'false'], 'with the card back it is folded as before');
 });

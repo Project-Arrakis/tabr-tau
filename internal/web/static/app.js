@@ -359,6 +359,8 @@ function itemPicsLoad() {
     if (m && m.ids && m.textures) for (const [t, n] of Object.entries(m.textures)) names[n] = t;
     ITEMPICS = { ids: (m && m.ids) || {}, names };
     for (const box of document.querySelectorAll('#main .ibrowser')) ibDraw(box.dataset.ib); // the cards that were drawn before the table came get their pictures
+    if (RS && $('#rsout')) researchList(); // the Research and Crafting rows with no picture of their own fall back to an item picture (#1483), so they are drawn again too
+    if (CR && $('#crout')) craftingList();
   });
 }
 function pictureFor(id) {
@@ -1445,6 +1447,9 @@ function journeyList() {
 // Undo of a tree, school or all Max or Reset puts the ranks that were changed back, in one edit (the batch form of the rank request).
 let SK = null, skSchool = 'Trooper', skCharge = false, skQ = '', skMode = 'all', skFold = {}, skMore = false, skUndo = null, skUndoFocus = false;
 const SKOTHER = ['Hidden', 'Other'];
+// One switch (#1478): true hides the "School keys" card of each school and the "Other" school tab on this page; false brings both back. Nothing else changes: the key rows and the Other skills stay in the data, in Reset, Max,
+// Pay for changes and the school header's counts; only what is listed (the cards, the tabs, the filter's counts) leaves them out. Max and Reset of a tree are unchanged: a hidden card has no buttons.
+const SK_HIDE_KEYS_AND_OTHER = true;
 // The Undo offer belongs to the state its action produced: it is dropped when the character's skills are read again and no longer hold the ranks the action set (the queue was discarded, the file was reloaded or restored,
 // the game saved something else), and by every action that replaces the state. Undo would otherwise write old ranks over what is there now.
 function skUndoDrop() { skUndo = null; skUndoFocus = false; }
@@ -1486,6 +1491,11 @@ const skSchools = () => SK.schools.map((x) => x.key);
 const skRows = (k) => SK.modules.filter((m) => (k == 'Other' ? SKOTHER.includes(m.school) : m.school == k));
 const skRowsAll = () => SK.modules.filter((m) => skSchools().includes(m.school));
 const skLabel = (k) => (k == 'Other' ? 'Other' : (SK.schools.find((x) => x.key == k) || { label: k }).label);
+// what the page lists: the groups without the hidden key card, the rows of those groups, the tabs without Other; the selected school falls back to the first one when its tab is not listed
+const skShownGroups = (k) => skGroups(k).filter((g) => !(SK_HIDE_KEYS_AND_OTHER && g.keys));
+const skShownRows = (k) => (SK_HIDE_KEYS_AND_OTHER ? skShownGroups(k).flatMap((g) => g.rows) : skRows(k));
+const skTabs = () => [...SK.schools.map((x) => [x.key, x.label]), ...(SK_HIDE_KEYS_AND_OTHER ? [] : [['Other', 'Other']])];
+function skSchoolFix() { const t = skTabs(); if (t.length && !t.some((x) => x[0] == skSchool)) skSchool = t[0][0]; }
 // the groups of a school as cards: its trees in the game's order, then the key rows (the server says the names), then any skill the server did not place; Other is one card
 function skGroups(k) {
   const rows = skRows(k);
@@ -1517,6 +1527,7 @@ function skKeep(fn) {
 function skillsList() {
   if (!SK || !$('#skout')) return;
   skPicsLoad();
+  skSchoolFix();
   skKeep(() => { skDrawBal(); skDrawPoints(); skDrawHead(); skDrawSchool(); skDrawFilter(); skDrawTrees(); });
   if (skUndoFocus) { skUndoFocus = false; const u = $('#skbal [data-act="skUndo"]'); if (u) u.focus({ preventScroll: true }); }
 }
@@ -1541,9 +1552,9 @@ function skDrawPoints() {
     ${about('skills.points', 'Skill points', html`<p class="mut">The save does not keep spent plus unspent equal to the total (some skills are granted free), so these three numbers are shown as stored and not worked out from each other.</p>`)}`);
 }
 function skDrawHead() {
-  const groups = [...SK.schools.map((x) => [x.key, x.label]), ['Other', 'Other']];
+  const groups = skTabs();
   const learned = (k) => skRows(k).filter(skLearned).length;
-  setHTML($('#skhead'), html`<div class="sk-tabs" role="tablist" aria-label="School">${groups.map(([k, v]) => {
+  setHTML($('#skhead'), html`<div class="sk-tabs${groups.length == 5 ? ' sk-n5' : ''}" role="tablist" aria-label="School">${groups.map(([k, v]) => {
     const on = k == skSchool, nav = skSchoolPic(k, 'nav');
     return html`<button type="button" role="tab" class="sk-tab" id="sktab-${groups.findIndex((g) => g[0] == k)}" data-skgrp="${k}" data-fk="tab-${k}" aria-selected="${on ? 'true' : 'false'}" tabindex="${on ? 0 : -1}" aria-controls="skpanel">${nav ? html`<span class="sk-ic sk-s36" aria-hidden="true"><img class="skimg" src="${nav}" alt="" width="28" height="28" decoding="async"></span>` : html`<span class="sk-ic sk-s36 sk-ph" aria-hidden="true"></span>`}<span class="sk-tt"><b>${v}</b><span>${learned(k)} learned</span></span></button>`;
   })}</div>`);
@@ -1557,7 +1568,7 @@ function skDrawSchool() {
     <div class="sk-stats"><span class="sk-stat"><b>${st.learned}<small class="mut"> / ${st.n}</small></b><span>Skills learned</span></span><span class="sk-stat"><b>${st.spent}</b><span>Points spent</span></span></div></div>`);
 }
 function skDrawFilter() {
-  const rows = skRows(skSchool), n = (m) => { const o = skMode; skMode = m; const c = rows.filter(skMatch).length; skMode = o; return c; };
+  const rows = skShownRows(skSchool), n = (m) => { const o = skMode; skMode = m; const c = rows.filter(skMatch).length; skMode = o; return c; };
   const modes = [['all', 'All'], ['learned', 'Learned'], ['not', 'Not learned']];
   setHTML($('#skfilter'), html`<div class="sk-filters" role="search"><div class="sk-find"><label class="sr" for="skQ">Filter skills by name or type</label>${SKI.find}<input id="skQ" type="search" placeholder="Filter skills" value="${skQ}" autocomplete="off" data-fk="skQ"></div>
     <div class="sk-seg" role="group" aria-label="Show">${modes.map(([k, v]) => html`<button type="button" data-act="skMode" data-m="${k}" data-fk="mode-${k}" aria-pressed="${skMode == k ? 'true' : 'false'}">${v} <em>${n(k)}</em></button>`)}</div>
@@ -1568,13 +1579,13 @@ function skDrawFilter() {
 }
 // typing in the box redraws the counts and the trees, never the box itself (it keeps its focus, its caret and an input method's composition)
 function skFilterCounts() {
-  const rows = skRows(skSchool);
+  const rows = skShownRows(skSchool);
   document.querySelectorAll('#skfilter [data-m]').forEach((b) => { const o = skMode; skMode = b.dataset.m; const c = rows.filter(skMatch).length; skMode = o; const em = b.querySelector('em'); if (em) em.textContent = String(c); });
   skCount();
 }
 function skCount() {
   const el = $('#skcount'); if (!el) return;
-  const rows = skRows(skSchool), m = rows.filter(skMatch).length;
+  const rows = skShownRows(skSchool), m = rows.filter(skMatch).length;
   el.textContent = skFilterOn() ? `${m} of ${nn(rows.length, 'skill', 'skills')} shown` : nn(rows.length, 'skill', 'skills');
 }
 function skPic(m, big) {
@@ -1597,8 +1608,12 @@ function skRowHtml(m, top) {
     <span class="sk-ctl"><span class="sk-pips" role="radiogroup" aria-label="Rank of ${m.name}" aria-describedby="skhint">${radios}</span><span class="sk-rk${m.rank == m.max ? ' full' : ''}" aria-hidden="true">${m.rank}/${m.max}</span></span></li>`;
 }
 function skDrawTrees() {
-  const k = skSchool, groups = skGroups(k), filt = skFilterOn();
-  const rows = skRows(k);
+  const k = skSchool, groups = skShownGroups(k), filt = skFilterOn();
+  const rows = skShownRows(k);
+  if (!rows.length && skRows(k).length) { // every row of this school is a hidden one (its keys)
+    setHTML($('#skout'), html`<div class="sk-nomatch" role="status"><p>No skills to show here: this school has only its keys, and they are hidden.</p></div>`);
+    return;
+  }
   if (filt && !rows.some(skMatch)) {
     setHTML($('#skout'), html`<div class="sk-nomatch" role="status"><p>No skills match${skQ.trim() ? html` “${skQ.trim()}”` : ' this view'}.</p><button type="button" class="b d-btn primary" data-act="skClear" data-fk="skClear">Clear filter</button></div>`);
     return;
@@ -1747,17 +1762,33 @@ function rowPicsLoad() {
   });
 }
 const rowPicFile = (names, i) => { const t = Number.isInteger(i) ? names[i] : null; return typeof t == 'string' && /^[0-9a-f]{12}$/.test(t) ? '/row-pictures/' + t + '.png' : ''; };
-// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate), or null when it has none
+// The item a row stands for, when it has no row picture of its own (#1483): the building set's item of a Building research key (BLD_<set>, the set's item has that id) and the outcome item of a recipe (RCP_<recipe>_Recipe, the item is named without the suffix). The id
+// is only ever looked up in the item picture table (own keys only, through pictureFor), never turned into a file name, so a hostile key finds nothing. A key of another shape has no such item.
+function rowItemId(key) {
+  const m = typeof key == 'string' ? /^(?:BLD|RCP)_(.+?)(?:_recipe)?$/i.exec(key) : null;
+  return m ? m[1] : '';
+}
+// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate); { wait: true } while a table it may need has not come yet (the slot stays blank, so no
+// neutral tile flashes); or null when it has none. The one place the pictures of these rows are chosen: the row picture of the key first, else the picture of its item (the same URL the item cards use), else none.
 function rowPic(key) {
   rowPicsLoad();
-  if (!ROWPICS || !Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) return null;
-  const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
-  return src ? { src, dark: ROWPICS.dark.has(i) } : null;
+  if (!ROWPICS) return { wait: true };
+  if (Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) {
+    const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
+    if (src) return { src, dark: ROWPICS.dark.has(i) };
+  }
+  const id = rowItemId(key);
+  if (!id) return null;
+  const src = pictureFor(id); // asks for the item table once, when the first row needs it
+  if (src) return { src, dark: false };
+  return ITEMPICS ? null : { wait: true };
 }
-// the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line.
+// the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line: a row with no picture
+// at all shows a plain neutral tile (no text, decoration), so the missing picture is plain to see; while a table is still coming the slot is blank.
 function rowName(picKey, name, title, extra) {
   const p = rowPic(picKey);
-  return html`<span class="rowcell" title="${title}"><span class="rowpic${p ? (p.dark ? ' rowpic-dark' : '') : ' rowpic-none'}" aria-hidden="true">${p ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
+  const cls = p && p.src ? (p.dark ? ' rowpic-dark' : '') : p ? ' rowpic-wait' : ' rowpic-none';
+  return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}" aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
 }
 
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
