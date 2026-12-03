@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -136,13 +137,13 @@ func TestAugmentedItemHashIsNeverKeptOrCopied(t *testing.T) {
 	if got := statsOf(t, o, 410); strings.Contains(got, "AugmentedItemHash") || !strings.Contains(got, `"Name":"T6_Augment_Armor14"`) {
 		t.Fatalf("replace: %s", got)
 	}
-	// the augments already on it written again: the hash does not come back
+	// the augments already on it written again is no change at all, so the game's hash stays where it was (#1428; before, the rewrite dropped it)
 	o = equipOps(t, world)
 	if _, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{"T6_Augment_Armor12", "T6_Augment_Armor4"}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := statsOf(t, o, 410); strings.Contains(got, "AugmentedItemHash") {
-		t.Fatalf("same pair: %s", got)
+	if got := statsOf(t, o, 410); got != hashedHelmetStats || len(o.S.Ops()) != 0 {
+		t.Fatalf("same pair: %s %v", got, o.S.Ops())
 	}
 	// removed: no entry at all
 	o = equipOps(t, world)
@@ -455,5 +456,46 @@ func TestQueuedEquipmentEditIsDroppedWhenTheItemLeftTheInventory(t *testing.T) {
 	}
 	if strings.Contains(statsOf(t, &Ops{S: s2}, 403), "Applied") {
 		t.Fatal("a dropped edit must not be written")
+	}
+}
+
+// Applying the augments an item already has again (the editor's Apply with nothing changed) is not an edit: no operation is queued, the stats are byte for byte as they were (the hash the
+// game wrote stays), and the answer says nothing was changed. A different list still writes (#1428).
+func TestApplyingTheSameAugmentsAgainMakesNoEdit(t *testing.T) {
+	world := equipmentWorld + "\ninsert into items(id,inventory_id,stack_size,position_index,template_id,is_new,acquisition_time,stats,quality_level) values (410,1,1,11,'" + helmet + "',0,1790000000,'" + hashedHelmetStats + "',5);"
+	o := equipOps(t, world)
+	same := Args{"item_id": 410.0, "augments": []any{"T6_Augment_Armor12", "T6_Augment_Armor4"}, "grade": 3.0}
+	for i := 0; i < 2; i++ { // twice: the second call is no different from the first
+		r, err := o.AugmentItem(same)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a := r.(map[string]any)
+		if a["changed"] != false || !strings.Contains(fmt.Sprint(a["note"]), "nothing was changed") || a["ok"] != true || a["augments"] != 2 {
+			t.Fatalf("the answer: %v", a)
+		}
+		if got := statsOf(t, o, 410); got != hashedHelmetStats || len(o.S.Ops()) != 0 {
+			t.Fatalf("call %d wrote: %s %v", i+1, got, o.S.Ops())
+		}
+	}
+	// the same two in another order is a change, and so is a different one: both write, and the hash is dropped as before
+	for _, ids := range [][]any{{"T6_Augment_Armor4", "T6_Augment_Armor12"}, {"T6_Augment_Armor12", "T6_Augment_Armor3"}, {"T6_Augment_Armor12"}} {
+		o = equipOps(t, world)
+		r, err := o.AugmentItem(Args{"item_id": 410.0, "augments": ids, "grade": 3.0})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a := r.(map[string]any); a["changed"] != true || a["note"] != nil || len(o.S.Ops()) != 1 || strings.Contains(statsOf(t, o, 410), "AugmentedItemHash") {
+			t.Fatalf("%v: %v %v %s", ids, a, o.S.Ops(), statsOf(t, o, 410))
+		}
+	}
+	// asking for the slot keystones with the same augments is still an edit when one is missing
+	o = equipOps(t, world)
+	r, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{"T6_Augment_Armor12", "T6_Augment_Armor4"}, "unlock_slots": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := r.(map[string]any); (a["slotsUnlocked"] != int64(0)) != (a["changed"] == true) {
+		t.Fatalf("changed follows the slots unlocked: %v", a)
 	}
 }
