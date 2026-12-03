@@ -117,3 +117,28 @@ func TestStandaloneAugmentItemsGetPerfectRollsAndKeepTheirOtherStats(t *testing.
 		t.Fatal("unreadable stats must be refused")
 	}
 }
+
+// An augment whose grade or rolls the item does not store (shorter lists than AppliedAugments: not in a game save, but another tool can write one) is read at the augment's own
+// minimum grade with every roll, and so written back, never below the floor of #1399 or short of RollCount (#1431).
+func TestReadAppliedDefaultsAreTheMinimumGradeAndAFullSetOfRolls(t *testing.T) {
+	stats := `{"FAugmentedItemStats":[[],{"AppliedAugments":[{"Name":"T6_Augment_Shield3"},{"Name":"T6_Augment_Armor16"}],"AppliedAugmentQualities":[],"AppliedAugmentRollData":[]}]}`
+	a := ReadApplied(stats)
+	if len(a) != 2 {
+		t.Fatalf("%+v", a)
+	}
+	if string(a[0].Quality) != "3" || string(a[1].Quality) != "1" {
+		t.Errorf("default grades %s and %s, want 3 (the minimum of Shield3) and 1", a[0].Quality, a[1].Quality)
+	}
+	want := Perfect("T6_Augment_Armor16", 1)
+	if string(a[1].RollData) != string(want.RollData) || RollCount("T6_Augment_Armor16") < 2 {
+		t.Errorf("default rolls %s, want %s", a[1].RollData, want.RollData)
+	}
+	back, err := Stats(stats, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again := ReadApplied(back)
+	if len(again) != 2 || string(again[0].Quality) != "3" || string(again[1].RollData) != string(want.RollData) {
+		t.Errorf("written back: %s", back)
+	}
+}
