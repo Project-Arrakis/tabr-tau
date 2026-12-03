@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>Skills page mock, variant B: one tree at a time (fixture data)</title>
+<!-- Design mock for tau #1418 (refs #1418). Docs only: static page, inline CSS and script, sample data, no network request, no external font.
+     Query: ?theme=dark|light, ?school=Trooper|Mentat|Planetologist|BeneGesserit|Swordmaster|Other, ?bare=1 (hide the mock strip), ?q=text, ?tree=0|1|2|-1 (B: tree shown, -1 = all trees), ?fold=School/0,School/1 (collapse trees). -->
+<style>
+:root{color-scheme:dark;
+  --c-ground:#1c1b1a;--c-panel:#282726;--c-raised:#343331;--c-sunken:#151313;--c-rule:#9a866f;--c-hair:#4a3d34;--c-bronze:#a98b63;--c-stitch:#6b5c4e;
+  --c-text:#e8dcc8;--c-dim:#c9b79c;--c-on-spice:#0c1830;--c-spice:#7bb6ff;--c-fill:#2a5cab;--c-on-fill:#f8f2e6;--c-rust:#e8883f;--c-gold:#d9c3a0;--c-sky:#84b8c4;
+  --c-glow:rgba(80,140,230,.28);--c-ok:#8ab872;--c-warn:#e8a85c;--c-bad:#f77c74;--c-focus:#8fc0ff;
+  --weave:repeating-linear-gradient(45deg,rgba(232,220,200,.022) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.14) 0 1px,transparent 1px 4px);
+  --vignette:radial-gradient(130% 80% at 50% -10%,rgba(120,140,210,.05),transparent 60%),radial-gradient(140% 120% at 50% 50%,transparent 60%,rgba(0,0,0,.3) 100%);
+  --e-1:0 1px 0 rgba(255,255,255,.03) inset;--e-3:0 16px 40px rgba(0,0,0,.55);
+  --t-display:"Segoe UI","Trebuchet MS",system-ui,sans-serif;--t-body:"Segoe UI Variable Text","Segoe UI","Trebuchet MS",system-ui,sans-serif;
+  --t-heading:"Dune Rise",var(--t-display);--t-xs:11px;--t-sm:12px;--t-md:13px;--t-lg:15px;--t-xl:18px;--t-2xl:24px;--t-track-caps:.12em;
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--r-1:2px;--r-2:3px;--r-3:4px;--hit:32px;}
+:root[data-theme=light]{color-scheme:light;--c-ground:#e8e0d0;--c-panel:#f5f2ea;--c-raised:#ded4c0;--c-sunken:#faf8f3;--c-rule:#7d6648;--c-hair:#b8a890;--c-bronze:#8b7355;--c-stitch:#b5a283;
+  --c-text:#2c2416;--c-dim:#4a3f2e;--c-on-spice:#fff;--c-spice:#1a4590;--c-fill:#1a4590;--c-on-fill:#fff;--c-rust:#8f3a1c;--c-gold:#5e4a28;--c-sky:#1f5a6e;--c-glow:rgba(31,78,153,.22);
+  --c-ok:#2f5e3c;--c-warn:#7e3e08;--c-bad:#9e2c1c;--c-focus:#143a78;--e-3:0 16px 40px rgba(60,45,20,.28);--vignette:none;
+  --weave:repeating-linear-gradient(45deg,rgba(74,48,32,.035) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 1px,transparent 1px 4px);}
+*{box-sizing:border-box}
+html{background:var(--c-ground)}
+body{margin:0;background:var(--c-ground) var(--vignette);color:var(--c-text);font:var(--t-md)/1.45 var(--t-body);min-width:320px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 96px}
+.mut{color:var(--c-dim)}
+b{font-weight:600}
+button,input{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+svg.i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* mock-only strip (not part of the design) */
+.mockbar{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);align-items:center;margin:var(--s-3) 0 0;padding:var(--s-2) var(--s-3);border:1px dashed var(--c-rule);border-radius:var(--r-3);background:var(--c-sunken);font-size:var(--t-sm)}
+.mockbar b{color:var(--c-gold);text-transform:uppercase;letter-spacing:.08em;font-size:var(--t-xs)}
+.mockbar a{color:var(--c-spice);text-decoration:none;border-bottom:1px solid currentColor;padding:2px 0}
+.mockbar .grp{display:inline-flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
+.banner{margin:var(--s-3) 0;padding:var(--s-2) var(--s-3);border-left:3px solid var(--c-warn);background:color-mix(in srgb,var(--c-warn) 12%,var(--c-panel));border-radius:var(--r-2);font-size:var(--t-sm)}
+body.bare .mockbar,body.bare .banner{display:none}
+
+/* app bar and panels */
+.bar{display:flex;align-items:center;gap:var(--s-3);min-height:48px;padding:0 16px;background:var(--c-panel) var(--weave);position:relative;flex-wrap:wrap;margin:var(--s-3) -16px 0}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:repeating-linear-gradient(90deg,var(--c-bronze) 0 6px,transparent 6px 10px);opacity:.85}
+.bar h1{margin:0;font:700 var(--t-lg)/1 var(--t-display);color:var(--c-gold);letter-spacing:.04em}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav span{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 12px;border-radius:var(--r-2);color:var(--c-dim);font:600 var(--t-sm) var(--t-display);letter-spacing:.08em;text-transform:uppercase}
+.nav span.cur{color:var(--c-text);background:color-mix(in srgb,var(--c-spice) 9%,transparent);box-shadow:inset 0 -2px 0 var(--c-spice)}
+.panel{position:relative;background:var(--c-panel) var(--weave);border:1px solid var(--c-hair);border-radius:var(--r-3);box-shadow:var(--e-1);padding:var(--s-4);margin:var(--s-4) 0}
+.panel::before{content:"";position:absolute;inset:3px;border:1px dashed var(--c-stitch);border-radius:3px;pointer-events:none}
+.panel>*{position:relative}
+h2.head,h3.head{display:flex;align-items:center;gap:var(--s-2);margin:0 0 var(--s-3);font:700 var(--t-xs)/1.2 var(--t-heading);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-gold)}
+.head::before{content:"";width:8px;height:2px;flex:none;background:var(--c-spice);border-radius:1px}
+.head::after{content:"";order:2;flex:1;border-top:1px dashed var(--c-bronze);opacity:.75}
+.head .cnt{order:3;text-transform:none;letter-spacing:0;font:600 var(--t-sm) var(--t-body);color:var(--c-dim);white-space:nowrap}
+
+/* buttons, inputs, switch */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--hit);padding:0 12px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-raised);color:var(--c-text);font:600 var(--t-sm) var(--t-display);cursor:pointer;white-space:nowrap}
+.b:hover:not(:disabled){border-color:var(--c-spice);box-shadow:0 0 0 1px var(--c-glow)}
+.b:active:not(:disabled){transform:translateY(1px)}
+.b.primary{background:var(--c-fill);border-color:var(--c-fill);color:var(--c-on-fill)}
+.b.danger{border-color:var(--c-bad);color:var(--c-bad);background:transparent}
+.b.sm{min-height:28px;padding:0 9px;font-size:var(--t-sm)}
+.b:disabled{opacity:.55;cursor:not-allowed}
+.in{min-height:var(--hit);padding:0 10px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-sunken);color:var(--c-text);font-size:var(--t-md)}
+.in.num{width:92px}
+.lbl{font:600 var(--t-xs) var(--t-display);letter-spacing:.1em;text-transform:uppercase;color:var(--c-dim)}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:var(--hit);cursor:pointer;font-weight:600;font-size:var(--t-md)}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{position:relative;width:38px;height:20px;border-radius:10px;border:1px solid var(--c-rule);background:var(--c-sunken);flex:none}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--c-dim);transition:transform .12s}
+.sw input:checked+.tr{background:var(--c-fill);border-color:var(--c-fill)}
+.sw input:checked+.tr::after{transform:translateX(18px);background:var(--c-on-fill)}
+.sw input:focus-visible+.tr{outline:2px solid var(--c-focus);outline-offset:2px}
+.sw em{font-style:normal;font-weight:500;color:var(--c-dim);font-size:var(--t-sm);min-width:22px}
+.seg{display:inline-flex;border:1px solid var(--c-rule);border-radius:var(--r-2);overflow:hidden;background:var(--c-raised)}
+.seg button{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);padding:0 12px;border:0;border-right:1px solid var(--c-hair);background:transparent;font:600 var(--t-sm) var(--t-display);color:var(--c-dim);cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{color:var(--c-text);background:color-mix(in srgb,var(--c-spice) 16%,var(--c-raised));box-shadow:inset 0 -2px 0 var(--c-spice)}
+.seg button:focus-visible{outline-offset:-2px}
+.seg em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums}
+
+/* points strip */
+.points{display:flex;flex-wrap:wrap;gap:var(--s-3) var(--s-5);align-items:center}
+.stat{display:flex;flex-direction:column;min-width:64px}
+.stat b{font:700 var(--t-2xl)/1.05 var(--t-display);color:var(--c-text);font-variant-numeric:tabular-nums}
+.stat.hot b{color:var(--c-spice)}
+.stat span{font:600 var(--t-xs) var(--t-display);letter-spacing:.1em;text-transform:uppercase;color:var(--c-dim)}
+.setp{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
+.tools{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;margin-top:var(--s-3);padding-top:var(--s-3);border-top:1px dashed var(--c-stitch)}
+.tools .sp{flex:1}
+.hint{font-size:var(--t-sm);color:var(--c-dim);margin:var(--s-2) 0 0}
+.confirm{margin-top:var(--s-3);padding:var(--s-3);border:1px solid var(--c-warn);border-left-width:4px;border-radius:var(--r-2);background:color-mix(in srgb,var(--c-warn) 10%,var(--c-panel))}
+.confirm h4{margin:0 0 4px;font-size:var(--t-md)}
+.confirm p{margin:0 0 var(--s-2);font-size:var(--t-sm)}
+.confirm .row{display:flex;gap:var(--s-2);flex-wrap:wrap;align-items:center}
+
+/* school picker and header */
+.schools{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--s-2);margin:0 0 var(--s-3)}
+.sch{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border:1px solid var(--c-hair);border-radius:var(--r-3);background:var(--c-raised);color:var(--c-text);text-align:left;cursor:pointer}
+.sch:hover{border-color:var(--c-spice)}
+.sch[aria-pressed=true]{border-color:var(--c-spice);background:color-mix(in srgb,var(--c-spice) 14%,var(--c-raised));box-shadow:inset 0 -2px 0 var(--c-spice)}
+.sch .t{display:flex;flex-direction:column;min-width:0}
+.sch .t b{font:700 var(--t-md) var(--t-display);overflow-wrap:anywhere}
+.sch .t span{font-size:var(--t-xs);color:var(--c-dim)}
+.ph{flex:none;display:block;border:1px dashed var(--c-bronze);border-radius:var(--r-2);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c-bronze) 16%,transparent) 0 6px,transparent 6px 12px),var(--c-sunken)}
+.ph.s32{width:32px;height:32px}.ph.s36{width:36px;height:36px}.ph.s44{width:44px;height:44px}.ph.s72{width:72px;height:72px}
+.shead{display:flex;gap:var(--s-4);align-items:center;flex-wrap:wrap}
+.shead h2{margin:0;font:700 var(--t-2xl)/1.1 var(--t-display);color:var(--c-text)}
+.shead .sub{margin:2px 0 0;color:var(--c-dim);font-size:var(--t-sm)}
+.shead .txt{flex:1;min-width:200px}
+.meter{height:6px;border-radius:3px;background:var(--c-sunken);border:1px solid var(--c-hair);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c-spice)}
+
+/* filter row */
+.filters{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-3);align-items:center;margin:var(--s-3) 0}
+.find{position:relative;flex:1;min-width:200px;max-width:340px}
+.find svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--c-dim)}
+.find input{width:100%;padding-left:32px}
+.count{font-size:var(--t-sm);color:var(--c-dim);margin-left:auto}
+
+/* skill pieces */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:0 6px;min-height:18px;border:1px solid var(--c-hair);border-radius:var(--r-1);font:600 var(--t-xs)/1 var(--t-display);letter-spacing:.05em;text-transform:uppercase;color:var(--c-dim);white-space:nowrap}
+.chip.k-Ability{color:var(--c-sky);border-color:var(--c-sky)}
+.chip.k-Passive{color:var(--c-gold);border-color:var(--c-bronze)}
+.chip.k-Technique{color:var(--c-ok);border-color:var(--c-ok)}
+.chip.k-Spice,.chip.k-Spice\ effect{color:var(--c-rust);border-color:var(--c-rust)}
+.chip.k-Top{color:var(--c-spice);border-color:var(--c-spice)}
+.chip.lock{color:var(--c-warn);border-color:var(--c-warn);border-style:dashed}
+.chip svg.i{width:10px;height:10px}
+.pips{display:inline-flex;align-items:center;gap:0}
+.pip{display:inline-flex;align-items:center;justify-content:center;width:30px;height:32px;padding:0;border:0;background:transparent;cursor:pointer;border-radius:var(--r-2)}
+.pip::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--c-dim);background:transparent;box-sizing:border-box}
+.pip[aria-pressed=true]::before{background:var(--c-spice);border-color:var(--c-spice);box-shadow:0 0 6px var(--c-glow)}
+.pip:hover::before{border-color:var(--c-spice)}
+.pip:focus-visible{outline-offset:-2px}
+.rk{font:600 var(--t-xs) var(--t-display);color:var(--c-dim);font-variant-numeric:tabular-nums;min-width:26px;text-align:right}
+.rk.full{color:var(--c-ok)}
+ul.sks{list-style:none;margin:0;padding:0}
+.sk{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--c-hair)}
+.sk:last-child{border-bottom:0}
+.sk .nm{font-weight:600;font-size:var(--t-md);overflow-wrap:anywhere;line-height:1.25}
+.sk .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px;font-size:var(--t-xs);color:var(--c-dim)}
+.sk .ctl{display:inline-flex;align-items:center;gap:2px}
+.sk.root{background:color-mix(in srgb,var(--c-spice) 7%,transparent)}
+.sk.locked .nm{color:var(--c-dim)}
+.sk.locked .ph{border-style:dotted;opacity:.8}
+.sk.dim{display:none}
+.empty{padding:var(--s-3);color:var(--c-dim);font-size:var(--t-sm)}
+.unk{font-size:var(--t-sm);color:var(--c-dim)}
+
+/* slots */
+.slots{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-4)}
+.slotrow h3{margin-bottom:var(--s-2)}
+.slotrow .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2)}
+.slot{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px;border:1px dashed var(--c-rule);border-radius:var(--r-3);background:var(--c-sunken)}
+.slot.full{border-style:solid;border-color:var(--c-hair);background:var(--c-raised)}
+.slot b{display:block;font-size:var(--t-sm);line-height:1.25}
+.slot span{font-size:var(--t-xs);color:var(--c-dim)}
+
+/* status line */
+#toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(720px,calc(100vw - 24px));display:none;gap:var(--s-3);align-items:center;padding:8px 12px;border:1px solid var(--c-rule);border-radius:var(--r-3);background:var(--c-raised);box-shadow:var(--e-3);font-size:var(--t-sm);z-index:5}
+#toast.on{display:flex}
+#toast .x{margin-left:auto}
+
+@media (max-width:1000px){
+  .schools{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:600px){
+  .wrap{padding:0 10px 96px}
+  .bar{margin:var(--s-3) -10px 0;padding:0 10px}
+  .panel{padding:var(--s-3)}
+  .schools{grid-template-columns:repeat(2,1fr)}
+  :root{--hit:44px}
+  .b.sm{min-height:44px;padding:0 12px}
+  .pip{width:44px;height:44px}
+  .shead .ph.s72{width:56px;height:56px}
+  .shead h2{font-size:var(--t-xl)}
+  .find{max-width:none;flex-basis:100%}
+  .count{margin-left:0;flex-basis:100%}
+  .slotrow .three{grid-template-columns:1fr}
+  .stat b{font-size:var(--t-xl)}
+  .points{gap:var(--s-3) var(--s-4)}
+  .in.num{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (forced-colors:active){.pip::before{border-color:CanvasText}.pip[aria-pressed=true]::before{background:Highlight;border-color:Highlight}}
+
+.ic{flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--c-bronze);border-radius:var(--r-2);background:#22201e}
+.ic.s32{width:32px;height:32px}.ic.s36{width:36px;height:36px}.ic.s44{width:44px;height:44px}.ic.s72{width:72px;height:72px;overflow:hidden}
+.ic img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.ic.s32 img{width:26px;height:26px}.ic.s44 img{width:36px;height:36px}.ic.s36 img{width:28px;height:28px}.ic.s72 img{width:72px;height:72px;object-fit:cover}
+.sk.locked .ic img{opacity:.55}
+@media (max-width:600px){.shead .ic.s72{width:56px;height:56px}.shead .ic.s72 img{width:56px;height:56px}}
+
+/* variant B: one tree at a time, larger list, side summary */
+.treeseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;margin-bottom:var(--s-3)}
+.treeseg button{justify-content:center;min-height:48px;padding:6px 10px;flex-direction:column;gap:0;border-right:1px solid var(--c-hair);white-space:normal;text-align:center}
+.treeseg button b{font:700 var(--t-md) var(--t-display);color:inherit}
+.treeseg button small{font-size:var(--t-xs);font-weight:500;color:var(--c-dim)}
+.bl{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--s-4);align-items:start}
+.bl .side{position:sticky;top:12px}
+.lcard{background:var(--c-panel) var(--weave);border:1px solid var(--c-hair);border-radius:var(--r-3);box-shadow:var(--e-1);overflow:hidden;margin-bottom:var(--s-3)}
+.lcard>header{display:flex;align-items:center;gap:var(--s-2);padding:8px 12px;border-bottom:1px solid var(--c-hair)}
+.lcard>header h3{margin:0;flex:1;font:700 var(--t-md)/1.2 var(--t-heading);letter-spacing:.06em;text-transform:uppercase;color:var(--c-gold)}
+.lcard>header .mut{font-size:var(--t-sm)}
+.lcard .tg{display:flex;align-items:center;gap:6px;flex:1;min-height:var(--hit);padding:0 4px;border:0;background:transparent;text-align:left;cursor:pointer}
+.lcard .tg svg{color:var(--c-gold);transition:transform .12s}
+.lcard .tg[aria-expanded=false] svg{transform:rotate(-90deg)}
+.sk.lg{grid-template-columns:44px minmax(0,1fr) auto;gap:2px 14px;padding:10px 14px}
+.sk.lg .nm{font-size:var(--t-lg)}
+.sk.lg .meta{font-size:var(--t-sm)}
+.sk.lg .pip{width:36px;height:40px}
+.sk.lg .pip::before{width:18px;height:18px}
+.sk.lg .rk{font-size:var(--t-sm);min-width:32px}
+.side .panel{margin:0 0 var(--s-3)}
+.side h3.head{margin-bottom:var(--s-2)}
+.big{display:flex;align-items:baseline;gap:8px;margin-bottom:var(--s-2)}
+.big b{font:700 34px/1 var(--t-display);font-variant-numeric:tabular-nums}
+.big span{color:var(--c-dim);font-size:var(--t-sm)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px var(--s-3);margin:var(--s-3) 0;font-size:var(--t-sm)}
+.kv dt{color:var(--c-dim)}.kv dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.side .acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) 70px 34px;gap:8px;align-items:center;margin:6px 0;font-size:var(--t-sm)}
+.mini span:last-child{text-align:right;color:var(--c-dim);font-variant-numeric:tabular-nums}
+.mini.on b{color:var(--c-spice)}
+@media (max-width:900px){
+  .bl{grid-template-columns:minmax(0,1fr)}
+  .bl .side{position:static;order:-1}
+  .side .mini,.side .overview{display:none}
+}
+@media (max-width:600px){
+  .treeseg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .treeseg button{border-bottom:1px solid var(--c-hair)}
+  .sk.lg{grid-template-columns:44px minmax(0,1fr);padding:10px}
+  .sk.lg .ctl{grid-column:1 / -1;justify-self:start}
+  .sk.lg .pip{width:48px;height:48px}
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="mockbar" role="group" aria-label="Mock controls (not part of the design)"><b>Mock</b><span class="grp"><b>Look</b><span class="seg"><button type="button" data-theme-set="dark" aria-pressed="true">Dark</button><button type="button" data-theme-set="light" aria-pressed="false">Day</button></span></span><span class="grp"><b>Variant</b><a href="skills-a-columns.html">A: columns</a><a href="skills-b-focus.html">B: one tree at a time</a></span></div>
+<p class="banner"><b>Sample data.</b> Nothing here reads or writes a save. Trooper is real game data: its skills, trees, icons and school picture, with point costs from the catalog the editor already carries; ranks and the slot picks are made up, and a skill shows as locked while none of the neighbours that unlock it is learned. The other four schools keep the real tree names with placeholder skills. The game has no pictures for trees, so trees are text headers.</p>
+<div class="bar"><h1>Tau</h1><nav class="nav" aria-label="Player tabs (stand-in)"><span class="cur">Skills</span><span>Specialization</span><span>Journey</span><span>Bases</span><span>Vehicles</span><span>Admin</span></nav></div>
+<main>
+<section class="panel" id="tools" aria-label="Skill points and bulk actions"></section>
+<section id="school" aria-label="School"></section>
+<section id="filters" aria-label="Filter"></section>
+<section id="body" aria-label="Skill trees"></section>
+<section id="slots" aria-label="Abilities and techniques"></section>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ICON = {
+  chev: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>',
+  lock: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  find: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+};
+const P = new URLSearchParams(location.search);
+
+// ---------- sample data. Trooper: the real skills of the game (name, kind, ranks, icon and the neighbours that unlock each skill) as read from the installed
+// game for #1487 (mapping file in that report); point costs come from the catalog the editor already carries (internal/skills/admin-skill-modules.json).
+// The first skill of a tree is its top skill (the one the game puts at the top). A skill counts as locked while none of its unlocking neighbours is learned
+// (inferred from the game's prerequisites; the real page reads the lock from the game). Every other school uses placeholder names, on purpose.
+function mk(id, name, kind, max, lad, rank, locked, top) { return { id, name, kind, max, lad, rank, locked: !!locked, top: !!top }; }
+function T(id, name, kind, max, lad, rank, icon, top, pre) { return { id, name, kind, max, lad, rank, icon, top: !!top, pre, locked: false }; }
+const L3 = [1, 4, 8], L3b = [2, 5, 9];
+const TROOPER = [
+  { n: "Gunnery", sk: [
+    T("Skills.Ability.EnergyCapsule","Energy Capsule","Ability",1,[2],0,"T_UI_IconAbilityEnergyCapsule_D",1,["Skills.Attribute.Weaponry6","Skills.Attribute.Weaponry5"]),
+    T("Skills.Perk.HeavyWeaponNaib","Heavy Weapon Agility","Technique",3,[2,5,9],0,"T_UI_IconSkilltreePerkHeavyWeaponNaib_D",0,["Skills.Attribute.Weaponry2","Skills.Attribute.Weaponry5"]),
+    T("Skills.Attribute.Weaponry1","Ranged Damage","Passive",3,[1,4,8],3,"T_UI_IconSkilltreeAttributeDamage_D",0,[]),
+    T("Skills.Attribute.Weaponry2","Disruptor Damage","Passive",3,[1,4,8],2,"T_UI_IconSkilltreeAttributeDamageBonusSMG_D",0,["Skills.Attribute.Weaponry1","Skills.Perk.HeavyWeaponNaib","Skills.Attribute.Weaponry3"]),
+    T("Skills.Attribute.Weaponry3","Scattergun Damage","Passive",3,[1,4,8],1,"T_UI_IconSkilltreeAttributeDamageBonusRifle_D",0,["Skills.Attribute.Weaponry2","Skills.Attribute.Weaponry5","Skills.Perk.BodyShots","Skills.Attribute.Weaponry6"]),
+    T("Skills.Attribute.Weaponry5","Heavy Weapon Damage","Passive",3,[1,4,8],0,"T_UI_IconSkilltreeAttributeDamageBonusHeavyWeapon_D",0,["Skills.Attribute.Weaponry3","Skills.Perk.HeavyWeaponNaib","Skills.Ability.EnergyCapsule"]),
+    T("Skills.Perk.BodyShots","Center of Mass","Technique",3,[2,5,9],2,"T_UI_IconSkilltreePerkCentralAim_D",0,["Skills.Attribute.Weaponry3","Skills.Attribute.Weaponry4","Skills.Attribute.Weaponry1"]),
+    T("Skills.Attribute.Weaponry4","Field Maintenance","Passive",3,[1,4,8],0,"T_UI_IconSkilltreeAttributeRepair_D",0,["Skills.Perk.BodyShots","Skills.Attribute.Weaponry6"]),
+    T("Skills.Attribute.Weaponry6","Gunsmith","Passive",3,[1,4,8],1,"T_UI_IconSkilltreeAttributeRepairEfficiency_D",0,["Skills.Ability.EnergyCapsule","Skills.Attribute.Weaponry3","Skills.Attribute.Weaponry4"])] },
+  { n: "Suspensor Training", sk: [
+    T("Skills.Ability.SuspensorBlast","Suspensor Blast","Ability",1,[2],0,"T_UI_IconAbilitySuspensorBlast_D",1,["Skills.Perk.DeathFromAbove","Skills.Ability.CollapseGrenade"]),
+    T("Skills.Ability.SuspensorGrenade_Reduction","Anti-gravity Field","Ability",1,[1],1,"T_UI_IconGadgetReductionSuspensorGrenade_D",0,[]),
+    T("Skills.Perk.SuspensorDash","Suspensor Dash","Technique",1,[2],1,"T_UI_IconSkilltreeSuspensorDash_D",0,["Skills.Ability.SuspensorGrenade_Reduction","Skills.Perk.DeathFromAbove","Skills.Attribute.SuspensorTech1"]),
+    T("Skills.Attribute.SuspensorTech1","Suspensor Efficiency","Passive",3,[1,4,8],2,"T_UI_IconSkilltreeSkillPowerEfficiency_D",0,["Skills.Perk.SuspensorDash","Skills.Ability.SuspensorGrenade_Amplification","Skills.Ability.CollapseGrenade","Skills.Perk.DeathFromAbove"]),
+    T("Skills.Perk.DeathFromAbove","Death from Above","Technique",3,[2,5,9],0,"T_UI_IconSkilltreePerkDeathFromAbove_D",0,["Skills.Perk.SuspensorDash","Skills.Ability.SuspensorBlast","Skills.Attribute.SuspensorTech1"]),
+    T("Skills.Ability.SuspensorGrenade_Amplification","Gravity Field","Ability",1,[2],0,"T_UI_IconGadgetAmplificationGrenade_D",0,["Skills.Ability.SuspensorGrenade_Reduction","Skills.Ability.CollapseGrenade","Skills.Attribute.SuspensorTech1"]),
+    T("Skills.Ability.CollapseGrenade","Collapse Grenade","Ability",1,[2],0,"T_UI_IconAbilityCollapseGrenade_D",0,["Skills.Ability.SuspensorGrenade_Amplification","Skills.Ability.SuspensorBlast","Skills.Attribute.SuspensorTech1"])] },
+  { n: "Tactical Tech", sk: [
+    T("Skills.Spice.GadgetReload","Reflexive Reload","Spice effect",1,[3],0,"T_UI_IconSkilltreeReflexiveReload_D",1,["Skills.Ability.AssaultSeeker","Skills.Ability.MagneticAttractor"]),
+    T("Skills.Ability.CablePull","Shigawire Claw","Ability",3,[1,3,6],1,"T_UI_IconGadgetShigMultiToolSardaukarPull_D",0,[]),
+    T("Skills.Ability.FragGrenade","Explosive Grenade","Ability",3,[2,5,9],0,"T_UI_IconGadgetFragGrenadeS_D",0,["Skills.Ability.CablePull","Skills.Ability.AssaultSeeker"]),
+    T("Skills.Ability.AssaultSeeker","Assault Seeker","Ability",3,[2,5,9],0,"T_UI_IconAbilityAssaultSeeker_D",0,["Skills.Ability.FragGrenade","Skills.Spice.GadgetReload"]),
+    T("Skills.Perk.TrooperCooldowns","Battle Hardened","Technique",3,[2,5,9],0,"T_UI_IconSkilltreeTrooperCooldown_D",0,["Skills.Ability.CablePull","Skills.Ability.MagneticAttractor"]),
+    T("Skills.Ability.MagneticAttractor","Attractor Field","Ability",1,[2],0,"T_UI_IconGadgetShigMultiToolMagneticAttractor_D",0,["Skills.Spice.GadgetReload","Skills.Perk.TrooperCooldowns"])] }
+];
+function gen(si, names) {
+  return names.map((n, ti) => {
+    const cnt = 6 + ((si + ti) % 4), sk = [];
+    for (let k = 0; k < cnt; k++) {
+      const locked = k >= cnt - 2, max = k % 4 == 3 ? 1 : 3, kind = ['Ability', 'Passive', 'Technique'][k % 3];
+      sk.push(mk('s' + si + ti + k, 'Skill name ' + (k + 1), kind, max, max == 1 ? [2] : (k % 2 ? L3 : L3b), locked ? 0 : Math.min(max, (k + ti + si) % 4), locked, k == 0));
+    }
+    return { n, sk };
+  });
+}
+const SCHOOLS = [
+  { k: 'Trooper', n: 'Trooper', nav: 'T_UI_SkilltreeNavTrooper_D', portrait: 'trooper-portrait-200', trees: TROOPER },
+  { k: 'Mentat', n: 'Mentat', trees: gen(1, ['Mental Calculus', 'Assassination', 'Tactician']) },
+  { k: 'Planetologist', n: 'Planetologist', trees: gen(2, ['Scientist', 'Explorer', 'Mechanic']) },
+  { k: 'BeneGesserit', n: 'Bene Gesserit', trees: gen(3, ['Weirding Way', 'The Voice', 'Body Control']) },
+  { k: 'Swordmaster', n: 'Swordmaster', trees: gen(4, ['The Blade', 'The Will', 'The Way']) },
+  { k: 'Other', n: 'Other', trees: [{ n: 'Other skills', sk: [
+    mk('o1', 'Healing Capsule', 'Ability', 3, [1, 3, 6], 0), mk('o2', 'Stabilization Bomb', 'Ability', 1, [2], 1), mk('o3', 'Healer Seeker', 'Ability', 1, [2], 0),
+    mk('o4', 'Remote Stabilization Mine', 'Ability', 1, [2], 0), mk('o5', 'Gunsmith', 'Technique', 3, L3b, 0), mk('o6', 'Control Space', 'Ability', 1, [2], 0),
+    mk('o7', 'Unnamed skill (game name XX_)', 'Passive', 3, L3, 0),
+    { id: 'o8', name: 'Skill the catalog does not know (sample)', kind: 'Unknown', unknown: true, spent: 5, rank: 0, max: 0, lad: [] }] }] },
+];
+const SLOTS = {
+  Abilities: [{ n: 'Shigawire Claw', i: 'T_UI_IconGadgetShigMultiToolSardaukarPull_D', t: 'Slot 1 \u00b7 key Q' }, { n: 'Anti-gravity Field', i: 'T_UI_IconGadgetReductionSuspensorGrenade_D', t: 'Slot 2 \u00b7 key X' }, { n: '', t: 'Slot 3 \u00b7 key C' }],
+  Techniques: [{ n: 'Center of Mass', i: 'T_UI_IconSkilltreePerkCentralAim_D', t: 'Slot 1' }, { n: 'Suspensor Dash', i: 'T_UI_IconSkilltreeSuspensorDash_D', t: 'Slot 2' }, { n: '', t: 'Slot 3' }],
+};
+
+const S = { school: SCHOOLS.some((x) => x.k == P.get('school')) ? P.get('school') : 'Trooper', q: P.get('q') || '', mode: 'all', fold: {}, pay: false, unspent: 14, earned: 284,
+  tree: 0, confirm: null, undo: null, msg: '' };
+if (P.get('tree') != null) S.tree = Math.max(-1, Math.min(2, +P.get('tree')));
+if (P.get('fold')) P.get('fold').split(',').forEach((k) => { S.fold[k] = 1; });
+const byId = (id) => allSkillsRaw().find((x) => x.id == id);
+const allSkillsRaw = () => SCHOOLS.flatMap((x) => x.trees.flatMap((t) => t.sk));
+const lockedOf = (s) => (s.pre && s.pre.length ? !s.pre.some((i) => { const n = byId(i); return n && n.rank > 0; }) : !!s.locked);
+const cur = () => SCHOOLS.find((x) => x.k == S.school);
+const isOther = () => S.school == 'Other';
+const cost = (sk, r) => (r > 0 ? sk.lad[r - 1] : 0);
+const real = (sk) => !sk.unknown;
+const skills = (sc) => sc.trees.flatMap((t) => t.sk);
+const spentOf = (list) => list.reduce((a, s) => a + (s.unknown ? s.spent : cost(s, s.rank)), 0);
+const learned = (list) => list.filter((s) => s.rank > 0 || (s.unknown && s.spent > 0)).length;
+const matches = (s) => {
+  const q = S.q.trim().toLowerCase();
+  if (q && !(s.name.toLowerCase().includes(q) || s.kind.toLowerCase().includes(q))) return false;
+  if (S.mode == 'learned') return s.rank > 0 || s.spent > 0;
+  if (S.mode == 'not') return !(s.rank > 0 || s.spent > 0);
+  if (S.mode == 'locked') return lockedOf(s);
+  return true;
+};
+const nn = (n, a, b) => n + ' ' + (n == 1 ? a : b);
+const allSkills = () => SCHOOLS.flatMap(skills);
+const resetCount = () => allSkills().filter((s) => real(s) && s.rank > 0 && s.id.charAt(0) != 'o').length;
+
+// ---------- state changes
+function snap() { return { r: allSkills().map((s) => [s, s.rank]), u: S.unspent }; }
+function restore(sn) { sn.r.forEach(([s, r]) => { s.rank = r; }); S.unspent = sn.u; }
+function say(msg, undo) { S.msg = msg; S.undo = undo || null; const t = $('#toast'); t.className = 'on'; t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button class="b sm" data-act="undo" data-fk="undo">Undo</button>' : '') + '<button class="b sm x" data-act="closetoast" aria-label="Dismiss message">Dismiss</button>'; }
+function setRank(sk, r, quiet) {
+  r = Math.max(0, Math.min(sk.max, r));
+  if (r == sk.rank) return true;
+  const d = cost(sk, r) - cost(sk, sk.rank), before = S.unspent;
+  if (S.pay && S.unspent - d < 0) { say(sk.name + ': rank ' + r + ' needs ' + d + ' points and ' + S.unspent + ' are unspent. Nothing changed.'); return false; }
+  const was = sk.rank;
+  if (S.pay) S.unspent -= d;
+  sk.rank = r;
+  if (!quiet) say(sk.name + ': rank ' + was + ' → ' + r + '.' + (S.pay ? ' Unspent skill points ' + before + ' → ' + S.unspent + '.' : '') + ' (queued: written as soon as the save can be written)');
+  return true;
+}
+function bulk(list, to, label, charge) {
+  const sn = snap(); let n = 0, back = 0;
+  list.filter(real).forEach((s) => { const t = to == 'max' ? s.max : 0; if (s.rank != t) { if (charge && to == 0) back += cost(s, s.rank); s.rank = t; n++; } });
+  if (charge) S.unspent += back;
+  return { sn, n, back };
+}
+
+// ---------- shared pieces
+const pic = (sk, lg, cls) => (sk.icon ? '<span class="ic ' + (lg ? 's44' : 's32') + '" aria-hidden="true"><img src="pictures/' + sk.icon + '.png" alt="" width="' + (lg ? 44 : 32) + '" height="' + (lg ? 44 : 32) + '"></span>' : '<span class="ph ' + (lg ? 's44' : 's32') + '" aria-hidden="true"></span>');
+function row(sk, lg) {
+  const lock = lockedOf(sk) ? '<span class="chip lock" title="Locked in the game">' + ICON.lock + 'Locked</span>' : '';
+  if (sk.unknown) {
+    return '<li class="sk' + (lg ? ' lg' : '') + '">' + pic(sk, lg) + '<div><div class="nm">' + esc(sk.name) + '</div><div class="meta"><span class="chip">Not in the catalog</span><span>' + sk.spent + ' points spent</span></div></div><span class="unk ctl">Rank unknown</span></li>';
+  }
+  const pips = Array.from({ length: sk.max }, (_, i) => {
+    const target = sk.rank == i + 1 ? i : i + 1;
+    return '<button type="button" class="pip" data-act="rank" data-id="' + sk.id + '" data-r="' + target + '" data-fk="pip-' + sk.id + '-' + i + '" aria-pressed="' + (sk.rank > i) + '" aria-label="' + esc(sk.name) + ': set rank ' + target + ' of ' + sk.max + '" title="Set rank ' + target + '"></button>';
+  }).join('');
+  const nc = sk.rank < sk.max ? cost(sk, sk.rank + 1) - cost(sk, sk.rank) : 0, nxt = sk.rank < sk.max ? 'Next ' + nc + (nc == 1 ? ' pt' : ' pts') : 'Highest rank';
+  return '<li class="sk' + (lg ? ' lg' : '') + (sk.top ? ' root' : '') + (lockedOf(sk) ? ' locked' : '') + '">' + pic(sk, lg)
+    + '<div><div class="nm">' + esc(sk.name) + '</div><div class="meta"><span class="chip k-' + sk.kind + '">' + sk.kind + '</span>' + (sk.top ? '<span class="chip k-Top">Top skill</span>' : '') + lock + '<span>' + nxt + '</span></div></div>'
+    + '<span class="ctl"><span class="pips" role="group" aria-label="Rank of ' + esc(sk.name) + '">' + pips + '</span><span class="rk' + (sk.rank == sk.max ? ' full' : '') + '" aria-label="rank ' + sk.rank + ' of ' + sk.max + '">' + sk.rank + '/' + sk.max + '</span></span></li>';
+}
+function treeStats(t) {
+  const rs = t.sk.filter(real);
+  return { n: rs.length, learned: learned(rs), spent: spentOf(rs), pct: Math.round(100 * rs.reduce((a, s) => a + s.rank, 0) / Math.max(1, rs.reduce((a, s) => a + s.max, 0))),
+    toMax: rs.reduce((a, s) => a + cost(s, s.max) - cost(s, s.rank), 0), locked: rs.filter(lockedOf).length };
+}
+
+function renderTools() {
+  const sc = cur(), all = allSkills(), rc = resetCount(), sh = SCHOOLS.filter((x) => x.k != 'Other');
+  const spent = spentOf(all.filter(real));
+  let c = '';
+  if (S.confirm) {
+    const k = S.confirm;
+    c = '<div class="confirm" role="group" aria-labelledby="ctitle"><h4 id="ctitle">' + esc(k.title) + '</h4><p>' + esc(k.body) + '</p><div class="row">'
+      + (k.typed ? '<label class="lbl" for="ctext">Type <b style="letter-spacing:0;text-transform:none">' + esc(k.typed) + '</b></label><input class="in" id="ctext" autocomplete="off" data-fk="ctext">' : '')
+      + '<button class="b ' + (k.typed ? 'danger' : 'primary') + '" data-act="cok" id="cok"' + (k.typed ? ' disabled' : '') + ' data-fk="cok">' + esc(k.ok) + '</button><button class="b" data-act="ccancel" data-fk="ccancel">Cancel</button></div></div>';
+  }
+  $('#tools').innerHTML = '<h2 class="head">Skill points</h2>'
+    + '<div class="points"><div class="stat"><b>' + S.earned + '</b><span>Earned in total</span></div><div class="stat"><b>' + spent + '</b><span>Spent in skills</span></div><div class="stat hot"><b>' + S.unspent + '</b><span>Unspent</span></div>'
+    + '<div class="setp"><label class="lbl" for="skPts">Unspent points</label><input class="in num" id="skPts" type="number" min="0" max="100000" value="' + S.unspent + '" data-fk="skPts"><button class="b primary" data-act="setpts" data-fk="setpts">Set unspent points</button></div>'
+    + '<label class="sw"><input type="checkbox" id="skCharge" role="switch" data-fk="skCharge"' + (S.pay ? ' checked' : '') + '><span class="tr" aria-hidden="true"></span>Pay for changes<em>' + (S.pay ? 'On' : 'Off') + '</em></label></div>'
+    + '<p class="hint">' + (S.pay ? 'Pay for changes is on: a rank change takes its points from the unspent points, and lowering gives them back.' : 'Pay for changes is off: a rank change sets the skill only and the unspent points stay as they are.') + ' The three numbers are shown as stored; the save does not keep them adding up.</p>'
+    + '<div class="tools">'
+    + (isOther() ? '' : '<button class="b" data-act="starter" data-fk="starter">Restore starter skills</button><button class="b primary" data-act="maxschool" data-fk="maxschool">Max all ' + esc(sc.n) + ' skills</button>')
+    + '<button class="b primary" data-act="maxall" data-fk="maxall">Max all skills of all schools</button><span class="sp"></span>'
+    + '<button class="b danger" data-act="resetall" data-fk="resetall"' + (rc ? '' : ' disabled') + '>Reset all skills to rank 0 (' + rc + ')</button></div>'
+    + (rc ? '' : '<p class="hint">Nothing to reset: every skill of the five schools is already at rank 0.</p>') + c;
+}
+
+function renderSchool() {
+  const sc = cur(), sl = skills(sc).filter(real), sp = spentOf(sl), lc = learned(sl);
+  $('#school').innerHTML = '<div class="schools" role="group" aria-label="School">' + SCHOOLS.map((x) => {
+    const l = skills(x).filter(real);
+    return '<button type="button" class="sch" data-act="school" data-k="' + x.k + '" data-fk="sch-' + x.k + '" aria-pressed="' + (x.k == S.school) + '">' + (x.nav ? '<span class="ic s36" aria-hidden="true"><img src="pictures/' + x.nav + '.png" alt="" width="28" height="28"></span>' : '<span class="ph s36" aria-hidden="true"></span>') + '<span class="t"><b>' + esc(x.n) + '</b><span>' + learned(l) + ' learned</span></span></button>';
+  }).join('') + '</div>'
+    + '<div class="shead">' + (sc.portrait ? '<span class="ic s72" aria-hidden="true"><img src="pictures/' + sc.portrait + '.png" alt="" width="72" height="72"></span>' : '<span class="ph s72" aria-hidden="true" title="School picture placeholder"></span>') + '<div class="txt"><h2>' + esc(sc.n) + '</h2><p class="sub">' + (isOther() ? 'Skills that sit in no known tree: hidden ones, and ones the catalog does not know.' : 'Lore line placeholder: the game’s own line for the school goes here.') + '</p></div>'
+    + '<div class="points"><div class="stat"><b>' + lc + '<small class="mut" style="font:600 var(--t-sm) var(--t-body)"> / ' + sl.length + '</small></b><span>Skills learned</span></div><div class="stat"><b>' + sp + '</b><span>Points spent</span></div></div></div>';
+}
+
+function renderFilters(extra) {
+  const sl = skills(cur());
+  const n = (m) => { const o = S.mode; S.mode = m; const c = sl.filter(matches).length; S.mode = o; return c; };
+  const modes = [['all', 'All'], ['learned', 'Learned'], ['not', 'Not learned'], ['locked', 'Locked']];
+  $('#filters').innerHTML = '<div class="filters" role="search"><div class="find"><label class="vh" for="q">Filter skills by name or type</label>' + ICON.find + '<input class="in" id="q" type="search" placeholder="Filter skills" value="' + esc(S.q) + '" autocomplete="off" data-fk="q"></div>'
+    + '<div class="seg" role="group" aria-label="Show">' + modes.map(([k, v]) => '<button type="button" data-act="mode" data-m="' + k + '" data-fk="mode-' + k + '" aria-pressed="' + (S.mode == k) + '">' + v + ' <em>' + n(k) + '</em></button>').join('') + '</div>'
+    + (extra || '') + '<span class="count" id="fcount" aria-live="polite"></span></div>';
+  filterCount();
+}
+function filterCount() {
+  const sl = skills(cur()), m = sl.filter(matches).length, el = $('#fcount');
+  if (el) el.textContent = (S.q || S.mode != 'all') ? m + ' of ' + nn(sl.length, 'skill', 'skills') + ' shown' : nn(sl.length, 'skill', 'skills');
+}
+function renderSlots() {
+  $('#slots').innerHTML = isOther() ? '' : '<div class="panel"><h2 class="head">Abilities and techniques<span class="cnt">3 slots each, the same for every school</span></h2><div class="slots">' + Object.keys(SLOTS).map((k) => '<div class="slotrow"><h3 class="head">' + k + '</h3><div class="three">'
+    + SLOTS[k].map((s) => '<div class="slot' + (s.n ? ' full' : '') + '">' + (s.i ? '<span class="ic s44" aria-hidden="true"><img src="pictures/' + s.i + '.png" alt="" width="44" height="44"></span>' : '<span class="ph s44" aria-hidden="true"></span>') + '<div><b>' + (s.n ? esc(s.n) : 'Empty') + '</b><span>' + s.t + '</span></div></div>').join('') + '</div></div>').join('') + '</div><p class="hint">Display only in this mock, with sample picks. Whether a slot can be set from here is an open question on the issue.</p></div>';
+}
+
+// ---------- the variant supplies V.body() and optionally V.filterExtra(), V.onAct(act, el)
+const V = window.SKV = { body() {}, filterExtra() { return ''; }, onAct() { return false; } };
+function keep(fn) {
+  const a = document.activeElement, fk = a && a.dataset ? a.dataset.fk : null, y = window.scrollY;
+  fn();
+  if (fk) { const n = document.querySelector('[data-fk="' + fk + '"]'); if (n) n.focus({ preventScroll: true }); }
+  window.scrollTo(0, y);
+}
+const renderBody = () => { V.body(); filterCount(); };
+function renderAll() { keep(() => { renderTools(); renderSchool(); renderFilters(V.filterExtra()); renderBody(); renderSlots(); }); }
+V.api = { lockedOf, S, SCHOOLS, cur, isOther, treeStats, row, matches, nn, setRank, bulk, snap, say, esc, ICON, renderAll, renderBody, renderTools, learned, spentOf, real, cost };
+
+const ACT = {
+  school: (el) => { S.school = el.dataset.k; S.tree = Math.min(S.tree, cur().trees.length - 1); S.confirm = null; renderAll(); },
+  mode: (el) => { S.mode = el.dataset.m; renderAll(); },
+  rank: (el) => { const sk = allSkills().find((s) => s.id == el.dataset.id); setRank(sk, +el.dataset.r); renderAll(); },
+  setpts: () => { const v = Math.max(0, Math.min(100000, Math.floor(+$('#skPts').value) || 0)); const b = S.unspent; S.unspent = v; say('Unspent skill points ' + b + ' → ' + v + '. (queued: written as soon as the save can be written)'); renderAll(); },
+  starter: () => {
+    const sc = cur(), root = sc.trees[0].sk[0], tt = sc.trees.find((t) => t.sk.some((s) => s.name == 'Shigawire Claw')), st = tt ? tt.sk.find((s) => s.name == 'Shigawire Claw') : sc.trees[0].sk[1];
+    const sn = snap(); let n = 0; [root, st].forEach((s) => { if (s.rank < 1) { s.rank = 1; n++; } });
+    say(n ? 'Restored ' + n + ' starter skills. (queued: written as soon as the save can be written)' : 'The starter skills are already learned.', n ? sn : null); renderAll();
+  },
+  maxschool: () => { S.confirm = { title: 'Max skills?', body: 'Every skill of this school is set to its highest rank. The unspent points are not changed.', ok: 'Max skills', run: () => { const r = bulk(skills(cur()), 'max'); say(r.n ? r.n + ' skills raised to their highest rank.' : 'Those skills are already at their highest rank.', r.n ? r.sn : null); } }; renderAll(); focusConfirm(); },
+  maxall: () => { S.confirm = { title: 'Max skills?', body: 'Every skill of the five schools is set to its highest rank. The unspent points are not changed. One edit.', ok: 'Max skills', run: () => { const r = bulk(SCHOOLS.filter((x) => x.k != 'Other').flatMap(skills), 'max'); say(r.n ? r.n + ' skills raised to their highest rank.' : 'Those skills are already at their highest rank.', r.n ? r.sn : null); } }; renderAll(); focusConfirm(); },
+  resetall: () => { const n = resetCount(), typed = 'reset ' + n + ' ' + (n == 1 ? 'skill' : 'skills'); S.confirm = { title: 'Reset ' + nn(n, 'skill', 'skills') + ' to rank 0?', typed, ok: 'Reset skills', body: 'Every skill of the five schools that has points goes back to rank 0. ' + (S.pay ? 'The points they cost are given back to your unspent skill points (Pay for changes is on).' : 'Your unspent skill points do not change (Pay for changes is off).') + ' Hidden skills and skills the catalog does not know are not touched. One edit.', run: () => { const r = bulk(SCHOOLS.filter((x) => x.k != 'Other').flatMap(skills), 0, '', S.pay); say(nn(r.n, 'skill', 'skills') + ' reset to rank 0.', r.sn); } }; renderAll(); focusConfirm(); },
+  cok: () => { const k = S.confirm; S.confirm = null; k.run(); renderAll(); },
+  ccancel: () => { S.confirm = null; renderAll(); },
+  undo: () => { if (S.undo) { restore(S.undo); S.undo = null; say('Undone.'); renderAll(); } },
+  closetoast: () => { $('#toast').className = ''; },
+  tmax: (el) => { const t = cur().trees[+el.dataset.t], r = bulk(t.sk, 'max'); say(t.n + ': ' + (r.n ? nn(r.n, 'skill', 'skills') + ' raised to the highest rank.' : 'already at the highest rank.'), r.n ? r.sn : null); renderAll(); },
+  treset: (el) => { const t = cur().trees[+el.dataset.t], r = bulk(t.sk, 0, '', S.pay); say(t.n + ': ' + (r.n ? nn(r.n, 'skill', 'skills') + ' reset to rank 0' + (S.pay && r.back ? ', ' + r.back + ' points given back' : '') + '.' : 'nothing to reset.'), r.n ? r.sn : null); renderAll(); },
+};
+function focusConfirm() { const n = $('#ctext') || $('#cok'); if (n) { n.scrollIntoView({ block: 'nearest' }); n.focus({ preventScroll: true }); } }
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  if (V.onAct(el.dataset.act, el)) return;
+  if (ACT[el.dataset.act]) ACT[el.dataset.act](el);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id == 'q') { S.q = e.target.value; renderFilters2(); }
+  if (e.target.id == 'ctext') { $('#cok').disabled = e.target.value.trim() != S.confirm.typed; }
+});
+// typing in the filter box re-draws the list and the counts, never the box itself (it keeps focus and the caret)
+function renderFilters2() { const sl = skills(cur()); document.querySelectorAll('[data-m]').forEach((b) => { const o = S.mode; S.mode = b.dataset.m; b.querySelector('em').textContent = sl.filter(matches).length; S.mode = o; }); renderBody(); }
+document.addEventListener('change', (e) => { if (e.target.id == 'skCharge') { S.pay = e.target.checked; S.confirm = null; renderAll(); } });
+
+// ---------- mock-only controls
+function theme(t) { document.documentElement.dataset.theme = t; document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeSet == t)); }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-theme-set]'); if (b) theme(b.dataset.themeSet); });
+theme(P.get('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+if (P.get('bare')) document.body.classList.add('bare');
+V.start = () => { renderAll(); };
+window.addEventListener('DOMContentLoaded', () => V.start());
+})();
+</script>
+<script>
+(function () {
+const V = window.SKV, A = V.api;
+const $ = (s) => document.querySelector(s);
+V.filterExtra = () => (A.S.tree == -1 && !A.isOther() ? '<span class="seg" role="group" aria-label="Trees"><button type="button" data-act="unfold" data-fk="unfold">Expand all</button><button type="button" data-act="fold" data-fk="fold">Collapse all</button></span>' : '');
+V.onAct = (act, el) => {
+  const S = A.S;
+  if (act == 'tree') { S.tree = +el.dataset.t; A.renderAll(); return true; }
+  if (act == 'tog') { const k = el.dataset.k; S.fold[k] = S.fold[k] ? 0 : 1; A.renderBody(); const n = document.querySelector('[data-fk="tog-' + k + '"]'); if (n) n.focus(); return true; }
+  if (act == 'unfold' || act == 'fold') { A.cur().trees.forEach((t, i) => { S.fold[S.school + '/' + i] = act == 'fold' ? 1 : 0; }); A.renderBody(); return true; }
+  return false;
+};
+V.body = () => {
+  const { S, cur, treeStats, row, matches, nn, esc, ICON, isOther } = A, sc = cur(), other = isOther();
+  const all = S.tree == -1 && !other, idx = other ? 0 : (S.tree < 0 ? 0 : S.tree), filt = !!(S.q || S.mode != 'all');
+  const seg = other ? '' : '<div class="seg treeseg" role="group" aria-label="Tree">'
+    + sc.trees.map((t, i) => { const st = treeStats(t); return '<button type="button" data-act="tree" data-t="' + i + '" data-fk="tree-' + i + '" aria-pressed="' + (!all && i == idx) + '"><b>' + esc(t.n) + '</b><small>' + st.learned + ' of ' + st.n + ' learned' + (filt ? ' · ' + t.sk.filter(matches).length + ' match' : '') + '</small></button>'; }).join('')
+    + '<button type="button" data-act="tree" data-t="-1" data-fk="tree-all" aria-pressed="' + all + '"><b>All trees</b><small>one list per tree</small></button></div>';
+  const list = (t, ti, fold) => {
+    const k = S.school + '/' + ti, st = treeStats(t), shown = t.sk.filter(matches), folded = fold && !!S.fold[k];
+    return '<section class="lcard" aria-labelledby="lh-' + ti + '"><header>'
+      + (fold ? '<button type="button" class="tg" data-act="tog" data-k="' + k + '" data-fk="tog-' + k + '" aria-expanded="' + !folded + '" aria-controls="ll-' + ti + '">' + ICON.chev + '<h3 id="lh-' + ti + '">' + esc(t.n) + '</h3></button>' : '<h3 id="lh-' + ti + '">' + esc(t.n) + '</h3>')
+      + '<span class="mut">' + st.learned + ' of ' + st.n + ' learned' + (filt ? ' · ' + shown.length + ' match' : '') + '</span></header>'
+      + '<ul class="sks" id="ll-' + ti + '"' + (folded ? ' hidden' : '') + '>' + (shown.length ? shown.map((s) => row(s, true)).join('') : '<li class="empty">No skill in this tree matches.</li>') + '</ul></section>';
+  };
+  const main = all ? sc.trees.map((t, i) => list(t, i, true)).join('') : list(sc.trees[idx], idx, false);
+  // side summary
+  let side;
+  if (all || other) {
+    const sl = sc.trees.flatMap((t) => t.sk).filter(A.real);
+    side = '<div class="panel"><h3 class="head">' + (other ? 'Other skills' : esc(sc.n) + ' overview') + '</h3><div class="big"><b>' + A.learned(sl) + '</b><span>of ' + sl.length + ' skills learned</span></div><dl class="kv"><dt>Points spent</dt><dd>' + A.spentOf(sl) + '</dd><dt>Locked</dt><dd>' + sl.filter(A.lockedOf).length + '</dd></dl>'
+      + (other ? '<div class="acts"><button class="b sm" type="button" data-act="tmax" data-t="0" data-fk="tmax-0">Max</button><button class="b sm danger" type="button" data-act="treset" data-t="0" data-fk="treset-0">Reset</button></div>' : '<p class="hint">Pick one tree above for its Max and Reset buttons.</p>') + '</div>';
+  } else {
+    const t = sc.trees[idx], st = treeStats(t);
+    side = '<div class="panel"><h3 class="head">' + esc(t.n) + '</h3><div class="big"><b>' + st.learned + '</b><span>of ' + st.n + ' skills learned</span></div>'
+      + '<div class="meter" role="img" aria-label="' + st.pct + ' percent of the ranks in ' + esc(t.n) + '"><i style="width:' + st.pct + '%"></i></div>'
+      + '<dl class="kv"><dt>Points spent here</dt><dd>' + st.spent + '</dd><dt>Points to max the tree</dt><dd>' + st.toMax + '</dd><dt>Locked skills</dt><dd>' + st.locked + '</dd></dl>'
+      + '<div class="acts"><button class="b primary" type="button" data-act="tmax" data-t="' + idx + '" data-fk="tmax-' + idx + '">Max tree</button><button class="b danger" type="button" data-act="treset" data-t="' + idx + '" data-fk="treset-' + idx + '">Reset tree</button></div></div>'
+      + '<div class="panel overview"><h3 class="head">' + esc(sc.n) + '</h3>' + sc.trees.map((x, i) => { const s2 = treeStats(x); return '<div class="mini' + (i == idx ? ' on' : '') + '"><b>' + esc(x.n) + '</b><span class="meter" aria-hidden="true"><i style="width:' + s2.pct + '%"></i></span><span>' + s2.learned + '/' + s2.n + '</span></div>'; }).join('') + '</div>';
+  }
+  $('#body').innerHTML = seg + '<div class="bl"><div class="main">' + main + '</div><aside class="side" aria-label="Summary">' + side + '</aside></div>';
+};
+})();
+</script>
+</body>
+</html>
