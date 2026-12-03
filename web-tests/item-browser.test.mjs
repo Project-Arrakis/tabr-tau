@@ -53,7 +53,7 @@ test('#1390: the browser is above the Give item row; the box, Qty, Grade, Give a
   assert.equal(q(ui, '#gt').closest('label').textContent.trim(), 'Selected item', 'the box has a visible label, around it');
   assert.equal(q(ui, '#gq').closest('label').textContent.trim(), 'Quantity');
   assert.equal(q(ui, '#gg').closest('label').textContent.replace(/s+/g, ' ').trim().startsWith('Grade'), true);
-  assert.equal(all(ui, '[data-ib]').length, 1, 'only Give item uses it: the other item boxes keep the picker they have');
+  assert.equal(all(ui, '[data-ib]').length, 1, 'Player > Inventory has one picker: Give item (the other places that add an item draw the same component on their own pages)');
   assert.ok(q(ui, '#gt-dl option'), 'the box still lists names for the browser\'s own drop-down');
 });
 

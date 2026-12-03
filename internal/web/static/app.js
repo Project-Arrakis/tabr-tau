@@ -312,13 +312,6 @@ const coldTip = (c) => (c && typeof c.protection === 'number' ? ` - Cold Protect
 const sunstrokeTip = 'The save holds the bar value and the sunstroke flag. It does not hold the end of the bar: the 100 is the value in the game’s table, and sunstroke starts when the bar reaches it.';
 const coldStageTip = 'Estimate: the stage is guessed from the saved level (Cold from 33, Deep Cold from 70, Frostbite from 100). The save does not hold the maximum of the cold bar, so this may differ from the game.';
 const itemCell = (id, cold) => html`<span title="${id}${coldTip(cold)}">${itemName(id)}</span>`;
-// The picker: a text box with a drop-down of in-game names. Each option also carries its template id as its label, so
-// typing either the name or the id finds it; a name, a label or a raw template id are all accepted.
-// wide: the browser's drop-down is as wide as its box, so the box that is to show whole names (and the kind of the row) is made wide; it never exceeds the screen.
-// label: the name the box has when it is not its placeholder (Give item calls it "Selected item" and shows that word beside it).
-function itemPicker(inputId, cat, placeholder = 'Item name, e.g. Spice Melange', wide = false, label = '') {
-  return html`<input id="${inputId}" list="${inputId}-dl" aria-label="${label || placeholder}" placeholder="${placeholder}" size="34"${wide ? html` class="pick-wide"` : ''}><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist>`;
-}
 // What the picker holds -> the template id to send. An exact template id always wins; otherwise a shown label.
 // The id of the item typed or picked in an item box, or '' when the text is not an item: a catalog name, a catalog id or an id already in
 // this save. Free text is never sent on as an id (typing "Spice" is not an item; the item is Spice Melange).
@@ -333,9 +326,8 @@ function needItem(inputId) {
   const t = pickedItemId(inputId);
   if (!t) {
     const v = val(inputId).trim();
-    // Give item has the browser above its box (#1390): its wording says so; the other item boxes only have the list.
-    const browser = inputId === 'gt';
-    throw new Error(v ? `"${v}" is not an item. ${browser ? 'Choose an item above, or type part of its name and choose it from the list.' : 'Type part of its name and choose it from the list.'}` : browser ? 'Pick an item first: choose one above, or type part of its name.' : 'Pick an item first: type part of its name and choose it from the list.');
+    // every item box has the browser above it (#1390), so the wording says so
+    throw new Error(v ? `"${v}" is not an item. Choose an item above, or type part of its name and choose it from the list.` : 'Pick an item first: choose one above, or type part of its name.');
   }
   return t;
 }
@@ -446,6 +438,12 @@ function itemBrowser(inputId, cat, opts = {}) {
     <span class="ib-count mut" id="${inputId}-count" role="status">${p.count}</span></div>
     <div class="ib-grid scroll ${st.view === 'list' ? 'ib-list' : 'ib-tiles'}" id="${inputId}-grid" role="group" aria-label="Items">${p.cards}</div>
     <div class="ib-sel" id="${inputId}-sel" aria-live="polite"></div></div>`;
+}
+// The one picker of an item that is to be added somewhere (#1390): Give item (gt), the care package's Add an item (kitItem), a base container and a vehicle's cargo hold (bt), the cargo hold of a vehicle being made (vcItem).
+// The browser is above a row with the Selected item box (a name or a template id, typed or filled by a card; its drop-down lists the in-game names, and each option carries its id as its label) and the caller's own controls.
+// controls: the fields and the button of the caller (quantity, grade, the button that adds), drawn in the same row. What they send is the caller's; the picker only holds the item (pickedItemId, needItem).
+function givePicker(inputId, cat, controls, opts = {}) {
+  return html`${itemBrowser(inputId, cat, opts)}<div class="row ib-give" data-gpick="${inputId}"><label class="ib-u ib-u-sel">Selected item <input id="${inputId}" list="${inputId}-dl" aria-label="Selected item" placeholder="Pick one above, or type a name or id" size="34" class="pick-wide"><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist></label>${controls}</div>`;
 }
 // After a redraw of the page: the page was drawn from IB, so the cards are the ones that were showing; the box got back what it held, so the chosen card is marked again. A page the browser reloaded (F5) gets
 // the filter and the category back from the controls (the view snapshot) and the cards are drawn for them.
@@ -1239,7 +1237,8 @@ function kitEditor(cat) {
   const d = kitDraft, lim = KITS.limits;
   return html`<div class="card d-panel"><h3>${d.was ? 'Edit kit: ' + d.was : 'New kit'}</h3>
     <div class="row">${tip('kitnametip', html`Up to ${lim.name} letters, digits, spaces and - _ . , ' ( ) + &amp; # !`, html`<label>Name <input id="kitName" value="${d.name}" size="32" aria-describedby="kitnametip"></label>`)}</div>
-    <div class="row"><b>Add an item</b>${itemPicker('kitItem', cat)}<label>Qty <input id="kitQty" type="number" value="1" min="1" max="${lim.quantity}"></label><label>Grade <select id="kitGrade">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="kitAddLine" ${d.items.length >= lim.items ? 'disabled' : ''}>Add to kit</button></div>
+    <div class="row"><b>Add an item</b></div>
+    ${givePicker('kitItem', cat, html`<label class="ib-u">Qty <input id="kitQty" type="number" value="1" min="1" max="${lim.quantity}"></label><label class="ib-u">Grade <select id="kitGrade">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="kitAddLine" ${d.items.length >= lim.items ? 'disabled' : ''}>Add to kit</button>`)}
     <div class="row" id="kitAug"></div>
     ${tbl([{ k: 'item', label: 'Item', f: (l) => itemCell(l.item) },
       { k: 'quantity', label: 'Quantity', f: (l) => html`<input type="number" min="1" max="${lim.quantity}" value="${l.quantity}" data-kitqty="${d.items.indexOf(l)}" class="w90" aria-label="Quantity of ${itemName(l.item)}">` },
@@ -1318,8 +1317,7 @@ async function playerSection(s) {
       ${tip('augtip', 'Pick what to apply; an augment already on the item keeps its grade, new ones get the grade above. Choose (none) in every slot to remove them all.', html`<button class="b d-btn primary" data-act="augApply" data-id="${augItem.item_id}" aria-describedby="augtip">Apply</button>`)}<button class="b sec d-btn" data-act="augCancel">Cancel</button></div></div>` : '';
     h.push(augCard);
     h.push(html`<div class="card d-panel"><h3 class="d-head">Repair</h3><div class="row">${tip('repairtip', 'Everything you wear, everything in your loadout and everything in your backpack is made as good as new: full durability, with a maximum that repairs wore down restored. Chests and the items of other characters are not touched.', html`<button class="b d-btn primary" data-act="repair" aria-describedby="repairtip">Repair all worn items, loadouts and backpack</button>`)}</div></div>`);
-    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${itemBrowser('gt', cat)}<div class="row ib-give"><label class="ib-u ib-u-sel">Selected item ${itemPicker("gt", cat, 'Pick one above, or type a name or id', true, 'Selected item')}</label>
-    <label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give Item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add Item</button></div>
+    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${givePicker('gt', cat, html`<label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give Item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add Item</button>`)}
     <div class="row" id="gaug"></div>
     ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b></div>${giveQueueTable()}<div class="row"><button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
     ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name: choose a card above, or type it in the Selected item box. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
@@ -2457,6 +2455,7 @@ function vcTypedPut(typed) {
     const e = $('#main') && $('#main').querySelector(t.key);
     if (!e) continue; // the box is gone (the new part has no cargo hold): nothing to put back
     if (t.value !== null && e.value !== t.value) e.value = t.value;
+    if (e.id === 'vcItem') ibMark('vcItem'); // the card of the item the box holds again is marked (#1390)
     if (!t.focus || e !== document.activeElement) continue;
     if (t.start !== null) { try { e.setSelectionRange(t.start, t.end); } catch (err) { /* a box with no caret */ } }
     else if (e.type === 'number' && e.value !== '') { const v = e.value; e.value = ''; e.value = v; } // a number box has no caret to set; typing goes on at its end, where the person was typing
@@ -2584,7 +2583,8 @@ function vehicleCreateCard(cat) {
   const mods = vcDraft.mods;
   const hold = c.slots.reduce((a, s) => { const m = (s.modules || []).find((x) => x.id === mods[s.slot]); return a + (m ? m.cargoSlots || 0 : 0); }, 0);
   const p = vcPreview;
-  const picker = hold ? html`<div class="row"><b>Items for the cargo hold</b>${itemPicker('vcItem', cat)}<label>Qty <input id="vcQty" type="number" value="1" min="1" class="w90"></label><button class="b sec d-btn" data-act="vcAddItem">Add</button></div>
+  const picker = hold ? html`<div class="row"><b>Items for the cargo hold</b></div>
+    ${givePicker('vcItem', cat, html`<label class="ib-u">Qty <input id="vcQty" type="number" value="1" min="1" class="w90"></label><button class="b sec d-btn" data-act="vcAddItem">Add</button>`)}
     ${vcDraft.items.length ? tbl([{ k: 'item', label: 'Item', f: (l) => itemCell(l.item) }, { k: 'quantity', label: 'Quantity', f: (l) => html`<input type="number" min="1" value="${l.quantity}" data-vcqty="${vcDraft.items.indexOf(l)}" class="w90" aria-label="Quantity of ${itemName(l.item)}">` }], vcDraft.items,
       { actions: (l) => html`<button class="b bad sm d-btn danger sm" data-act="vcDelItem" data-id="${vcDraft.items.indexOf(l)}" aria-label="Remove ${itemName(l.item)}">Remove</button>` }) : ''}` : html`<p class="mut" id="vcnohold">These parts give no cargo hold; pick a storage part under Change parts${p ? ' or in the preview table' : ''} to put items in.</p>`;
   return html`<div class="card d-panel"><h3 class="d-head">Create a vehicle</h3>${result}
@@ -2648,7 +2648,7 @@ function vehicleDetail(open, cat) {
     <div class="vpane"><h4>Cargo hold</h4>${cargo ? html`<p class="vcargo" id="cargoroom">${cargoRoom(cargo)}</p>${n ? tbl([{ k: 'position_index', label: 'Slot' },
       { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Quantity', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Quantity of ${itemName(r.template_id)}">` },
       { k: 'quality_level', label: 'Grade' }], cargo.items, { actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}">Delete</button>` }) : noHold ? '' : html`<p class="mut">The cargo hold is empty.</p>`}
-      ${noHold ? '' : html`<div class="row">${itemPicker('bt', cat)}Qty<input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"><button class="b d-btn primary" data-act="giveCargo" data-id="${cargo.inventory_id}">Add item</button></div>`}${noHold && !n ? '' : clearRow(cargo.inventory_id, hold, cargo.items)}${!noHold && Number(cargo.volume) > 0 && cargo.volumeUnknown > 0 ? about('vehicles.cargo', 'Cargo hold', html`<p class="mut">"At least": the editor has no volume for some items here, so they count as none.</p>`) : ''}` : html`<p class="mut">This vehicle has no cargo hold.</p>`}</div>`;
+      ${noHold ? '' : givePicker('bt', cat, html`<label class="ib-u">Qty <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"></label><button class="b d-btn primary" data-act="giveCargo" data-id="${cargo.inventory_id}">Add item</button>`)}${noHold && !n ? '' : clearRow(cargo.inventory_id, hold, cargo.items)}${!noHold && Number(cargo.volume) > 0 && cargo.volumeUnknown > 0 ? about('vehicles.cargo', 'Cargo hold', html`<p class="mut">"At least": the editor has no volume for some items here, so they count as none.</p>`) : ''}` : html`<p class="mut">This vehicle has no cargo hold.</p>`}</div>`;
 }
 // One list of the character's vehicles, a stored one too (#1230). Each row has its details row under it, filled only for the open one.
 function vehicleList(list, open, cat) {
@@ -4111,7 +4111,7 @@ async function baseInvCard(d) {
   const it = await api('/api/bases/storage/items?inventory=' + encodeURIComponent(d.id));
   const cat = await loadCatalog(it.map((r) => r.template_id));
   return html`<div class="card d-panel"><h3 title="Inventory number ${d.id}">${d.name ? 'Inventory: ' + d.name : 'Inventory'}</h3>${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Stack', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Stack of ${itemName(r.template_id)}">` }, { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) }], it, { empty: 'This container is empty.', actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}" aria-label="Delete ${itemName(r.template_id)}">Delete</button>` })}
-    <div class="row">${itemPicker("bt", cat)}Qty<input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"><button class="b d-btn primary" data-act="giveInv" data-id="${d.id}" data-name="${d.name || ''}">Add item</button></div>${clearRow(d.id, d.name || 'this container', it)}</div>`;
+    ${givePicker('bt', cat, html`<label class="ib-u">Qty <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"></label><button class="b d-btn primary" data-act="giveInv" data-id="${d.id}" data-name="${d.name || ''}">Add item</button>`)}${clearRow(d.id, d.name || 'this container', it)}</div>`;
 }
 
 // the one request of Add XP; the handler spAddCC checks the number first (#1032). Not a handler of the table: a button reaches it only through spAddCC.
@@ -4539,6 +4539,7 @@ const A = {
     const card = await baseInvCard(d);
     bsInvOpen = { id: d.id, name: d.name || '' };
     setHTML($('#inv'), card);
+    ibSync(); // the page is not drawn again for this card: its browser gets its marks here (#1390)
   },
   giveCargo: (d) => act(async () => { const tid = needItem('bt'); const r = await api('/api/bases/give', { inventory_id: +d.id, template_id: tid, quantity: +val('bq') }); giveToast(r, itemName(tid), 'Item added'); }, null),
   giveInv: (d) => act(async () => { const tid = needItem('bt'); const r = await api('/api/bases/give', { inventory_id: +d.id, template_id: tid, quantity: +val('bq') }); giveToast(r, itemName(tid), 'Item added'); await A.openInv(d); }, null, false),
@@ -4713,7 +4714,9 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   goKeep(t);
   if (t.dataset && t.dataset.ibcat) { const st = ibState(t.dataset.ibcat); st.cat = t.value; st.shown = st.max; ibDraw(t.dataset.ibcat); return; } // the category of the item browser (#1390)
-  if (t.id == 'gt') { showGiveAugments(); ibMark('gt'); return; }
+  const gp = t.closest && t.closest('[data-gpick]');
+  if (gp && t.id === gp.dataset.gpick) ibMark(t.id); // every caller of the shared picker (#1390): the card of the item the box now holds is marked
+  if (t.id == 'gt') { showGiveAugments(); return; }
   if (t.id == 'kitItem') { showGiveAugments('kitItem', 'kitAug', 'ka', 'kag'); return; }
   if (t.id == 'kitFile') { kitImport(t); return; }
   if (t.id == 'baseFile') { baseImportPick(t); return; }
