@@ -244,12 +244,15 @@ async function editInput(t, fn, okMsg, immediate = false) {
 const val = (id) => $('#' + id).value;
 
 // ---------- item names: one catalog, one picker, used by every place that asks for or shows an item
-let CATALOG = null; // { list: [{ id, name, kind, label }], byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic), noAbility: Set(ids of emotes whose ability the game removed) }
+let CATALOG = null; // { list: [{ id, name, kind, label, category, source, requiredDlc, group }], cats: [{ key, label, n }] (the categories with the number of entries in each, by name), byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic), noAbility: Set(ids of emotes whose ability the game removed) }
 let EXTRA_IDS = new Set(); // ids in this save that the catalog lacks
 // An item and its schematic are two catalog entries with one name (the catalog files the schematic under the category "schematics"). The picker row of a
 // schematic says so, so that the two rows are never alike: "Item name" and "Item name (schematic)". Several of one kind with one name carry their template id too.
 const itemKind = (it) => (it.category === 'schematics' ? 'schematic' : 'item');
 const pickerLabel = (name, kind, id, ambiguous) => (kind === 'schematic' ? (ambiguous ? `${name} (schematic, ${id})` : `${name} (schematic)`) : (ambiguous ? `${name} (${id})` : name));
+// A category is filed under its name in lower case; an entry with none is filed under 'other'. Its label is the name in words with a capital for each word (Customizations, Building sets).
+const catKey = (c) => (typeof c === 'string' && c.trim() ? c.trim() : 'other');
+const catLabel = (k) => String(k).replace(/[_-]+/g, ' ').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
 async function loadCatalog(extraIds = []) {
   if (!CATALOG) {
     const items = await api('/api/catalog/items');
@@ -264,16 +267,21 @@ async function loadCatalog(extraIds = []) {
     }
     // A name is ambiguous when several items of the same kind share it, or when it spells another item's id (a typed id must win).
     const ambiguous = (it) => count.get(itemKind(it) + '|' + it.name) > 1 || (idsLower.has(it.name.toLowerCase()) && idsLower.get(it.name.toLowerCase()) !== it.id);
-    const list = items.map((it) => ({ id: it.id, name: it.name, kind: itemKind(it), label: pickerLabel(it.name, itemKind(it), it.id, ambiguous(it)) }));
+    // The browser (#1390) lists an item by its category, source and the DLC it needs, so the entry keeps what the server sent. Text only: shown as text, never as markup.
+    const text = (v) => (typeof v === 'string' ? v : '');
+    const list = items.map((it) => ({ id: it.id, name: it.name, kind: itemKind(it), label: pickerLabel(it.name, itemKind(it), it.id, ambiguous(it)), category: text(it.category), source: text(it.source), requiredDlc: text(it.requiredDlc), group: text(it.group) }));
+    const perCat = new Map();
+    for (const e of list) perCat.set(catKey(e.category), (perCat.get(catKey(e.category)) || 0) + 1);
+    const cats = [...perCat].map(([key, n]) => ({ key, label: catLabel(key), n })).sort((a, b) => a.label.localeCompare(b.label));
     const byLabel = new Map(list.map((e) => [e.label.toLowerCase(), e.id]));
     // a schematic whose name no other entry has is still found by the bare name, as before the rows said what they are
     for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(e.name.toLowerCase())) byLabel.set(e.name.toLowerCase(), e.id);
-    CATALOG = { list, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
+    CATALOG = { list, cats, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
   }
   // ids that exist in this save but not in the catalog stay selectable by their id
-  const extra = extraIds.filter((id) => id && !CATALOG.byId.has(id)).map((id) => ({ id, label: id }));
+  const extra = extraIds.filter((id) => id && !CATALOG.byId.has(id)).map((id) => ({ id, label: id, extra: true }));
   EXTRA_IDS = new Set(extra.map((e) => e.id));
-  return { list: extra.length ? CATALOG.list.concat(extra) : CATALOG.list };
+  return { list: extra.length ? CATALOG.list.concat(extra) : CATALOG.list, cats: CATALOG.cats };
 }
 const itemName = (id) => (CATALOG && CATALOG.byId.get(id)) || id;
 // The name for the queued line and the result of a give: a schematic says so, and an item that also has a schematic says it is the item.
