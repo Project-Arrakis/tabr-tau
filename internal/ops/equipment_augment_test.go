@@ -383,40 +383,43 @@ func TestEquipmentEditIsPutBackThroughTheJournal(t *testing.T) {
 	}
 	assertDBSound(t, o2)
 
-	// the same edit met by a file whose keystone map lacks the new keystones is not put back
-	s3 := testsave.PlayerWithSQL(t, equipmentWorld)
-	jp3 := filepath.Join(t.TempDir(), "pending.json")
-	s3.EnableJournal(jp3)
-	if _, err := (&Ops{S: s3}).AugmentItem(Args{"item_id": 403.0, "augments": []any{"T6_Augment_Vehicle_Armor1"}, "unlock_slots": true}); err != nil {
-		t.Fatal(err)
-	}
-	s3.Close()
-	older, err := save.Open(s3.Path) // another program (the game, a restored backup) leaves the file with the keystone map of an older game
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := older.Mutate("an older game's map", func(m *save.Mut) error {
-		_, e := m.Exec(`delete from specialization_keystones_map where id in (215,216)`)
-		return e
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if f := older.Flush(); !f.Saved {
-		t.Fatalf("%+v", f)
-	}
-	older.Close()
-	s4, err := save.Open(s3.Path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(s4.Close)
-	s4.EnableJournal(jp3)
-	r, err = s4.RestoreJournal()
-	if err != nil || r == nil || r.Applied != 0 || len(r.Conflicts) != 1 {
-		t.Fatalf("the edit must be dropped as a conflict: %+v %v", r, err)
-	}
-	if strings.Contains(statsOf(t, &Ops{S: s4}, 403), "Applied") {
-		t.Fatal("a dropped edit must not be written")
+	// the same edit met by a file whose keystone map lacks the new keystones is not put back: with unlock_slots on, the insert of the keystones changes no row, and with it off only the hashed
+	// read of the keystone map (requireEquipmentKeystones) can drop the edit, so both are tried (#1429)
+	for _, unlock := range []bool{true, false} {
+		s3 := testsave.PlayerWithSQL(t, equipmentWorld)
+		jp3 := filepath.Join(t.TempDir(), "pending.json")
+		s3.EnableJournal(jp3)
+		if _, err := (&Ops{S: s3}).AugmentItem(Args{"item_id": 403.0, "augments": []any{"T6_Augment_Vehicle_Armor1"}, "unlock_slots": unlock}); err != nil {
+			t.Fatal(err)
+		}
+		s3.Close()
+		older, err := save.Open(s3.Path) // another program (the game, a restored backup) leaves the file with the keystone map of an older game
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := older.Mutate("an older game's map", func(m *save.Mut) error {
+			_, e := m.Exec(`delete from specialization_keystones_map where id in (215,216)`)
+			return e
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if f := older.Flush(); !f.Saved {
+			t.Fatalf("%+v", f)
+		}
+		older.Close()
+		s4, err := save.Open(s3.Path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(s4.Close)
+		s4.EnableJournal(jp3)
+		r, err = s4.RestoreJournal()
+		if err != nil || r == nil || r.Applied != 0 || len(r.Conflicts) != 1 {
+			t.Fatalf("unlock_slots %v: the edit must be dropped as a conflict: %+v %v", unlock, r, err)
+		}
+		if strings.Contains(statsOf(t, &Ops{S: s4}, 403), "Applied") {
+			t.Fatalf("unlock_slots %v: a dropped edit must not be written", unlock)
+		}
 	}
 }
 
