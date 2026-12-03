@@ -11,7 +11,7 @@
  },
  "verdicts": {
   "identical": "the shipped pixels are the game texture pixels (pixel_sha256 == game_pixel_sha256)",
-  "resized": "the game texture (game_pixel_sha256, size resized_from) scaled down with Lanczos resampling (Pillow 13.0.0) to the shipped size; the private --verify-game run re-reads the textures and reproduces the shipped pixels"
+  "resized": "the game texture (game_pixel_sha256, size resized_from) scaled down with Lanczos resampling (Pillow 13.0.0) to the shipped size; the tool that exported and scaled the textures is not in this repository; the hash definition above, this recipe and the tests (internal/web/item_pictures_test.go) can be checked without it, and game_pixel_sha256 only with the game"
  },
  "exportSets": {
   "C": "game item and research icon textures exported from the paks (set C, png)",

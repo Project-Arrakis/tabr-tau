@@ -278,7 +278,7 @@ const ICON = {
 const P = new URLSearchParams(location.search);
 
 // ---------- sample data. Trooper: the real skills of the game (name, kind, ranks, icon and the neighbours that unlock each skill) as read from the installed
-// game for #1487 (mapping file in that report); point costs come from the catalog the editor already carries (internal/skills/admin-skill-modules.json).
+// game's skill tree assets (#1418); point costs come from the catalog the editor already carries (internal/skills/admin-skill-modules.json).
 // The first skill of a tree is its top skill (the one the game puts at the top). A skill counts as locked while none of its unlocking neighbours is learned
 // (inferred from the game's prerequisites; the real page reads the lock from the game). Every other school uses placeholder names, on purpose.
 function mk(id, name, kind, max, lad, rank, locked, top) { return { id, name, kind, max, lad, rank, locked: !!locked, top: !!top }; }
@@ -286,30 +286,30 @@ function T(id, name, kind, max, lad, rank, icon, top, pre) { return { id, name, 
 const L3 = [1, 4, 8], L3b = [2, 5, 9];
 const TROOPER = [
   { n: "Gunnery", sk: [
-    T("Skills.Ability.EnergyCapsule","Energy Capsule","Ability",1,[2],0,"T_UI_IconAbilityEnergyCapsule_D",1,["Skills.Attribute.Weaponry6","Skills.Attribute.Weaponry5"]),
-    T("Skills.Perk.HeavyWeaponNaib","Heavy Weapon Agility","Technique",3,[2,5,9],0,"T_UI_IconSkilltreePerkHeavyWeaponNaib_D",0,["Skills.Attribute.Weaponry2","Skills.Attribute.Weaponry5"]),
-    T("Skills.Attribute.Weaponry1","Ranged Damage","Passive",3,[1,4,8],3,"T_UI_IconSkilltreeAttributeDamage_D",0,[]),
-    T("Skills.Attribute.Weaponry2","Disruptor Damage","Passive",3,[1,4,8],2,"T_UI_IconSkilltreeAttributeDamageBonusSMG_D",0,["Skills.Attribute.Weaponry1","Skills.Perk.HeavyWeaponNaib","Skills.Attribute.Weaponry3"]),
-    T("Skills.Attribute.Weaponry3","Scattergun Damage","Passive",3,[1,4,8],1,"T_UI_IconSkilltreeAttributeDamageBonusRifle_D",0,["Skills.Attribute.Weaponry2","Skills.Attribute.Weaponry5","Skills.Perk.BodyShots","Skills.Attribute.Weaponry6"]),
-    T("Skills.Attribute.Weaponry5","Heavy Weapon Damage","Passive",3,[1,4,8],0,"T_UI_IconSkilltreeAttributeDamageBonusHeavyWeapon_D",0,["Skills.Attribute.Weaponry3","Skills.Perk.HeavyWeaponNaib","Skills.Ability.EnergyCapsule"]),
-    T("Skills.Perk.BodyShots","Center of Mass","Technique",3,[2,5,9],2,"T_UI_IconSkilltreePerkCentralAim_D",0,["Skills.Attribute.Weaponry3","Skills.Attribute.Weaponry4","Skills.Attribute.Weaponry1"]),
-    T("Skills.Attribute.Weaponry4","Field Maintenance","Passive",3,[1,4,8],0,"T_UI_IconSkilltreeAttributeRepair_D",0,["Skills.Perk.BodyShots","Skills.Attribute.Weaponry6"]),
-    T("Skills.Attribute.Weaponry6","Gunsmith","Passive",3,[1,4,8],1,"T_UI_IconSkilltreeAttributeRepairEfficiency_D",0,["Skills.Ability.EnergyCapsule","Skills.Attribute.Weaponry3","Skills.Attribute.Weaponry4"])] },
+    T("Skills.Ability.EnergyCapsule","Energy Capsule","Ability",1,[2],0,"ability-energycapsule",1,["Skills.Attribute.Weaponry6","Skills.Attribute.Weaponry5"]),
+    T("Skills.Perk.HeavyWeaponNaib","Heavy Weapon Agility","Technique",3,[2,5,9],0,"perk-heavyweaponnaib",0,["Skills.Attribute.Weaponry2","Skills.Attribute.Weaponry5"]),
+    T("Skills.Attribute.Weaponry1","Ranged Damage","Passive",3,[1,4,8],3,"attribute-weaponry1",0,[]),
+    T("Skills.Attribute.Weaponry2","Disruptor Damage","Passive",3,[1,4,8],2,"attribute-weaponry2",0,["Skills.Attribute.Weaponry1","Skills.Perk.HeavyWeaponNaib","Skills.Attribute.Weaponry3"]),
+    T("Skills.Attribute.Weaponry3","Scattergun Damage","Passive",3,[1,4,8],1,"attribute-weaponry3",0,["Skills.Attribute.Weaponry2","Skills.Attribute.Weaponry5","Skills.Perk.BodyShots","Skills.Attribute.Weaponry6"]),
+    T("Skills.Attribute.Weaponry5","Heavy Weapon Damage","Passive",3,[1,4,8],0,"attribute-weaponry5",0,["Skills.Attribute.Weaponry3","Skills.Perk.HeavyWeaponNaib","Skills.Ability.EnergyCapsule"]),
+    T("Skills.Perk.BodyShots","Center of Mass","Technique",3,[2,5,9],2,"perk-bodyshots",0,["Skills.Attribute.Weaponry3","Skills.Attribute.Weaponry4","Skills.Attribute.Weaponry1"]),
+    T("Skills.Attribute.Weaponry4","Field Maintenance","Passive",3,[1,4,8],0,"attribute-weaponry4",0,["Skills.Perk.BodyShots","Skills.Attribute.Weaponry6"]),
+    T("Skills.Attribute.Weaponry6","Gunsmith","Passive",3,[1,4,8],1,"attribute-weaponry6",0,["Skills.Ability.EnergyCapsule","Skills.Attribute.Weaponry3","Skills.Attribute.Weaponry4"])] },
   { n: "Suspensor Training", sk: [
-    T("Skills.Ability.SuspensorBlast","Suspensor Blast","Ability",1,[2],0,"T_UI_IconAbilitySuspensorBlast_D",1,["Skills.Perk.DeathFromAbove","Skills.Ability.CollapseGrenade"]),
-    T("Skills.Ability.SuspensorGrenade_Reduction","Anti-gravity Field","Ability",1,[1],1,"T_UI_IconGadgetReductionSuspensorGrenade_D",0,[]),
-    T("Skills.Perk.SuspensorDash","Suspensor Dash","Technique",1,[2],1,"T_UI_IconSkilltreeSuspensorDash_D",0,["Skills.Ability.SuspensorGrenade_Reduction","Skills.Perk.DeathFromAbove","Skills.Attribute.SuspensorTech1"]),
-    T("Skills.Attribute.SuspensorTech1","Suspensor Efficiency","Passive",3,[1,4,8],2,"T_UI_IconSkilltreeSkillPowerEfficiency_D",0,["Skills.Perk.SuspensorDash","Skills.Ability.SuspensorGrenade_Amplification","Skills.Ability.CollapseGrenade","Skills.Perk.DeathFromAbove"]),
-    T("Skills.Perk.DeathFromAbove","Death from Above","Technique",3,[2,5,9],0,"T_UI_IconSkilltreePerkDeathFromAbove_D",0,["Skills.Perk.SuspensorDash","Skills.Ability.SuspensorBlast","Skills.Attribute.SuspensorTech1"]),
-    T("Skills.Ability.SuspensorGrenade_Amplification","Gravity Field","Ability",1,[2],0,"T_UI_IconGadgetAmplificationGrenade_D",0,["Skills.Ability.SuspensorGrenade_Reduction","Skills.Ability.CollapseGrenade","Skills.Attribute.SuspensorTech1"]),
-    T("Skills.Ability.CollapseGrenade","Collapse Grenade","Ability",1,[2],0,"T_UI_IconAbilityCollapseGrenade_D",0,["Skills.Ability.SuspensorGrenade_Amplification","Skills.Ability.SuspensorBlast","Skills.Attribute.SuspensorTech1"])] },
+    T("Skills.Ability.SuspensorBlast","Suspensor Blast","Ability",1,[2],0,"ability-suspensorblast",1,["Skills.Perk.DeathFromAbove","Skills.Ability.CollapseGrenade"]),
+    T("Skills.Ability.SuspensorGrenade_Reduction","Anti-gravity Field","Ability",1,[1],1,"ability-suspensorgrenade-reduction",0,[]),
+    T("Skills.Perk.SuspensorDash","Suspensor Dash","Technique",1,[2],1,"perk-suspensordash",0,["Skills.Ability.SuspensorGrenade_Reduction","Skills.Perk.DeathFromAbove","Skills.Attribute.SuspensorTech1"]),
+    T("Skills.Attribute.SuspensorTech1","Suspensor Efficiency","Passive",3,[1,4,8],2,"attribute-suspensortech1",0,["Skills.Perk.SuspensorDash","Skills.Ability.SuspensorGrenade_Amplification","Skills.Ability.CollapseGrenade","Skills.Perk.DeathFromAbove"]),
+    T("Skills.Perk.DeathFromAbove","Death from Above","Technique",3,[2,5,9],0,"perk-deathfromabove",0,["Skills.Perk.SuspensorDash","Skills.Ability.SuspensorBlast","Skills.Attribute.SuspensorTech1"]),
+    T("Skills.Ability.SuspensorGrenade_Amplification","Gravity Field","Ability",1,[2],0,"ability-suspensorgrenade-amplification",0,["Skills.Ability.SuspensorGrenade_Reduction","Skills.Ability.CollapseGrenade","Skills.Attribute.SuspensorTech1"]),
+    T("Skills.Ability.CollapseGrenade","Collapse Grenade","Ability",1,[2],0,"ability-collapsegrenade",0,["Skills.Ability.SuspensorGrenade_Amplification","Skills.Ability.SuspensorBlast","Skills.Attribute.SuspensorTech1"])] },
   { n: "Tactical Tech", sk: [
-    T("Skills.Spice.GadgetReload","Reflexive Reload","Spice effect",1,[3],0,"T_UI_IconSkilltreeReflexiveReload_D",1,["Skills.Ability.AssaultSeeker","Skills.Ability.MagneticAttractor"]),
-    T("Skills.Ability.CablePull","Shigawire Claw","Ability",3,[1,3,6],1,"T_UI_IconGadgetShigMultiToolSardaukarPull_D",0,[]),
-    T("Skills.Ability.FragGrenade","Explosive Grenade","Ability",3,[2,5,9],0,"T_UI_IconGadgetFragGrenadeS_D",0,["Skills.Ability.CablePull","Skills.Ability.AssaultSeeker"]),
-    T("Skills.Ability.AssaultSeeker","Assault Seeker","Ability",3,[2,5,9],0,"T_UI_IconAbilityAssaultSeeker_D",0,["Skills.Ability.FragGrenade","Skills.Spice.GadgetReload"]),
-    T("Skills.Perk.TrooperCooldowns","Battle Hardened","Technique",3,[2,5,9],0,"T_UI_IconSkilltreeTrooperCooldown_D",0,["Skills.Ability.CablePull","Skills.Ability.MagneticAttractor"]),
-    T("Skills.Ability.MagneticAttractor","Attractor Field","Ability",1,[2],0,"T_UI_IconGadgetShigMultiToolMagneticAttractor_D",0,["Skills.Spice.GadgetReload","Skills.Perk.TrooperCooldowns"])] }
+    T("Skills.Spice.GadgetReload","Reflexive Reload","Spice effect",1,[3],0,"spice-gadgetreload",1,["Skills.Ability.AssaultSeeker","Skills.Ability.MagneticAttractor"]),
+    T("Skills.Ability.CablePull","Shigawire Claw","Ability",3,[1,3,6],1,"ability-cablepull",0,[]),
+    T("Skills.Ability.FragGrenade","Explosive Grenade","Ability",3,[2,5,9],0,"ability-fraggrenade",0,["Skills.Ability.CablePull","Skills.Ability.AssaultSeeker"]),
+    T("Skills.Ability.AssaultSeeker","Assault Seeker","Ability",3,[2,5,9],0,"ability-assaultseeker",0,["Skills.Ability.FragGrenade","Skills.Spice.GadgetReload"]),
+    T("Skills.Perk.TrooperCooldowns","Battle Hardened","Technique",3,[2,5,9],0,"perk-troopercooldowns",0,["Skills.Ability.CablePull","Skills.Ability.MagneticAttractor"]),
+    T("Skills.Ability.MagneticAttractor","Attractor Field","Ability",1,[2],0,"ability-magneticattractor",0,["Skills.Spice.GadgetReload","Skills.Perk.TrooperCooldowns"])] }
 ];
 function gen(si, names) {
   return names.map((n, ti) => {
@@ -322,7 +322,7 @@ function gen(si, names) {
   });
 }
 const SCHOOLS = [
-  { k: 'Trooper', n: 'Trooper', nav: 'T_UI_SkilltreeNavTrooper_D', portrait: 'trooper-portrait-200', trees: TROOPER },
+  { k: 'Trooper', n: 'Trooper', nav: 'nav-trooper', portrait: 'trooper-portrait-200', trees: TROOPER },
   { k: 'Mentat', n: 'Mentat', trees: gen(1, ['Mental Calculus', 'Assassination', 'Tactician']) },
   { k: 'Planetologist', n: 'Planetologist', trees: gen(2, ['Scientist', 'Explorer', 'Mechanic']) },
   { k: 'BeneGesserit', n: 'Bene Gesserit', trees: gen(3, ['Weirding Way', 'The Voice', 'Body Control']) },
@@ -334,8 +334,8 @@ const SCHOOLS = [
     { id: 'o8', name: 'Skill the catalog does not know (sample)', kind: 'Unknown', unknown: true, spent: 5, rank: 0, max: 0, lad: [] }] }] },
 ];
 const SLOTS = {
-  Abilities: [{ n: 'Shigawire Claw', i: 'T_UI_IconGadgetShigMultiToolSardaukarPull_D', t: 'Slot 1 \u00b7 key Q' }, { n: 'Anti-gravity Field', i: 'T_UI_IconGadgetReductionSuspensorGrenade_D', t: 'Slot 2 \u00b7 key X' }, { n: '', t: 'Slot 3 \u00b7 key C' }],
-  Techniques: [{ n: 'Center of Mass', i: 'T_UI_IconSkilltreePerkCentralAim_D', t: 'Slot 1' }, { n: 'Suspensor Dash', i: 'T_UI_IconSkilltreeSuspensorDash_D', t: 'Slot 2' }, { n: '', t: 'Slot 3' }],
+  Abilities: [{ n: 'Shigawire Claw', i: 'ability-cablepull', t: 'Slot 1 \u00b7 key Q' }, { n: 'Anti-gravity Field', i: 'ability-suspensorgrenade-reduction', t: 'Slot 2 \u00b7 key X' }, { n: '', t: 'Slot 3 \u00b7 key C' }],
+  Techniques: [{ n: 'Center of Mass', i: 'perk-bodyshots', t: 'Slot 1' }, { n: 'Suspensor Dash', i: 'perk-suspensordash', t: 'Slot 2' }, { n: '', t: 'Slot 3' }],
 };
 
 const S = { school: SCHOOLS.some((x) => x.k == P.get('school')) ? P.get('school') : 'Trooper', q: P.get('q') || '', mode: 'all', fold: {}, pay: false, unspent: 14, earned: 284,

@@ -40,8 +40,8 @@ var rawClient []byte
 //go:embed equipment-slots.json
 var rawEquipment []byte
 
-// augment-min-grade.json is the lowest grade of the 45 augments new in game 1.6.0.0 whose data asset sets a MinQualityLevel above 1 (the game does not make them below it), as the
-// release review of 2026-12-02 read them from the game's own assets. A new augment of that list is never written below its minimum (MinGrade, Perfect). The list covers the NEW augments only:
+// augment-min-grade.json is the lowest grade of the 45 augments new in game 1.6.0.0 whose data asset sets a MinQualityLevel above 1 (the game does not make them below it), as read
+// from the game's own assets (Steam build 26983797, #1399). A new augment of that list is never written below its minimum (MinGrade, Perfect). The list covers the NEW augments only:
 // 91 older augments also have a minimum above 1 in the game's data, and Tau applies no floor to them (a follow-up of #1399).
 //
 //go:embed augment-min-grade.json

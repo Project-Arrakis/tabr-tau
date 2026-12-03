@@ -4,7 +4,7 @@
  "hash_definition": "pixel_sha256 = sha256(width as 4 bytes big-endian, height as 4 bytes big-endian, raw 8-bit RGBA); file_sha256 = sha256 of the file bytes; game_pixel_sha256 = pixel_sha256 of the game texture at its own size",
  "runtimeRoot": "internal/web/static/row-pictures/",
  "mapFile": "internal/web/static/row-pictures/map.json",
- "scaling": "the game texture scaled down with Lanczos resampling (Pillow 13.0.0) to a longest side of 36 px, lossless PNG; resized_from is the size of the game texture. The private --verify-game run re-reads the textures and reproduces the shipped pixels.",
+ "scaling": "the game texture scaled down with Lanczos resampling (Pillow 13.0.0) to a longest side of 36 px, lossless PNG; resized_from is the size of the game texture. The tool that exported and scaled the textures is not in this repository; the hash definition above, this recipe and the tests (internal/web/row_pictures_test.go) can be checked without it, and game_pixel_sha256 only with the game.",
  "sourceLicence": "Dune: Awakening game artwork that belongs to Funcom; used with the project owner's decision of 2026-12-02 (extracted game textures cleared for Tau) and credited in docs/art-notice.md. No picture comes from a companion app or a third-party image.",
  "summary": {
   "keys": 1184,

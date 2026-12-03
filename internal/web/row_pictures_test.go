@@ -378,6 +378,25 @@ func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 			t.Errorf("THIRD-PARTY-NOTICES.md does not say %q about the row pictures", must)
 		}
 	}
+	// the generator is not in the repository, and the notice and the manifest say so instead of pointing at a private run (#1443)
+	if !strings.Contains(string(notice), "neither is the tool that exported and scaled the row textures") {
+		t.Error("docs/art-notice.md does not say that the tool that made the row pictures is not in this repository")
+	}
+	if m, err := os.ReadFile("../../docs/art/row-pictures-manifest.json"); err != nil {
+		t.Fatal(err)
+	} else if strings.Contains(string(m), "verify-game") || !strings.Contains(string(m), "is not in this repository") {
+		t.Error("row-pictures-manifest.json must say the tool is not in this repository and not point at a private run")
+	}
+	// the README licence paragraph is the front-door statement: it must list this folder among the game art too (#1440)
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, must := range []string{"internal/web/static/row-pictures/", "742", "game's own textures"} {
+		if !strings.Contains(string(readme), must) {
+			t.Errorf("README.md does not say %q about the row pictures", must)
+		}
+	}
 	b, err := os.ReadFile("static/app.js")
 	if err != nil {
 		t.Fatal(err)

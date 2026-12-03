@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/Project-Arrakis/tabr-tau/internal/catalog"
 )
 
 // The datasets taken from the game's own item tables have a notice (audit GRC-6).
@@ -151,6 +153,76 @@ func TestItemCatalogNoticeNamesTheRefresh(t *testing.T) {
 	for _, must := range []string{"82548d72", "ecffc834", "v1.4.52", "MTX_IxianTotem_Patent", "1bde840c", "a9d50345", "739ecaef", "v1.4.54", "cc4fd0ed", "394b71bc", "3a6c8fc9", "7fef31c8", "v1.4.71"} {
 		if !strings.Contains(Text, must) {
 			t.Errorf("expected %q in the item catalog notice", must)
+		}
+	}
+}
+
+// The item catalog notice states the number of items the file holds and says that the corrections of #1367 are the project's own, not the console's, so the
+// count and the claim "taken from the console" cannot go stale when the catalog changes (audit TAU-D02-204, #1441).
+func TestItemCatalogNoticeCountMatchesTheCatalog(t *testing.T) {
+	n := len(catalog.All())
+	s := fmt.Sprintf("%d", n)
+	if n >= 1000 {
+		s = fmt.Sprintf("%d,%03d", n/1000, n%1000)
+	}
+	if want := s + " items in all"; !strings.Contains(Text, want) {
+		t.Errorf("the item catalog notice does not say %q: internal/catalog/items.json holds %d entries", want, n)
+	}
+	for _, must := range []string{"#1367", "by hand", "MTX_Neut_DesertMechanicSet_02_Patent", "PCContractLuvennesBody"} {
+		if !strings.Contains(Text, must) {
+			t.Errorf("the item catalog notice does not say %q about the entries that are not the console's", must)
+		}
+	}
+}
+
+// The files of the data section "Stack sizes and cosmetic unlock ids" are numbered in the order they are listed: "Three files", then "A fourth file",
+// "A fifth file" and so on, with none repeated or out of order (audit TAU-D02-207, #1444).
+func TestCatalogDataSectionNumbersItsFilesInOrder(t *testing.T) {
+	const head = "## Stack sizes and cosmetic unlock ids"
+	i := strings.Index(Text, head)
+	if i < 0 {
+		t.Fatal("the section on stack sizes and cosmetic unlock ids is missing")
+	}
+	sec := Text[i+len(head):]
+	if j := strings.Index(sec, "\n## "); j >= 0 {
+		sec = sec[:j]
+	}
+	if !strings.Contains(sec, "Three files under `internal/catalog/`") {
+		t.Error("the section no longer opens with its three files; update this test with the numbering")
+	}
+	ordinals := regexp.MustCompile(`(?m)^A (\w+) file `).FindAllStringSubmatch(sec, -1)
+	want := []string{"fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"}
+	if len(ordinals) == 0 || len(ordinals) > len(want) {
+		t.Fatalf("found %d numbered files after the first three, want between 1 and %d", len(ordinals), len(want))
+	}
+	for k, m := range ordinals {
+		if m[1] != want[k] {
+			t.Errorf("file %d after the first three is called %q, want %q", k+1, m[1], want[k])
+		}
+	}
+}
+
+// The notice names the game's 1.6.0.0 research tab as the page and the art notice do (Water Discipline, settled in #1351), in the heading and in the text of its
+// section, not by the name it was first given (audit TAU-D02-208, #1445). The old name is written in two pieces so this file does not carry it.
+func TestResearchTabIsNamedWaterDisciplineInTheNotice(t *testing.T) {
+	const head = "## Research entries of the Water Discipline research tab: taken from the game's own tech-tree files"
+	i := strings.Index(Text, head)
+	if i < 0 {
+		t.Fatalf("the section heading %q is missing", head)
+	}
+	sec := Text[i+len(head):]
+	if j := strings.Index(sec, "\n## "); j >= 0 {
+		sec = sec[:j]
+	}
+	old := "Po" + "lar"
+	for _, bad := range []string{old + " research tab", old + " tab", old + " chapter"} {
+		if strings.Contains(Text, bad) {
+			t.Errorf("the notice names the research tab %q; the settled name is Water Discipline", bad)
+		}
+	}
+	for _, must := range []string{"Water Discipline research tab", "Research screen's Water Discipline tab"} {
+		if !strings.Contains(sec, must) {
+			t.Errorf("the section does not say %q", must)
 		}
 	}
 }

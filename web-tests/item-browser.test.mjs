@@ -479,3 +479,37 @@ test('#1390: the queue table asks the same picture hook as the cards', async () 
   const img = q(ui, '.ib-queue img');
   assert.ok(img); assert.equal(img.getAttribute('src'), '/p/iron.webp'); assert.equal(img.getAttribute('loading'), 'lazy');
 });
+
+// TAU-D02-303 (#1450): the summary line under the grid is an aria-live region, so it is written only when the chosen item (or its picture) changes, never for a keystroke in the filter;
+// the count is the line a screen reader should read, so it is written only when its words change.
+test('#1450: typing in the filter and changing the category do not rewrite the live summary of the chosen item; the count changes only with its words', async () => {
+  const ui = await open();
+  const sel = q(ui, '#gt-sel'), cnt = q(ui, '#gt-count');
+  const watch = (el) => { const mo = new ui.w.MutationObserver(() => {}); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true }); return mo; };
+  for (const chosen of ['', 'Rifle_1']) {
+    if (chosen) await press(ui, q(ui, '[data-ibpick="' + chosen + '"]'));
+    const sMo = watch(q(ui, '#gt-sel')), cMo = watch(q(ui, '#gt-count'));
+    sMo.takeRecords(); cMo.takeRecords();
+    let lastCount = q(ui, '#gt-count').textContent, countWrites = 0;
+    for (const v of ['r', 'ri', 'rif', 'rifl', 'rifle', 'rifle ', 'rifle', 'rif']) { // some keystrokes change the count, some leave it as it was
+      setFilter(ui, v);
+      const now = q(ui, '#gt-count').textContent;
+      if (cMo.takeRecords().length) { countWrites++; assert.notEqual(now, lastCount, 'the count was written with the words it already had after "' + v + '"'); }
+      else assert.equal(now, lastCount, 'the count changed without a write');
+      lastCount = now;
+    }
+    setCat(ui, 'weapons'); setCat(ui, '');
+    assert.equal(sMo.takeRecords().length, 0, 'the live summary was rewritten while only the filter or category changed (chosen: ' + (chosen || 'none') + ')');
+    assert.ok(countWrites >= 1, 'the count must still change when its words do');
+    sMo.disconnect(); cMo.disconnect();
+  }
+  assert.equal(q(ui, '#gt-sel').getAttribute('aria-live'), 'polite');
+  assert.equal(q(ui, '#gt-count').getAttribute('role'), 'status');
+  assert.equal(sel.isConnected && cnt.isConnected, true, 'the live regions are kept, not replaced');
+  // a change of the chosen item still updates the summary
+  setFilter(ui, '');
+  assert.match(q(ui, '#gt-sel').textContent, /Rattler/, 'the summary still names the chosen item after the filter was cleared');
+  await press(ui, q(ui, '[data-ibpick="IronBar"]'));
+  assert.match(q(ui, '#gt-sel').textContent, /Iron Bar/, 'choosing another item must update the summary');
+  assert.ok(!/Rattler/.test(q(ui, '#gt-sel').textContent));
+});
