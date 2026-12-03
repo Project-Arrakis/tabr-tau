@@ -559,7 +559,7 @@ can return what the game's own tables say a base cost. If you hold the rights an
 
 - `internal/ops/research_polar.go` (added in #1342, 2026-12-01, game build 26983797; the file name keeps the working name of that chapter): for 64 research keys of game 1.6.0.0 (the entries of the game's Water Discipline research tab and the member recipes of its groups), the category
   and product group of the entry and whether it is on the Research screen's Water Discipline tab. It is read from the game's content files (`Content/Dune/Systems/TechKnowledge/Data/TechTreeNodes`), read-only,
-  with the trainer's `pakread dumpassets`. It holds research keys (recipe, group and building identifiers, which the save itself stores) and category names: no text, images or code of the game.
+  with an offline extraction tool. It holds research keys (recipe, group and building identifiers, which the save itself stores) and category names: no text, images or code of the game.
   It is compiled into the executable and used for one thing: to list those entries in the Research tab of the editor under the category the game gives them.
 
 This project is unofficial and not affiliated with or endorsed by Funcom; the game, its files and its names belong to their owners. If you hold the rights and want the table changed or
