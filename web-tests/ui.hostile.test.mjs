@@ -2410,11 +2410,11 @@ test('an empty list says what is empty, not "Nothing here."', async () => {
   ui.dom.window.close();
 });
 
-test('Give currency uses the one set of money names in its choices and its toast', async () => {
+test('Give currency has one drop-down with three entries and the wallet toast keeps its names', async () => {
   const ui = await boot({ post: { '/api/player/currency': { currency: 1, before: 0, after: 250 } } });
   await goTo(ui, 'player');
   const opts = [...ui.doc.querySelectorAll('#curSel option')].map((o) => o.textContent);
-  assert.deepEqual(opts, ['Solari in wallet', 'House credit in wallet']);
+  assert.deepEqual(opts, ['Solari', 'House credit', 'Ice']);
   assert.ok(ui.doc.querySelector('#main').textContent.includes('Solari in backpack'));
   ui.doc.querySelector('#curSel').value = '1';
   ui.click('[data-act="currency"]'); await ui.settle();

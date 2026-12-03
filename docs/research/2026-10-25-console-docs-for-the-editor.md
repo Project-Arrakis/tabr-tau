@@ -32,7 +32,7 @@ Status from the editor's own records (`docs/design/feature-inventory.md`, `2026-
 
 | Console area | Editor | Remaining gap |
 |---|---|---|
-| Players: profile, Solari, currencies, Blood Marks | Done | none |
+| Players: profile, Solari, currencies, Blood Marks (Blood Marks removed 2026-12-02 (#1392)) | Done | none |
 | Give item, edit, delete, repair gear, hydration, blood sacks | Done | item stats for a template the save has never held (item 3); repair-gear inventory types (item 8) |
 | Augments, pre-augmented gear, slot keystones | Done | none (slot keystones are bought the same way) |
 | XP, level, skills, specialization, keystones, reset buttons | Done | none found |
