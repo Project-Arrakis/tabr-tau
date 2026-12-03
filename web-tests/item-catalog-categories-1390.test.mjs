@@ -52,11 +52,14 @@ test('#1390: the shipped catalog has these 13 categories with these counts (a re
   const items = FIX['/api/catalog/items'].body;
   const { cat } = await catalogOf(items);
   const got = Object.fromEntries(cat.cats.map((c) => [c.key, c.n]));
-  const want = { buildings: 281, clothing: 364, consumables: 47, contracts: 231, customizations: 379, emotes: 39, gadgets: 1, misc: 42, placeables: 7, resources: 143, schematics: 684, vehicles: 292, weapons: 462 };
+  const want = { buildings: 281, clothing: 364, consumables: 47, contracts: 231, customizations: 379, emotes: 39, gadgets: 1, misc: 42, placeables: 7, resources: 142, schematics: 684, vehicles: 292, weapons: 462 };
   assert.deepEqual(got, want);
   assert.equal(cat.cats.length, 13);
-  assert.equal(cat.cats.reduce((n, c) => n + c.n, 0), items.length);
-  assert.equal(cat.list.length, items.length);
+  // HalloweenCoin (Blood Marks) is in the served catalog and in no picker (#1392): one resource fewer than the catalog holds
+  const hidden = items.filter((it) => it.hidden).map((it) => it.id);
+  assert.deepEqual(hidden, ['HalloweenCoin']);
+  assert.equal(cat.cats.reduce((n, c) => n + c.n, 0), items.length - 1);
+  assert.equal(cat.list.length, items.length - 1);
 });
 
 test('#1390: an id that is only in the save is listed after the catalog, flagged, and has no category', async () => {
