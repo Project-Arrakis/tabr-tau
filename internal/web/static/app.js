@@ -1445,6 +1445,9 @@ function journeyList() {
 // Undo of a tree, school or all Max or Reset puts the ranks that were changed back, in one edit (the batch form of the rank request).
 let SK = null, skSchool = 'Trooper', skCharge = false, skQ = '', skMode = 'all', skFold = {}, skMore = false, skUndo = null, skUndoFocus = false;
 const SKOTHER = ['Hidden', 'Other'];
+// One switch (#1478): true hides the "School keys" card of each school and the "Other" school tab on this page; false brings both back. Nothing else changes: the key rows and the Other skills stay in the data, in Reset, Max,
+// Pay for changes and the school header's counts; only what is listed (the cards, the tabs, the filter's counts) leaves them out. Max and Reset of a tree are unchanged: a hidden card has no buttons.
+const SK_HIDE_KEYS_AND_OTHER = true;
 // The Undo offer belongs to the state its action produced: it is dropped when the character's skills are read again and no longer hold the ranks the action set (the queue was discarded, the file was reloaded or restored,
 // the game saved something else), and by every action that replaces the state. Undo would otherwise write old ranks over what is there now.
 function skUndoDrop() { skUndo = null; skUndoFocus = false; }
@@ -1486,6 +1489,11 @@ const skSchools = () => SK.schools.map((x) => x.key);
 const skRows = (k) => SK.modules.filter((m) => (k == 'Other' ? SKOTHER.includes(m.school) : m.school == k));
 const skRowsAll = () => SK.modules.filter((m) => skSchools().includes(m.school));
 const skLabel = (k) => (k == 'Other' ? 'Other' : (SK.schools.find((x) => x.key == k) || { label: k }).label);
+// what the page lists: the groups without the hidden key card, the rows of those groups, the tabs without Other; the selected school falls back to the first one when its tab is not listed
+const skShownGroups = (k) => skGroups(k).filter((g) => !(SK_HIDE_KEYS_AND_OTHER && g.keys));
+const skShownRows = (k) => (SK_HIDE_KEYS_AND_OTHER ? skShownGroups(k).flatMap((g) => g.rows) : skRows(k));
+const skTabs = () => [...SK.schools.map((x) => [x.key, x.label]), ...(SK_HIDE_KEYS_AND_OTHER ? [] : [['Other', 'Other']])];
+function skSchoolFix() { const t = skTabs(); if (t.length && !t.some((x) => x[0] == skSchool)) skSchool = t[0][0]; }
 // the groups of a school as cards: its trees in the game's order, then the key rows (the server says the names), then any skill the server did not place; Other is one card
 function skGroups(k) {
   const rows = skRows(k);
@@ -1517,6 +1525,7 @@ function skKeep(fn) {
 function skillsList() {
   if (!SK || !$('#skout')) return;
   skPicsLoad();
+  skSchoolFix();
   skKeep(() => { skDrawBal(); skDrawPoints(); skDrawHead(); skDrawSchool(); skDrawFilter(); skDrawTrees(); });
   if (skUndoFocus) { skUndoFocus = false; const u = $('#skbal [data-act="skUndo"]'); if (u) u.focus({ preventScroll: true }); }
 }
@@ -1541,9 +1550,9 @@ function skDrawPoints() {
     ${about('skills.points', 'Skill points', html`<p class="mut">The save does not keep spent plus unspent equal to the total (some skills are granted free), so these three numbers are shown as stored and not worked out from each other.</p>`)}`);
 }
 function skDrawHead() {
-  const groups = [...SK.schools.map((x) => [x.key, x.label]), ['Other', 'Other']];
+  const groups = skTabs();
   const learned = (k) => skRows(k).filter(skLearned).length;
-  setHTML($('#skhead'), html`<div class="sk-tabs" role="tablist" aria-label="School">${groups.map(([k, v]) => {
+  setHTML($('#skhead'), html`<div class="sk-tabs${groups.length == 5 ? ' sk-n5' : ''}" role="tablist" aria-label="School">${groups.map(([k, v]) => {
     const on = k == skSchool, nav = skSchoolPic(k, 'nav');
     return html`<button type="button" role="tab" class="sk-tab" id="sktab-${groups.findIndex((g) => g[0] == k)}" data-skgrp="${k}" data-fk="tab-${k}" aria-selected="${on ? 'true' : 'false'}" tabindex="${on ? 0 : -1}" aria-controls="skpanel">${nav ? html`<span class="sk-ic sk-s36" aria-hidden="true"><img class="skimg" src="${nav}" alt="" width="28" height="28" decoding="async"></span>` : html`<span class="sk-ic sk-s36 sk-ph" aria-hidden="true"></span>`}<span class="sk-tt"><b>${v}</b><span>${learned(k)} learned</span></span></button>`;
   })}</div>`);
@@ -1557,7 +1566,7 @@ function skDrawSchool() {
     <div class="sk-stats"><span class="sk-stat"><b>${st.learned}<small class="mut"> / ${st.n}</small></b><span>Skills learned</span></span><span class="sk-stat"><b>${st.spent}</b><span>Points spent</span></span></div></div>`);
 }
 function skDrawFilter() {
-  const rows = skRows(skSchool), n = (m) => { const o = skMode; skMode = m; const c = rows.filter(skMatch).length; skMode = o; return c; };
+  const rows = skShownRows(skSchool), n = (m) => { const o = skMode; skMode = m; const c = rows.filter(skMatch).length; skMode = o; return c; };
   const modes = [['all', 'All'], ['learned', 'Learned'], ['not', 'Not learned']];
   setHTML($('#skfilter'), html`<div class="sk-filters" role="search"><div class="sk-find"><label class="sr" for="skQ">Filter skills by name or type</label>${SKI.find}<input id="skQ" type="search" placeholder="Filter skills" value="${skQ}" autocomplete="off" data-fk="skQ"></div>
     <div class="sk-seg" role="group" aria-label="Show">${modes.map(([k, v]) => html`<button type="button" data-act="skMode" data-m="${k}" data-fk="mode-${k}" aria-pressed="${skMode == k ? 'true' : 'false'}">${v} <em>${n(k)}</em></button>`)}</div>
@@ -1568,13 +1577,13 @@ function skDrawFilter() {
 }
 // typing in the box redraws the counts and the trees, never the box itself (it keeps its focus, its caret and an input method's composition)
 function skFilterCounts() {
-  const rows = skRows(skSchool);
+  const rows = skShownRows(skSchool);
   document.querySelectorAll('#skfilter [data-m]').forEach((b) => { const o = skMode; skMode = b.dataset.m; const c = rows.filter(skMatch).length; skMode = o; const em = b.querySelector('em'); if (em) em.textContent = String(c); });
   skCount();
 }
 function skCount() {
   const el = $('#skcount'); if (!el) return;
-  const rows = skRows(skSchool), m = rows.filter(skMatch).length;
+  const rows = skShownRows(skSchool), m = rows.filter(skMatch).length;
   el.textContent = skFilterOn() ? `${m} of ${nn(rows.length, 'skill', 'skills')} shown` : nn(rows.length, 'skill', 'skills');
 }
 function skPic(m, big) {
@@ -1597,8 +1606,12 @@ function skRowHtml(m, top) {
     <span class="sk-ctl"><span class="sk-pips" role="radiogroup" aria-label="Rank of ${m.name}" aria-describedby="skhint">${radios}</span><span class="sk-rk${m.rank == m.max ? ' full' : ''}" aria-hidden="true">${m.rank}/${m.max}</span></span></li>`;
 }
 function skDrawTrees() {
-  const k = skSchool, groups = skGroups(k), filt = skFilterOn();
-  const rows = skRows(k);
+  const k = skSchool, groups = skShownGroups(k), filt = skFilterOn();
+  const rows = skShownRows(k);
+  if (!rows.length && skRows(k).length) { // every row of this school is a hidden one (its keys)
+    setHTML($('#skout'), html`<div class="sk-nomatch" role="status"><p>No skills to show here: this school has only its keys, and they are hidden.</p></div>`);
+    return;
+  }
   if (filt && !rows.some(skMatch)) {
     setHTML($('#skout'), html`<div class="sk-nomatch" role="status"><p>No skills match${skQ.trim() ? html` “${skQ.trim()}”` : ' this view'}.</p><button type="button" class="b d-btn primary" data-act="skClear" data-fk="skClear">Clear filter</button></div>`);
     return;

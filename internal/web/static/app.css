@@ -1085,6 +1085,7 @@ ul.sk-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .sk-pip[aria-disabled=true]::before{border-color:var(--dis-edge)}
 .sk-rk{font:600 var(--t-xs) var(--t-display);color:var(--mut);font-variant-numeric:tabular-nums;min-width:26px;text-align:right}
 .sk-rk.full{color:var(--ok)}
+@media (min-width:1001px){.sk-tabs.sk-n5{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (max-width:1000px){.sk-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.sk-trees{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.sk-trees{grid-template-columns:minmax(0,1fr)}details.sk-more>summary{display:inline-flex}details.sk-more[open]>summary{display:inline-flex}}
 @media (max-width:600px){
