@@ -418,7 +418,7 @@ func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, must := range []string{"#rsout td,#crout td{vertical-align:middle}", ".rowpic.rowpic-dark{", ".rowcell{", ".rowpic.rowpic-none{visibility:hidden}"} {
+	for _, must := range []string{"#rsout td,#crout td{vertical-align:middle}", ".rowpic.rowpic-dark{", ".rowcell{", ".rowpic.rowpic-none{", ".rowpic.rowpic-wait{visibility:hidden}"} {
 		if !strings.Contains(string(css), must) {
 			t.Errorf("app.css has no %s rule for the row pictures", must)
 		}
@@ -481,7 +481,7 @@ var realBuildingResearchKeys = []string{
 }
 
 // The keys of the list above with no row picture yet: the node has no texture of its own that the table may use (the shared water cistern texture is never a picture, and two nodes name no building set, see the manifest), so the rows show the
-// plain slot. They wait for the visible neutral tile (#1483). Each must still have no picture: a key that gains one is taken out of this list.
+// picture of their building set item (the page's fallback, #1483; web-tests/row-picture-fallback-1483.test.mjs). Each must still have no picture: a key that gains one is taken out of this list.
 var buildingResearchKeysWithNoPicture = map[string]bool{
 	"BLD_BloodWaterExtractionAdvanced_Patent": true,
 	"BLD_BloodWaterExtraction_Patent":         true,
