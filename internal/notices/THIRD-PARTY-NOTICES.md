@@ -439,7 +439,11 @@ with or endorsed by Funcom or method.gg. The matching rules in `internal/augment
 `internal/augments/equipment-slots.json` is the `equipmentSlots` map of `runtime/data/augment-compatibility.json` of the same repository at its commit 00548c36
 ("Support Blood and Ice equipment augment slots", git blob 2203a077), copied under the same MIT licence (copyright RedBlink), unchanged except that one entry is left out (`PowerPack_Unique_PoisRadMitigation_06`, which the game's own list of augmentable items excludes): the exact template ids of the unique shields,
 power packs and Polar vehicle PSUs that take augments in game 1.6.0.0, each with its kind, its number of slots and the item tag its augments are matched against. The other parts of
-that commit's file are not taken. `internal/augments/augment-min-grade.json` is not from the console: it lists the lowest grade of the augments new in game 1.6.0.0 as the game's data assets give it, read from the installed game. The rules that use it (an exact id match, one slot on a shield and a power pack, two on a PSU, and the keystones that open them) follow
+that commit's file are not taken.
+
+`internal/augments/augment-min-grade.json` is not from the console: it lists the lowest grade of the augments new in game 1.6.0.0 as the game's data assets give it, read from the installed game (the older augments are not in it).
+
+The rules that use `equipment-slots.json` (an exact id match, one slot on a shield and a power pack, two on a PSU, and the keystones that open them) follow
 `console/api/src/duneDb.js` and `console/web/src/lib/augmentEligibility.ts` of that commit.
 
 `internal/augments/augment-fit-client.json` is not from the console: it is made by `tools/augmentfitgen` from PakRead dumps of the game's own tables and data

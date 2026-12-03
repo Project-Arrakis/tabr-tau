@@ -190,26 +190,35 @@ func TestNothingElseGetsEquipmentSlots(t *testing.T) {
 	}
 }
 
-// What the item already holds in FAugmentedItemStats beside the applied lists is kept, as the console keeps it (#1399); removing every augment keeps it too.
-func TestStatsKeepsTheNativeEntriesOfFAugmentedItemStats(t *testing.T) {
-	start := `{"FAugmentedItemStats":[["Native"],{"NativeField":42,"AppliedAugments":[{"Name":"T6_Augment_Shield1"}],"AppliedAugmentQualities":[2],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1]}]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":80.0}]}`
-	cur := ReadApplied(start)
-	got, err := Stats(start, cur)
-	want := `{"FAugmentedItemStats":[["Native"],{"AppliedAugmentQualities":[2],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1]}],"AppliedAugments":[{"Name":"T6_Augment_Shield1"}],"NativeField":42}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":80.0}]}`
-	if err != nil || got != want {
-		t.Fatalf("a round trip changed the item (%v): %s", err, got)
+// FAugmentedItemStats is written as the three applied lists only. Game 1.6.0.0 adds AugmentedItemHash to an augmented item, a value that follows the augment pair, so it is never carried
+// over: a replaced pair would keep a stale one, a removal would leave an entry with no augments, and Give item copies the stats of another item (review of #1401).
+func TestStatsNeverCarriesAugmentedItemHashOrOtherNativeEntries(t *testing.T) {
+	hashed := `{"FAugmentedItemStats":[["Native"],{"AugmentedItemHash":3,"NativeField":42,"AppliedAugments":[{"Name":"T6_Augment_Armor12"},{"Name":"T6_Augment_Armor4"}],"AppliedAugmentQualities":[5,5],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1,1,1]},{"AppliedEffectIndices":[],"StatRolls":[1,1,1]}]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":80.0}]}`
+	// replaced by another pair: no hash, no native entry, the other stats kept
+	next, err := Stats(hashed, []Applied{Perfect("T6_Augment_Armor14", 5), Perfect("T6_Augment_Armor3", 5)})
+	if err != nil || strings.Contains(next, "AugmentedItemHash") || strings.Contains(next, "Native") || !strings.Contains(next, "CurrentDurability") ||
+		!strings.HasPrefix(next, `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[5,5],`) || !strings.Contains(next, `"Name":"T6_Augment_Armor14"`) {
+		t.Fatalf("replace: %v\n%s", err, next)
 	}
-	next, err := Stats(start, []Applied{Perfect("T6_Augment_Shield2", 4)})
-	if err != nil || !strings.Contains(next, `"NativeField":42`) || !strings.Contains(next, `["Native"]`) || !strings.Contains(next, `"AppliedAugments":[{"Name":"T6_Augment_Shield2"}]`) || !strings.Contains(next, `"AppliedAugmentQualities":[4]`) || !strings.Contains(next, "CurrentDurability") {
-		t.Fatalf("%v\n%s", err, next)
+	// the same augments written again: still no hash (the state before game 1.6.0.0 wrote it, known to load)
+	same, err := Stats(hashed, ReadApplied(hashed))
+	if err != nil || strings.Contains(same, "AugmentedItemHash") || strings.Contains(same, "Native") {
+		t.Fatalf("same: %v\n%s", err, same)
 	}
-	cleared, err := Stats(start, nil)
-	if err != nil || strings.Contains(cleared, "Applied") || !strings.Contains(cleared, `"NativeField":42`) || !strings.Contains(cleared, `["Native"]`) {
-		t.Fatalf("clearing must keep the native entries and drop the lists: %v\n%s", err, cleared)
+	// removed: the whole key goes, not an entry holding only the hash
+	cleared, err := Stats(hashed, nil)
+	if err != nil || strings.Contains(cleared, "FAugmentedItemStats") || strings.Contains(cleared, "AugmentedItemHash") || !strings.Contains(cleared, "CurrentDurability") {
+		t.Fatalf("remove all: %v\n%s", err, cleared)
 	}
-	plain, err := Stats(`{"FAugmentedItemStats":[[],{"AppliedAugments":[{"Name":"T6_Augment_Shield1"}]}]}`, nil)
-	if err != nil || plain != `{}` {
-		t.Fatalf("an item with nothing else in the entry loses the whole key: %v %s", err, plain)
+	// an entry that is not a pair, or whose second element is null, is replaced and never panics
+	for _, odd := range []string{`{"FAugmentedItemStats":[["x"],null]}`, `{"FAugmentedItemStats":[null,null]}`, `{"FAugmentedItemStats":null}`, `{"FAugmentedItemStats":[]}`, `{"FAugmentedItemStats":"x"}`} {
+		out, err := Stats(odd, []Applied{Perfect("T6_Augment_Shield2", 1)})
+		if err != nil || out != `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[1],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1]}],"AppliedAugments":[{"Name":"T6_Augment_Shield2"}]}]}` {
+			t.Errorf("%s: %v %s", odd, err, out)
+		}
+		if out, err := Stats(odd, nil); err != nil || out != `{}` {
+			t.Errorf("%s removed: %v %s", odd, err, out)
+		}
 	}
 }
 

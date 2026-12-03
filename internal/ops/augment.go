@@ -111,8 +111,9 @@ func slotKeystonePatterns(template string) []string {
 }
 
 // equipmentKeystones is the names of the keystones that open the augment slots of the equipment of game 1.6.0.0 (Blood and Ice, #1399), as the console's equipmentAugmentProfile names them: the
-// shields and power packs need Crafting_CraftingKeystone_UtilityAugmentSlots11 (id 211 in a save of that game), a vehicle PSU needs both VehicleAugmentSlots9 and VehicleAugmentSlots81 (ids 222
-// and 228). Nil for any other item. The save's own map is read by name, as for clothing and weapons; an id is never assumed.
+// shields and power packs need Crafting_CraftingKeystone_UtilityAugmentSlots11, a vehicle PSU needs both VehicleAugmentSlots9 and VehicleAugmentSlots81. Nil for any other item. The save's own map
+// is read by name, as for clothing and weapons; an id is never assumed: the console's database has them as 211, 222 and 228, but a single-player save that game 1.6.0.0 appended them to holds
+// them as 217 (Utility 11), 215 (Vehicle 9) and 216 (Vehicle 81) (the 2026-12-01 checkpoint).
 func equipmentKeystones(template string) []string {
 	p, ok := augments.EquipmentOf(template)
 	switch {
@@ -147,7 +148,7 @@ func requireEquipmentKeystones(m *save.Mut, template string) error {
 	}
 	if len(missing) > 0 {
 		name, _ := catalog.Name(template)
-		return apierr.Newf(apierr.ErrBadArgument, "%s can only take augments in a save made with the Blood and Ice update (game 1.6.0.0): this save's keystone list lacks %s. Nothing was changed.", firstNonEmpty(name, template), strings.Join(missing, ", "))
+		return apierr.Newf(apierr.ErrBadArgument, "%s can only take augments in a save that game 1.6.0.0 (the Blood and Ice update) has loaded and saved: this save's keystone list lacks %s. Nothing was changed.", firstNonEmpty(name, template), strings.Join(missing, ", "))
 	}
 	return nil
 }
@@ -310,6 +311,13 @@ func (o *Ops) AugmentItem(a Args) (any, error) {
 	var unlocked int64
 	label := fmt.Sprintf("set %d augment(s) on item %d (%s)", len(ids), id, tmpl)
 	if _, err := o.S.Mutate(label, func(m *save.Mut) error {
+		// the item must still be in this character's inventory when the edit runs, and when it is put back from the queue: this read is hashed with the edit, so an item that left the
+		// inventory (a PSU fitted into a vehicle) drops the queued edit as a conflict instead of writing to it
+		if own, err := m.Query(`select i.id from items i join inventories v on v.id=i.inventory_id where i.id=? and v.actor_id=?`, id, p.Pawn); err != nil {
+			return err
+		} else if len(own) == 0 {
+			return errors.New("that item is not in the player's inventory")
+		}
 		if _, err := setAugmentsTx(m, id, ids, grade); err != nil {
 			return err
 		}

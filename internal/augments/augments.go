@@ -33,7 +33,7 @@ var raw []byte
 //go:embed augment-fit-client.json
 var rawClient []byte
 
-// equipment-slots.json is the `equipmentSlots` map of the console's augment-compatibility.json as of its commit 00548c36 (git blob 2203a077), copied unchanged: the exact template ids of
+// equipment-slots.json is the `equipmentSlots` map of the console's augment-compatibility.json as of its commit 00548c36 (git blob 2203a077), copied except that PowerPack_Unique_PoisRadMitigation_06 is left out (the game's augmentable-items filter excludes it): the exact template ids of
 // the equipment that gained augment slots in game 1.6.0.0, each with its kind, its slot count and the one item tag the game's augments are matched against. It is a file of its own so the
 // console's file above stays the copy it was (the rest of that commit's file is not taken here).
 //
@@ -41,7 +41,8 @@ var rawClient []byte
 var rawEquipment []byte
 
 // augment-min-grade.json is the lowest grade of the 45 augments new in game 1.6.0.0 whose data asset sets a MinQualityLevel above 1 (the game does not make them below it), as the
-// release review of 2026-12-02 read them from the game's own assets. A new augment is never written below its minimum (MinGrade, Perfect).
+// release review of 2026-12-02 read them from the game's own assets. A new augment of that list is never written below its minimum (MinGrade, Perfect). The list covers the NEW augments only:
+// 91 older augments also have a minimum above 1 in the game's data, and Tau applies no floor to them (a follow-up of #1399).
 //
 //go:embed augment-min-grade.json
 var rawMinGrade []byte
@@ -252,7 +253,8 @@ type Option struct {
 	MinGrade int      `json:"minGrade,omitempty"` // the lowest grade the game makes it at, when above 1 (#1399)
 }
 
-// MinGrade is the lowest grade an augment is made at: 1 for every augment but the ones augment-min-grade.json lists.
+// MinGrade is the lowest grade Tau writes an augment at: the minimum augment-min-grade.json lists for it (the new augments of game 1.6.0.0), and 1 for every other augment, whatever the game's
+// own data says for the older ones.
 func MinGrade(id string) int {
 	if g := minGrade[id]; g > 1 {
 		return g
@@ -430,9 +432,11 @@ func StandaloneStats(stats, template string) (string, error) {
 	return string(out), err
 }
 
-// Stats returns the item stats JSON with its FAugmentedItemStats set to exactly the given augments (removed when none), every
-// other part of the stats left as it was, and what the game keeps beside the three applied-augment lists inside FAugmentedItemStats (its first element and any other
-// field of its second) kept too, as the console now does (#1399). The keys come out in the game's own (alphabetical) order.
+// Stats returns the item stats JSON with its FAugmentedItemStats set to exactly the given augments (removed when none), every other part of the stats left as it was. The entry is written
+// as the three applied lists only, as it always was: whatever else the item held inside FAugmentedItemStats is dropped, deliberately. Game 1.6.0.0 writes AugmentedItemHash there, a value that
+// follows the pair of augments applied, so carrying it over would leave a stale one after a change (and an entry with no augments after a removal), and copying it onto another item (Give item
+// copies the stats of an item of the same template) would give it another item's. The state without it is the one known to load (#1399, review of #1401). The keys come out in the game's own
+// (alphabetical) order.
 func Stats(stats string, applied []Applied) (string, error) {
 	if len(applied) > maxAppliedSane {
 		return "", fmt.Errorf("at most %d augments", maxAppliedSane)
@@ -443,32 +447,8 @@ func Stats(stats string, applied []Applied) (string, error) {
 			return "", fmt.Errorf("the item's stats are not readable: %w", err)
 		}
 	}
-	// what the item already holds in FAugmentedItemStats besides the applied lists: kept as it is
-	native0 := json.RawMessage("[]")
-	native1 := map[string]json.RawMessage{}
-	var old []json.RawMessage
-	if json.Unmarshal(doc["FAugmentedItemStats"], &old) == nil && len(old) == 2 {
-		if len(old[0]) > 0 && old[0][0] == '[' {
-			native0 = old[0]
-		}
-		var m map[string]json.RawMessage
-		if json.Unmarshal(old[1], &m) == nil {
-			native1 = m
-		}
-	}
-	delete(native1, "AppliedAugments")
-	delete(native1, "AppliedAugmentQualities")
-	delete(native1, "AppliedAugmentRollData")
 	if len(applied) == 0 {
-		if len(native1) == 0 && string(native0) == "[]" {
-			delete(doc, "FAugmentedItemStats")
-		} else {
-			inner, err := json.Marshal(native1)
-			if err != nil {
-				return "", err
-			}
-			doc["FAugmentedItemStats"] = json.RawMessage("[" + string(native0) + "," + string(inner) + "]")
-		}
+		delete(doc, "FAugmentedItemStats")
 	} else {
 		names := make([]map[string]string, len(applied))
 		quals := make([]json.RawMessage, len(applied))
@@ -478,24 +458,11 @@ func Stats(stats string, applied []Applied) (string, error) {
 			quals[i] = a.Quality
 			rolls[i] = a.RollData
 		}
-		nj, err := json.Marshal(names)
+		inner, err := json.Marshal(map[string]any{"AppliedAugments": names, "AppliedAugmentQualities": quals, "AppliedAugmentRollData": rolls})
 		if err != nil {
 			return "", err
 		}
-		qj, err := json.Marshal(quals)
-		if err != nil {
-			return "", err
-		}
-		rj, err := json.Marshal(rolls)
-		if err != nil {
-			return "", err
-		}
-		native1["AppliedAugments"], native1["AppliedAugmentQualities"], native1["AppliedAugmentRollData"] = nj, qj, rj
-		inner, err := json.Marshal(native1)
-		if err != nil {
-			return "", err
-		}
-		doc["FAugmentedItemStats"] = json.RawMessage("[" + string(native0) + "," + string(inner) + "]")
+		doc["FAugmentedItemStats"] = json.RawMessage("[[]," + string(inner) + "]")
 	}
 	out, err := json.Marshal(doc)
 	if err != nil {

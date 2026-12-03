@@ -12,7 +12,7 @@ import (
 
 // #1399: the equipment that gained augment slots in game 1.6.0.0 (Blood and Ice): a shield and a power pack (one slot each), a vehicle PSU (two). The player's backpack holds one of each,
 // a shield that already carries a native FAugmentedItemStats entry, a look-alike of each (not in the console's list) and a plain Mk5 power pack; the save's keystone map has the keystones the
-// new slots need (ids 211, 222 and 228 as in a save of that game).
+// new slots need (ids 217, 215 and 216, which is what the single-player checkpoint of game 1.6.0.0 holds; the console's database has 211, 222 and 228, and Tau looks the keystones up by name).
 const (
 	shield   = "HoltzmanShieldActiveDrain_Unique_01"
 	pack     = "PowerPack_Unique_Regen_06"
@@ -22,7 +22,7 @@ const (
 
 const keystonesNew = `
 insert into specialization_keystones_map(id,name) values
-  (211,'Crafting_CraftingKeystone_UtilityAugmentSlots11'),(222,'Crafting_CraftingKeystone_VehicleAugmentSlots9'),(228,'Crafting_CraftingKeystone_VehicleAugmentSlots81'),
+  (217,'Crafting_CraftingKeystone_UtilityAugmentSlots11'),(215,'Crafting_CraftingKeystone_VehicleAugmentSlots9'),(216,'Crafting_CraftingKeystone_VehicleAugmentSlots81'),
   (42,'Crafting_CraftingKeystone_ArmoirAugmentSlots10');`
 
 const equipmentWorld = `
@@ -36,6 +36,8 @@ insert into items(id,inventory_id,stack_size,position_index,template_id,is_new,a
   (407,1,1,8,'BuggyGenerator_PolarCap_6',0,1790000000,'{}',6),
   (408,1,1,9,'BuggyGenerator_PolarCap_6_Unique_Schematic',0,1790000000,'{}',6),
   (409,1,1,10,'PowerPack_Unique_PoisRadMitigation_06',0,1790000000,'{}',6);
+insert into actors(id,class,map,location_x,location_y,location_z) values (9,'/Game/Other.Other_C','HaggaBasin',0,0,0);
+insert into inventories(id,actor_id,inventory_type,max_item_count,max_item_volume) values (31,9,0,10,1000.0);
 update inventories set max_item_count=40, max_item_volume=100000 where id=1;` + keystonesNew
 
 func equipOps(t *testing.T, sql string) *Ops {
@@ -63,10 +65,10 @@ func TestEquipmentAugmentsAreWrittenAndOpenTheRightKeystones(t *testing.T) {
 		augs []any
 		ids  []int64
 	}{
-		{"shield", 401, []any{"T6_Augment_Shield1"}, []int64{211}},
-		{"power pack", 402, []any{"T6_Augment_Powerpack3"}, []int64{211}},
-		{"buggy PSU", 403, []any{"T6_Augment_Vehicle_Armor1", "T6_Augment_Vehicle_GroundHandling1"}, []int64{222, 228}},
-		{"light ornithopter PSU", 404, []any{"T6_Augment_Vehicle_Armor1", "T6_Augment_Vehicle_AirHandling1"}, []int64{222, 228}},
+		{"shield", 401, []any{"T6_Augment_Shield1"}, []int64{217}},
+		{"power pack", 402, []any{"T6_Augment_Powerpack3"}, []int64{217}},
+		{"buggy PSU", 403, []any{"T6_Augment_Vehicle_Armor1", "T6_Augment_Vehicle_GroundHandling1"}, []int64{215, 216}},
+		{"light ornithopter PSU", 404, []any{"T6_Augment_Vehicle_Armor1", "T6_Augment_Vehicle_AirHandling1"}, []int64{215, 216}},
 	} {
 		o := equipOps(t, equipmentWorld)
 		r, err := o.AugmentItem(Args{"item_id": c.item, "augments": c.augs, "grade": 5.0, "unlock_slots": true})
@@ -96,28 +98,97 @@ func TestEquipmentAugmentsAreWrittenAndOpenTheRightKeystones(t *testing.T) {
 	}
 }
 
-func TestEquipmentWriteKeepsTheNativeEntriesAndTheRollsAlreadyThere(t *testing.T) {
+func TestEquipmentWriteKeepsTheRollsAlreadyThereAndDropsNativeEntries(t *testing.T) {
 	o := equipOps(t, equipmentWorld)
 	if _, err := o.AugmentItem(Args{"item_id": 404.0, "augments": []any{"T6_Augment_Vehicle_Armor1"}, "grade": 2.0}); err != nil {
 		t.Fatal(err)
 	}
-	want := `{"FAugmentedItemStats":[["Native"],{"AppliedAugmentQualities":[2],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1]}],"AppliedAugments":[{"Name":"T6_Augment_Vehicle_Armor1"}],"NativeField":42}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
+	want := `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[2],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1]}],"AppliedAugments":[{"Name":"T6_Augment_Vehicle_Armor1"}]}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
 	if got := statsOf(t, o, 404); got != want {
 		t.Fatalf("stats:\n got %s\nwant %s", got, want)
 	}
-	// a second edit keeps the grade of the augment already on it, adds one at the new grade and still keeps the native fields
+	// a second edit keeps the grade of the augment already on it and adds one at the new grade
 	if _, err := o.AugmentItem(Args{"item_id": 404.0, "augments": []any{"T6_Augment_Vehicle_Armor1", "T6_Augment_Vehicle_MaxHeat1"}, "grade": 5.0}); err != nil {
 		t.Fatal(err)
 	}
-	if got := statsOf(t, o, 404); !strings.Contains(got, `"AppliedAugmentQualities":[2,5]`) || !strings.Contains(got, `"NativeField":42`) || !strings.Contains(got, `["Native"]`) {
+	if got := statsOf(t, o, 404); !strings.Contains(got, `"AppliedAugmentQualities":[2,5]`) {
 		t.Fatalf("%s", got)
 	}
-	// putting every augment back removes the lists and nothing the game keeps there
+	// putting every augment back removes the whole entry and nothing else
 	if _, err := o.AugmentItem(Args{"item_id": 404.0, "augments": []any{}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := statsOf(t, o, 404); strings.Contains(got, "Applied") || !strings.Contains(got, `"NativeField":42`) || !strings.Contains(got, "CurrentDurability") {
+	if got := statsOf(t, o, 404); strings.Contains(got, "FAugmentedItemStats") || !strings.Contains(got, "CurrentDurability") {
 		t.Fatalf("%s", got)
+	}
+}
+
+// Game 1.6.0.0 writes AugmentedItemHash inside FAugmentedItemStats of the clothing it has loaded, a value that follows the augment pair. Replacing the pair, removing it and giving another of
+// the same item must never leave a stale hash, an entry with only a hash, or another item's hash on a new item (review of #1401).
+const hashedHelmetStats = `{"FAugmentedItemStats":[[],{"AppliedAugmentQualities":[5,5],"AppliedAugmentRollData":[{"AppliedEffectIndices":[],"StatRolls":[1,1,1]},{"AppliedEffectIndices":[],"StatRolls":[1,1,1]}],"AppliedAugments":[{"Name":"T6_Augment_Armor12"},{"Name":"T6_Augment_Armor4"}],"AugmentedItemHash":3}],"FItemStackAndDurabilityStats":[[],{"CurrentDurability":50.0}]}`
+
+func TestAugmentedItemHashIsNeverKeptOrCopied(t *testing.T) {
+	world := equipmentWorld + "\ninsert into items(id,inventory_id,stack_size,position_index,template_id,is_new,acquisition_time,stats,quality_level) values (410,1,1,11,'" + helmet + "',0,1790000000,'" + hashedHelmetStats + "',5);"
+	o := equipOps(t, world)
+	if _, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{"T6_Augment_Armor14", "T6_Augment_Armor3"}, "grade": 5.0}); err != nil {
+		t.Fatal(err)
+	}
+	if got := statsOf(t, o, 410); strings.Contains(got, "AugmentedItemHash") || !strings.Contains(got, `"Name":"T6_Augment_Armor14"`) {
+		t.Fatalf("replace: %s", got)
+	}
+	// the augments already on it written again: the hash does not come back
+	o = equipOps(t, world)
+	if _, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{"T6_Augment_Armor12", "T6_Augment_Armor4"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := statsOf(t, o, 410); strings.Contains(got, "AugmentedItemHash") {
+		t.Fatalf("same pair: %s", got)
+	}
+	// removed: no entry at all
+	o = equipOps(t, world)
+	if _, err := o.AugmentItem(Args{"item_id": 410.0, "augments": []any{}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := statsOf(t, o, 410); strings.Contains(got, "FAugmentedItemStats") || strings.Contains(got, "AugmentedItemHash") {
+		t.Fatalf("remove all: %s", got)
+	}
+	// a plain Give copies the stats of the oldest item of the template: the new item has no augment entry and no hash, with or without augments asked for
+	for _, line := range []map[string]any{
+		{"template_id": helmet, "quantity": 1.0},
+		{"template_id": helmet, "quantity": 1.0, "augments": []any{"T6_Augment_Armor14"}, "grade": 5.0},
+	} {
+		o = equipOps(t, world)
+		r, err := o.GiveItems(Args{"items": []any{line}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := r.(map[string]any)["itemIds"].([]int64)
+		got := statsOf(t, o, ids[0])
+		if len(ids) != 1 || strings.Contains(got, "AugmentedItemHash") || strings.Contains(got, `"Name":"T6_Augment_Armor12"`) || (line["augments"] == nil && strings.Contains(got, "FAugmentedItemStats")) {
+			t.Fatalf("give %v: %s", line, got)
+		}
+	}
+	// the item the stats were copied from is untouched
+	if got := statsOf(t, o, 410); got != hashedHelmetStats {
+		t.Fatalf("the source item changed: %s", got)
+	}
+}
+
+// The queue line states the grade that is written: an augment with a minimum above the grade asked for reads at its own grade (review of #1401).
+func TestQueueLineNamesTheGradeWrittenWhenTheFloorRaisesIt(t *testing.T) {
+	o := equipOps(t, equipmentWorld)
+	if _, err := o.GiveItems(Args{"items": []any{map[string]any{"template_id": shield, "quantity": 1.0, "augments": []any{"T6_Augment_Shield1"}, "grade": 1.0}}}); err != nil {
+		t.Fatal(err)
+	}
+	if p := strings.Join(o.S.Pending(), " | "); !strings.Contains(p, "Field Reinforcement Module (grade 3)") || strings.Contains(p, "at grade 1") {
+		t.Fatalf("%s", p)
+	}
+	o = equipOps(t, equipmentWorld)
+	if _, err := o.GiveItems(Args{"items": []any{map[string]any{"template_id": shield, "quantity": 1.0, "augments": []any{"T6_Augment_Shield2"}, "grade": 2.0}}}); err != nil {
+		t.Fatal(err)
+	}
+	if p := strings.Join(o.S.Pending(), " | "); !strings.Contains(p, "Field Recovery Regulator at grade 2") {
+		t.Fatalf("no floor: the line is as it was: %s", p)
 	}
 }
 
@@ -151,7 +222,7 @@ func TestEquipmentRefusesWhatDoesNotFitAndLookAlikes(t *testing.T) {
 func TestEquipmentIsRefusedOnASaveWithoutTheNewKeystones(t *testing.T) {
 	for name, world := range map[string]string{
 		"none of them":           strings.Replace(equipmentWorld, keystonesNew, `insert into specialization_keystones_map(id,name) values (42,'Crafting_CraftingKeystone_ArmoirAugmentSlots10');`, 1),
-		"only the first PSU one": strings.Replace(equipmentWorld, `,(228,'Crafting_CraftingKeystone_VehicleAugmentSlots81')`, ``, 1),
+		"only the first PSU one": strings.Replace(equipmentWorld, `,(216,'Crafting_CraftingKeystone_VehicleAugmentSlots81')`, ``, 1),
 	} {
 		o := equipOps(t, world)
 		for _, item := range []float64{401, 402, 403} {
@@ -306,7 +377,7 @@ func TestEquipmentEditIsPutBackThroughTheJournal(t *testing.T) {
 	if got := statsOf(t, o2, 403); got != want {
 		t.Fatalf("put back differently:\n got %s\nwant %s", got, want)
 	}
-	if got := purchased(t, o2); len(got) != 2 || got[0] != 222 || got[1] != 228 {
+	if got := purchased(t, o2); len(got) != 2 || got[0] != 215 || got[1] != 216 {
 		t.Fatalf("keystones after the put-back: %v", got)
 	}
 	assertDBSound(t, o2)
@@ -324,7 +395,7 @@ func TestEquipmentEditIsPutBackThroughTheJournal(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := older.Mutate("an older game's map", func(m *save.Mut) error {
-		_, e := m.Exec(`delete from specialization_keystones_map where id in (222,228)`)
+		_, e := m.Exec(`delete from specialization_keystones_map where id in (215,216)`)
 		return e
 	}); err != nil {
 		t.Fatal(err)
@@ -344,6 +415,45 @@ func TestEquipmentEditIsPutBackThroughTheJournal(t *testing.T) {
 		t.Fatalf("the edit must be dropped as a conflict: %+v %v", r, err)
 	}
 	if strings.Contains(statsOf(t, &Ops{S: s4}, 403), "Applied") {
+		t.Fatal("a dropped edit must not be written")
+	}
+}
+
+// A queued edit is put back only onto an item that is still in this character's inventory: the ownership read is part of the edit, so a PSU that left the inventory (fitted into a vehicle) drops
+// the edit as a conflict and is not written (review of #1401).
+func TestQueuedEquipmentEditIsDroppedWhenTheItemLeftTheInventory(t *testing.T) {
+	s1 := testsave.PlayerWithSQL(t, equipmentWorld)
+	jp := filepath.Join(t.TempDir(), "pending.json")
+	s1.EnableJournal(jp)
+	if _, err := (&Ops{S: s1}).AugmentItem(Args{"item_id": 403.0, "augments": []any{"T6_Augment_Vehicle_Armor1"}}); err != nil {
+		t.Fatal(err)
+	}
+	s1.Close()
+	other, err := save.Open(s1.Path) // the game moved the item out of the character's inventory with its stats unchanged
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.Mutate("the PSU left", func(m *save.Mut) error {
+		_, e := m.Exec(`update items set inventory_id=31 where id=403`)
+		return e
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if f := other.Flush(); !f.Saved {
+		t.Fatalf("%+v", f)
+	}
+	other.Close()
+	s2, err := save.Open(s1.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s2.Close)
+	s2.EnableJournal(jp)
+	r, err := s2.RestoreJournal()
+	if err != nil || r == nil || r.Applied != 0 || len(r.Conflicts) != 1 {
+		t.Fatalf("the edit must be dropped as a conflict: %+v %v", r, err)
+	}
+	if strings.Contains(statsOf(t, &Ops{S: s2}, 403), "Applied") {
 		t.Fatal("a dropped edit must not be written")
 	}
 }
