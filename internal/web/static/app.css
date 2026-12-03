@@ -297,7 +297,19 @@ button.rscard{cursor:pointer}
 button.rscard .rsx{color:var(--fg);font-weight:600}
 button.rscard:not(.rs-fix):not(.rs-ok):hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--panel2))}
 .rscard:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-@media (max-width:720px){.sub.rsstrip{flex-wrap:wrap;overflow-x:visible}}
+/* The category icon rails of Research, Crafting and Skills (#1388): the game's own category icons (static/categories/), a plain one and a selected one for each category. Every button is 56 x 56 whether or not it has a picture
+   and the picture has its size in the markup, so choosing one moves nothing; the caption line under the rail keeps its height when nothing is chosen. The icons are tiles with their own dark frame, so they read the same on every theme; the
+   state is also the border and aria-pressed, never the picture alone. The rail wraps on a phone, so no button is off screen. A category with no picture shows its name as text in a button of the same height. */
+.catrail{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.catrail-items{display:flex;flex-wrap:wrap;gap:6px}
+.catbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:56px;height:56px;margin:0;padding:0;background:transparent;color:var(--fg);border:2px solid transparent;border-radius:var(--r-2);cursor:pointer;font:inherit}
+.catbtn img{display:block;width:48px;height:48px}
+.catbtn:hover:not(.on){border-color:var(--acc)}
+.catbtn.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) calc(14% * var(--k-boost,1)),var(--panel2));box-shadow:inset 0 -2px 0 var(--acc)}
+.catbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.catbtn.cattext{width:auto;min-width:56px;padding:0 12px;background:var(--panel);border-color:var(--line-strong);font-size:var(--t-md);font-weight:500}
+.catbtn.cattext.on{border-color:var(--acc)}
+.catrail-cap{min-height:1.5em;font-size:var(--t-md);font-weight:600;color:var(--fg)}
 @media (forced-colors:active){.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
 th{cursor:pointer;user-select:none}
 th.sa::after{content:" \25B2";font-size:9px}
