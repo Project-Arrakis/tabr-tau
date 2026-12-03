@@ -113,10 +113,10 @@ func (o *Ops) Summary() (any, error) {
 	for id, b := range bal {
 		tiles = append(tiles, map[string]any{"label": "Currency " + strconv.FormatInt(id, 10), "balance": b})
 	}
-	tiles = append(tiles[:1], append([]map[string]any{{"label": "Solari in backpack", "balance": o.solari(p)}}, tiles[1:]...)...)
-	// Processed Ice is the Ice entry of the game's currency table (1.6.0.0) but not a wallet balance: it is an item, counted from the
-	// stacks the character carries (every inventory of the pawn, the way Solari in backpack is counted). Always shown, 0 when there is none.
-	tiles = append(tiles, map[string]any{"label": "Processed Ice carried", "balance": o.processedIce(p)})
+	// Processed Ice is the Ice entry of the game's currency table (1.6.0.0) but not a wallet balance: it is an item, counted from the stacks the character
+	// carries (every inventory of the pawn, the way Solari in backpack is counted). Always shown, 0 when there is none. Both item tiles follow the Solari wallet.
+	items := []map[string]any{{"label": "Solari in backpack", "balance": o.solari(p)}, {"label": "Ice carried", "balance": o.processedIce(p)}}
+	tiles = append(tiles[:1], append(items, tiles[1:]...)...)
 	out["currency"] = tiles
 	return out, nil
 }

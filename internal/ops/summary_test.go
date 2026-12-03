@@ -60,7 +60,7 @@ func TestSummaryReadsTheCharacterFromTheSave(t *testing.T) {
 	want := []struct {
 		label string
 		n     int64
-	}{{"Solari in wallet", 250000}, {"Solari in backpack", 100}, {"House credit in wallet", 0}, {"Processed Ice carried", 4400}}
+	}{{"Solari in wallet", 250000}, {"Solari in backpack", 100}, {"Ice carried", 4400}, {"House credit in wallet", 0}}
 	if len(tiles) != len(want) {
 		t.Fatalf("currency tiles: %v", tiles)
 	}
@@ -107,7 +107,7 @@ func TestSummaryProcessedIceIsZeroWhenThereIsNone(t *testing.T) {
 	}
 	var found bool
 	for _, tile := range r.(map[string]any)["currency"].([]map[string]any) {
-		if tile["label"] == "Processed Ice carried" {
+		if tile["label"] == "Ice carried" {
 			found = true
 			if tile["balance"].(int64) != 0 {
 				t.Fatalf("balance = %v, want 0", tile["balance"])
