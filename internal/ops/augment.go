@@ -24,7 +24,8 @@ func checkAugments(template string, ids []string) error {
 	return augments.Check(template, name, catalog.Category(template), ids)
 }
 
-// unfittedAugment is an augment the game has (an item of the catalog) that no item the editor fits augments to takes, so it cannot be fitted here (#1360).
+// unfittedAugment is an augment the game has (an item of the catalog) that no item the editor fits augments to takes, so it cannot be fitted here (#1360). Since #1399 the shield, power pack and vehicle
+// augments fit the equipment of game 1.6.0.0, so the list is empty for the game's data; it stays so that an augment the game adds later that fits nothing is named, not hidden.
 type unfittedAugment struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -35,8 +36,7 @@ var (
 	unfittedList []unfittedAugment
 )
 
-// unfittedAugments lists the augment items of the catalog that no clothing or weapon the fit data lists takes, by name: the augments of power packs,
-// shields and vehicle parts, whose items the editor does not fit augments to. Their schematics are not augments and are left out. It reads only the
+// unfittedAugments lists the augment items of the catalog that no item the fit data lists takes, by name. Their schematics are not augments and are left out. It reads only the
 // catalog and the fit data, so it never guesses what they fit.
 func unfittedAugments() []unfittedAugment {
 	unfittedOnce.Do(func() {
@@ -110,10 +110,80 @@ func slotKeystonePatterns(template string) []string {
 	return nil
 }
 
+// equipmentKeystones is the names of the keystones that open the augment slots of the equipment of game 1.6.0.0 (Blood and Ice, #1399), as the console's equipmentAugmentProfile names them: the
+// shields and power packs need Crafting_CraftingKeystone_UtilityAugmentSlots11, a vehicle PSU needs both VehicleAugmentSlots9 and VehicleAugmentSlots81. Nil for any other item. The save's own map
+// is read by name, as for clothing and weapons; an id is never assumed: the console's database has them as 211, 222 and 228, but a single-player save that game 1.6.0.0 appended them to holds
+// them as 217 (Utility 11), 215 (Vehicle 9) and 216 (Vehicle 81) (the 2026-12-01 checkpoint).
+func equipmentKeystones(template string) []string {
+	p, ok := augments.EquipmentOf(template)
+	switch {
+	case !ok:
+		return nil
+	case p.Kind == augments.KindVehiclePSU:
+		return []string{"Crafting_CraftingKeystone_VehicleAugmentSlots9", "Crafting_CraftingKeystone_VehicleAugmentSlots81"}
+	}
+	return []string{"Crafting_CraftingKeystone_UtilityAugmentSlots11"}
+}
+
+// requireEquipmentKeystones refuses, in plain words, when the save's keystone map lacks a keystone the equipment's slots need: the save was made before game 1.6.0.0, so the game would not
+// show the slot. The read goes through the edit (m.Query), so it is hashed in the journal and checked again when a queued edit is put back. Only an edit that adds augments asks.
+func requireEquipmentKeystones(m *save.Mut, template string) error {
+	want := equipmentKeystones(template)
+	if want == nil {
+		return nil
+	}
+	rows, err := m.Query(`select name from specialization_keystones_map where name in (`+strings.TrimSuffix(strings.Repeat("?,", len(want)), ",")+`)`, anyList(want)...)
+	if err != nil {
+		return err
+	}
+	have := map[string]bool{}
+	for _, r := range rows {
+		have[fmt.Sprint(r["name"])] = true
+	}
+	var missing []string
+	for _, w := range want {
+		if !have[w] {
+			missing = append(missing, w)
+		}
+	}
+	if len(missing) > 0 {
+		name, _ := catalog.Name(template)
+		return apierr.Newf(apierr.ErrBadArgument, "%s can only take augments in a save that game 1.6.0.0 (the Blood and Ice update) has loaded and saved: this save's keystone list lacks %s. Nothing was changed.", firstNonEmpty(name, template), strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+func anyList(s []string) []any {
+	out := make([]any, len(s))
+	for i, v := range s {
+		out[i] = v
+	}
+	return out
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
 // unlockSlots buys the augment-slot keystones for the kind of item, as the console does so the slots show in game. It only
 // adds missing rows and returns how many.
 func unlockSlots(m *save.Mut, controller int64, template string) (int64, error) {
 	var total int64
+	if names := equipmentKeystones(template); names != nil {
+		for _, n := range names {
+			res, err := m.Exec(`insert or ignore into purchased_specialization_keystones(player_id, keystone_id)
+				select ?, id from specialization_keystones_map where name = ?`, controller, n)
+			if err != nil {
+				return 0, err
+			}
+			c, _ := res.RowsAffected()
+			total += c
+		}
+		return total, nil
+	}
 	for _, pat := range slotKeystonePatterns(template) {
 		res, err := m.Exec(`insert or ignore into purchased_specialization_keystones(player_id, keystone_id)
 			select ?, id from specialization_keystones_map where name like ?`, controller, pat)
@@ -136,6 +206,11 @@ func setAugmentsTx(m *save.Mut, itemID int64, ids []string, grade int) (string, 
 	tmpl := fmt.Sprint(rows[0]["template_id"])
 	if err := checkAugments(tmpl, ids); err != nil {
 		return "", err
+	}
+	if len(ids) > 0 { // removing augments never needs the keystones
+		if err := requireEquipmentKeystones(m, tmpl); err != nil {
+			return "", err
+		}
 	}
 	stats := ""
 	if s, ok := rows[0]["stats"].(string); ok {
@@ -236,6 +311,13 @@ func (o *Ops) AugmentItem(a Args) (any, error) {
 	var unlocked int64
 	label := fmt.Sprintf("set %d augment(s) on item %d (%s)", len(ids), id, tmpl)
 	if _, err := o.S.Mutate(label, func(m *save.Mut) error {
+		// the item must still be in this character's inventory when the edit runs, and when it is put back from the queue: this read is hashed with the edit, so an item that left the
+		// inventory (a PSU fitted into a vehicle) drops the queued edit as a conflict instead of writing to it
+		if own, err := m.Query(`select i.id from items i join inventories v on v.id=i.inventory_id where i.id=? and v.actor_id=?`, id, p.Pawn); err != nil {
+			return err
+		} else if len(own) == 0 {
+			return errors.New("that item is not in the player's inventory")
+		}
 		if _, err := setAugmentsTx(m, id, ids, grade); err != nil {
 			return err
 		}

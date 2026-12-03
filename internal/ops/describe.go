@@ -60,7 +60,18 @@ func giveLineWords(l giveLine, given int64) string {
 				names[i] = id
 			}
 		}
-		detail += fmt.Sprintf(", augments: %s at grade %d", strings.Join(names, ", "), l.grade)
+		raised := false // an augment the game does not make below a grade is written at that grade (#1399): the line says the grade written, not the one asked for
+		for _, id := range l.aug {
+			raised = raised || augments.MinGrade(id) > l.grade
+		}
+		if raised {
+			for i, id := range l.aug {
+				names[i] += fmt.Sprintf(" (grade %d)", max(l.grade, augments.MinGrade(id)))
+			}
+			detail += ", augments: " + strings.Join(names, ", ")
+		} else {
+			detail += fmt.Sprintf(", augments: %s at grade %d", strings.Join(names, ", "), l.grade)
+		}
 	}
 	count := commas(l.qty)
 	if given < l.qty {
