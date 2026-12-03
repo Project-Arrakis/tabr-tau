@@ -1,5 +1,5 @@
-// #1389: the pictures of the item browser. pictureFor(id) reads /item-pictures/map.json once (item id -> texture index, texture name -> index) and answers the URL of the game texture file; an item that is not in the
-// table (no picture) keeps the "No picture" tile; the console palette tiles that are not used show the shared swatches texture; ids and texture names are never put into markup or into a path unchecked.
+// #1389: the pictures of the item browser. pictureFor(id) reads /item-pictures/map.json once (item id -> picture index, picture file name -> index; the names are content hashes, #1438) and answers the URL of the picture file; an item that is not in the
+// table (no picture) keeps the "No picture" tile; the console palette tiles that are not used show the shared swatches texture; ids and table names are never put into markup or into a path unchecked.
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot, closeAll } from './boot.mjs';
@@ -16,10 +16,10 @@ const CAT = [
   { id: 'Badname_1', name: 'Bad texture name', category: 'resources', source: 'Resources' },
   { id: HOSTILE, name: HOSTILE, category: 'resources', source: 'Resources' },
 ];
-// the map as the build writes it: ids -> index, textures -> index
+// the map as scripts/neutral-picture-names.mjs writes it: ids -> index, file names (12 hex digits of the content hash) -> index
 const MAP = {
   ids: { IronBar: 0, Alexin_HeavyArmor_Swatch: 1, Badname_1: 2, constructor: 0 },
-  textures: { T_UI_IconResourceIronBar_D: 0, T_UI_IconTmogItemSwatches_D: 1, '../../app.js': 2 },
+  textures: { 'a1b2c3d4e5f6': 0, '0f1e2d3c4b5a': 1, '../../app.js': 2 },
 };
 const INV = { items: [], inventories: [{ id: 1, inventory_type: 0, max_item_count: 5, max_item_volume: 1000 }], templates: [] };
 async function open(get = {}) {
@@ -35,14 +35,14 @@ test('#1389: a known id shows its game texture, a none id shows the placeholder 
   const ui = await open({ '/item-pictures/map.json': MAP });
   const iron = card(ui, 'IronBar').querySelector('img.ib-img');
   assert.ok(iron, 'the picture of Iron Bar');
-  assert.equal(iron.getAttribute('src'), '/item-pictures/T_UI_IconResourceIronBar_D.png');
+  assert.equal(iron.getAttribute('src'), '/item-pictures/a1b2c3d4e5f6.png');
   assert.equal(iron.getAttribute('loading'), 'lazy');
   assert.equal(iron.getAttribute('alt'), '', 'the name is the text next to the picture, so the picture is decoration (a name as alt text would be read twice)');
   const rifle = card(ui, 'Rifle_1');
   assert.equal(rifle.querySelector('img'), null);
   assert.ok(rifle.querySelector('.ib-pic.ib-nopic'), 'a none item keeps the placeholder tile');
   const swatch = card(ui, 'Alexin_HeavyArmor_Swatch').querySelector('img.ib-img');
-  assert.equal(swatch.getAttribute('src'), '/item-pictures/T_UI_IconTmogItemSwatches_D.png');
+  assert.equal(swatch.getAttribute('src'), '/item-pictures/0f1e2d3c4b5a.png');
 });
 
 test('#1389: the table is asked for once, however often the cards are drawn again', async () => {
@@ -63,9 +63,9 @@ test('#1389: hostile ids and texture names: no markup, no inherited keys, no pat
   assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'the id is text, not markup');
   assert.equal(hostile.querySelector('.ib-id').textContent, HOSTILE);
   assert.equal(card(ui, '__proto__').querySelector('img'), null, '__proto__ is not an own key of the table');
-  assert.equal(card(ui, 'constructor').querySelector('img.ib-img').getAttribute('src'), '/item-pictures/T_UI_IconResourceIronBar_D.png', 'an own key named constructor is an ordinary id');
-  assert.equal(card(ui, 'Badname_1').querySelector('img'), null, 'a texture name that is not T_ and word characters is never put in a path');
-  for (const img of ui.doc.querySelectorAll('#gt-grid img')) assert.match(img.getAttribute('src'), /^\/item-pictures\/T_[A-Za-z0-9_]+\.png$/);
+  assert.equal(card(ui, 'constructor').querySelector('img.ib-img').getAttribute('src'), '/item-pictures/a1b2c3d4e5f6.png', 'an own key named constructor is an ordinary id');
+  assert.equal(card(ui, 'Badname_1').querySelector('img'), null, 'a table name that is not 12 lowercase hex digits is never put in a path');
+  for (const img of ui.doc.querySelectorAll('#gt-grid img')) assert.match(img.getAttribute('src'), /^\/item-pictures\/[0-9a-f]{12}\.png$/);
 });
 
 test('#1389: a table that cannot be read leaves every card with the placeholder tile and breaks nothing', async () => {

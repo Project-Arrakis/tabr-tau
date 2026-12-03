@@ -20,7 +20,7 @@ import (
 	"testing"
 )
 
-// The row pictures of the Research and Crafting lists (#1393): per research key one game texture (the node's rendered picture, the one the Dune Docker console's row picture is), one PNG per texture in static/row-pictures/,
+// The row pictures of the Research and Crafting lists (#1393): per research key one game texture (the node's rendered picture, the one the Dune Docker console's row picture is), one PNG per picture in static/row-pictures/ (named by the first 12 hex digits of its SHA-256, #1438; textures that scale to the same bytes share a file),
 // a map from key to its file (map.json) and a manifest with the provenance of every file and the picture, or the reason for none, of every key (docs/art/row-pictures-manifest.json). These tests need no game: they
 // re-hash every embedded picture (file bytes and decoded pixels) and compare it with the manifest, require that every texture a key names is a listed, existing, embedded file, that a key with no picture has a reason, that the map
 // is exactly what the manifest says, and that the notices and the page agree. The private refresh step re-reads the game's textures and checks game_pixel_sha256; it is not a test.
@@ -59,6 +59,7 @@ type rowPictureManifest struct {
 		DarkPlate   int `json:"dark_plate"`
 		WithNone    int `json:"with_none"`
 		Textures    int `json:"textures"`
+		Files       int `json:"files"`
 		Bytes       int `json:"bytes"`
 		MaxSide     int `json:"max_side"`
 	} `json:"summary"`
@@ -145,7 +146,7 @@ func rowMeanLuminance(t *testing.T, b []byte) float64 {
 
 var (
 	rowSha256Hex  = regexp.MustCompile(`^[0-9a-f]{64}$`)
-	rowTextureRe  = regexp.MustCompile(`^T_[A-Za-z0-9_]+$`) // the page accepts no other file name (rowPicFile in app.js)
+	rowTextureRe  = regexp.MustCompile(`^T_[A-Za-z0-9_]+$`) // a game texture name, as the manifest (not shipped) records it
 	rowGameAssets = regexp.MustCompile(`^(Dune|DLC)/[A-Za-z0-9_/]+/T_[A-Za-z0-9_]+$`)
 )
 
@@ -173,10 +174,11 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 	listed := map[string]bool{}
 	total, dark := 0, 0
 	for name, f := range m.Textures {
-		if !rowTextureRe.MatchString(name) || f.File != name+".png" {
-			t.Errorf("%s: needs a T_ texture name and the file <texture>.png, not %q", name, f.File)
+		if !rowTextureRe.MatchString(name) || f.File != neutralPictureFile(f.FileSHA256) {
+			t.Errorf("%s: needs a T_ texture name in the manifest and the file named by its hash (%s), not %q", name, neutralPictureFile(f.FileSHA256), f.File)
 			continue
 		}
+		again := listed[f.File] // two textures can scale to the same picture and share a file: it is checked for each, counted once
 		listed[f.File] = true
 		if !rowGameAssets.MatchString(f.GameAsset) || !strings.HasSuffix(f.GameAsset, "/"+name) || f.Source == "" || !strings.Contains(f.Source, "game") {
 			t.Errorf("%s: game_asset %q / source %q: needs the texture's path in the game's content (Dune/... or DLC/...) and a game source", name, f.GameAsset, f.Source)
@@ -222,7 +224,9 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 		if len(b) > rowPicMaxFile {
 			t.Errorf("%s is %d bytes: keep the pictures small", f.File, len(b))
 		}
-		total += len(b)
+		if !again {
+			total += len(b)
+		}
 	}
 	if total > rowPicMaxTotal {
 		t.Errorf("the pictures are %d bytes together; keep them under %d", total, rowPicMaxTotal)
@@ -236,8 +240,8 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 	if g := m.Textures["T_UI_IconWpn2HHarkRifle01_T4R_D"]; g.Plate != "light" {
 		t.Errorf("a dark render must sit on the light plate: %+v", g.Plate)
 	}
-	if m.Summary.Textures != len(m.Textures) || m.Summary.Bytes != total || m.Summary.MaxSide != rowPicMaxSide {
-		t.Errorf("summary %+v does not match %d textures / %d bytes", m.Summary, len(m.Textures), total)
+	if m.Summary.Textures != len(m.Textures) || m.Summary.Files != len(listed) || m.Summary.Bytes != total || m.Summary.MaxSide != rowPicMaxSide {
+		t.Errorf("summary %+v does not match %d textures / %d files / %d bytes", m.Summary, len(m.Textures), len(listed), total)
 	}
 	entries, err := fs.ReadDir(static, "static/row-pictures")
 	if err != nil {
@@ -248,8 +252,8 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 			t.Errorf("static/row-pictures/%s is embedded but not listed in the manifest", e.Name())
 		}
 	}
-	if len(entries) != len(m.Textures)+1 {
-		t.Errorf("%d embedded files, %d textures and the map in the manifest", len(entries), len(m.Textures))
+	if len(entries) != len(listed)+1 {
+		t.Errorf("%d embedded files, %d files and the map in the manifest", len(entries), len(listed))
 	}
 }
 
@@ -317,22 +321,27 @@ func TestRowPictureMapIsWhatTheManifestSays(t *testing.T) {
 	if err := json.Unmarshal(b, &mp); err != nil {
 		t.Fatalf("map.json: %v", err)
 	}
-	want := make([]string, 0, len(m.Textures))
-	for n := range m.Textures {
+	// the pictures of the map are the files, by their names without .png, in order
+	plateOf := map[string]string{}
+	for _, f := range m.Textures {
+		plateOf[strings.TrimSuffix(f.File, ".png")] = f.Plate
+	}
+	want := make([]string, 0, len(plateOf))
+	for n := range plateOf {
 		want = append(want, n)
 	}
 	sort.Strings(want)
 	if strings.Join(mp.Textures, ",") != strings.Join(want, ",") {
-		t.Fatalf("map.json lists %d textures, the manifest %d (or in another order)", len(mp.Textures), len(want))
+		t.Fatalf("map.json lists %d pictures, the manifest %d (or in another order)", len(mp.Textures), len(want))
 	}
 	for _, n := range mp.Textures {
-		if !rowTextureRe.MatchString(n) {
-			t.Errorf("texture name %q is not one the page will accept", n)
+		if !neutralPictureStem.MatchString(n) {
+			t.Errorf("picture name %q is not one the page will accept", n)
 		}
 	}
 	var wantDark []int
 	for i, n := range mp.Textures {
-		if m.Textures[n].Plate == "dark" {
+		if plateOf[n] == "dark" {
 			wantDark = append(wantDark, i)
 		}
 	}
@@ -349,8 +358,8 @@ func TestRowPictureMapIsWhatTheManifestSays(t *testing.T) {
 			continue
 		}
 		withPicture++
-		if !ok || i < 0 || i >= len(mp.Textures) || mp.Textures[i] != *e.Texture {
-			t.Errorf("%s: the map and the manifest name different textures (index %d, ok %v)", key, i, ok)
+		if !ok || i < 0 || i >= len(mp.Textures) || mp.Textures[i]+".png" != m.Textures[*e.Texture].File {
+			t.Errorf("%s: the map and the manifest name different pictures (index %d, ok %v)", key, i, ok)
 		}
 	}
 	if len(mp.Keys) != withPicture {
@@ -402,8 +411,8 @@ func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := string(b)
-	if n := strings.Count(page, "'/row-pictures/' + t"); n != 1 || !strings.Contains(page, "/^T_[A-Za-z0-9_]+$/.test(t)") {
-		t.Errorf("app.js builds a /row-pictures/ file name %d times; the one use must come from a texture name of the table and pass the name check", n)
+	if n := strings.Count(page, "'/row-pictures/' + t"); n != 1 || !strings.Contains(page, "/^[0-9a-f]{12}$/.test(t)") {
+		t.Errorf("app.js builds a /row-pictures/ file name %d times; the one use must come from a name of the table and pass the 12 hex digit check", n)
 	}
 	css, err := os.ReadFile("static/app.css")
 	if err != nil {
@@ -415,7 +424,7 @@ func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 		}
 	}
 	if strings.Contains(page, "/row-pictures/${") {
-		t.Error("app.js builds a /row-pictures/ file name from a template: only the table's texture name may make one")
+		t.Error("app.js builds a /row-pictures/ file name from a template: only the table's picture name may make one")
 	}
 }
 
@@ -445,7 +454,7 @@ func TestRowPicturesAreServedFromAFixedList(t *testing.T) {
 	if code, ct, body := get("/row-pictures/map.json"); code != http.StatusOK || ct != "application/json" || !bytes.Equal(body, want) {
 		t.Errorf("map.json: %d %q %d bytes", code, ct, len(body))
 	}
-	for _, bad := range []string{"/row-pictures/nope.png", "/row-pictures/../app.js", "/row-pictures/%2e%2e/app.js", "/row-pictures/", "/row-pictures", "/row-pictures/map.png", "/row-pictures/T_UI_IconWpn2HHarkRifle01_T4_D.webp"} {
+	for _, bad := range []string{"/row-pictures/nope.png", "/row-pictures/../app.js", "/row-pictures/%2e%2e/app.js", "/row-pictures/", "/row-pictures", "/row-pictures/map.png", "/row-pictures/000000000000.webp", "/row-pictures/T_UI_IconWpn2HHarkRifle01_T4R_D.png"} {
 		if code, ct, _ := get(bad); code == http.StatusOK && strings.HasPrefix(ct, "image/") {
 			t.Errorf("%s must not be served as a picture: %d %q", bad, code, ct)
 		}

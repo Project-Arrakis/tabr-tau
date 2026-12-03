@@ -49,7 +49,7 @@ export function assertClean(doc, label) {
       if (n === 'style' && /^(width:\s*\d+(\.\d+)?%;|--h:\s*\d+;|left:\s*\d+(\.\d+)?%;\s*top:\s*\d+(\.\d+)?%;)$/.test(a.value)) continue; // the Landsraad board's measured values (a bar's width, a house symbol's hue, a pin), set through the style object from numbers
       if (n === 'style' && /^--lcc-v:\s*\d+(\.\d+)?%;?$/.test(a.value)) continue; // the Specializations view's bar fill, a number turned into a percentage and set through the style object (#1105)
       if (n === "style" && /^(--lcc-k-crest-[ah]:\s*url\("\/lcc\/art\/factions\/[a-z]+\.webp"\);?\s*)+$/.test(a.value)) continue; // the Command Center crest of a faction: a fixed same-origin picture, set through the style object (#1028)
-      const art = (v) => (/^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes("..")) || /^\/research\/[A-Za-z0-9_]+\.webp$/.test(v) || /^\/categories\/[a-z_]+\.png$/.test(v) || /^\/(?:item|row)-pictures\/T_[A-Za-z0-9_]+\.png$/.test(v); // a bundled picture on the same origin: no host form, no climbing out of the folder; the Water Discipline cards' pictures (#1359) are one flat folder of .webp files, the category rail icons (#1388) one flat folder of .png files
+      const art = (v) => (/^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes("..")) || /^\/research\/[A-Za-z0-9_]+\.webp$/.test(v) || /^\/categories\/[a-z_]+\.png$/.test(v) || /^\/(?:item|row)-pictures\/[0-9a-f]{12}\.png$/.test(v); // a bundled picture on the same origin: no host form, no climbing out of the folder; the Water Discipline cards' pictures (#1359) are one flat folder of .webp files, the category rail icons (#1388) one flat folder of .png files
       if (tag === "img" && n === "src" && !art(a.value)) bad.push(`img with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (tag === "image" && (n === "href" || n === "xlink:href") && !art(a.value)) bad.push(`svg image with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (!(ATTRS.has(n) || n.startsWith('data-'))) bad.push(`unexpected attribute ${n} on <${tag}>`);
@@ -164,7 +164,7 @@ for (const [sub, sel, folder] of PICVIEWS) {
     ui.dom.window.close();
   });
   test(`a hostile picture table draws no picture on ${sub} and leaves the page clean`, async () => {
-    const hostileNames = ['../../app.js', '<img src=x onerror=window.__pwned=1>', '__proto__', 'constructor', 'T_ok/../../x', 'T_x.png"onerror="1', 'https://evil.example/T_x', ''];
+    const hostileNames = ['../../app.js', '<img src=x onerror=window.__pwned=1>', '__proto__', 'constructor', 'T_ok/../../x', 'T_x.png"onerror="1', 'https://evil.example/T_x', 'a1b2c3d4e5f6.png', 'A1B2C3D4E5F6', 'a1b2c3d4e5f', 'a1b2c3d4e5f67', ''];
     let get;
     if (folder === '/item-pictures/') {
       const ids = JSON.parse('{"__proto__": 0, "constructor": 1}'); // own keys named like members of Object.prototype

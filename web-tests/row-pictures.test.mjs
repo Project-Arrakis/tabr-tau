@@ -31,9 +31,9 @@ const crafting = {
     { recipeId: hostile, name: hostile, category: 'Combat', source: 'Known', known: true, limited: false, uses: 0 },
   ],
 };
-const TEX = 'T_UI_IconWpn2HHarkRifle01_T4R_D';
+const TEX = 'a1b2c3d4e5f6';
 const map = {
-  textures: [TEX, '../../etc/passwd', 'a/b', 'T_UI_IconAugmentModDmg_D'],
+  textures: [TEX, '../../etc/passwd', 'a/b', '0f1e2d3c4b5a'],
   dark: [3, 'x', 1.5],
   keys: {
     RCP_HarkAr5_Recipe: 0,
@@ -83,7 +83,7 @@ test('Research: a row shows the game picture left of its name; the name is text,
 test('a pale picture sits on the dark plate, a dark render on the light one; a bad entry in the dark list changes nothing', async () => {
   const ui = await open('research', research);
   const pale = cell(ui, 'Pale glyph');
-  assert.equal(src(pale), '/row-pictures/T_UI_IconAugmentModDmg_D.png');
+  assert.equal(src(pale), '/row-pictures/0f1e2d3c4b5a.png');
   assert.ok(pale.querySelector('.rowpic').classList.contains('rowpic-dark'), 'listed in the table as pale: the dark plate');
   assert.ok(!cell(ui, 'House Karpov 38').querySelector('.rowpic').classList.contains('rowpic-dark'), 'a dark render keeps the light plate');
   const none = await open('research', research, { textures: map.textures, keys: map.keys });
@@ -112,10 +112,10 @@ test('hostile names, keys and table entries never make a picture, a file name or
   assert.equal(src(hk), `/row-pictures/${TEX}.png`, 'the table has that exact key, so it has its picture');
   assert.equal(cell(ui, 'Proto key').querySelector('img'), null, '__proto__ finds nothing');
   assert.equal(cell(ui, 'Constructor key').querySelector('img'), null, 'a key whose entry is not an index finds nothing');
-  assert.equal(cell(ui, 'Bad file name').querySelector('img'), null, 'a texture name that is not T_ and letters, digits and underscores is never a file');
+  assert.equal(cell(ui, 'Bad file name').querySelector('img'), null, 'a table name that is not 12 lowercase hex digits is never a file');
   assert.equal(cell(ui, 'Bad index').querySelector('img'), null, 'an index outside the list is nothing');
   assert.equal(cell(ui, 'Index as text').querySelector('img'), null, 'an index that is text is nothing');
-  assert.ok([...ui.doc.querySelectorAll('#rsout img')].every((im) => /^\/row-pictures\/T_[A-Za-z0-9_]+\.png$/.test(im.getAttribute('src'))), 'every picture is a file of the fixed list');
+  assert.ok([...ui.doc.querySelectorAll('#rsout img')].every((im) => /^\/row-pictures\/[0-9a-f]{12}\.png$/.test(im.getAttribute('src'))), 'every picture is a file of the fixed list');
 });
 
 test('a picture that does not load gives way to the name: a blank slot, never a broken tile', async () => {
