@@ -1475,12 +1475,41 @@ const railFocus = (name, value) => { const b = [...document.querySelectorAll('[d
 // a picture that does not load (the file is missing or blocked) gives way to the name, so the button is never an empty box
 document.addEventListener('error', (e) => {
   const im = e.target;
+  if (im && im.classList && im.classList.contains('rowimg')) { const slot = im.parentNode; im.remove(); if (slot) slot.classList.add('rowpic-none'); return; } // a row picture that does not load leaves a blank slot and the name (#1393)
   if (!im || !im.classList || !im.classList.contains('catic')) return;
   const b = im.closest('button'); if (!b) return;
   b.classList.add('cattext');
   const sp = document.createElement('span'); sp.textContent = b.getAttribute('aria-label') || '';
   im.replaceWith(sp);
 }, true);
+
+// Row pictures (#1393): the Research and Crafting rows show the game's picture of the research entry left of the name, one picture per row, the texture the Dune Docker console's row picture is (the game's rendered picture of the entry). ROWPICS is the table
+// (/row-pictures/map.json, asked for once, when the first row is drawn: textures = the file names, keys = research key -> index of its texture), listed in docs/art/row-pictures-manifest.json. A crafting recipe has the picture of its research key RCP_<recipe id>.
+// The file name comes only from a texture name of that table (T_ and letters, digits, underscores), never from the row, and a key is looked up as an own key only, so a hostile name or key finds no picture: its row shows the name alone, as does a row the table
+// does not list. The name is always text beside the picture, and the picture is decoration (empty alt).
+let ROWPICS = null, rowPicsAsked = false;
+function rowPicsLoad() {
+  if (rowPicsAsked) return;
+  rowPicsAsked = true;
+  fetch('/row-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
+    ROWPICS = m && Array.isArray(m.textures) && m.keys && typeof m.keys == 'object' ? { names: m.textures, keys: m.keys, dark: new Set(Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []) } : { names: [], keys: {}, dark: new Set() };
+    if (RS && $('#rsout')) researchList(); // the rows that were drawn before the table came get their pictures
+    if (CR && $('#crout')) craftingList();
+  });
+}
+const rowPicFile = (names, i) => { const t = Number.isInteger(i) ? names[i] : null; return typeof t == 'string' && /^T_[A-Za-z0-9_]+$/.test(t) ? '/row-pictures/' + t + '.png' : ''; };
+// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate), or null when it has none
+function rowPic(key) {
+  rowPicsLoad();
+  if (!ROWPICS || !Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) return null;
+  const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
+  return src ? { src, dark: ROWPICS.dark.has(i) } : null;
+}
+// the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line.
+function rowName(picKey, name, title, extra) {
+  const p = rowPic(picKey);
+  return html`<span class="rowcell" title="${title}"><span class="rowpic${p ? (p.dark ? ' rowpic-dark' : '') : ' rowpic-none'}" aria-hidden="true">${p ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
+}
 
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
@@ -1665,7 +1694,7 @@ function researchList() {
   const state = (r) => (r.unlocked ? html`<span class="ok">Unlocked</span>` : r.purchased ? html`<span class="warn">Purchased, ${r.unlockKind} missing</span>` : html`<span class="mut">${r.locked ? (r.state == 'ManuallyLocked' ? 'Locked by the game' : 'Locked or unknown state') : 'Not purchased'}</span>`);
   const act = (r) => (r.locked ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="rsl${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}" title="${r.state == 'ManuallyLocked' ? 'The game keeps this entry locked' : 'The editor does not unlock an entry in a state it does not know'}">${r.state == 'ManuallyLocked' ? 'Locked' : 'Locked or unknown state'}</button> <span class="mut" id="rsl${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}">${r.state == 'ManuallyLocked' ? 'The game keeps this entry locked.' : 'The editor leaves an entry in this state alone.'}</span>` : !r.actionable ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}" title="A group marker; unlock its individual entries">Group</button> <span class="mut" id="rsg${String(r.itemKey).replace(/[^A-Za-z0-9_-]/g, '_')}">A group marker; unlock its entries.</span>` : r.unlocked ? '' :
     html`<button class="b sm d-btn primary sm" data-act="rsUnlock" data-key="${r.itemKey}">${r.needsRepair ? 'Repair unlock' : 'Unlock'}</button>`);
-  setHTML($('#rsout'), tbl([{ k: 'name', label: 'Research', f: (r) => html`<span title="${r.itemKey}">${r.name}</span>` }, { k: 'itemKey', label: 'Key', cls: 'mut' }, { k: 'type', label: 'Type' },
+  setHTML($('#rsout'), tbl([{ k: 'name', label: 'Research', f: (r) => rowName(r.itemKey, r.name, r.itemKey) }, { k: 'itemKey', label: 'Key', cls: 'mut' }, { k: 'type', label: 'Type' },
     { k: 'productGroup', label: 'Product group' }, { k: 'state', label: 'State', f: state }], rows.slice(0, LISTMAX), { actions: act, empty: 'No research entry matches.' }));
 }
 function craftingList() {
@@ -1677,7 +1706,7 @@ function craftingList() {
   setHTML($('#crhead'), html`${catRail('data-crcat', [{ value: '', key: 'All Categories', label: `All categories (${nn(CR.length, 'recipe', 'recipes')})` }, ...RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => ({ value: c, key: c, label: `${c} (${nn(CR.filter((r) => r.category == c).length, 'recipe', 'recipes')})` }))], crCat)}
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known} of ${CR.length} known.</span></div>`);
-  setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => html`<span title="${r.recipeId}">${r.name}</span>${r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : ''}` }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
+  setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => rowName('RCP_' + r.recipeId, r.name, r.recipeId, r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : '') }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
     { k: 'category', label: 'Category' }, { k: 'source', label: 'Source' }, { k: 'known', label: 'State', f: (r) => (r.known ? html`<span class="ok">Known</span>` : html`<span class="mut">Not known</span>`) }], rows.slice(0, LISTMAX),
     { actions: (r) => (r.known ? '' : html`<button class="b sm d-btn primary sm" data-act="crUnlock" data-id="${r.recipeId}">Unlock</button>`), empty: 'No recipe matches.' }));
 }

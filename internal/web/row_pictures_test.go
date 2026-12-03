@@ -1,0 +1,434 @@
+package web
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"io/fs"
+	"math"
+	"net/http"
+	"os"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// The row pictures of the Research and Crafting lists (#1393): per research key one game texture (the node's rendered picture, the one the Dune Docker console's row picture is), one PNG per texture in static/row-pictures/,
+// a map from key to its file (map.json) and a manifest with the provenance of every file and the picture, or the reason for none, of every key (docs/art/row-pictures-manifest.json). These tests need no game: they
+// re-hash every embedded picture (file bytes and decoded pixels) and compare it with the manifest, require that every texture a key names is a listed, existing, embedded file, that a key with no picture has a reason, that the map
+// is exactly what the manifest says, and that the notices and the page agree. The private refresh step re-reads the game's textures and checks game_pixel_sha256; it is not a test.
+
+const rowPicturesManifestPath = "../../docs/art/row-pictures-manifest.json"
+
+type rowPictureFile struct {
+	File            string `json:"file"`
+	GameAsset       string `json:"game_asset"`
+	Source          string `json:"source"`
+	Plate           string `json:"plate"`
+	PixelSHA256     string `json:"pixel_sha256"`
+	FileSHA256      string `json:"file_sha256"`
+	GamePixelSHA256 string `json:"game_pixel_sha256"`
+	Size            []int  `json:"size"`
+	ResizedFrom     []int  `json:"resized_from"`
+	Bytes           int    `json:"bytes"`
+}
+
+type rowPictureKey struct {
+	Texture *string `json:"texture"`
+	Reason  string  `json:"reason"`
+	Node    string  `json:"node"`
+	Kind    string  `json:"kind"`
+}
+
+type rowPictureManifest struct {
+	Note          string `json:"note"`
+	HashDef       string `json:"hash_definition"`
+	RuntimeRoot   string `json:"runtimeRoot"`
+	MapFile       string `json:"mapFile"`
+	SourceLicence string `json:"sourceLicence"`
+	Summary       struct {
+		Keys        int `json:"keys"`
+		WithPicture int `json:"with_picture"`
+		DarkPlate   int `json:"dark_plate"`
+		WithNone    int `json:"with_none"`
+		Textures    int `json:"textures"`
+		Bytes       int `json:"bytes"`
+		MaxSide     int `json:"max_side"`
+	} `json:"summary"`
+	Textures map[string]rowPictureFile `json:"textures"`
+	Keys     map[string]rowPictureKey  `json:"keys"`
+}
+
+func readRowPictureManifest(t *testing.T) rowPictureManifest {
+	t.Helper()
+	b, err := os.ReadFile(rowPicturesManifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m rowPictureManifest
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatalf("row-pictures-manifest.json: %v", err)
+	}
+	return m
+}
+
+// The pixel hash of the manifest: sha256 over the width and the height as 4 bytes big-endian each, then the raw 8-bit RGBA pixels (not premultiplied), so a re-encoded file keeps its hash.
+func rowPixelHash(t *testing.T, b []byte) (string, int, int) {
+	t.Helper()
+	img, err := png.Decode(bytes.NewReader(b))
+	if err != nil {
+		t.Fatalf("not a decodable PNG: %v", err)
+	}
+	r := img.Bounds()
+	w, h := r.Dx(), r.Dy()
+	var raw []byte
+	if n, ok := img.(*image.NRGBA); ok && n.Stride == 4*w && r.Min.X == 0 && r.Min.Y == 0 {
+		raw = n.Pix
+	} else { // any other PNG kind: the straight colour of each pixel
+		raw = make([]byte, 0, 4*w*h)
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+				raw = append(raw, c.R, c.G, c.B, c.A)
+			}
+		}
+	}
+	hd := make([]byte, 8)
+	binary.BigEndian.PutUint32(hd[0:4], uint32(w))
+	binary.BigEndian.PutUint32(hd[4:8], uint32(h))
+	sum := sha256.New()
+	sum.Write(hd)
+	sum.Write(raw)
+	return hex.EncodeToString(sum.Sum(nil)), w, h
+}
+
+// The plate behind a picture (docs/art/row-pictures-manifest.json, plate): the alpha-weighted mean relative luminance of the shipped pixels decides, dark plate above rowPlateL. A pale plate (about 0.67) and a dark one
+// (about 0.03) give equal contrast at 0.19, so a white glyph gets the dark plate and a dark render the light one.
+const rowPlateL = 0.19
+
+func rowMeanLuminance(t *testing.T, b []byte) float64 {
+	t.Helper()
+	img, err := png.Decode(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lin := func(c uint8) float64 {
+		v := float64(c) / 255
+		if v <= 0.04045 {
+			return v / 12.92
+		}
+		return math.Pow((v+0.055)/1.055, 2.4)
+	}
+	var num, den float64
+	r := img.Bounds()
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if c.A != 0 {
+				num += float64(c.A) * (0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B))
+				den += float64(c.A)
+			}
+		}
+	}
+	if den == 0 {
+		return 0
+	}
+	return num / den
+}
+
+var (
+	rowSha256Hex  = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	rowTextureRe  = regexp.MustCompile(`^T_[A-Za-z0-9_]+$`) // the page accepts no other file name (rowPicFile in app.js)
+	rowGameAssets = regexp.MustCompile(`^(Dune|DLC)/[A-Za-z0-9_/]+/T_[A-Za-z0-9_]+$`)
+)
+
+const (
+	rowPicMaxSide  = 36
+	rowPicMaxFile  = 16 << 10
+	rowPicMaxTotal = 2 << 20
+)
+
+// Every texture is a listed, embedded, unchanged file with its hashes, a game source and a small size; no embedded file is unlisted.
+func TestRowPicturesMatchTheManifest(t *testing.T) {
+	m := readRowPictureManifest(t)
+	if m.RuntimeRoot != "internal/web/static/row-pictures/" || m.MapFile != "internal/web/static/row-pictures/map.json" {
+		t.Fatalf("runtimeRoot %q, mapFile %q", m.RuntimeRoot, m.MapFile)
+	}
+	if !strings.Contains(m.HashDef, "pixel_sha256") || !strings.Contains(m.SourceLicence, "Funcom") {
+		t.Errorf("the manifest must define its hash and name the owner of the art: %q / %q", m.HashDef, m.SourceLicence)
+	}
+	for _, bad := range []string{"gaming.tools", "companion", "trainer"} {
+		blob, _ := json.Marshal(m.Textures)
+		if strings.Contains(strings.ToLower(string(blob)), bad) {
+			t.Errorf("a texture entry mentions %q: only game textures may be shipped", bad)
+		}
+	}
+	listed := map[string]bool{}
+	total, dark := 0, 0
+	for name, f := range m.Textures {
+		if !rowTextureRe.MatchString(name) || f.File != name+".png" {
+			t.Errorf("%s: needs a T_ texture name and the file <texture>.png, not %q", name, f.File)
+			continue
+		}
+		listed[f.File] = true
+		if !rowGameAssets.MatchString(f.GameAsset) || !strings.HasSuffix(f.GameAsset, "/"+name) || f.Source == "" || !strings.Contains(f.Source, "game") {
+			t.Errorf("%s: game_asset %q / source %q: needs the texture's path in the game's content (Dune/... or DLC/...) and a game source", name, f.GameAsset, f.Source)
+		}
+		for _, h := range []string{f.PixelSHA256, f.FileSHA256, f.GamePixelSHA256} {
+			if !rowSha256Hex.MatchString(h) {
+				t.Errorf("%s: %q is not a SHA-256", name, h)
+			}
+		}
+		b, err := static.ReadFile("static/row-pictures/" + f.File)
+		if err != nil {
+			t.Errorf("%s is in the manifest but not embedded: %v", f.File, err)
+			continue
+		}
+		sum := sha256.Sum256(b)
+		if len(b) != f.Bytes || hex.EncodeToString(sum[:]) != f.FileSHA256 {
+			t.Errorf("%s: %d bytes / file hash %s, manifest says %d / %s", f.File, len(b), hex.EncodeToString(sum[:]), f.Bytes, f.FileSHA256)
+		}
+		ph, w, h := rowPixelHash(t, b)
+		if ph != f.PixelSHA256 {
+			t.Errorf("%s: pixel hash %s, manifest says %s", f.File, ph, f.PixelSHA256)
+		}
+		if len(f.Size) != 2 || f.Size[0] != w || f.Size[1] != h {
+			t.Errorf("%s is %dx%d, manifest says %v", f.File, w, h, f.Size)
+		}
+		if w > rowPicMaxSide || h > rowPicMaxSide || (w != rowPicMaxSide && h != rowPicMaxSide) {
+			t.Errorf("%s is %dx%d: the longest side is %d px", f.File, w, h, rowPicMaxSide)
+		}
+		if f.ResizedFrom != nil && (len(f.ResizedFrom) != 2 || f.ResizedFrom[0] < w || f.ResizedFrom[1] < h) {
+			t.Errorf("%s: resized_from %v is smaller than the file", f.File, f.ResizedFrom)
+		}
+		if f.ResizedFrom == nil && f.PixelSHA256 != f.GamePixelSHA256 {
+			t.Errorf("%s: not resized, so its pixels must be the game texture's pixels", f.File)
+		}
+		if f.Plate != "dark" && f.Plate != "light" {
+			t.Errorf("%s: plate %q, want dark or light", f.File, f.Plate)
+		} else if l := rowMeanLuminance(t, b); math.Abs(l-rowPlateL) > 0.005 && (l > rowPlateL) != (f.Plate == "dark") {
+			t.Errorf("%s: mean luminance %.3f but plate %q (dark plate above %.2f)", f.File, l, f.Plate, rowPlateL)
+		}
+		if f.Plate == "dark" {
+			dark++
+		}
+		if len(b) > rowPicMaxFile {
+			t.Errorf("%s is %d bytes: keep the pictures small", f.File, len(b))
+		}
+		total += len(b)
+	}
+	if total > rowPicMaxTotal {
+		t.Errorf("the pictures are %d bytes together; keep them under %d", total, rowPicMaxTotal)
+	}
+	if m.Summary.DarkPlate != dark || dark < 150 {
+		t.Errorf("summary says %d on the dark plate, counted %d (the white augment glyphs are about 250)", m.Summary.DarkPlate, dark)
+	}
+	if g := m.Textures["T_UI_IconAugmentModDmg_D"]; g.Plate != "dark" {
+		t.Errorf("a white augment glyph must sit on the dark plate: %+v", g.Plate)
+	}
+	if g := m.Textures["T_UI_IconWpn2HHarkRifle01_T4R_D"]; g.Plate != "light" {
+		t.Errorf("a dark render must sit on the light plate: %+v", g.Plate)
+	}
+	if m.Summary.Textures != len(m.Textures) || m.Summary.Bytes != total || m.Summary.MaxSide != rowPicMaxSide {
+		t.Errorf("summary %+v does not match %d textures / %d bytes", m.Summary, len(m.Textures), total)
+	}
+	entries, err := fs.ReadDir(static, "static/row-pictures")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Name() != "map.json" && (!listed[e.Name()] || e.IsDir()) {
+			t.Errorf("static/row-pictures/%s is embedded but not listed in the manifest", e.Name())
+		}
+	}
+	if len(entries) != len(m.Textures)+1 {
+		t.Errorf("%d embedded files, %d textures and the map in the manifest", len(entries), len(m.Textures))
+	}
+}
+
+// Every key names at most one texture and it is a listed file, a key with no picture has a reason, no texture is unused, and the shared water cistern texture is never a picture.
+func TestRowPictureKeysReferenceExistingTextures(t *testing.T) {
+	m := readRowPictureManifest(t)
+	used := map[string]bool{}
+	with, none := 0, 0
+	for key, e := range m.Keys {
+		if key == "" || e.Node == "" || e.Kind == "" {
+			t.Errorf("key %q: needs its game node and kind: %+v", key, e)
+		}
+		if e.Texture == nil {
+			none++
+			if e.Reason == "" {
+				t.Errorf("key %s has no picture and no reason", key)
+			}
+			continue
+		}
+		with++
+		if _, ok := m.Textures[*e.Texture]; !ok {
+			t.Errorf("%s: the texture %s is not a listed file", key, *e.Texture)
+		}
+		used[*e.Texture] = true
+		if *e.Texture == "T_UI_IconPlacChoamWatercisternSmall01I_D" {
+			t.Errorf("%s: the shared water cistern texture is never a picture", key)
+		}
+	}
+	for name := range m.Textures {
+		if !used[name] {
+			t.Errorf("%s is listed but no key uses it", name)
+		}
+	}
+	if m.Summary.Keys != len(m.Keys) || m.Summary.WithPicture != with || m.Summary.WithNone != none {
+		t.Errorf("summary %+v, counted %d keys: %d with a picture, %d with none", m.Summary, len(m.Keys), with, none)
+	}
+	if with < 1100 {
+		t.Errorf("only %d keys have a picture: the table has been emptied", with)
+	}
+	// a few keys the page relies on (a recipe, a building patent and a group)
+	for _, k := range []string{"RCP_HarkAr5_Recipe", "BLD_AmmoContainer_Patent", "DA_GRP_ChromiumBuggy"} {
+		if e, ok := m.Keys[k]; !ok || e.Texture == nil {
+			t.Errorf("%s must have a picture: %+v", k, e)
+		}
+	}
+	if e := m.Keys["RCP_HarkAr5_Recipe"]; e.Texture == nil || *e.Texture != "T_UI_IconWpn2HHarkRifle01_T4R_D" {
+		t.Errorf("RCP_HarkAr5_Recipe: the console's picture for it is the rendered texture T4R, got %+v", e.Texture)
+	}
+}
+
+type rowPictureMap struct {
+	Textures []string       `json:"textures"`
+	Dark     []int          `json:"dark"`
+	Keys     map[string]int `json:"keys"`
+}
+
+// map.json is exactly what the manifest says: the textures in order, and for each key with a picture the index of its texture; a key with no picture is not in it.
+func TestRowPictureMapIsWhatTheManifestSays(t *testing.T) {
+	m := readRowPictureManifest(t)
+	b, err := static.ReadFile("static/row-pictures/map.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mp rowPictureMap
+	if err := json.Unmarshal(b, &mp); err != nil {
+		t.Fatalf("map.json: %v", err)
+	}
+	want := make([]string, 0, len(m.Textures))
+	for n := range m.Textures {
+		want = append(want, n)
+	}
+	sort.Strings(want)
+	if strings.Join(mp.Textures, ",") != strings.Join(want, ",") {
+		t.Fatalf("map.json lists %d textures, the manifest %d (or in another order)", len(mp.Textures), len(want))
+	}
+	for _, n := range mp.Textures {
+		if !rowTextureRe.MatchString(n) {
+			t.Errorf("texture name %q is not one the page will accept", n)
+		}
+	}
+	var wantDark []int
+	for i, n := range mp.Textures {
+		if m.Textures[n].Plate == "dark" {
+			wantDark = append(wantDark, i)
+		}
+	}
+	if fmt.Sprint(mp.Dark) != fmt.Sprint(wantDark) {
+		t.Errorf("map.json dark list %v differs from the manifest's dark plates %v", mp.Dark, wantDark)
+	}
+	withPicture := 0
+	for key, e := range m.Keys {
+		i, ok := mp.Keys[key]
+		if e.Texture == nil {
+			if ok {
+				t.Errorf("%s has no picture in the manifest but is in the map", key)
+			}
+			continue
+		}
+		withPicture++
+		if !ok || i < 0 || i >= len(mp.Textures) || mp.Textures[i] != *e.Texture {
+			t.Errorf("%s: the map and the manifest name different textures (index %d, ok %v)", key, i, ok)
+		}
+	}
+	if len(mp.Keys) != withPicture {
+		t.Errorf("the map has %d keys, the manifest %d with a picture", len(mp.Keys), withPicture)
+	}
+}
+
+// The notices name the folder, the manifest, the owner of the art and the removal on request; the page builds a file name in one place only, from a texture name of the table.
+func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
+	notice, err := os.ReadFile("../../docs/art-notice.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	third, err := os.ReadFile("../notices/THIRD-PARTY-NOTICES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, must := range []string{"internal/web/static/row-pictures/", "row-pictures-manifest.json", "belongs to Funcom", "not covered by this repository's MIT licence", "removed on request"} {
+		if !strings.Contains(string(notice), must) {
+			t.Errorf("docs/art-notice.md does not say %q about the row pictures", must)
+		}
+	}
+	for _, must := range []string{"internal/web/static/row-pictures/", "row-pictures-manifest.json", "Funcom", "removed on request"} {
+		if !strings.Contains(string(third), must) {
+			t.Errorf("THIRD-PARTY-NOTICES.md does not say %q about the row pictures", must)
+		}
+	}
+	b, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(b)
+	if n := strings.Count(page, "'/row-pictures/' + t"); n != 1 || !strings.Contains(page, "/^T_[A-Za-z0-9_]+$/.test(t)") {
+		t.Errorf("app.js builds a /row-pictures/ file name %d times; the one use must come from a texture name of the table and pass the name check", n)
+	}
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, must := range []string{"#rsout td,#crout td{vertical-align:middle}", ".rowpic.rowpic-dark{", ".rowcell{", ".rowpic.rowpic-none{visibility:hidden}"} {
+		if !strings.Contains(string(css), must) {
+			t.Errorf("app.css has no %s rule for the row pictures", must)
+		}
+	}
+	if strings.Contains(page, "/row-pictures/${") {
+		t.Error("app.js builds a /row-pictures/ file name from a template: only the table's texture name may make one")
+	}
+}
+
+// The pictures and the map are served from the fixed list of embedded files with their types; an unknown name, a path out of the folder and another extension are never pictures.
+func TestRowPicturesAreServedFromAFixedList(t *testing.T) {
+	s := newTestServer(t)
+	get := func(path string) (int, string, []byte) {
+		w := do(t, s, "GET", "http://127.0.0.1"+path, loop, nil, nil)
+		return w.Code, w.Header().Get("Content-Type"), w.Body.Bytes()
+	}
+	m := readRowPictureManifest(t)
+	n := 0
+	for name, f := range m.Textures {
+		if n++; n > 40 { // a sample: the whole folder is walked by the asset test
+			break
+		}
+		want, err := static.ReadFile("static/row-pictures/" + f.File)
+		if err != nil {
+			t.Fatal(err)
+		}
+		code, ct, body := get("/row-pictures/" + f.File)
+		if code != http.StatusOK || ct != "image/png" || !bytes.Equal(body, want) {
+			t.Errorf("%s: %d %q %d bytes (manifest %d)", name, code, ct, len(body), f.Bytes)
+		}
+	}
+	want, _ := static.ReadFile("static/row-pictures/map.json")
+	if code, ct, body := get("/row-pictures/map.json"); code != http.StatusOK || ct != "application/json" || !bytes.Equal(body, want) {
+		t.Errorf("map.json: %d %q %d bytes", code, ct, len(body))
+	}
+	for _, bad := range []string{"/row-pictures/nope.png", "/row-pictures/../app.js", "/row-pictures/%2e%2e/app.js", "/row-pictures/", "/row-pictures", "/row-pictures/map.png", "/row-pictures/T_UI_IconWpn2HHarkRifle01_T4_D.webp"} {
+		if code, ct, _ := get(bad); code == http.StatusOK && strings.HasPrefix(ct, "image/") {
+			t.Errorf("%s must not be served as a picture: %d %q", bad, code, ct)
+		}
+	}
+}
