@@ -2,6 +2,7 @@ package ops
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -222,14 +223,44 @@ func TestSetSkillModuleRanksIsAllOrNothing(t *testing.T) {
 			t.Fatalf("%s: the save changed", name)
 		}
 	}
+	// 201 well-formed ids (the length check comes before the id check): the cap itself is what refuses it, and nothing changes
 	tooMany := map[string]any{}
-	for _, m := range skills.All() {
-		tooMany[m.ID] = 0.0
+	for i := 0; i <= maxSkillRanks; i++ {
+		tooMany[fmt.Sprintf("Skills.Perk.Extra%d", i)] = 0.0
 	}
-	tooMany["Skills.Perk.Extra1"] = 0.0
-	if len(tooMany) > maxSkillRanks {
-		if _, err := o.SetSkillModule(Args{"ranks": tooMany}); !errors.Is(err, apierr.ErrBadArgument) {
-			t.Errorf("a batch over the bound is refused: %v", err)
-		}
+	if len(tooMany) != maxSkillRanks+1 {
+		t.Fatalf("the test batch has %d entries", len(tooMany))
+	}
+	_, err := o.SetSkillModule(Args{"ranks": tooMany})
+	if !errors.Is(err, apierr.ErrBadArgument) || !strings.Contains(err.Error(), "1 to 200") {
+		t.Errorf("a batch over the bound is refused by the bound: %v", err)
+	}
+	if digest(t, o, nil, -99) != before {
+		t.Fatal("the over-long batch changed the save")
+	}
+}
+
+// A batch that is affordable as a whole is not refused for the order of its ids: Blindspot (an Ability, sorted first) costs 2 and the unspent points are 0, but BodyShots (a Perk, sorted later)
+// lowered to 0 gives 2 back. The raise waits for the lowering.
+func TestSetSkillModuleRanksChargedMixedBatchDoesNotDependOnIDOrder(t *testing.T) {
+	o := resetSkillOps(t, 0)
+	r, err := o.SetSkillModule(Args{"ranks": map[string]any{"Skills.Ability.Blindspot": 1.0, "Skills.Perk.BodyShots": 0.0}, "charge": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := r.(map[string]any); m["changed"].(int) != 2 || m["unspentBefore"].(int64) != 0 || m["unspentAfter"].(int64) != 0 {
+		t.Fatalf("answer %v", m)
+	}
+	if moduleSpent(t, o, "Skills.Ability.Blindspot").(int64) != 2 || moduleSpent(t, o, "Skills.Perk.BodyShots").(int64) != 0 {
+		t.Error("both modules were set")
+	}
+	// one point short in total is still refused, with nothing changed
+	o = resetSkillOps(t, 0)
+	before := digest(t, o, nil, -99)
+	if _, err := o.SetSkillModule(Args{"ranks": map[string]any{"Skills.Ability.Blindspot": 1.0, "Skills.Perk.BodyShots": 1.0, "Skills.Ability.Hypersprint": 3.0}, "charge": true}); err == nil || !strings.Contains(err.Error(), "not enough unspent skill points") {
+		t.Fatalf("a batch that is short in total is refused: %v", err)
+	}
+	if digest(t, o, nil, -99) != before {
+		t.Fatal("a refused batch changed the save")
 	}
 }

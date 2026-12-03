@@ -175,7 +175,7 @@ func setModuleTx(m *save.Mut, pawn int64, id string, rank int, charge bool) (bef
 	after = int64(points)
 	if charge {
 		if unspent-(after-before) < 0 {
-			return 0, 0, fmt.Errorf("not enough unspent skill points: %s needs %d more than you have", id, after-before-unspent)
+			return 0, 0, fmt.Errorf("%w: %s needs %d more than you have", errUnspentShort, id, after-before-unspent)
 		}
 		if _, err := m.Exec(`update fgl_entities set components=jsonb_set(components,'`+unspentPath+`', ?) where entity_id=?`, unspent-(after-before), ent); err != nil {
 			return 0, 0, err
@@ -188,6 +188,9 @@ func setModuleTx(m *save.Mut, pawn int64, id string, rank int, charge bool) (bef
 	}
 	return before, after, err
 }
+
+// errUnspentShort is the refusal of setModuleTx when a charged raise costs more than the unspent points; nothing was written for that module.
+var errUnspentShort = errors.New("not enough unspent skill points")
 
 // maxSkillRanks bounds the number of modules one batch of ranks may name; the game has 145.
 const maxSkillRanks = 200
@@ -224,7 +227,7 @@ func (o *Ops) SetSkillModule(a Args) (any, error) {
 }
 
 // setSkillRanks is the batch form of SetSkillModule: args ranks (module id -> rank) and charge. Every id must be a module of the catalog and every rank one it has; one that is
-// not refuses the whole request before anything is written. The modules are set in id order inside one edit (setModuleTx for each), and with charge the unspent points must
+// not refuses the whole request before anything is written. The modules are set inside one edit (setModuleTx for each; with charge, raises the unspent points cannot pay yet come after the lowerings), and with charge the unspent points must
 // cover the whole batch, or nothing is changed.
 func (o *Ops) setSkillRanks(a Args) (any, error) {
 	if a.Str("module") != "" {
@@ -264,13 +267,26 @@ func (o *Ops) setSkillRanks(a Args) (any, error) {
 		if err != nil {
 			return err
 		}
-		for _, id := range ids {
-			before, after, err := setModuleTx(m, p.Pawn, id, want[id], charge)
-			if err != nil {
-				return err
+		// A raise that the unspent points cannot pay for yet waits until every other module is set (the lowerings give points back), so a batch that is affordable as a whole is
+		// never refused for the order of its ids. setModuleTx writes nothing for a module it refuses, so deferring one is safe.
+		var later []string
+		for pass := 0; pass < 2; pass++ {
+			todo := ids
+			if pass == 1 {
+				todo = later
 			}
-			if before != after {
-				changed++
+			for _, id := range todo {
+				before, after, err := setModuleTx(m, p.Pawn, id, want[id], charge)
+				if errors.Is(err, errUnspentShort) && pass == 0 {
+					later = append(later, id)
+					continue
+				}
+				if err != nil {
+					return err
+				}
+				if before != after {
+					changed++
+				}
 			}
 		}
 		_, unspentAfter, err = characterLevel(m, p.Pawn)

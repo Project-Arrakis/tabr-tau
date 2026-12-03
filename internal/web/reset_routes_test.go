@@ -65,6 +65,45 @@ func TestResetSkillsRoute(t *testing.T) {
 	}
 }
 
+// The Skills tab (#1418) sends tree, charge and ranks as JSON to the existing skill routes: the nested ranks object and the flags reach the operations, a Max of a tree that the unspent points
+// cannot pay for is a 422 that writes nothing, and a scoped reset counts only its tree.
+func TestSkillRoutesTakeTreeChargeAndRanks(t *testing.T) {
+	s := resetServer(t)
+	// Reset of one tree (Gunnery holds BodyShots, 2 points) with the points given back: the count is the tree's, not the school's or all
+	w := postEdit(t, s, "/api/player/skills/reset", `{"expected":2,"school":"Trooper","tree":0,"charge":true}`)
+	if m := decodeBody(t, w); w.Code != 409 || m["code"] != "conflict" {
+		t.Fatalf("a count of every school is not the tree's count: %d %s", w.Code, w.Body.String())
+	}
+	w = postEdit(t, s, "/api/player/skills/reset", `{"expected":1,"school":"Trooper","tree":0,"charge":true}`)
+	if m := decodeBody(t, w); w.Code != 200 || m["changed"] != float64(1) || m["outcome"] != "written" {
+		t.Fatalf("reset of a tree: %d %s", w.Code, w.Body.String())
+	}
+	// a batch of ranks (Undo's form) with the same charge flag: Hypersprint back to rank 0 gives its 3 points back
+	w = postEdit(t, s, "/api/player/skills/module", `{"ranks":{"Skills.Ability.Hypersprint":0},"charge":true}`)
+	if m := decodeBody(t, w); w.Code != 200 || m["changed"] != float64(1) || m["unspentBefore"] != float64(7) || m["unspentAfter"] != float64(10) {
+		t.Fatalf("a batch of ranks: %d %s", w.Code, w.Body.String())
+	}
+	// the batch's own refusals are 422s
+	for _, body := range []string{`{"ranks":{}}`, `{"ranks":{"Skills.Perk.NoSuchThing":1}}`, `{"ranks":{"Skills.Perk.BodyShots":1},"charge":"yes"}`, `{"module":"Skills.Perk.BodyShots","ranks":{"Skills.Perk.BodyShots":1}}`} {
+		if w := postEdit(t, s, "/api/player/skills/module", body); w.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: %d %s", body, w.Code, w.Body.String())
+		}
+	}
+	// Max of a tree with the points charged is refused when they are short (Gunnery needs far more than 10), with nothing written beyond the two edits above
+	w = postEdit(t, s, "/api/player/skills/max", `{"school":"Trooper","tree":0,"charge":true}`)
+	if m := decodeBody(t, w); w.Code != http.StatusUnprocessableEntity || m["code"] != "bad_argument" {
+		t.Fatalf("a Max the points cannot pay for: %d %s", w.Code, w.Body.String())
+	}
+	// and the same Max of a tree without the charge is allowed, and says which tree
+	w = postEdit(t, s, "/api/player/skills/max", `{"school":"Trooper","tree":0}`)
+	if m := decodeBody(t, w); w.Code != 200 || m["outcome"] != "written" || m["changed"] == float64(0) {
+		t.Fatalf("Max of a tree: %d %s", w.Code, w.Body.String())
+	}
+	if p := s.Save.Pending(); len(p) != 0 {
+		t.Fatalf("nothing is queued with the game closed: %q", p)
+	}
+}
+
 func TestResetSkillsIsQueuedWhileTheGameHoldsTheFile(t *testing.T) {
 	restore := save.ActiveSessionForTests()
 	s := resetServer(t)
