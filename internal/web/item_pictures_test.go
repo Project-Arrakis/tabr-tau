@@ -320,7 +320,7 @@ func TestItemPictureMapMatchesTheManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// the table: ids -> index and textures -> index (numbers only: no texture name is followed by a long string, which a secret scanner would read as a key); the page inverts the second table once
+	// the table: ids -> index and textures -> index (numbers only, so the file is small); the page inverts the second table once
 	var tab struct {
 		IDs      map[string]int `json:"ids"`
 		Textures map[string]int `json:"textures"`
