@@ -13,6 +13,9 @@ var tableRef = regexp.MustCompile(`(?i)\b(?:into|update(?:\s+or\s+\w+)?|from|joi
 func opTables(o opRec) map[string]bool {
 	out := map[string]bool{}
 	for _, st := range o.Stmts {
+		if st.Rd && st.Q == layoutQuery {
+			continue // the layout read of the guard (layoutguard.go) is not what the edit works on
+		}
 		for _, m := range tableRef.FindAllStringSubmatch(st.Q, -1) {
 			out[lowerASCII(m[1])] = true
 		}
@@ -32,6 +35,9 @@ func opValues(o opRec) map[string]bool {
 		}
 	}
 	for _, st := range o.Stmts {
+		if st.Rd && st.Q == layoutQuery {
+			continue // its argument is a table name, which every edit that writes the table shares
+		}
 		for _, a := range st.A {
 			if a.T != "n" {
 				add(a.V)

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/apierr"
@@ -16,8 +17,8 @@ import (
 // table changed in between (a queued edit, the game updated and migrated the save, the editor reopened) finds the hash changed or the layout unknown and does not apply it. A
 // flag set when the save was loaded would not protect that put-back.
 //
-// The guard sits in Mut.Exec because every write of the editor goes through it. Mut.ExecContext, used for the statement a person types in the database console, is not guarded:
-// that person names the columns themselves. A table the save does not have is not refused here (the INSERT fails by itself and the edit is rolled back), and neither is a table that none of the known layouts has (the editor writes only tables of the game's schema; a hand-made table of a test is not one). Only INSERT and REPLACE
+// The guard sits in Mut.Exec because every write of the editor goes through it. Mut.ExecContext, used for the statement a person types in the database console, is not guarded when it is typed: that person names the columns themselves. A kept statement is
+// run again through Mut.Exec when the edit is put back, so a console INSERT that is put back is guarded. A table the save does not have is not refused here (the INSERT fails by itself and the edit is rolled back), and neither is a table that none of the known layouts has (the editor writes only tables of the game's schema; a hand-made table of a test is not one). Only INSERT and REPLACE
 // are guarded (they create rows); an UPDATE or DELETE names the columns it needs and fails on a missing one.
 
 // layoutQuery reads the columns of one table, in order, with their type, whether they are NOT NULL, their default and their place in the key. The rows are what is hashed and
@@ -25,7 +26,7 @@ import (
 const layoutQuery = `select cid, name, type, "notnull", dflt_value, pk from pragma_table_info(?) order by cid`
 
 // insertTables finds the table of an INSERT, INSERT OR ..., or REPLACE statement, at the start of the text or after a semicolon (a script of several statements).
-var insertTables = regexp.MustCompile(`(?is)(?:^|;)\s*(?:insert(?:\s+or\s+\w+)?|replace)\s+into\s+(?:"([^"]+)"|\x60([^\x60]+)\x60|\[([^\]]+)\]|(\w+))`)
+var insertTables = regexp.MustCompile(`(?is)(?:^|;)\s*(?:insert(?:\s+or\s+\w+)?|replace)\s+into\s+(?:(?:"main"|\x60main\x60|\[main\]|main)\s*\.\s*)?(?:"([^"]+)"|\x60([^\x60]+)\x60|\[([^\]]+)\]|(\w+))`)
 
 // knownLayouts holds, for every table of the layouts the editor knows, the hashes of the column lists it has in them (a table has more than one when the layouts differ in it).
 var knownLayouts = sync.OnceValues(func() (map[string]map[string]bool, error) {
@@ -75,6 +76,7 @@ func addKnownLayout(out map[string]map[string]bool, ddl string) error {
 		if err != nil {
 			return err
 		}
+		name = strings.ToLower(name)
 		if out[name] == nil {
 			out[name] = map[string]bool{}
 		}
@@ -86,6 +88,7 @@ func addKnownLayout(out map[string]map[string]bool, ddl string) error {
 // checkLayout reads, inside the edit, the columns of table and refuses the edit unless they are columns the editor knows. It returns the hash of what it read. The read is kept
 // with the edit, once for each table.
 func (m *Mut) checkLayout(table string) (string, error) {
+	table = strings.ToLower(table) // SQLite names are not case-sensitive; the known layouts are kept in lower case
 	if h, ok := m.layoutOK[table]; ok {
 		return h, nil
 	}
