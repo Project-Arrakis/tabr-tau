@@ -246,12 +246,15 @@ async function editInput(t, fn, okMsg, immediate = false) {
 const val = (id) => $('#' + id).value;
 
 // ---------- item names: one catalog, one picker, used by every place that asks for or shows an item
-let CATALOG = null; // { list: [{ id, name, kind, label }], byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic), noAbility: Set(ids of emotes whose ability the game removed) }
+let CATALOG = null; // { list: [{ id, name, kind, label, category, source, requiredDlc, group }], cats: [{ key, label, n }] (the categories with the number of entries in each, by name), byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic), noAbility: Set(ids of emotes whose ability the game removed) }
 let EXTRA_IDS = new Set(); // ids in this save that the catalog lacks
 // An item and its schematic are two catalog entries with one name (the catalog files the schematic under the category "schematics"). The picker row of a
 // schematic says so, so that the two rows are never alike: "Item name" and "Item name (schematic)". Several of one kind with one name carry their template id too.
 const itemKind = (it) => (it.category === 'schematics' ? 'schematic' : 'item');
 const pickerLabel = (name, kind, id, ambiguous) => (kind === 'schematic' ? (ambiguous ? `${name} (schematic, ${id})` : `${name} (schematic)`) : (ambiguous ? `${name} (${id})` : name));
+// A category is filed under its name in lower case; an entry with none is filed under 'other'. Its label is the name in words with a capital for each word (Customizations, Building sets).
+const itemCatKey = (c) => (typeof c === 'string' && c.trim() ? c.trim() : 'other');
+const itemCatLabel = (k) => String(k).replace(/[_-]+/g, ' ').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
 async function loadCatalog(extraIds = []) {
   if (!CATALOG) {
     const items = await api('/api/catalog/items');
@@ -266,16 +269,21 @@ async function loadCatalog(extraIds = []) {
     }
     // A name is ambiguous when several items of the same kind share it, or when it spells another item's id (a typed id must win).
     const ambiguous = (it) => count.get(itemKind(it) + '|' + it.name) > 1 || (idsLower.has(it.name.toLowerCase()) && idsLower.get(it.name.toLowerCase()) !== it.id);
-    const list = items.map((it) => ({ id: it.id, name: it.name, kind: itemKind(it), label: pickerLabel(it.name, itemKind(it), it.id, ambiguous(it)) }));
+    // The browser (#1390) lists an item by its category, source and the DLC it needs, so the entry keeps what the server sent. Text only: shown as text, never as markup.
+    const text = (v) => (typeof v === 'string' ? v : '');
+    const list = items.map((it) => ({ id: it.id, name: it.name, kind: itemKind(it), label: pickerLabel(it.name, itemKind(it), it.id, ambiguous(it)), category: text(it.category), source: text(it.source), requiredDlc: text(it.requiredDlc), group: text(it.group) }));
+    const perCat = new Map();
+    for (const e of list) perCat.set(itemCatKey(e.category), (perCat.get(itemCatKey(e.category)) || 0) + 1);
+    const cats = [...perCat].map(([key, n]) => ({ key, label: itemCatLabel(key), n })).sort((a, b) => a.label.localeCompare(b.label));
     const byLabel = new Map(list.map((e) => [e.label.toLowerCase(), e.id]));
     // a schematic whose name no other entry has is still found by the bare name, as before the rows said what they are
     for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(e.name.toLowerCase())) byLabel.set(e.name.toLowerCase(), e.id);
-    CATALOG = { list, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
+    CATALOG = { list, cats, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
   }
   // ids that exist in this save but not in the catalog stay selectable by their id
-  const extra = extraIds.filter((id) => id && !CATALOG.byId.has(id)).map((id) => ({ id, label: id }));
+  const extra = extraIds.filter((id) => id && !CATALOG.byId.has(id)).map((id) => ({ id, label: id, extra: true }));
   EXTRA_IDS = new Set(extra.map((e) => e.id));
-  return { list: extra.length ? CATALOG.list.concat(extra) : CATALOG.list };
+  return { list: extra.length ? CATALOG.list.concat(extra) : CATALOG.list, cats: CATALOG.cats };
 }
 const itemName = (id) => (CATALOG && CATALOG.byId.get(id)) || id;
 // The name for the queued line and the result of a give: a schematic says so, and an item that also has a schematic says it is the item.
@@ -293,8 +301,9 @@ const itemCell = (id, cold) => html`<span title="${id}${coldTip(cold)}">${itemNa
 // The picker: a text box with a drop-down of in-game names. Each option also carries its template id as its label, so
 // typing either the name or the id finds it; a name, a label or a raw template id are all accepted.
 // wide: the browser's drop-down is as wide as its box, so the box that is to show whole names (and the kind of the row) is made wide; it never exceeds the screen.
-function itemPicker(inputId, cat, placeholder = 'Item name, e.g. Spice Melange', wide = false) {
-  return html`<input id="${inputId}" list="${inputId}-dl" aria-label="${placeholder}" placeholder="${placeholder}" size="34"${wide ? html` class="pick-wide"` : ''}><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist>`;
+// label: the name the box has when it is not its placeholder (Give item calls it "Selected item" and shows that word beside it).
+function itemPicker(inputId, cat, placeholder = 'Item name, e.g. Spice Melange', wide = false, label = '') {
+  return html`<input id="${inputId}" list="${inputId}-dl" aria-label="${label || placeholder}" placeholder="${placeholder}" size="34"${wide ? html` class="pick-wide"` : ''}><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist>`;
 }
 // What the picker holds -> the template id to send. An exact template id always wins; otherwise a shown label.
 // The id of the item typed or picked in an item box, or '' when the text is not an item: a catalog name, a catalog id or an id already in
@@ -310,9 +319,183 @@ function needItem(inputId) {
   const t = pickedItemId(inputId);
   if (!t) {
     const v = val(inputId).trim();
-    throw new Error(v ? `"${v}" is not an item. Type part of its name and choose it from the list.` : 'Pick an item first: type part of its name and choose it from the list.');
+    // Give item has the browser above its box (#1390): its wording says so; the other item boxes only have the list.
+    const browser = inputId === 'gt';
+    throw new Error(v ? `"${v}" is not an item. ${browser ? 'Choose an item above, or type part of its name and choose it from the list.' : 'Type part of its name and choose it from the list.'}` : browser ? 'Pick an item first: choose one above, or type part of its name.' : 'Pick an item first: type part of its name and choose it from the list.');
   }
   return t;
+}
+
+// ---------- the item browser (#1390): a way to choose an item from the whole catalog, drawn above the box that holds the choice
+// The box keeps its id (gt for Give item), so everything that reads it (pickedItemId, needItem, the change handler, showGiveAugments, restoreAugBlocks) is as it was. A click on a card writes
+// the item into that box and sends the same change event typing there does; nothing here writes to the save or asks the server for anything. Plain DOM, drawn again from IB after a redraw of the page.
+const IB_MAX = 120; // cards in the page at once; "Show more" adds this many
+const IB_SAVE = '@save'; // the category of the ids that are in this save and not in the catalog
+const IB = {}; // by the id of the box: { cat, q, view, shown, max, src, pic } (src: the catalog list, pic: a picture hook of its own or null)
+const ibState = (id) => IB[id] || (IB[id] = { cat: '', q: '', view: 'grid', shown: IB_MAX, max: IB_MAX, src: null, pic: null });
+// The picture of an item as a URL, or '' when it has none: the one place the pictures of #1389 come in. None is known yet, so every card shows the "No picture" tile.
+function pictureFor(id) { return ''; }
+const ibPicOf = (st, id) => String((st.pic || pictureFor)(id) || '');
+const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
+const ibCatLabel = (e) => (e.extra ? 'In your save' : itemCatLabel(itemCatKey(e.category)));
+// What a filter looks at: the name, the template id, the category and the source (lower case, made once per entry).
+function ibHay(e) {
+  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).join('\n').toLowerCase();
+  return e.hay;
+}
+function ibList(st) {
+  const q = st.q.trim().toLowerCase();
+  return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && (!q || ibHay(e).includes(q)));
+}
+const ibPic = (url) => (url ? html`<span class="ib-pic"><img class="ib-img" src="${url}" alt="" width="52" height="52" loading="lazy" decoding="async"></span>` : html`<span class="ib-pic ib-nopic" aria-hidden="true"></span>`);
+function ibCard(st, e) {
+  return html`<button type="button" class="ib-card" data-ibpick="${e.id}" aria-pressed="false" tabindex="-1" title="${e.label} - ${e.id}">${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span></span><span class="ib-src">${e.source}</span>${e.requiredDlc ? html`<span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></button>`;
+}
+// The cards and the line that counts them, from the state.
+function ibParts(id) {
+  const st = ibState(id), hits = ibList(st), shown = hits.slice(0, st.shown);
+  const left = hits.length - shown.length;
+  const count = !hits.length ? 'No item matches' : left > 0 ? `Showing ${shown.length} of ${hits.length}` : `${hits.length} item${hits.length === 1 ? '' : 's'}`;
+  // Nothing found: one line inside the panel says what was looked for, where, and how to get items back.
+  const q = st.q.trim(), where = st.cat ? (st.cat === IB_SAVE ? 'In your save' : itemCatLabel(st.cat)) : '';
+  const none = html`<p class="ib-empty" role="note">${q ? `No item matches "${q}"${where ? ` in ${where}` : ''}.` : `No item in ${where || 'the catalog'}.`} ${q && where ? 'Clear the filter or choose All categories.' : q ? 'Clear the filter.' : 'Choose All categories.'}</p>`;
+  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${hits.length ? shown.map((e) => ibCard(st, e)) : none}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show ${Math.min(st.max, left)} more (${left} left)</button>` : ''}`;
+  return { cards, count };
+}
+function ibDraw(id) {
+  const st = ibState(id), g = $('#' + id + '-grid');
+  if (!g || !st.src) return;
+  const p = ibParts(id);
+  setHTML(g, p.cards);
+  g.scrollTop = 0;
+  const c = $('#' + id + '-count');
+  if (c) c.textContent = p.count;
+  ibMark(id);
+}
+// The summary of the chosen item, with its picture, below the grid.
+function ibSummary(st, sel) {
+  const e = sel && st.src ? st.src.list.find((x) => x.id === sel) : null;
+  if (!e) return html`<span class="mut ib-none">No item chosen</span>`;
+  return html`${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span>${e.requiredDlc ? html` <span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></span>`;
+}
+// Marks the card of the chosen item (aria-pressed) and the summary; one card is the one the Tab key reaches (the chosen one, else the first), the arrow keys move between the others.
+function ibMark(id) {
+  const box = document.querySelector('.ibrowser[data-ib="' + id + '"]');
+  if (!box) return;
+  const st = ibState(id), sel = $('#' + id) ? pickedItemId(id) : '';
+  const cards = [...box.querySelectorAll('[data-ibpick]')];
+  let on = null;
+  for (const c of cards) { const is = !!sel && c.dataset.ibpick === sel; c.setAttribute('aria-pressed', is ? 'true' : 'false'); if (is) on = c; }
+  const tab0 = on || cards[0];
+  for (const c of cards) c.tabIndex = c === tab0 ? 0 : -1;
+  const out = $('#' + id + '-sel');
+  if (out) setHTML(out, ibSummary(st, sel));
+}
+// A card was pressed (or Enter was pressed over a filter that names one item): the item goes into the box and the box says it changed, as when the name is typed there.
+function ibPick(id, itemId) {
+  const el = $('#' + id), st = ibState(id);
+  const e = el && st.src ? st.src.list.find((x) => x.id === itemId) : null;
+  if (!e) return;
+  el.value = e.label;
+  if (pickedItemId(id) !== e.id) el.value = e.id;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function itemBrowser(inputId, cat, opts = {}) {
+  const st = ibState(inputId);
+  st.src = cat; st.pic = opts.pictureFor || null; st.max = opts.max || IB_MAX;
+  const extras = cat.list.filter((e) => e.extra).length, total = cat.list.length;
+  if (st.cat && !(st.cat === IB_SAVE ? extras : (cat.cats || []).some((c) => c.key === st.cat))) st.cat = ''; // the category it held is not in this catalog
+  const p = ibParts(inputId);
+  return html`<div class="ibrowser" data-ib="${inputId}">
+    <div class="ib-bar"><label>Category <select id="${inputId}-cat" data-ibcat="${inputId}"><option value="">All categories (${total})</option>${(cat.cats || []).map((c) => html`<option value="${c.key}" ${st.cat === c.key ? 'selected' : ''}>${c.label} (${c.n})</option>`)}${extras ? html`<option value="${IB_SAVE}" ${st.cat === IB_SAVE ? 'selected' : ''}>In your save (${extras})</option>` : ''}</select></label>
+    <label class="ib-find">Filter <input id="${inputId}-q" data-ibq="${inputId}" type="search" value="${st.q}" placeholder="Name, id, category" autocomplete="off" spellcheck="false"></label>
+    <span class="ib-views" role="group" aria-label="View"><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="grid" aria-pressed="${st.view === 'grid' ? 'true' : 'false'}">Grid</button><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="list" aria-pressed="${st.view === 'list' ? 'true' : 'false'}">List</button></span>
+    <span class="ib-count mut" id="${inputId}-count" role="status">${p.count}</span></div>
+    <div class="ib-grid scroll ${st.view === 'list' ? 'ib-list' : 'ib-tiles'}" id="${inputId}-grid" role="group" aria-label="Items">${p.cards}</div>
+    <div class="ib-sel" id="${inputId}-sel" aria-live="polite"></div></div>`;
+}
+// After a redraw of the page: the page was drawn from IB, so the cards are the ones that were showing; the box got back what it held, so the chosen card is marked again. A page the browser reloaded (F5) gets
+// the filter and the category back from the controls (the view snapshot) and the cards are drawn for them.
+function ibSync() {
+  for (const box of document.querySelectorAll('#main .ibrowser')) {
+    const id = box.dataset.ib, st = ibState(id), c = $('#' + id + '-cat'), q = $('#' + id + '-q');
+    if (c && q && st.src && (c.value !== st.cat || q.value !== st.q)) { st.cat = c.value; st.q = q.value; st.shown = st.max; ibDraw(id); } else ibMark(id);
+  }
+}
+// A picture that does not load is a missing picture: the tile takes its place (a broken-image sign is never shown).
+document.addEventListener('error', (e) => {
+  const t = e.target;
+  if (t && t.classList && t.classList.contains('ib-img')) { const p = t.parentElement; t.remove(); if (p) p.classList.add('ib-nopic'); }
+}, true);
+document.addEventListener('input', (e) => {
+  const id = e.target && e.target.dataset && e.target.dataset.ibq;
+  if (!id) return;
+  const st = ibState(id);
+  st.q = e.target.value; st.shown = st.max;
+  ibDraw(id);
+});
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const q = t.dataset && t.dataset.ibq;
+  if (q) { // the filter box: Escape clears it; Enter picks the item that its text names exactly (an id or a name), or the one item left
+    const st = ibState(q);
+    if (e.key === 'Escape' && t.value) { e.preventDefault(); t.value = ''; st.q = ''; st.shown = st.max; ibDraw(q); return; }
+    if (e.key === 'Enter' && !e.isComposing && st.src) {
+      e.preventDefault();
+      const v = t.value.trim(), lower = v.toLowerCase();
+      const exact = st.src.list.find((x) => x.id === v) || st.src.list.find((x) => x.label.toLowerCase() === lower);
+      const hits = exact ? [exact] : ibList(st);
+      if (hits.length === 1) ibPick(q, hits[0].id);
+      else if (hits.length > 1) { const first = document.querySelector('.ibrowser[data-ib="' + q + '"] [data-ibpick]'); if (first) first.focus(); } // several items left: the keys move on to the cards
+    }
+    return;
+  }
+  const c = t.closest('[data-ibpick]');
+  if (!c || !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  const all = [...c.parentElement.querySelectorAll('[data-ibpick]')], i = all.indexOf(c), last = all.length - 1;
+  let n = i;
+  if (e.key === 'ArrowRight') n = i + 1;
+  else if (e.key === 'ArrowLeft') n = i - 1;
+  else if (e.key === 'Home') n = 0;
+  else if (e.key === 'End') n = last;
+  else { // up and down: the card of the next row in the same column (a list has one column); where nothing is laid out, the next card
+    const dir = e.key === 'ArrowDown' ? 1 : -1, laid = all.some((x) => x.offsetTop);
+    n = laid ? i : i + dir;
+    for (let j = i + dir; laid && j >= 0 && j <= last; j += dir) if (all[j].offsetTop !== c.offsetTop && Math.abs(all[j].offsetLeft - c.offsetLeft) < 4) { n = j; break; }
+  }
+  n = Math.max(0, Math.min(last, n));
+  e.preventDefault();
+  if (n !== i) { c.tabIndex = -1; all[n].tabIndex = 0; all[n].focus(); }
+});
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const p = t.closest('[data-ibpick]'), v = t.closest('[data-ibview]'), m = t.closest('[data-ibmore]');
+  const box = (p || v || m) && (p || v || m).closest('.ibrowser');
+  if (!box) return;
+  const id = box.dataset.ib, st = ibState(id);
+  if (p) { if (p.getAttribute('aria-pressed') !== 'true') ibPick(id, p.dataset.ibpick); return; } // the chosen card pressed again changes nothing (the augment slots stay as they are)
+  if (v) {
+    st.view = v.dataset.ibview === 'list' ? 'list' : 'grid';
+    for (const b of box.querySelectorAll('[data-ibview]')) b.setAttribute('aria-pressed', b.dataset.ibview === st.view ? 'true' : 'false');
+    const g = $('#' + id + '-grid');
+    if (g) { g.classList.toggle('ib-list', st.view === 'list'); g.classList.toggle('ib-tiles', st.view !== 'list'); }
+    return;
+  }
+  const g = $('#' + id + '-grid'), before = g ? g.querySelectorAll('[data-ibpick]').length : 0, top = g ? g.scrollTop : 0;
+  st.shown += st.max;
+  ibDraw(id);
+  if (g) { g.scrollTop = top; const next = g.querySelectorAll('[data-ibpick]')[before]; if (next) next.focus({ preventScroll: true }); }
+});
+
+// The queue of Give item as a table (#1390): the item (with its picture slot, from the same hook as the browser), the quantity, the grade and the augments, and a button that takes the line out. The lines are giveQueue as it was
+// and what Give queued items sends is giveQueue unchanged; only the way it is shown differs.
+function giveQueueTable() {
+  const aug = (q) => (q.augments && q.augments.length ? q.augments.map((a) => augName(a)).join(', ') + ' (grade ' + (q.grade || 0) + ')' : '');
+  // The picture slot is drawn only for an item that has a picture (#1389): an empty tile in every row would look like a broken image. The Augments column is drawn only when a line has augments.
+  const anyAug = giveQueue.some((q) => q.augments && q.augments.length);
+  return html`<div class="scroll ib-queue"><table><thead><tr><th>Item</th><th>Quantity</th><th>Grade</th>${anyAug ? html`<th>Augments</th>` : ''}<th><span class="sr">Remove from the queue</span></th></tr></thead><tbody>${giveQueue.map((q, i) => { const pic = String(pictureFor(q.template_id) || ''); return html`<tr><td data-label="Item"><span class="ib-qi">${pic ? ibPic(pic) : ''}<span title="${q.template_id}">${itemKindName(q.template_id)}</span></span></td><td data-label="Quantity">${q.quantity}</td><td data-label="Grade">${q.quality || 0}</td>${anyAug ? html`<td data-label="Augments">${aug(q)}</td>` : ''}<td class="ib-qx"><button class="b sec sm d-btn sm" data-act="queueDel" data-id="${i}" title="Remove from the queue" aria-label="Remove ${itemKindName(q.template_id)} from the queue">×</button></td></tr>`; })}</tbody></table></div>`;
 }
 
 // Augments (#96). The slots are one drop-down each, with the augments that fit the item (from the console's compatibility data) and their
@@ -1096,11 +1279,11 @@ async function playerSection(s) {
       ${tip('augtip', 'Pick what to apply; an augment already on the item keeps its grade, new ones get the grade above. Choose (none) in every slot to remove them all.', html`<button class="b d-btn primary" data-act="augApply" data-id="${augItem.item_id}" aria-describedby="augtip">Apply</button>`)}<button class="b sec d-btn" data-act="augCancel">Cancel</button></div></div>` : '';
     h.push(augCard);
     h.push(html`<div class="card d-panel"><h3 class="d-head">Repair</h3><div class="row">${tip('repairtip', 'Everything you wear, everything in your loadout and everything in your backpack is made as good as new: full durability, with a maximum that repairs wore down restored. Chests and the items of other characters are not touched.', html`<button class="b d-btn primary" data-act="repair" aria-describedby="repairtip">Repair all worn items, loadouts and backpack</button>`)}</div></div>`);
-    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3><div class="row">${itemPicker("gt", cat, undefined, true)}
-    Qty<input id="gq" aria-label="Quantity to give" type="number" value="1" min="1">Grade<select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select><button class="b d-btn primary" data-act="give">Give</button><button class="b sec d-btn" data-act="queueAdd">Add to queue</button></div>
+    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${itemBrowser('gt', cat)}<div class="row ib-give"><label class="ib-u ib-u-sel">Selected item ${itemPicker("gt", cat, 'Pick one above, or type a name or id', true, 'Selected item')}</label>
+    <label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give Item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add Item</button></div>
     <div class="row" id="gaug"></div>
-    ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b>${giveQueue.map((q, i) => html`<span class="tag">${q.quantity} x ${itemKindName(q.template_id)}${q.quality ? ' (grade ' + q.quality + ')' : ''}${q.augments && q.augments.length ? ' + ' + q.augments.map((a) => augName(a)).join(', ') : ''} <button class="b sec sm d-btn sm" data-act="queueDel" data-id="${i}" title="Remove from the queue">x</button></span>`)}<button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
-    ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
+    ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b></div>${giveQueueTable()}<div class="row"><button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
+    ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name: choose a card above, or type it in the Selected item box. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
     ${invCard}`);
   } else if (c == 'carepackage') {
     KITS = await api('/api/kits');
@@ -3612,6 +3795,7 @@ async function render(keepPlace, auto, from, reset) {
   }
   viewApply(place);
   restoreAugBlocks(place);
+  ibSync(); // the chosen card is marked again, and a browser that was reloaded gets its filter back (#1390)
   tmapSync();
   goSync();
   if (tab === 'player' && $('#tdout')) goPlaces(false);
@@ -4197,7 +4381,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   goKeep(t);
-  if (t.id == 'gt') { showGiveAugments(); return; }
+  if (t.dataset && t.dataset.ibcat) { const st = ibState(t.dataset.ibcat); st.cat = t.value; st.shown = st.max; ibDraw(t.dataset.ibcat); return; } // the category of the item browser (#1390)
+  if (t.id == 'gt') { showGiveAugments(); ibMark('gt'); return; }
   if (t.id == 'kitItem') { showGiveAugments('kitItem', 'kitAug', 'ka', 'kag'); return; }
   if (t.id == 'kitFile') { kitImport(t); return; }
   if (t.id == 'baseFile') { baseImportPick(t); return; }
