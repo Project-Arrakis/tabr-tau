@@ -1,6 +1,9 @@
 package ops
 
-import "strings"
+import (
+	"maps"
+	"strings"
+)
 
 // containerGroups are the building types that hold items at a base, in the Dune Docker console's four groups of the Bases >
 // Inventory tab (console BASE_INVENTORY_TYPES, MIT), with the name the build menu shows. The lists are explicit on purpose, so
@@ -11,14 +14,7 @@ var containerGroups = []struct {
 	ID, Label string
 	Types     map[string]string
 }{
-	{"storage", "Storage", map[string]string{
-		"storagecontainer_placeable":           "Storage Container",
-		"mediumstoragecontainer_placeable":     "Medium Storage Container",
-		"developer_storagecontainer_placeable": "Developer Storage Container",
-		"genericcontainer_placeable":           "Chest",
-		"spicesilo_placeable":                  "Small Storage Container",
-		"smallstoragecontainer_placeable":      "Small Storage Container",
-	}},
+	{"storage", "Storage", storageGroupTypes()},
 	{"refining", "Refining", map[string]string{
 		"smallorerefinery_placeable":       "Small Ore Refinery",
 		"mediumorerefinery_placeable":      "Medium Ore Refinery",
@@ -46,6 +42,51 @@ var containerGroups = []struct {
 		"totem_small_placeable":   "Sub-Fief Console",
 		"totem_placeable":         "Advanced Sub-Fief",
 	}},
+}
+
+// typeRestrictedStorage are the six storage boxes new in game 1.6.0.0 (Polar Cap) that take only certain items (the game's DT_ItemTableContainerItems:
+// ammunition, components, medicine, ores and bars, sand and spice, schematics), with the names the Dune Docker console shows. Each is listed in both
+// spellings (#1408): the game's placement data names a box plain ("OreContainer_Placeable") and its tech-tree assets with a C4 ("DA_BLD_C4OreContainer_Placeable"),
+// and no save of ours holds a placed one yet, so which one a single-player save writes is not known; a spelling that never matches is inert.
+// They are in the Storage group so they are read and counted. Give item into one is refused (typedBoxInventory): the editor does not yet know what each takes.
+var typeRestrictedStorage = map[string]string{
+	"ammocontainer_placeable":         "Ammunition Chest",
+	"c4ammocontainer_placeable":       "Ammunition Chest",
+	"componentscontainer_placeable":   "Salvage Locker",
+	"c4componentscontainer_placeable": "Salvage Locker",
+	"medicalcontainer_placeable":      "Medical Storage Bin",
+	"c4medicalcontainer_placeable":    "Medical Storage Bin",
+	"orecontainer_placeable":          "Mineral Vault",
+	"c4orecontainer_placeable":        "Mineral Vault",
+	"sandcontainer_placeable":         "Sand Silo",
+	"c4sandcontainer_placeable":       "Sand Silo",
+	"schematiccontainer_placeable":    "Schematic Archive",
+	"c4schematiccontainer_placeable":  "Schematic Archive",
+}
+
+// storageGroupTypes is the Storage group: the plain storage boxes and the type-restricted ones.
+func storageGroupTypes() map[string]string {
+	t := map[string]string{
+		"storagecontainer_placeable":           "Storage Container",
+		"mediumstoragecontainer_placeable":     "Medium Storage Container",
+		"developer_storagecontainer_placeable": "Developer Storage Container",
+		"genericcontainer_placeable":           "Chest",
+		"spicesilo_placeable":                  "Small Storage Container",
+		"smallstoragecontainer_placeable":      "Small Storage Container",
+	}
+	maps.Copy(t, typeRestrictedStorage)
+	return t
+}
+
+// typedBoxInventory says whether the inventory is that of a type-restricted storage box (typeRestrictedStorage).
+func (o *Ops) typedBoxInventory(inv int64) (bool, error) {
+	r, err := o.S.One(`select p.building_type bt from inventories i join placeables p on p.id=i.actor_id where i.id=?`, inv)
+	if err != nil || r == nil {
+		return false, err
+	}
+	bt, _ := r["bt"].(string)
+	_, typed := typeRestrictedStorage[strings.ToLower(bt)]
+	return typed, nil
 }
 
 // baseContainers lists the containers of the given groups that belong to a base: placeables of one of those building types whose
