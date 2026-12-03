@@ -3,7 +3,6 @@ package ops
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/save"
 )
@@ -66,7 +65,7 @@ type heatColdItem struct {
 // heatColdWrite is what clearHeatColdTx found and did.
 type heatColdWrite struct {
 	Cleared      []heatColdItem // had a value other than zero or false, and was set to zero or false
-	AlreadyClear []heatColdItem // was zero or false already, and was not written
+	AlreadyClear []heatColdItem // was zero or false when read (it is still written, as zero, when anything else is cleared)
 	Missing      []heatColdItem // is not in this save, and was not made
 }
 
@@ -87,7 +86,7 @@ func (o *Ops) ClearHeatCold() (any, error) {
 		var err error
 		w, err = clearHeatColdTx(m, p.Pawn)
 		if err == nil && len(w.Cleared) > 0 {
-			m.Desc = "clear heat and cold (" + w.names(w.Cleared) + ")"
+			m.Desc = "clear heat and cold (all values)" // the write logs every value the save holds, not only the ones that were not clear
 		}
 		return err
 	})
@@ -106,15 +105,6 @@ func (o *Ops) ClearHeatCold() (any, error) {
 		return out
 	}
 	return map[string]any{"ok": true, "cleared": list(w.Cleared, true), "alreadyClear": list(w.AlreadyClear, false), "missing": list(w.Missing, false)}, nil
-}
-
-// names is the labels of items, in the words the write log uses.
-func (heatColdWrite) names(items []heatColdItem) string {
-	l := make([]string, len(items))
-	for i, it := range items {
-		l[i] = it.Field.label
-	}
-	return strings.Join(l, ", ")
 }
 
 // clearHeatColdTx is ClearHeatCold inside the edit m, for the character whose pawn actor is pawn. It reads all six values first and refuses the edit for a value of the wrong type before

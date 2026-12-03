@@ -69,7 +69,7 @@ func TestClearHeatColdWhileTheGameHoldsTheFileIsQueued(t *testing.T) {
 	if got := heatColdOf(t, s.Save.Path); got["cold"] != 17.5 || got["flag"] != int64(1) {
 		t.Fatalf("the file is not touched while the game holds it: %v", got)
 	}
-	if p := s.Save.Pending(); len(p) != 1 || p[0] != "clear heat and cold (cold level (base), cold level, frostbite stacks, heat exhaustion (base), heat exhaustion, sunstroke)" {
+	if p := s.Save.Pending(); len(p) != 1 || p[0] != "clear heat and cold (all values)" {
 		t.Fatalf("the edit waits as one entry: %v", p)
 	}
 }

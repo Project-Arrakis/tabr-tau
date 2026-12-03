@@ -40,7 +40,7 @@ func TestQueryVolatileIsCalledOnlyByTheReviewedFiles(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if strings.Contains(string(b), "QueryVolatile(") && !allowed[rel] {
+		if usesQueryVolatile(string(b)) && !allowed[rel] {
 			t.Errorf("%s calls QueryVolatile: only a value the edit overwrites with a fixed amount may be read that way; review it and add the file to this list", rel)
 		}
 		return nil
@@ -50,5 +50,19 @@ func TestQueryVolatileIsCalledOnlyByTheReviewedFiles(t *testing.T) {
 	}
 	if checked < 100 {
 		t.Fatalf("only %d files were checked: the walk is not seeing the tree", checked)
+	}
+}
+
+// usesQueryVolatile says whether source names the method at all, not only a call of it: a method value (f := m.QueryVolatile; f(...)) reads the same way.
+func usesQueryVolatile(src string) bool { return strings.Contains(src, ".QueryVolatile") }
+
+func TestTheQueryVolatileGuardCatchesAMethodValueToo(t *testing.T) {
+	for _, src := range []string{"rows, err := m.QueryVolatile(q)", "f := m.QueryVolatile\nrows, err := f(q)", "g := (*save.Mut).QueryVolatile"} {
+		if !usesQueryVolatile(src) {
+			t.Errorf("not caught: %q", src)
+		}
+	}
+	if usesQueryVolatile("rows, err := m.Query(q)") {
+		t.Error("an ordinary Query is not a use")
 	}
 }
