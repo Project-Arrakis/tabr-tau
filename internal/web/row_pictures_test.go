@@ -460,3 +460,97 @@ func TestRowPicturesAreServedFromAFixedList(t *testing.T) {
 		}
 	}
 }
+
+// The Building rows of the Research list find their picture (#1483). A research key in a save is BLD_<m_BuildableSet>, the name of the building set (BLD_BloodWaterExtraction_Patent, BLD_Deathstill_Patent, or without the suffix:
+// BLD_ChoamShelterSet), which is not always the name of the building node the picture came from (the table was first keyed by the node: BLD_Choam_PentashieldSurfaceHorizontal_Patent, BLD_DeathStill_Patent, BLD_BasicFabricator_Patent_Patent,
+// BLD_AugmentStation-Placeable_Patent, ...), so 22 of the rows had none. realBuildingResearchKeys is every BLD_ research key of a real single-player save of game 1.6.0.0 (autosave of 2026-12-01: 54 keys); the page looks a key up by its exact name.
+var realBuildingResearchKeys = []string{
+	"BLD_AdvancedSurvivalFabricator_Patent", "BLD_AdvancedVehiclesFabricator_Patent", "BLD_AdvancedWeaponsFabricator_Patent",
+	"BLD_AdvancedWearablesFabricator_Patent", "BLD_AmmoContainer_Patent", "BLD_AugmentStation_Patent", "BLD_BasicContainer_Patent",
+	"BLD_BasicFabricator_Patent", "BLD_BasicLighting_Patent", "BLD_BloodWaterExtractionAdvanced_Patent", "BLD_BloodWaterExtraction_Patent",
+	"BLD_ChoamLevel2Set", "BLD_ChoamPentashieldSurfaceHorizontal_Patent", "BLD_ChoamPentashieldSurfaceVertical_Patent", "BLD_ChoamShelterSet",
+	"BLD_ComponentsContainer_Patent", "BLD_Deathstill_Patent", "BLD_FastRefinery_Patent", "BLD_Fremen_Deathstill_Patent", "BLD_IsotopeGenerator_Patent",
+	"BLD_LargeOreRefinery_Patent", "BLD_LargeSpiceRefinery_Patent", "BLD_LargeWaterCistern_Patent", "BLD_LargeWindTrap_Patent",
+	"BLD_MedicalContainer_Patent", "BLD_MediumChemicalRefinery_Patent", "BLD_MediumOreRefinery_Patent", "BLD_MediumSpiceRefinery_Patent",
+	"BLD_MediumStorageContainer_Patent", "BLD_MediumWaterCistern_Patent", "BLD_OreContainer_Patent", "BLD_PolarFabricator_Patent",
+	"BLD_PowerGenerator_Patent", "BLD_Recycler_Patent", "BLD_RepairStation_Patent", "BLD_SandContainer_Patent", "BLD_SchematicContainer_Patent",
+	"BLD_SmallChemicalRefinery", "BLD_SmallOreRefinery_Patent", "BLD_SmallSpiceRefinery", "BLD_SpiceGenerator_Patent", "BLD_SpiceSilo_Patent",
+	"BLD_StorageContainer_Patent", "BLD_SuperCooler_Patent", "BLD_SurvivalFabricator_Patent", "BLD_Totem_Patent", "BLD_Totem_Small_Patent",
+	"BLD_VehicleFabricator_Patent", "BLD_WaterCistern_Patent", "BLD_WeaponsFabricator_Patent", "BLD_WearablesFabricator_Patent",
+	"BLD_WindTurbineOmni_Patent", "BLD_Windtrap_Patent", "BLD_WindturbineDirectional_Patent",
+}
+
+// The keys of the list above with no row picture yet: the node has no texture of its own that the table may use (the shared water cistern texture is never a picture, and two nodes name no building set, see the manifest), so the rows show the
+// plain slot. They wait for the visible neutral tile (#1483). Each must still have no picture: a key that gains one is taken out of this list.
+var buildingResearchKeysWithNoPicture = map[string]bool{
+	"BLD_BloodWaterExtractionAdvanced_Patent": true,
+	"BLD_BloodWaterExtraction_Patent":         true,
+	"BLD_LargeWaterCistern_Patent":            true,
+	"BLD_MediumWaterCistern_Patent":           true,
+	"BLD_WaterCistern_Patent":                 true,
+	"BLD_Windtrap_Patent":                     true,
+}
+
+// Every Building research key of a real save has a row picture, except the listed ones; and a key whose building set (its "patent") has an item picture and no row picture is on the list, so none is dropped by a mis-spelt key.
+func TestBuildingResearchKeysFindTheirRowPicture(t *testing.T) {
+	var rows rowPictureMap
+	b, err := static.ReadFile("static/row-pictures/map.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, &rows); err != nil {
+		t.Fatal(err)
+	}
+	var items struct {
+		IDs map[string]int `json:"ids"`
+	}
+	b, err = static.ReadFile("static/item-pictures/map.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, &items); err != nil {
+		t.Fatal(err)
+	}
+	if len(realBuildingResearchKeys) != 54 {
+		t.Fatalf("the list has %d keys, the save had 54", len(realBuildingResearchKeys))
+	}
+	seen := map[string]bool{}
+	with := 0
+	for _, k := range realBuildingResearchKeys {
+		if seen[k] || !strings.HasPrefix(k, "BLD_") {
+			t.Errorf("%s: listed twice or not a building key", k)
+		}
+		seen[k] = true
+		_, has := rows.Keys[k]
+		set := strings.TrimPrefix(k, "BLD_")
+		_, patent := items.IDs[set]
+		if _, ok := items.IDs[set+"_Patent"]; ok {
+			patent = true
+		}
+		switch {
+		case has && buildingResearchKeysWithNoPicture[k]:
+			t.Errorf("%s now has a row picture: take it out of buildingResearchKeysWithNoPicture", k)
+		case !has && !buildingResearchKeysWithNoPicture[k] && patent:
+			t.Errorf("%s has no row picture, though its building set has an item picture: re-key the row (the node is named differently from the set)", k)
+		case !has && !buildingResearchKeysWithNoPicture[k]:
+			t.Errorf("%s has no row picture and is not listed as having none", k)
+		}
+		if has {
+			with++
+		}
+	}
+	if with != 48 {
+		t.Errorf("%d of 54 Building research keys have a picture, want 48 (6 listed as having none)", with)
+	}
+	for k := range buildingResearchKeysWithNoPicture {
+		if !seen[k] {
+			t.Errorf("%s is in buildingResearchKeysWithNoPicture but not in the save's list", k)
+		}
+	}
+	// a key spelled with a doubled suffix (BLD_X_Patent_Patent) or the node's chapter wording is a node name, not a save key: none may come back
+	for k := range rows.Keys {
+		if strings.HasPrefix(k, "BLD_") && (strings.HasSuffix(k, "_Patent_Patent") || strings.Contains(k, "-Placeable")) {
+			t.Errorf("%s is a node name, not the key a save has", k)
+		}
+	}
+}
