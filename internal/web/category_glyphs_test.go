@@ -55,7 +55,7 @@ func TestCategoryGlyphsMatchTheArtManifestAndTheNotice(t *testing.T) {
 		t.Fatalf("%d glyph files in the manifest, want 1 (the cube of the Water Discipline tab)", len(files))
 	}
 	f := files[0]
-	if f.File != "T_UI_CatIconPolar_D.png" || f.Key != "tab_water_discipline" || f.GameTexture != "T_UI_CatIconPolar_D" || f.GameFolder == "" || !strings.Contains(f.Source, "installed game") {
+	if f.File != "water-discipline-cube.png" || f.Key != "tab_water_discipline" || f.GameTexture != "T_UI_CatIconPolar_D" || f.GameFolder == "" || !strings.Contains(f.Source, "installed game") {
 		t.Errorf("the entry must name the game texture, its folder in the game, its key and where it was read: %+v", f)
 	}
 	embedded, err := static.ReadFile("static/category-glyphs/" + f.File)
@@ -92,7 +92,7 @@ func TestCategoryGlyphsMatchTheArtManifestAndTheNotice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, must := range []string{"internal/web/static/category-glyphs/T_UI_CatIconPolar_D.png", "Funcom", "removed on request"} {
+	for _, must := range []string{"internal/web/static/category-glyphs/water-discipline-cube.png", "Funcom", "removed on request"} {
 		if !strings.Contains(string(third), must) {
 			t.Errorf("THIRD-PARTY-NOTICES.md does not say %q about the cube glyph", must)
 		}
@@ -101,7 +101,7 @@ func TestCategoryGlyphsMatchTheArtManifestAndTheNotice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(css), "mask:url(category-glyphs/T_UI_CatIconPolar_D.png)") {
+	if !strings.Contains(string(css), "mask:url(category-glyphs/water-discipline-cube.png)") {
 		t.Error("app.css does not show the glyph as a mask")
 	}
 	page, err := os.ReadFile("static/app.js")
@@ -119,11 +119,11 @@ func TestCategoryGlyphIsServedFromAFixedList(t *testing.T) {
 		w := do(t, s, "GET", "http://127.0.0.1"+path, loop, nil, nil)
 		return w.Code, w.Header().Get("Content-Type"), w.Body.Bytes()
 	}
-	want, err := static.ReadFile("static/category-glyphs/T_UI_CatIconPolar_D.png")
+	want, err := static.ReadFile("static/category-glyphs/water-discipline-cube.png")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if code, ct, body := get("/category-glyphs/T_UI_CatIconPolar_D.png"); code != http.StatusOK || ct != "image/png" || !bytes.Equal(body, want) {
+	if code, ct, body := get("/category-glyphs/water-discipline-cube.png"); code != http.StatusOK || ct != "image/png" || !bytes.Equal(body, want) {
 		t.Errorf("the glyph: %d %q %d bytes", code, ct, len(body))
 	}
 	for _, bad := range []string{"/category-glyphs/nope.png", "/category-glyphs/../app.js", "/category-glyphs/%2e%2e/app.js", "/category-glyphs/", "/category-glyphs", "/category-glyphs/T_UI_CatIconPolar_D.webp", "/category-glyphs/t_ui_caticonpolar_d.png"} {
