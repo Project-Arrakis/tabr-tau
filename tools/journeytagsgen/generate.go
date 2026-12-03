@@ -85,7 +85,7 @@ func encode(v any) ([]byte, error) {
 // Options says what to add to the catalog. Nothing already in the catalog is changed.
 type Options struct {
 	Existing       []byte   // the current internal/journey/journey-tags.json
-	Dumps          string   // the folder of PakRead dumpassets output of the client's DA_* assets
+	Dumps          string   // the folder of extraction-tool output of the client's DA_* assets
 	Cards          []string // journey cards to add (or to extend, when the catalog already has them): DA_SQ_*, DA_MQ_*, DA_FQ_*, DA_DLC_* and DA_LDR_*
 	ContractPrefix string   // contracts whose id starts with this and that the catalog lacks are added, e.g. DA_CT_PolarCap_
 }

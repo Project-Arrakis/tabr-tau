@@ -1,6 +1,6 @@
-// coldstatsgen writes internal/catalog/cold.json, the cold stats of the game's gear, from PakRead dumps of two of the game's own data tables.
+// coldstatsgen writes internal/catalog/cold.json, the cold stats of the game's gear, from offline dumps of two of the game's own data tables.
 //
-//	pakread dumpassets '<DT_ClothingColdnessItemTable and DT_ArmorItemTable>'      (the client's assets, one JSON file per package)
+//	<extraction tool> dump '<DT_ClothingColdnessItemTable and DT_ArmorItemTable>'      (the client's assets, one JSON file per package)
 //	go run ./tools/coldstatsgen -clothing <DT_ClothingColdnessItemTable dump> -armor <DT_ArmorItemTable dump> -out internal/catalog/cold.json
 //
 // The same dumps give the same file, byte for byte.

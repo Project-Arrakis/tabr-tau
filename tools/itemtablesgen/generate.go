@@ -18,7 +18,7 @@ import (
 // An id that two DT_BaseItems_* tables list with different values is left out of the file of that value, not guessed (the first two files: ItemSize and MaxStackSize
 // are judged separately). The rule reproduces the files of the 2026-10-24 extraction byte for byte from the dumps of that day.
 //
-// The inputs are the JSON dumps `pakread dumpassets` writes (a one-element array whose first object has "Rows").
+// The inputs are the JSON dumps the extraction step writes (a one-element array whose first object has "Rows").
 
 // Result is what Generate returns: the three files' bytes and the ids it left out.
 type Result struct {

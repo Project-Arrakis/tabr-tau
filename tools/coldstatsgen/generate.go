@@ -15,7 +15,7 @@ import (
 //	mitigation  DT_ArmorItemTable, ArmorStats.ColdDamageMitigationArmor: the share of frostbite damage the piece takes off, shown by the game as "Cryo Mitigation" in
 //	            percent (0.25 is 25 percent). Only rows above 0 are listed: an id that is not there has none.
 //
-// The inputs are the JSON dumps `pakread dumpassets` writes (a one-element array whose first object has "Rows"). A row without the field, or a negative value, is refused,
+// The inputs are the JSON dumps the extraction step writes (a one-element array whose first object has "Rows"). A row without the field, or a negative value, is refused,
 // not guessed.
 
 // Result is what Generate returns: the file's bytes and the counts the summary names.

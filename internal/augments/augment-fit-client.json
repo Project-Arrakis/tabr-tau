@@ -1,5 +1,5 @@
 {
- "source": "The game's own data: DT_BaseItems_Augments, DT_ItemTable_Augments, the DA_AUGMENT_* data assets (ApplicableItems), read with PakRead from the installed client; made by tools/augmentfitgen (#1360)",
+ "source": "The game's own data: DT_BaseItems_Augments, DT_ItemTable_Augments, the DA_AUGMENT_* data assets (ApplicableItems), read with an offline extraction tool from the installed client; made by tools/augmentfitgen (#1360)",
  "build": "Steam build 26983797 (game 1.6.0.0)",
  "matchRule": "An augment is compatible when any item tag equals an augment tag or sits below it.",
  "augments": {

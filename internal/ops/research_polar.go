@@ -5,7 +5,7 @@ import "sort"
 // The Water Discipline tab of game 1.6.0.0's Research screen, and the research entries the word rules of researchCategory and researchProductGroup get wrong (#1342, named in #1351).
 //
 // The 1.6.0.0 Research screen has a new tab, Water Discipline (one icon between Vehicles and Augments), with the sections Water Discipline, Combat, Construction, Exploration and Vehicles. The game's
-// tech-tree nodes (Content/Dune/Systems/TechKnowledge/Data/TechTreeNodes, read from Steam build 26983797 with the trainer's `pakread dumpassets`,
+// tech-tree nodes (Content/Dune/Systems/TechKnowledge/Data/TechTreeNodes, read from Steam build 26983797 with an offline extraction tool,
 // read-only) sit in a folder per category and, below it, a folder per tier. No node property names a tab, and the category table
 // (SDT_TechTreeCategories) is an empty schema table in the pak, so the tab's membership is not data the editor can read. The rule below is the one that
 // gives the 40 cards of the tab as the game shows them, 2 Water Discipline, 2 Combat, 11 Construction, 2 Exploration and 23 Vehicles (a group node is one card,
@@ -95,7 +95,7 @@ var gameResearch = map[string]researchNode{
 }
 
 // The stacks of the tab (#1352): a group node is one card of the game's tab and its member recipes are the stack on it, so the page draws the group and not its members.
-// The members are the recipes the group node lists (m_GroupNodes in the pak, read from the same build as the table above); the save lists a member as an entry of its own, which is why
+// The members are the recipes the group node lists (m_GroupNodes in the game's package files, read from the same build as the table above); the save lists a member as an entry of its own, which is why
 // the page needs to know them to count cards. The table is display data only: it decides no write (a group still has nothing of its own to unlock, and every member is bought through its own key).
 var researchStacks = map[string][]string{
 	"DA_GRP_ChromiumBuggy":                  {"RCP_BuggyChassis_7_Recipe", "RCP_BuggyEngine_7_Recipe", "RCP_BuggyHullBack_7_Recipe", "RCP_BuggyHullBackExtra_7_Recipe", "RCP_BuggyHullFront_7_Recipe", "RCP_BuggyLocomotion_7_Recipe"},

@@ -1,8 +1,8 @@
 // emoteabilitygen writes internal/catalog/emote_no_ability.json, the emote items of the game whose ability is gone, from two things read off the installed client:
 // the emote item table and the list of the client's packages.
 //
-//	pakread dumpassets 'DT_ItemTableEmotes'      (Dune/Systems/Items/DT_ItemTableEmotes: one JSON file)
-//	pakread list GA_ > ability-packages.txt      (the client's file list, one path per line; only the ability packages are needed)
+//	<extraction tool> dump 'DT_ItemTableEmotes'      (Dune/Systems/Items/DT_ItemTableEmotes: one JSON file)
+//	<extraction tool> list GA_ > ability-packages.txt      (the client's file list, one path per line; only the ability packages are needed)
 //	go run ./tools/emoteabilitygen -table <DT_ItemTableEmotes dump> -paths ability-packages.txt -out internal/catalog/emote_no_ability.json
 //
 // The same inputs give the same file, byte for byte.
@@ -16,7 +16,7 @@ import (
 
 func main() {
 	table := flag.String("table", "", "the DT_ItemTableEmotes dump (Dune/Systems/Items)")
-	paths := flag.String("paths", "", "the client's package list: one path per line, as `pakread list GA_` writes it")
+	paths := flag.String("paths", "", "the client's package list: one path per line, as the extraction step writes its GA_ list")
 	out := flag.String("out", "internal/catalog/emote_no_ability.json", "where to write the file")
 	flag.Parse()
 	if *table == "" || *paths == "" {
