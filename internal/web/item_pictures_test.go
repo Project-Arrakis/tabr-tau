@@ -18,7 +18,7 @@ import (
 	"testing"
 )
 
-// The item pictures (#1389): one PNG per game texture in static/item-pictures/, a map from item id to file (map.json) and a manifest with one entry per catalog item
+// The item pictures (#1389): one PNG per picture in static/item-pictures/ (named by the first 12 hex digits of its SHA-256, #1438; textures that scale to the same bytes share a file), a map from item id to file (map.json) and a manifest with one entry per catalog item
 // (docs/art/item-pictures-manifest.json). These tests need no game: they re-hash every embedded picture and compare it with the manifest, require that every catalog
 // item has a picture entry or a listed reason for having none, that no generic or placeholder texture stands in for a picture, and that none of the console's palette
 // tiles (CC BY-NC-SA 4.0, generated images, not game textures) is shipped. The private refresh step re-reads the game's textures and checks game_pixel_sha256; it is not a test.
@@ -50,6 +50,7 @@ type itemPictureManifest struct {
 		Items    int            `json:"items"`
 		BySource map[string]int `json:"by_source"`
 		Textures int            `json:"textures"`
+		Files    int            `json:"files"`
 		Bytes    int            `json:"bytes"`
 	} `json:"summary"`
 	Items map[string]itemPictureEntry `json:"items"`
@@ -149,14 +150,14 @@ func TestItemPicturesEveryCatalogItemHasAPictureOrAReason(t *testing.T) {
 		}
 		switch e.Source {
 		case "extracted":
-			if !strings.HasPrefix(e.Texture, "T_") || e.File != e.Texture+".png" || genericItemTextures[e.Texture] || neverAPicture[e.Texture] {
-				t.Errorf("%s: an extracted picture must be the item's own game texture file, not a generic or placeholder texture: texture %q file %q", id, e.Texture, e.File)
+			if !strings.HasPrefix(e.Texture, "T_") || e.File != neutralPictureFile(e.FileSHA256) || genericItemTextures[e.Texture] || neverAPicture[e.Texture] {
+				t.Errorf("%s: an extracted picture must be the item's own game texture, in the file named by its hash, not a generic or placeholder texture: texture %q file %q", id, e.Texture, e.File)
 			}
 			if e.RowTexture != "" && e.RowTexture != e.Texture && strings.TrimSpace(e.Reason) == "" {
 				t.Errorf("%s: the picture is %s but the item row names %s, and no reason says why", id, e.Texture, e.RowTexture)
 			}
 		case "generic-fallback":
-			if !genericItemTextures[e.Texture] || e.File != e.Texture+".png" || strings.TrimSpace(e.Reason) == "" {
+			if !genericItemTextures[e.Texture] || e.File != neutralPictureFile(e.FileSHA256) || strings.TrimSpace(e.Reason) == "" {
 				t.Errorf("%s: a generic-fallback must name one of the shared generic game textures and say why: texture %q reason %q", id, e.Texture, e.Reason)
 			}
 		case "no-picture":
@@ -186,14 +187,16 @@ func TestItemPicturesEveryCatalogItemHasAPictureOrAReason(t *testing.T) {
 	// the summary is the list
 	by := map[string]int{}
 	files := map[string]bool{}
+	textures := map[string]bool{}
 	for _, e := range m.Items {
 		by[e.Source]++
 		if e.File != "" {
 			files[e.File] = true
+			textures[e.Texture] = true
 		}
 	}
-	if m.Summary.Items != len(m.Items) || m.Summary.Textures != len(files) || len(m.Summary.BySource) != len(by) {
-		t.Errorf("summary says %d items / %d textures / %v, the entries say %d / %d / %v", m.Summary.Items, m.Summary.Textures, m.Summary.BySource, len(m.Items), len(files), by)
+	if m.Summary.Items != len(m.Items) || m.Summary.Textures != len(textures) || m.Summary.Files != len(files) || len(m.Summary.BySource) != len(by) {
+		t.Errorf("summary says %d items / %d textures / %d files / %v, the entries say %d / %d / %d / %v", m.Summary.Items, m.Summary.Textures, m.Summary.Files, m.Summary.BySource, len(m.Items), len(textures), len(files), by)
 	}
 	for k, n := range by {
 		if m.Summary.BySource[k] != n {
@@ -226,8 +229,8 @@ func TestItemPicturesShipNoNcSaTile(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if e.Name() != "map.json" && !(strings.HasPrefix(e.Name(), "T_") && strings.HasSuffix(e.Name(), ".png")) {
-			t.Errorf("static/item-pictures/%s: only game texture files (T_*.png) and map.json belong in this folder", e.Name())
+		if e.Name() != "map.json" && !neutralPictureName.MatchString(e.Name()) {
+			t.Errorf("static/item-pictures/%s: only picture files named by their content hash (12 hex digits, .png) and map.json belong in this folder", e.Name())
 		}
 	}
 }
@@ -247,7 +250,7 @@ func TestItemPicturesAreTheRecordedFiles(t *testing.T) {
 			continue
 		}
 		if first, ok := seen[e.File]; ok { // the items that share a texture record the same file facts
-			if first.PixelSHA256 != e.PixelSHA256 || first.FileSHA256 != e.FileSHA256 || first.GamePixelSHA256 != e.GamePixelSHA256 || first.Verdict != e.Verdict || first.Texture != e.Texture {
+			if first.PixelSHA256 != e.PixelSHA256 || first.FileSHA256 != e.FileSHA256 || first.Verdict != e.Verdict { // two textures can scale to the same picture, so the game pixel hash and the texture may differ
 				t.Errorf("%s: records other facts for %s than %s does", id, e.File, first.ID)
 			}
 			continue
@@ -260,6 +263,9 @@ func TestItemPicturesAreTheRecordedFiles(t *testing.T) {
 		}
 		total += len(b)
 		sum := sha256.Sum256(b)
+		if e.File != neutralPictureFile(hex.EncodeToString(sum[:])) {
+			t.Errorf("%s: %s is not named by its content: want %s", id, e.File, neutralPictureFile(hex.EncodeToString(sum[:])))
+		}
 		if hex.EncodeToString(sum[:]) != e.FileSHA256 {
 			t.Errorf("%s: the bytes of %s hash to %s, the manifest says %s", id, e.File, hex.EncodeToString(sum[:]), e.FileSHA256)
 		}
@@ -438,7 +444,7 @@ func TestItemPicturesAreServedFromAFixedList(t *testing.T) {
 	if code != http.StatusOK || ct != "application/json" || !json.Valid(body) {
 		t.Errorf("map.json: %d %q", code, ct)
 	}
-	for _, bad := range []string{"/item-pictures/nope.png", "/item-pictures/../app.js", "/item-pictures/%2e%2e/app.js", "/item-pictures/", "/item-pictures", "/item-pictures/T_UI_IconTmogItemVariant_D.webp", "/item-pictures/Alexin_HeavyArmor_Swatch.png"} {
+	for _, bad := range []string{"/item-pictures/nope.png", "/item-pictures/../app.js", "/item-pictures/%2e%2e/app.js", "/item-pictures/", "/item-pictures", "/item-pictures/000000000000.webp", "/item-pictures/T_UI_IconTmogItemVariant_D.png", "/item-pictures/Alexin_HeavyArmor_Swatch.png"} {
 		if code, ct, _ := get(bad); code == http.StatusOK && strings.HasPrefix(ct, "image/") {
 			t.Errorf("%s must not be served as a picture: %d %q", bad, code, ct)
 		}
