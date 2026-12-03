@@ -1058,8 +1058,7 @@ async function playerSection(s) {
     const a = P.actor || {}, j = P.journey || {};
     h.push(html`<div class="card d-panel"><h3>${P.name}</h3><div class="grid">${kv('Solari in backpack', P.solari.toLocaleString())}${kv('Position', `${fix(a.x)}, ${fix(a.y)}, ${fix(a.z)}`)}${kv('Journey', `${(j.done || 0).toLocaleString()} of ${(j.total || 0).toLocaleString()} nodes done`)}</div></div>
     <div class="card d-panel"><h3 class="d-head">Money</h3><div class="row"><b>Solari in backpack</b><input id="solari" aria-label="Solari to add or remove" type="number" value="10000">${tip('solaritip', 'A negative number removes. These are the Solari stacks in your backpack.', html`<button class="b d-btn primary" data-act="solari" aria-describedby="solaritip">Add or remove</button>`)}</div>
-    <div class="row"><b>Give to a wallet</b><select id="curSel" aria-label="Wallet currency"><option value="0">Solari in wallet</option><option value="1">House credit in wallet</option></select><input id="curAmt" aria-label="Amount to give to the wallet" type="number" value="100" min="1">${tip('wallettip', 'A wallet balance, kept apart from the Solari stacks in your backpack.', html`<button class="b d-btn primary" data-act="currency" aria-describedby="wallettip">Give</button>`)}</div>
-    <div class="row"><b title="Blood Marks (item HalloweenCoin): the currency of the Scourge event">Blood Marks in backpack</b><b id="bmHave">${Number(P.bloodMarks || 0).toLocaleString()}</b><input id="bmAmt" type="number" value="100" min="1" max="${P.bloodMarksMax || 50000}" aria-label="Blood Marks to give">${tip('bmtip', 'The currency of the Scourge event (item HalloweenCoin). It is added to the stack in your backpack, and to a new stack when it does not fit; as much as fits is given.', html`<button class="b d-btn primary" data-act="bloodMarks" aria-describedby="bmtip">Give Blood Marks</button>`)}</div></div>
+    <div class="row"><b>Give currency</b><select id="curSel" aria-label="Currency to give"><option value="0">Solari</option><option value="1">House credit</option><option value="ice">Ice</option></select><input id="curAmt" aria-label="Amount to give" type="number" value="100" min="1">${tip('wallettip', 'Solari and House credit are wallet balances, kept apart from the Solari stacks in your backpack. Ice is not a wallet: it is given as Processed Ice items in your backpack, as many as fit.', html`<button class="b d-btn primary" data-act="currency" aria-describedby="wallettip">Give</button>`)}</div></div>
     <div class="card d-panel"><h3 class="d-head">Quick rewards</h3><div class="row"><b>Give XP</b><input id="xpAmt" aria-label="XP to give" type="number" value="1000" min="1">${tip('xptip', 'Raises the level as the XP grows and adds one skill point per level gained; stops at level 200.', html`<button class="b d-btn primary" data-act="xp" aria-describedby="xptip">Give</button>`)}</div><div class="row"><b>Give Intel</b><input id="intelAmt" aria-label="Intel to give" type="number" value="100" min="1">${tip('inteltip', 'Adds Intel for the research tree, never past 2,779.', html`<button class="b d-btn primary" data-act="intel" aria-describedby="inteltip">Give</button>`)}</div></div>
     ${await fillCard()}
     ${levelResetCard()}`);
@@ -3669,9 +3668,21 @@ const A = {
     try { await status(); } catch (e) { /* the poll reports a lost connection */ }
   }, null, true, true),
   solari: () => act(() => api('/api/player/solari', { amount: +val('solari') }), 'Solari updated'),
-  bloodMarks: () => act(async () => { const r = await api('/api/player/blood-marks', { amount: +val('bmAmt') }); giveToast(r, 'Blood Marks', `Gave ${Number(r.given).toLocaleString()} Blood Marks (${Number(r.before).toLocaleString()} → ${Number(r.after).toLocaleString()})`); }, null),
   xp: () => act(async () => { const r = await api('/api/player/xp', { amount: +val('xpAmt') }); toast(r.applied ? `XP ${Number(r.before).toLocaleString()} → ${Number(r.after).toLocaleString()}, level ${r.levelBefore} → ${r.levelAfter}` + (r.skillPointsGained ? `, +${r.skillPointsGained} skill points` : '') + (r.capped ? ' (stopped at level 200)' : '') + NOT_SAVED : 'Already at the last level (200).'); }, null),
-  currency: () => act(async () => { const r = await api('/api/player/currency', { currency: +val('curSel'), amount: +val('curAmt') }); toast(`${r.currency == 0 ? 'Solari in wallet' : 'House credit in wallet'} ${Number(r.before).toLocaleString()} → ${Number(r.after).toLocaleString()}` + NOT_SAVED); }, null),
+  // One drop-down gives three currencies. Solari and House credit are the wallet balances (/api/player/currency, 0 and 1). Ice is not a wallet: it is the item ProcessedIce, given by the
+  // ordinary give request (/api/player/give), so it has the stack split, the slot and volume checks and the "as much as fits" answer of Give item. Any other value of the box is not sent.
+  currency: () => act(async () => {
+    const which = val('curSel'), amount = +val('curAmt'), n = (v) => Number(v).toLocaleString();
+    if (which === 'ice') {
+      const r = await api('/api/player/give', { template_id: 'ProcessedIce', quantity: amount });
+      giveToast(r, 'Ice', `Gave ${n(r.given)} Ice`);
+      return;
+    }
+    const names = { 0: 'Solari in wallet', 1: 'House credit in wallet' };
+    if (which !== '0' && which !== '1') throw new Error('Pick Solari, House credit or Ice.');
+    const r = await api('/api/player/currency', { currency: +which, amount });
+    toast(`${names[r.currency] || 'Wallet'} ${n(r.before)} → ${n(r.after)}` + NOT_SAVED);
+  }, null),
   intel: () => act(async () => { const r = await api('/api/player/intel', { amount: +val('intelAmt') }); toast(r.applied ? `Intel ${Number(r.before).toLocaleString()} → ${Number(r.after).toLocaleString()}` + (r.capped ? ' (capped at 2,779)' : '') + NOT_SAVED : 'Intel is already at the cap (2,779).'); }, null),
   teleport: () => act(async () => { const body = { x: +val('tx'), y: +val('ty'), z: +val('tz') }; if (val('tdyaw') !== '') body.yaw = +val('tdyaw'); const pick = GO.pick === null ? null : TD[GO.pick]; if (pick && pick.map) body.map = pick.map; else if (val('tmap') !== '') body.map = val('tmap'); const r = await api('/api/player/teleport', body); goClear(); toast(r.message || ('Teleport set' + NOT_SAVED), r.warn ? 'part' : false, 15000); return r; }, null),
   augEdit: (d) => act(async () => { const r = await api('/api/items/augment-options', { item_id: +d.id }); r.options.forEach((o) => AUG_NAMES.set(o.id, o.name)); augItem = { ...r, item_id: +d.id }; render('scroll'); }, null, false),

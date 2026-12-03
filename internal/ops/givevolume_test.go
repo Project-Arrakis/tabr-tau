@@ -189,10 +189,3 @@ func TestAQueuedGiveSeesTheVolumeTheEarlierLinesTook(t *testing.T) {
 		t.Fatalf("%v", lines)
 	}
 }
-
-func TestBloodMarksTakeNoVolume(t *testing.T) {
-	o := &Ops{S: testsave.PlayerWithSQL(t, `update inventories set max_item_volume=0.5 where id=1; delete from items where inventory_id=1;`)}
-	if _, err := o.GiveBloodMarks(Args{"amount": 100.0}); err != nil {
-		t.Fatalf("blood marks have volume 0 in the game's tables: %v", err)
-	}
-}
