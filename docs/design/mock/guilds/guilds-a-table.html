@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>Guilds page mock, variant A: table-like list (sample data)</title>
+<!-- Design mock for tau #1423 (refs #1423). Docs only: static page, inline CSS and script, invented sample data, no network request, no external font, no picture.
+     Query: ?theme=dark|light, ?state=guild|large|sparse|count|none, ?bare=1 (hide the mock strip), ?q=text, ?rank=leader|officer|member|nr, ?status=on|off|unk, ?sort=rank|name|status|seen|fac. -->
+<style>
+:root{color-scheme:dark;
+  --c-ground:#1c1b1a;--c-panel:#282726;--c-raised:#343331;--c-sunken:#151313;--c-rule:#9a866f;--c-hair:#4a3d34;--c-bronze:#a98b63;--c-stitch:#6b5c4e;
+  --c-text:#e8dcc8;--c-dim:#c9b79c;--c-on-spice:#0c1830;--c-spice:#7bb6ff;--c-fill:#2a5cab;--c-on-fill:#f8f2e6;--c-rust:#e8883f;--c-gold:#d9c3a0;--c-sky:#84b8c4;
+  --c-glow:rgba(80,140,230,.28);--c-ok:#8ab872;--c-warn:#e8a85c;--c-bad:#f77c74;--c-focus:#8fc0ff;
+  --weave:repeating-linear-gradient(45deg,rgba(232,220,200,.022) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.14) 0 1px,transparent 1px 4px);
+  --vignette:radial-gradient(130% 80% at 50% -10%,rgba(120,140,210,.05),transparent 60%),radial-gradient(140% 120% at 50% 50%,transparent 60%,rgba(0,0,0,.3) 100%);
+  --e-1:0 1px 0 rgba(255,255,255,.03) inset;--e-3:0 16px 40px rgba(0,0,0,.55);
+  --t-display:"Segoe UI","Trebuchet MS",system-ui,sans-serif;--t-body:"Segoe UI Variable Text","Segoe UI","Trebuchet MS",system-ui,sans-serif;
+  --t-heading:"Dune Rise",var(--t-display);--t-xs:11px;--t-sm:12px;--t-md:13px;--t-lg:15px;--t-xl:18px;--t-2xl:24px;--t-track-caps:.12em;
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--r-1:2px;--r-2:3px;--r-3:4px;--hit:32px;}
+:root[data-theme=light]{color-scheme:light;--c-ground:#e8e0d0;--c-panel:#f5f2ea;--c-raised:#ded4c0;--c-sunken:#faf8f3;--c-rule:#7d6648;--c-hair:#b8a890;--c-bronze:#8b7355;--c-stitch:#b5a283;
+  --c-text:#2c2416;--c-dim:#4a3f2e;--c-on-spice:#fff;--c-spice:#1a4590;--c-fill:#1a4590;--c-on-fill:#fff;--c-rust:#8f3a1c;--c-gold:#5e4a28;--c-sky:#1f5a6e;--c-glow:rgba(31,78,153,.22);
+  --c-ok:#2f5e3c;--c-warn:#7e3e08;--c-bad:#9e2c1c;--c-focus:#143a78;--e-3:0 16px 40px rgba(60,45,20,.28);--vignette:none;
+  --weave:repeating-linear-gradient(45deg,rgba(74,48,32,.035) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 1px,transparent 1px 4px);}
+*{box-sizing:border-box}
+html{background:var(--c-ground)}
+body{margin:0;background:var(--c-ground) var(--vignette);color:var(--c-text);font:var(--t-md)/1.45 var(--t-body);min-width:320px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 96px}
+.mut{color:var(--c-dim)}
+b{font-weight:600}
+button,input{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+svg.i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* mock-only strip (not part of the design) */
+.mockbar{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);align-items:center;margin:var(--s-3) 0 0;padding:var(--s-2) var(--s-3);border:1px dashed var(--c-rule);border-radius:var(--r-3);background:var(--c-sunken);font-size:var(--t-sm)}
+.mockbar b{color:var(--c-gold);text-transform:uppercase;letter-spacing:.08em;font-size:var(--t-xs)}
+.mockbar a{color:var(--c-spice);text-decoration:none;border-bottom:1px solid currentColor;padding:2px 0}
+.mockbar .grp{display:inline-flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
+.banner{margin:var(--s-3) 0;padding:var(--s-2) var(--s-3);border-left:3px solid var(--c-warn);background:color-mix(in srgb,var(--c-warn) 12%,var(--c-panel));border-radius:var(--r-2);font-size:var(--t-sm)}
+body.bare .mockbar,body.bare .banner{display:none}
+
+/* app bar and panels */
+.bar{display:flex;align-items:center;gap:var(--s-3);min-height:48px;padding:0 16px;background:var(--c-panel) var(--weave);position:relative;flex-wrap:wrap;margin:var(--s-3) -16px 0}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:repeating-linear-gradient(90deg,var(--c-bronze) 0 6px,transparent 6px 10px);opacity:.85}
+.bar h1{margin:0;font:700 var(--t-lg)/1 var(--t-display);color:var(--c-gold);letter-spacing:.04em}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav span{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 12px;border-radius:var(--r-2);color:var(--c-dim);font:600 var(--t-sm) var(--t-display);letter-spacing:.08em;text-transform:uppercase}
+.nav span.cur{color:var(--c-text);background:color-mix(in srgb,var(--c-spice) 9%,transparent);box-shadow:inset 0 -2px 0 var(--c-spice)}
+.panel{position:relative;background:var(--c-panel) var(--weave);border:1px solid var(--c-hair);border-radius:var(--r-3);box-shadow:var(--e-1);padding:var(--s-4);margin:var(--s-4) 0}
+.panel::before{content:"";position:absolute;inset:3px;border:1px dashed var(--c-stitch);border-radius:3px;pointer-events:none}
+.panel>*{position:relative}
+h2.head,h3.head{display:flex;align-items:center;gap:var(--s-2);margin:0 0 var(--s-3);font:700 var(--t-xs)/1.2 var(--t-heading);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-gold)}
+.head::before{content:"";width:8px;height:2px;flex:none;background:var(--c-spice);border-radius:1px}
+.head::after{content:"";order:2;flex:1;border-top:1px dashed var(--c-bronze);opacity:.75}
+.head .cnt{order:3;text-transform:none;letter-spacing:0;font:600 var(--t-sm) var(--t-body);color:var(--c-dim);white-space:nowrap}
+
+/* buttons, inputs, switch */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--hit);padding:0 12px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-raised);color:var(--c-text);font:600 var(--t-sm) var(--t-display);cursor:pointer;white-space:nowrap}
+.b:hover:not(:disabled){border-color:var(--c-spice);box-shadow:0 0 0 1px var(--c-glow)}
+.b:active:not(:disabled){transform:translateY(1px)}
+.b.primary{background:var(--c-fill);border-color:var(--c-fill);color:var(--c-on-fill)}
+.b.danger{border-color:var(--c-bad);color:var(--c-bad);background:transparent}
+.b.sm{min-height:28px;padding:0 9px;font-size:var(--t-sm)}
+.b:disabled{opacity:.55;cursor:not-allowed}
+.in{min-height:var(--hit);padding:0 10px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-sunken);color:var(--c-text);font-size:var(--t-md)}
+.in.num{width:92px}
+.lbl{font:600 var(--t-xs) var(--t-display);letter-spacing:.1em;text-transform:uppercase;color:var(--c-dim)}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:var(--hit);cursor:pointer;font-weight:600;font-size:var(--t-md)}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{position:relative;width:38px;height:20px;border-radius:10px;border:1px solid var(--c-rule);background:var(--c-sunken);flex:none}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--c-dim);transition:transform .12s}
+.sw input:checked+.tr{background:var(--c-fill);border-color:var(--c-fill)}
+.sw input:checked+.tr::after{transform:translateX(18px);background:var(--c-on-fill)}
+.sw input:focus-visible+.tr{outline:2px solid var(--c-focus);outline-offset:2px}
+.sw em{font-style:normal;font-weight:500;color:var(--c-dim);font-size:var(--t-sm);min-width:22px}
+.seg{display:inline-flex;border:1px solid var(--c-rule);border-radius:var(--r-2);overflow:hidden;background:var(--c-raised)}
+.seg button{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);padding:0 12px;border:0;border-right:1px solid var(--c-hair);background:transparent;font:600 var(--t-sm) var(--t-display);color:var(--c-dim);cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{color:var(--c-text);background:color-mix(in srgb,var(--c-spice) 16%,var(--c-raised));box-shadow:inset 0 -2px 0 var(--c-spice)}
+.seg button:focus-visible{outline-offset:-2px}
+.seg em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums}
+
+
+/* guild pieces shared by both variants */
+.sm{font-size:var(--t-sm)}
+.eyebrow{margin:0;font:600 var(--t-xs) var(--t-display);letter-spacing:.12em;text-transform:uppercase;color:var(--c-dim)}
+svg.fm{width:20px;height:24px;flex:none;display:block}
+svg.fm.big{width:56px;height:66px}
+.fmark{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.fmark span{overflow-wrap:anywhere}
+.crest{flex:none;display:flex;align-items:center;justify-content:center;width:84px;height:96px;border:1px dashed var(--c-bronze);border-radius:var(--r-3);background:var(--c-sunken)}
+.av{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--c-bronze);border-radius:var(--r-2);background:var(--c-sunken);color:var(--c-dim)}
+.av svg{width:22px;height:22px;fill:currentColor}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:0 7px;min-height:22px;border:1px solid var(--c-hair);border-radius:var(--r-1);font:600 var(--t-xs)/1 var(--t-display);letter-spacing:.05em;text-transform:uppercase;color:var(--c-dim);white-space:nowrap}
+.chip svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip.r-leader{color:var(--c-gold);border-color:var(--c-bronze);background:color-mix(in srgb,var(--c-bronze) 14%,transparent)}
+.chip.r-officer{color:var(--c-sky);border-color:var(--c-sky)}
+.chip.r-member{color:var(--c-dim)}
+.chip.nr{border-style:dashed}
+.chip.you{color:var(--c-spice);border-color:var(--c-spice)}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-sm);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-sizing:border-box;border:2px solid var(--c-dim)}
+.st.on{color:var(--c-ok);font-weight:600}
+.st.on .dot{background:var(--c-ok);border-color:var(--c-ok);box-shadow:0 0 6px color-mix(in srgb,var(--c-ok) 55%,transparent)}
+.st.off{color:var(--c-dim)}
+.st.unk{color:var(--c-dim)}
+.st.unk .dot{border-style:dashed}
+time{font-variant-numeric:tabular-nums}
+.pg{margin:var(--s-4) 0 0}
+.pg h1{margin:0;font:700 var(--t-xl)/1.2 var(--t-display);color:var(--c-text)}
+.pg p{margin:2px 0 0;color:var(--c-dim);font-size:var(--t-sm)}
+
+/* meter */
+.mt .mtl{display:flex;align-items:baseline;gap:6px}
+.mt .mtl b{font:700 var(--t-2xl)/1 var(--t-display);font-variant-numeric:tabular-nums}
+.mt .mtl span{color:var(--c-dim);font-size:var(--t-md)}
+.meter{height:8px;margin:6px 0 4px;border-radius:4px;background:var(--c-sunken);border:1px solid var(--c-hair);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c-spice)}
+.meter.full i{background:var(--c-warn)}
+.mt p{margin:0;font-size:var(--t-sm);color:var(--c-dim)}
+
+/* description */
+.desc p{margin:0;color:var(--c-text);font-size:var(--t-md);line-height:1.5;overflow-wrap:anywhere}
+.desc p.clamp{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lnk{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 2px;border:0;background:transparent;color:var(--c-spice);font:600 var(--t-sm) var(--t-body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.lnk:hover{color:var(--c-text)}
+
+/* read-only note, empty and hidden-roster states */
+.ronote{display:flex;gap:var(--s-3);align-items:flex-start;margin:var(--s-4) 0 0;padding:var(--s-3);border:1px solid var(--c-hair);border-left:3px solid var(--c-sky);border-radius:var(--r-2);background:var(--c-sunken);font-size:var(--t-sm)}
+.ronote svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:var(--c-sky);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ronote p{margin:0}
+.nomatch{padding:var(--s-5) var(--s-3);text-align:center;border:1px dashed var(--c-rule);border-radius:var(--r-3);background:var(--c-sunken)}
+.nomatch h3{margin:var(--s-2) 0 4px;font:700 var(--t-lg) var(--t-display)}
+.nomatch p{margin:0 auto var(--s-3);max-width:46ch;color:var(--c-dim);font-size:var(--t-sm)}
+.nomatch .fm.big{margin:0 auto;opacity:.8}
+.you-card{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;max-width:420px;margin:var(--s-4) auto 0;padding:var(--s-3);border:1px solid var(--c-hair);border-radius:var(--r-3);background:var(--c-panel);text-align:left}
+.you-card .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.you-card .nm{font-weight:600}
+
+/* filter row */
+.filters{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-3);align-items:center;margin:var(--s-4) 0 var(--s-3)}
+.find{position:relative;flex:1;min-width:200px;max-width:320px}
+.find svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;fill:none;stroke:var(--c-dim);stroke-width:2;stroke-linecap:round}
+.find input{width:100%;padding-left:32px}
+.fgrp{display:inline-flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
+.seg em{margin-left:2px;color:var(--c-dim)}
+.seg button[aria-pressed=true] em{color:inherit}
+select.in{padding-right:6px}
+.count{font-size:var(--t-sm);color:var(--c-dim);margin-left:auto;white-space:nowrap}
+
+.mockbar .seg button{min-height:28px}
+@media (max-width:700px){
+  .count{margin-left:0;flex-basis:100%}
+  .find{max-width:none;flex-basis:100%}
+}
+@media (max-width:600px){
+  .wrap{padding:0 10px 64px}
+  .bar{margin:var(--s-3) -10px 0;padding:0 10px}
+  .panel{padding:var(--s-3)}
+  :root{--hit:44px}
+  .mockbar .seg button{min-height:44px}
+  .crest{width:64px;height:76px}
+  svg.fm.big{width:44px;height:52px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (forced-colors:active){.dot{border-color:CanvasText}.st.on .dot{background:Highlight;border-color:Highlight}.meter i{background:Highlight}.crest,.av{border-color:CanvasText}}
+.bar .bar-title{margin:0;font:700 var(--t-lg)/1 var(--t-display);color:var(--c-gold);letter-spacing:.04em}
+.inl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.lbl{margin-right:6px}
+
+/* variant A: header banner and a table-like list */
+.ghead .gtop{display:flex;gap:var(--s-4);align-items:center;flex-wrap:wrap}
+.ghead .gtxt{flex:1;min-width:200px}
+.ghead h2{margin:2px 0 6px;font:700 var(--t-2xl)/1.1 var(--t-display);color:var(--c-text);overflow-wrap:anywhere}
+.ghead .fline{display:flex;align-items:center;gap:8px;margin:0;font-weight:600}
+.ghead .gmeter{flex:0 1 240px;min-width:180px}
+.ghead .desc{margin-top:var(--s-3);max-width:80ch}
+.tiles{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--s-2);margin:var(--s-4) 0 0;padding:0}
+.tile{padding:8px 12px;border:1px solid var(--c-hair);border-radius:var(--r-3);background:var(--c-raised)}
+.tile b{display:block;font:700 var(--t-xl)/1.1 var(--t-display);font-variant-numeric:tabular-nums}
+.tile span{font:600 var(--t-xs) var(--t-display);letter-spacing:.1em;text-transform:uppercase;color:var(--c-dim)}
+.tile small{display:block;font-size:var(--t-xs);color:var(--c-dim)}
+.tile .chip{margin-top:2px}
+
+.tbl{border:1px solid var(--c-hair);border-radius:var(--r-3);overflow:hidden;background:var(--c-panel)}
+.trow{display:grid;grid-template-columns:minmax(170px,2.2fr) minmax(130px,1fr) minmax(150px,1.6fr) minmax(110px,.9fr) minmax(110px,.9fr);align-items:center;column-gap:var(--s-3);padding:0 var(--s-3)}
+.trow .sub{display:contents}
+.thr{background:var(--c-raised);border-bottom:1px solid var(--c-rule);min-height:var(--hit)}
+.thr [role=columnheader]{display:flex;align-items:center}
+.sortb{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);padding:0 6px;margin:0 -6px;border:0;border-radius:var(--r-2);background:transparent;color:var(--c-dim);font:700 var(--t-xs) var(--t-display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.sortb:hover{color:var(--c-text)}
+.sortb[data-on=true]{color:var(--c-text)}
+.sortb .arr{width:10px;color:var(--c-spice)}
+.mrow{min-height:56px;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--c-hair)}
+.mrow:last-child{border-bottom:0}
+.mrow:hover{background:color-mix(in srgb,var(--c-spice) 6%,transparent)}
+.mrow.me{background:color-mix(in srgb,var(--c-spice) 9%,transparent);box-shadow:inset 3px 0 0 var(--c-spice)}
+.mrow [role=cell]{min-width:0}
+.mrow .c-mem{display:flex;align-items:center;gap:10px}
+.mrow .nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;overflow-wrap:anywhere}
+.mrow .c-seen{font-size:var(--t-sm)}
+
+@media (max-width:700px){
+  .thr{display:none}
+  .trow{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding:10px var(--s-3)}
+  .trow .sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;grid-column:1/-1;padding-left:50px}
+  .mrow{min-height:0}
+  .ghead .gmeter{flex-basis:100%}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mrow .c-seen.now{display:none}
+}
+@media (min-width:701px){.only-narrow{display:none}}
+.tile .chip{display:flex;width:max-content;margin-top:6px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="none"/><line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.5" opacity=".45"/></pattern>
+<symbol id="shield" viewBox="0 0 24 28"><path d="M2 2h20v15l-10 9L2 17z" fill="url(#hatch)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<div class="wrap">
+<div class="mockbar" id="mockbar" role="group" aria-label="Mock controls (not part of the design)"></div>
+<p class="banner"><b>Sample data.</b> Nothing here reads or writes a save, a server or a network. Every name is invented (Member 1 and so on). The House picture is a placeholder shield. Variant A: a banner with the guild at a glance, then one sortable, filterable member list that reads as a table on a wide screen and as stacked rows on a phone.</p>
+<div class="bar"><p class="bar-title">Tau</p><nav class="nav" aria-label="Player tabs (stand-in)"><span>Summary</span><span>Landsraad</span><span class="cur" aria-current="page">Guilds</span><span>Bases</span><span>Vehicles</span><span>Admin</span></nav></div>
+<main>
+<div class="pg"><h1>Guilds</h1><p>Your guild: who is in it, what rank they hold and who is around.</p></div>
+<div id="app"></div>
+</main>
+</div>
+<script>
+(function () {
+'use strict';
+// ---- sample data (all invented; nothing is read from a save, a server or a network) ----
+const NOW = Date.UTC(2026, 11, 2, 12, 0, 0);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FAC = { ATR: 'House Atreides', HRK: 'House Harkonnen', NEU: 'Neutral', SMG: 'Smugglers' };
+const RANKS = { leader: { n: 3, one: 'Leader', many: 'Leaders' }, officer: { n: 2, one: 'Officer', many: 'Officers' }, member: { n: 1, one: 'Member', many: 'Members' } };
+const DESC = 'Sample description. A guild leader writes a few lines here about who the guild is for and how it plays. It can run long, so the page shows the first three lines and a Show more button, and the full text is always one press away.';
+const base = () => [
+  { name: 'Member 1', fac: 'ATR', rank: 'leader', online: true },
+  { name: 'Member 2', fac: 'ATR', rank: 'officer', online: false, seen: 95 },
+  { name: 'Member 3', fac: 'ATR', rank: 'officer', online: true, you: true },
+  { name: 'Member 4', fac: 'ATR', rank: 'member', online: true },
+  { name: 'Member 5', fac: 'HRK', rank: 'member', online: false, seen: 4320 },
+  { name: 'Member 6', fac: 'NEU', rank: 'member', online: false, seen: 57600 },
+  { name: 'Member 7', fac: 'ATR', rank: 'member', online: false, seen: 420 },
+];
+const large = () => {
+  const out = base();
+  for (let i = 8; i <= 32; i++) out.push({ name: 'Member ' + i, fac: i % 7 == 0 ? 'HRK' : i % 5 == 0 ? 'NEU' : 'ATR', rank: i <= 10 ? 'officer' : 'member', online: i % 4 == 0, seen: i % 4 == 0 ? undefined : 30 + i * 97 });
+  return out;
+};
+// a host that does not report everything: a rank, a status and a faction can each be missing
+const sparse = () => {
+  const m = base();
+  m[1].rank = null; m[4].rank = null; m[4].online = null; m[4].seen = null;
+  m[2].fac = null; m[5].fac = null;
+  m[3].online = null; m[6].online = null; m[6].seen = null;
+  return m;
+};
+const STATES = {
+  guild: { label: 'Guild', guild: { name: 'Sample Guild', fac: 'ATR', desc: DESC, limit: 32, members: base() } },
+  large: { label: 'Full guild (32)', guild: { name: 'Sample Guild', fac: 'ATR', desc: DESC, limit: 32, members: large() } },
+  sparse: { label: 'Fields not reported', guild: { name: 'Sample Guild', fac: null, desc: '', limit: 32, members: sparse() } },
+  count: { label: 'Count and own rank only', guild: { name: 'Sample Guild', fac: null, desc: '', limit: null, count: 7, myRank: 'officer', members: null } },
+  none: { label: 'No guild', guild: null },
+};
+const SELF = { name: 'Member 3', fac: 'ATR', online: true };
+
+// ---- helpers ----
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICON = {
+  r_leader: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M4 8l4 4 4-7 4 7 4-4-2 10H6z"/></svg>',
+  r_officer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg>',
+  r_member: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>',
+  person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" aria-hidden="true" class="chv"><path d="M6 9l6 6 6-6"/></svg>',
+};
+const fmark = (big) => '<svg class="fm' + (big ? ' big' : '') + '" aria-hidden="true" focusable="false"><use href="#shield"/></svg>';
+const facHTML = (f) => f ? '<span class="fmark">' + fmark() + '<span>' + esc(FAC[f]) + '</span></span>' : '<span class="fmark mut">Faction not reported</span>';
+const rankChip = (r) => r ? '<span class="chip r-' + r + '">' + ICON['r_' + r] + RANKS[r].one + '</span>' : '<span class="chip nr">Rank not reported</span>';
+const kind = (m) => m.online === true ? 'on' : m.online === false ? 'off' : 'unk';
+const statusHTML = (m) => { const k = kind(m); return '<span class="st ' + k + '"><i class="dot" aria-hidden="true"></i>' + { on: 'Online', off: 'Offline', unk: 'Not reported' }[k] + '</span>'; };
+const pad = (n) => (n < 10 ? '0' : '') + n;
+const abs = (mins) => { const d = new Date(NOW - mins * 60000); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' UTC'; };
+function ago(mins) {
+  if (mins < 60) return mins + ' min ago';
+  if (mins < 1440) return Math.round(mins / 60) + ' h ago';
+  if (mins < 43200) return Math.round(mins / 1440) + ' d ago';
+  const d = new Date(NOW - mins * 60000);
+  return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
+// "short" is the Last seen cell; the long form is for cards
+function seenHTML(m, long) {
+  if (m.online === true) return long ? 'Online now' : 'Now';
+  if (m.seen == null) return '<span class="mut">Not reported</span>';
+  const t = '<time datetime="' + new Date(NOW - m.seen * 60000).toISOString() + '" title="' + abs(m.seen) + '">' + ago(m.seen) + '</time>';
+  return long ? 'Last seen ' + t : t;
+}
+const natural = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true });
+const seenKey = (m) => m.online === true ? -1 : m.seen == null ? Infinity : m.seen;
+const SORTS = {
+  rank: { label: 'Rank', c: (a, b) => (b.rank ? RANKS[b.rank].n : 0) - (a.rank ? RANKS[a.rank].n : 0) || seenKey(a) - seenKey(b) || natural(a, b) },
+  name: { label: 'Name', c: natural },
+  status: { label: 'Status', c: (a, b) => (kind(a) == kind(b) ? 0 : ['on', 'off', 'unk'].indexOf(kind(a)) - ['on', 'off', 'unk'].indexOf(kind(b))) || natural(a, b) },
+  seen: { label: 'Last seen', c: (a, b) => (seenKey(a) == seenKey(b) ? 0 : seenKey(a) < seenKey(b) ? -1 : 1) || natural(a, b) },
+  fac: { label: 'Faction', c: (a, b) => (a.fac ? FAC[a.fac] : '￿').localeCompare(b.fac ? FAC[b.fac] : '￿') || natural(a, b) },
+};
+const sortList = (list, key, rev) => list.slice().sort((a, b) => (rev ? -1 : 1) * SORTS[key].c(a, b));
+function stats(g) {
+  const ms = g.members || [];
+  const by = { leader: 0, officer: 0, member: 0, nr: 0 };
+  ms.forEach((m) => { by[m.rank || 'nr']++; });
+  return {
+    n: g.members ? ms.length : g.count,
+    online: ms.filter((m) => m.online === true).length,
+    unknownStatus: ms.filter((m) => m.online == null).length,
+    by,
+  };
+}
+const meterHTML = (g, n) => g.limit
+  ? '<div class="mt"><div class="mtl"><b>' + n + '</b><span>of ' + g.limit + ' members</span></div>'
+    + '<div class="meter' + (n >= g.limit ? ' full' : '') + '" role="meter" aria-label="Members" aria-valuemin="0" aria-valuemax="' + g.limit + '" aria-valuenow="' + n + '" aria-valuetext="' + n + ' of ' + g.limit + ' members"><i style="width:' + Math.round(100 * n / g.limit) + '%"></i></div>'
+    + '<p>' + (n >= g.limit ? 'The guild is full.' : (g.limit - n) + ' free place' + (g.limit - n == 1 ? '' : 's') + '.') + '</p></div>'
+  : '<div class="mt"><div class="mtl"><b>' + n + '</b><span>member' + (n == 1 ? '' : 's') + '</span></div><p>Member limit not reported.</p></div>';
+const descHTML = (g, open) => !g.desc ? '<p class="mut sm">No description.</p>'
+  : '<div class="desc"><p id="desc"' + (open ? '' : ' class="clamp"') + '>' + esc(g.desc) + '</p>'
+    + (g.desc.length > 150 ? '<button type="button" class="lnk" data-act="desc" aria-expanded="' + !!open + '" aria-controls="desc">' + (open ? 'Show less' : 'Show more') + '</button>' : '') + '</div>';
+const noteHTML = () => '<aside class="ronote" aria-label="About this page">' + ICON.info + '<p><b>Read only.</b> This page shows what the save or the server reports. Inviting, promoting, removing, renaming and disbanding are done in the game, not here.</p></aside>';
+const rosterHidden = (g) => '<section class="panel" aria-labelledby="mh"><h2 class="head" id="mh">Members</h2><div class="nomatch"><h3>Member list not shared</h3><p>This host reports only the number of members and your own rank. Other players’ names, ranks and status stay private.</p>'
+  + '</div></section>';
+const emptyHTML = () => '<section class="panel" aria-labelledby="nogh"><div class="nomatch">' + fmark(true) + '<h2 id="nogh">No guild</h2>'
+  + '<p>Single player has no guilds, so there is nothing to list. When this page is used with a Dune Docker Console or an Imperium portal, the guild of the linked character appears here.</p>'
+  + '<div class="you-card"><span class="av">' + ICON.person + '</span><span class="t"><span class="lbl">Your character</span><span class="nm">' + esc(SELF.name) + '</span><span class="sm inl">' + facHTML(SELF.fac) + statusHTML(SELF) + '</span></span></div></div></section>';
+
+// ---- state and boot ----
+const q = new URLSearchParams(location.search);
+const S = {
+  state: STATES[q.get('state')] ? q.get('state') : 'guild',
+  theme: q.get('theme') == 'light' ? 'light' : 'dark',
+  q: q.get('q') || '', rank: ['leader', 'officer', 'member', 'nr'].includes(q.get('rank')) ? q.get('rank') : 'all',
+  status: ['on', 'off', 'unk'].includes(q.get('status')) ? q.get('status') : 'all',
+  sort: SORTS[q.get('sort')] ? q.get('sort') : 'rank', rev: false, descOpen: false, fold: {},
+};
+const $ = (s) => document.querySelector(s);
+function seg(label, key, opts) {
+  return '<span class="seg" role="group" aria-label="' + label + '">' + opts.map(([v, t, n]) => '<button type="button" data-seg="' + key + '" data-v="' + v + '" aria-pressed="' + (S[key] == v) + '">' + t + (n == null ? '' : ' <em>' + n + '</em>') + '</button>').join('') + '</span>';
+}
+const searchHTML = () => '<label class="find"><span class="vh">Search members by name</span>' + ICON.search + '<input class="in" type="search" id="q" placeholder="Search members" autocomplete="off" value="' + esc(S.q) + '"></label>';
+const sortSelect = (keys, cls) => '<label class="fgrp ' + (cls || '') + '"><span class="lbl">Sort by</span><select class="in" id="sortsel">' + keys.map((k) => '<option value="' + k + '"' + (S.sort == k ? ' selected' : '') + '>' + SORTS[k].label + '</option>').join('') + '</select></label>';
+const matches = (m) => (!S.q.trim() || m.name.toLowerCase().includes(S.q.trim().toLowerCase()))
+  && (S.rank == 'all' || (m.rank || 'nr') == S.rank) && (S.status == 'all' || kind(m) == S.status);
+const filterOn = () => S.q.trim() || S.rank != 'all' || S.status != 'all';
+const noMatch = () => '<div class="nomatch" role="status"><h3>No members match</h3><p>' + (S.q.trim() ? 'Nothing is called “' + esc(S.q.trim()) + '”' + (S.rank != 'all' || S.status != 'all' ? ' with these filters' : '') + '.' : 'No member has this rank and status.') + '</p><button type="button" class="b primary" data-act="clear" data-fk="clear">Clear filters</button></div>';
+let render = () => {}, afterFilter = () => {};
+function focusKey(k) { if (k) { const el = document.querySelector('[data-fk="' + k + '"]'); if (el) el.focus(); } }
+function boot(r, onFilter) {
+  render = r; afterFilter = onFilter;
+  document.documentElement.dataset.theme = S.theme;
+  if (q.get('bare') == '1') document.body.classList.add('bare');
+  const mb = $('#mockbar');
+  mb.innerHTML = '<b>Mock</b><span class="grp"><b>Look</b><span class="seg"><button type="button" data-theme-set="dark">Dark</button><button type="button" data-theme-set="light">Day</button></span></span>'
+    + '<span class="grp"><b>Data</b><span class="seg" role="group" aria-label="Sample data">' + Object.keys(STATES).map((k) => '<button type="button" data-state-set="' + k + '">' + STATES[k].label + '</button>').join('') + '</span></span>'
+    + '<span class="grp"><b>Variant</b><a href="guilds-a-table.html' + location.search + '" data-v="a">A table</a><a href="guilds-b-cards.html' + location.search + '" data-v="b">B cards</a></span>';
+  const paint = () => {
+    mb.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeSet == S.theme));
+    mb.querySelectorAll('[data-state-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.stateSet == S.state));
+    mb.querySelectorAll('a[data-v]').forEach((a) => { if (location.pathname.endsWith(a.dataset.v == 'a' ? 'guilds-a-table.html' : 'guilds-b-cards.html')) a.setAttribute('aria-current', 'page'); });
+  };
+  mb.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.themeSet) { S.theme = t.dataset.themeSet; document.documentElement.dataset.theme = S.theme; }
+    if (t.dataset.stateSet) { S.state = t.dataset.stateSet; S.descOpen = false; S.q = ''; S.rank = 'all'; S.status = 'all'; S.fold = {}; render(); }
+    paint();
+  });
+  paint();
+  const app = $('#app');
+  app.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-seg],[data-act]'); if (!t) return;
+    if (t.dataset.seg) {
+      S[t.dataset.seg] = t.dataset.v;
+      t.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b == t));
+      afterFilter(); return;
+    }
+    const a = t.dataset.act;
+    if (a == 'desc') { S.descOpen = !S.descOpen; const p = $('#desc'); p.classList.toggle('clamp', !S.descOpen); t.setAttribute('aria-expanded', S.descOpen); t.textContent = S.descOpen ? 'Show less' : 'Show more'; return; }
+    if (a == 'clear') { S.q = ''; S.rank = 'all'; S.status = 'all'; render(); const i = $('#q'); if (i) i.focus(); return; }
+    if (VARIANT.onAct) VARIANT.onAct(a, t);
+  });
+  app.addEventListener('input', (e) => { if (e.target.id == 'q') { S.q = e.target.value; afterFilter(); } });
+  app.addEventListener('change', (e) => { if (e.target.id == 'sortsel') { S.sort = e.target.value; S.rev = false; afterFilter(); } });
+  render();
+}
+const VARIANT = {};
+window.GM = { S, STATES, RANKS, SORTS, FAC, ICON, esc, fmark, facHTML, rankChip, kind, statusHTML, seenHTML, sortList, stats, meterHTML, descHTML, noteHTML, rosterHidden, emptyHTML, seg, searchHTML, sortSelect, matches, filterOn, noMatch, focusKey, boot, VARIANT, cur: () => STATES[S.state], $ };
+})();
+</script>
+<script>
+(function () {
+const G = window.GM, S = G.S, $ = G.$, V = G.VARIANT;
+const COLS = [['name', 'Member', 'c-mem'], ['rank', 'Rank', 'c-rank'], ['fac', 'Faction', 'c-fac'], ['status', 'Status', 'c-st'], ['seen', 'Last seen', 'c-seen']];
+function header(g) {
+  const st = G.stats(g), by = st.by;
+  const tiles = g.members
+    ? '<li class="tile"><span>Online now</span><b>' + st.online + '</b>' + (st.unknownStatus ? '<small>' + st.unknownStatus + ' not reported</small>' : '') + '</li>'
+      + ['leader', 'officer', 'member'].map((r) => '<li class="tile"><span>' + G.RANKS[r].many + '</span><b>' + by[r] + '</b></li>').join('')
+      + (by.nr ? '<li class="tile"><span>Rank not reported</span><b>' + by.nr + '</b></li>' : '')
+    : '<li class="tile"><span>Your rank</span>' + G.rankChip(g.myRank) + '</li>';
+  return '<section class="panel ghead" aria-labelledby="gname"><div class="gtop"><span class="crest" title="Placeholder for the House picture">' + G.fmark(true) + '</span>'
+    + '<div class="gtxt"><p class="eyebrow">Guild</p><h2 id="gname">' + G.esc(g.name) + '</h2><p class="fline">' + G.facHTML(g.fac) + '</p></div>'
+    + '<div class="gmeter">' + G.meterHTML(g, st.n) + '</div></div>'
+    + G.descHTML(g, S.descOpen) + '<ul class="tiles" aria-label="Guild at a glance">' + tiles + '</ul></section>';
+}
+function toolbar(g) {
+  const ms = g.members, c = (f) => ms.filter(f).length, nr = c((m) => !m.rank), unk = c((m) => m.online == null);
+  return '<div class="filters" role="group" aria-label="Filter and sort members">' + G.searchHTML()
+    + G.seg('Rank', 'rank', [['all', 'All', ms.length], ['leader', 'Leader', c((m) => m.rank == 'leader')], ['officer', 'Officers', c((m) => m.rank == 'officer')], ['member', 'Members', c((m) => m.rank == 'member')]].concat(nr ? [['nr', 'Not reported', nr]] : []))
+    + G.seg('Status', 'status', [['all', 'All'], ['on', 'Online', c((m) => m.online === true)], ['off', 'Offline', c((m) => m.online === false)]].concat(unk ? [['unk', 'Not reported', unk]] : []))
+    + G.sortSelect(['rank', 'name', 'status', 'seen', 'fac'], 'only-narrow') + '</div>';
+}
+function row(m) {
+  return '<div class="trow mrow' + (m.you ? ' me' : '') + '" role="row"><div class="c-mem" role="cell"><span class="av">' + G.ICON.person + '</span><span class="nm">' + G.esc(m.name) + (m.you ? '<span class="chip you">You</span>' : '') + '</span></div>'
+    + '<div class="c-rank" role="cell">' + G.rankChip(m.rank) + '</div>'
+    + '<div class="sub" role="none"><div class="c-fac" role="cell">' + G.facHTML(m.fac) + '</div><div class="c-st" role="cell">' + G.statusHTML(m) + '</div><div class="c-seen' + (m.online === true ? ' now' : '') + '" role="cell">' + G.seenHTML(m, false) + '</div></div></div>';
+}
+function head() {
+  return '<div class="trow thr" role="row">' + COLS.map(([k, t, cls]) => {
+    const on = S.sort == k;
+    return '<div role="columnheader"' + (on ? ' aria-sort="' + (S.rev ? 'descending' : 'ascending') + '"' : '') + '><button type="button" class="sortb" data-act="sort" data-k="' + k + '" data-fk="sort-' + k + '" data-on="' + on + '">' + t + '<span class="arr" aria-hidden="true">' + (on ? (S.rev ? '↑' : '↓') : '') + '</span></button></div>';
+  }).join('') + '</div>';
+}
+function list(fk) {
+  const g = G.cur().guild, shown = G.sortList(g.members.filter(G.matches), S.sort, S.rev);
+  $('#count').textContent = G.filterOn() ? 'Showing ' + shown.length + ' of ' + g.members.length : g.members.length + ' members';
+  $('#list').innerHTML = shown.length
+    ? '<div class="tbl" role="table" aria-label="Members of ' + G.esc(g.name) + '">' + head() + '<div role="rowgroup">' + shown.map(row).join('') + '</div></div>'
+    : G.noMatch();
+  G.focusKey(fk);
+}
+V.onAct = (act, el) => {
+  if (act == 'sort') { const k = el.dataset.k; if (S.sort == k) S.rev = !S.rev; else { S.sort = k; S.rev = false; } const s = $('#sortsel'); if (s) s.value = S.sort; list('sort-' + k); }
+};
+function render() {
+  const g = G.cur().guild;
+  $('#app').innerHTML = !g ? G.emptyHTML()
+    : header(g) + (g.members ? toolbar(g) + '<section class="panel" aria-labelledby="mh"><h2 class="head" id="mh">Members<span class="cnt" id="count" role="status" aria-live="polite"></span></h2><div id="list"></div></section>' : G.rosterHidden(g)) + G.noteHTML();
+  if (g && g.members) list();
+  else if (!g) $('#app').insertAdjacentHTML('beforeend', G.noteHTML());
+}
+G.boot(render, () => list());
+})();
+</script>
+</body>
+</html>
