@@ -194,8 +194,10 @@ function hydrationMessage(r) {
 }
 // What Clear heat and cold says (#1376): the values it set to nothing, the ones that were clear already and the ones this save does not hold, by the game's own names (the base and the current value of one bar are one name).
 function heatColdMessage(r, queued) {
-  const names = (l) => [...new Set((l || []).map((e) => String(e.label).replace(' (base)', '')))].join(', ');
-  const done = names(r.cleared), was = names(r.alreadyClear), none = names(r.missing);
+  const list = (l) => [...new Set((l || []).map((e) => String(e.label).replace(' (base)', '')))];
+  const names = (l, skip) => list(l).filter((n) => !(skip || []).includes(n)).join(', ');
+  // a bar with only its base value (or only its current value) set to something is cleared, not "already clear" as well
+  const done = names(r.cleared), was = names(r.alreadyClear, list(r.cleared)), none = names(r.missing);
   return (done ? `${queued ? 'Queued' : 'Cleared'}: ${done}.` : 'Nothing to clear.') + (was ? ` Already clear: ${was}.` : '') + (none ? ` Not in this save: ${none}.` : '');
 }
 // immediate: the change is written at once (a config file, a setting) and never waits in the queue, so it never gets the hint.

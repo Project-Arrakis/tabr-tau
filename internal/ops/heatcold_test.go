@@ -90,7 +90,7 @@ func TestClearHeatColdZeroesTheSixValuesAndNothingElse(t *testing.T) {
 	if after := hcRecords(t, o, 20); after["gx"] != other["gx"] || after["px"] != other["px"] {
 		t.Fatalf("another player's actor was written:\n%v\n%v", other, after)
 	}
-	if ops := o.S.Ops(); len(ops) != 1 || ops[0].Desc != "clear heat and cold (cold level (base), cold level, frostbite stacks, heat exhaustion (base), heat exhaustion, sunstroke)" {
+	if ops := o.S.Ops(); len(ops) != 1 || ops[0].Desc != "clear heat and cold (all values)" {
 		t.Fatalf("the edit as the queue and the write log name it: %v", ops)
 	}
 	assertDBSound(t, o)
