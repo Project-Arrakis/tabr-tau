@@ -1492,22 +1492,23 @@ function rowPicsLoad() {
   if (rowPicsAsked) return;
   rowPicsAsked = true;
   fetch('/row-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
-    ROWPICS = m && Array.isArray(m.textures) && m.keys && typeof m.keys == 'object' ? { names: m.textures, keys: m.keys } : { names: [], keys: {} };
+    ROWPICS = m && Array.isArray(m.textures) && m.keys && typeof m.keys == 'object' ? { names: m.textures, keys: m.keys, dark: new Set(Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []) } : { names: [], keys: {}, dark: new Set() };
     if (RS && $('#rsout')) researchList(); // the rows that were drawn before the table came get their pictures
     if (CR && $('#crout')) craftingList();
   });
 }
 const rowPicFile = (names, i) => { const t = Number.isInteger(i) ? names[i] : null; return typeof t == 'string' && /^T_[A-Za-z0-9_]+$/.test(t) ? '/row-pictures/' + t + '.png' : ''; };
-// the picture of a key as a URL, or '' when it has none
+// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate), or null when it has none
 function rowPic(key) {
   rowPicsLoad();
-  if (!ROWPICS || !Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) return '';
-  return rowPicFile(ROWPICS.names, ROWPICS.keys[key]);
+  if (!ROWPICS || !Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) return null;
+  const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
+  return src ? { src, dark: ROWPICS.dark.has(i) } : null;
 }
-// the name cell of a row (picKey = the key the picture is looked up by). The slot is the same size with or without a picture, so the names stay in line.
-function rowName(picKey, name, title) {
-  const src = rowPic(picKey);
-  return html`<span class="rowcell" title="${title}"><span class="rowpic${src ? '' : ' rowpic-none'}" aria-hidden="true">${src ? html`<img class="rowimg" src="${src}" alt="" width="40" height="40" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}</span></span>`;
+// the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line.
+function rowName(picKey, name, title, extra) {
+  const p = rowPic(picKey);
+  return html`<span class="rowcell" title="${title}"><span class="rowpic${p ? (p.dark ? ' rowpic-dark' : '') : ' rowpic-none'}" aria-hidden="true">${p ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
 }
 
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
@@ -1705,7 +1706,7 @@ function craftingList() {
   setHTML($('#crhead'), html`${catRail('data-crcat', [{ value: '', key: 'All Categories', label: `All categories (${nn(CR.length, 'recipe', 'recipes')})` }, ...RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => ({ value: c, key: c, label: `${c} (${nn(CR.filter((r) => r.category == c).length, 'recipe', 'recipes')})` }))], crCat)}
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known} of ${CR.length} known.</span></div>`);
-  setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => html`${rowName('RCP_' + r.recipeId, r.name, r.recipeId)}${r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : ''}` }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
+  setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => rowName('RCP_' + r.recipeId, r.name, r.recipeId, r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : '') }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
     { k: 'category', label: 'Category' }, { k: 'source', label: 'Source' }, { k: 'known', label: 'State', f: (r) => (r.known ? html`<span class="ok">Known</span>` : html`<span class="mut">Not known</span>`) }], rows.slice(0, LISTMAX),
     { actions: (r) => (r.known ? '' : html`<button class="b sm d-btn primary sm" data-act="crUnlock" data-id="${r.recipeId}">Unlock</button>`), empty: 'No recipe matches.' }));
 }

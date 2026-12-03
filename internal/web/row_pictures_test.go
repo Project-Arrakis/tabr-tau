@@ -6,10 +6,12 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
 	"regexp"
@@ -29,6 +31,7 @@ type rowPictureFile struct {
 	File            string `json:"file"`
 	GameAsset       string `json:"game_asset"`
 	Source          string `json:"source"`
+	Plate           string `json:"plate"`
 	PixelSHA256     string `json:"pixel_sha256"`
 	FileSHA256      string `json:"file_sha256"`
 	GamePixelSHA256 string `json:"game_pixel_sha256"`
@@ -53,6 +56,7 @@ type rowPictureManifest struct {
 	Summary       struct {
 		Keys        int `json:"keys"`
 		WithPicture int `json:"with_picture"`
+		DarkPlate   int `json:"dark_plate"`
 		WithNone    int `json:"with_none"`
 		Textures    int `json:"textures"`
 		Bytes       int `json:"bytes"`
@@ -105,6 +109,40 @@ func rowPixelHash(t *testing.T, b []byte) (string, int, int) {
 	return hex.EncodeToString(sum.Sum(nil)), w, h
 }
 
+// The plate behind a picture (docs/art/row-pictures-manifest.json, plate): the alpha-weighted mean relative luminance of the shipped pixels decides, dark plate above rowPlateL. A pale plate (about 0.67) and a dark one
+// (about 0.03) give equal contrast at 0.19, so a white glyph gets the dark plate and a dark render the light one.
+const rowPlateL = 0.19
+
+func rowMeanLuminance(t *testing.T, b []byte) float64 {
+	t.Helper()
+	img, err := png.Decode(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lin := func(c uint8) float64 {
+		v := float64(c) / 255
+		if v <= 0.04045 {
+			return v / 12.92
+		}
+		return math.Pow((v+0.055)/1.055, 2.4)
+	}
+	var num, den float64
+	r := img.Bounds()
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if c.A != 0 {
+				num += float64(c.A) * (0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B))
+				den += float64(c.A)
+			}
+		}
+	}
+	if den == 0 {
+		return 0
+	}
+	return num / den
+}
+
 var (
 	rowSha256Hex  = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	rowTextureRe  = regexp.MustCompile(`^T_[A-Za-z0-9_]+$`) // the page accepts no other file name (rowPicFile in app.js)
@@ -112,7 +150,7 @@ var (
 )
 
 const (
-	rowPicMaxSide  = 40
+	rowPicMaxSide  = 36
 	rowPicMaxFile  = 16 << 10
 	rowPicMaxTotal = 2 << 20
 )
@@ -133,7 +171,7 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 		}
 	}
 	listed := map[string]bool{}
-	total := 0
+	total, dark := 0, 0
 	for name, f := range m.Textures {
 		if !rowTextureRe.MatchString(name) || f.File != name+".png" {
 			t.Errorf("%s: needs a T_ texture name and the file <texture>.png, not %q", name, f.File)
@@ -173,6 +211,14 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 		if f.ResizedFrom == nil && f.PixelSHA256 != f.GamePixelSHA256 {
 			t.Errorf("%s: not resized, so its pixels must be the game texture's pixels", f.File)
 		}
+		if f.Plate != "dark" && f.Plate != "light" {
+			t.Errorf("%s: plate %q, want dark or light", f.File, f.Plate)
+		} else if l := rowMeanLuminance(t, b); math.Abs(l-rowPlateL) > 0.005 && (l > rowPlateL) != (f.Plate == "dark") {
+			t.Errorf("%s: mean luminance %.3f but plate %q (dark plate above %.2f)", f.File, l, f.Plate, rowPlateL)
+		}
+		if f.Plate == "dark" {
+			dark++
+		}
 		if len(b) > rowPicMaxFile {
 			t.Errorf("%s is %d bytes: keep the pictures small", f.File, len(b))
 		}
@@ -180,6 +226,15 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 	}
 	if total > rowPicMaxTotal {
 		t.Errorf("the pictures are %d bytes together; keep them under %d", total, rowPicMaxTotal)
+	}
+	if m.Summary.DarkPlate != dark || dark < 150 {
+		t.Errorf("summary says %d on the dark plate, counted %d (the white augment glyphs are about 250)", m.Summary.DarkPlate, dark)
+	}
+	if g := m.Textures["T_UI_IconAugmentModDmg_D"]; g.Plate != "dark" {
+		t.Errorf("a white augment glyph must sit on the dark plate: %+v", g.Plate)
+	}
+	if g := m.Textures["T_UI_IconWpn2HHarkRifle01_T4R_D"]; g.Plate != "light" {
+		t.Errorf("a dark render must sit on the light plate: %+v", g.Plate)
 	}
 	if m.Summary.Textures != len(m.Textures) || m.Summary.Bytes != total || m.Summary.MaxSide != rowPicMaxSide {
 		t.Errorf("summary %+v does not match %d textures / %d bytes", m.Summary, len(m.Textures), total)
@@ -247,6 +302,7 @@ func TestRowPictureKeysReferenceExistingTextures(t *testing.T) {
 
 type rowPictureMap struct {
 	Textures []string       `json:"textures"`
+	Dark     []int          `json:"dark"`
 	Keys     map[string]int `json:"keys"`
 }
 
@@ -273,6 +329,15 @@ func TestRowPictureMapIsWhatTheManifestSays(t *testing.T) {
 		if !rowTextureRe.MatchString(n) {
 			t.Errorf("texture name %q is not one the page will accept", n)
 		}
+	}
+	var wantDark []int
+	for i, n := range mp.Textures {
+		if m.Textures[n].Plate == "dark" {
+			wantDark = append(wantDark, i)
+		}
+	}
+	if fmt.Sprint(mp.Dark) != fmt.Sprint(wantDark) {
+		t.Errorf("map.json dark list %v differs from the manifest's dark plates %v", mp.Dark, wantDark)
 	}
 	withPicture := 0
 	for key, e := range m.Keys {
@@ -320,6 +385,15 @@ func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 	page := string(b)
 	if n := strings.Count(page, "'/row-pictures/' + t"); n != 1 || !strings.Contains(page, "/^T_[A-Za-z0-9_]+$/.test(t)") {
 		t.Errorf("app.js builds a /row-pictures/ file name %d times; the one use must come from a texture name of the table and pass the name check", n)
+	}
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, must := range []string{"#rsout td,#crout td{vertical-align:middle}", ".rowpic.rowpic-dark{", ".rowcell{", ".rowpic.rowpic-none{visibility:hidden}"} {
+		if !strings.Contains(string(css), must) {
+			t.Errorf("app.css has no %s rule for the row pictures", must)
+		}
 	}
 	if strings.Contains(page, "/row-pictures/${") {
 		t.Error("app.js builds a /row-pictures/ file name from a template: only the table's texture name may make one")

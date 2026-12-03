@@ -20,6 +20,7 @@ const research = {
     rr('RCP_BadFile_Recipe', { name: 'Bad file name' }),
     rr('RCP_BadIndex_Recipe', { name: 'Bad index' }),
     rr('RCP_Text_Recipe', { name: 'Index as text' }),
+    rr('RCP_Pale_Recipe', { name: 'Pale glyph' }),
   ],
 };
 const crafting = {
@@ -32,7 +33,8 @@ const crafting = {
 };
 const TEX = 'T_UI_IconWpn2HHarkRifle01_T4R_D';
 const map = {
-  textures: [TEX, '../../etc/passwd', 'a/b'],
+  textures: [TEX, '../../etc/passwd', 'a/b', 'T_UI_IconAugmentModDmg_D'],
+  dark: [3, 'x', 1.5],
   keys: {
     RCP_HarkAr5_Recipe: 0,
     RCP_Limited_Recipe: 0,
@@ -42,6 +44,7 @@ const map = {
     RCP_BadFile_Recipe: 1,
     RCP_BadIndex_Recipe: 99,
     RCP_Text_Recipe: '0',
+    RCP_Pale_Recipe: 3,
   },
 };
 
@@ -53,7 +56,7 @@ async function open(sub, data, picmap = map) {
   await ui.settle(); // the table of pictures comes after the first draw, and the list is drawn again
   return ui;
 }
-const cell = (ui, name) => [...ui.doc.querySelectorAll('.rowcell')].find((c) => c.querySelector('.rowname').textContent === name);
+const cell = (ui, name) => [...ui.doc.querySelectorAll('.rowcell')].find((c) => c.querySelector('.rowname').firstChild.textContent.trim() === name);
 const src = (c) => c.querySelector('img')?.getAttribute('src');
 
 test('Research: a row shows the game picture left of its name; the name is text, the picture is decoration, and the row has no new control', async () => {
@@ -63,8 +66,8 @@ test('Research: a row shows the game picture left of its name; the name is text,
   assert.equal(src(c), `/row-pictures/${TEX}.png`);
   const img = c.querySelector('img');
   assert.equal(img.getAttribute('alt'), '', 'decorative: the name is text beside it');
-  assert.equal(img.getAttribute('width'), '40');
-  assert.equal(img.getAttribute('height'), '40', 'the size is in the markup, so a picture loading moves nothing');
+  assert.equal(img.getAttribute('width'), '36');
+  assert.equal(img.getAttribute('height'), '36', 'the size is in the markup, so a picture loading moves nothing');
   assert.equal(c.textContent.trim(), 'House Karpov 38', 'the name is text');
   assert.ok(c.firstElementChild.classList.contains('rowpic') && c.lastElementChild.classList.contains('rowname'), 'the picture is left of the name');
   assert.equal(c.querySelector('.rowpic').getAttribute('aria-hidden'), 'true');
@@ -75,6 +78,16 @@ test('Research: a row shows the game picture left of its name; the name is text,
   assert.match(row.textContent, /RCP_HarkAr5_Recipe/, 'the Key column is still there');
   c.click();
   assert.equal(ui.posted.length, 0, 'nothing is sent');
+});
+
+test('a pale picture sits on the dark plate, a dark render on the light one; a bad entry in the dark list changes nothing', async () => {
+  const ui = await open('research', research);
+  const pale = cell(ui, 'Pale glyph');
+  assert.equal(src(pale), '/row-pictures/T_UI_IconAugmentModDmg_D.png');
+  assert.ok(pale.querySelector('.rowpic').classList.contains('rowpic-dark'), 'listed in the table as pale: the dark plate');
+  assert.ok(!cell(ui, 'House Karpov 38').querySelector('.rowpic').classList.contains('rowpic-dark'), 'a dark render keeps the light plate');
+  const none = await open('research', research, { textures: map.textures, keys: map.keys });
+  assert.ok(!cell(none, 'Pale glyph').querySelector('.rowpic').classList.contains('rowpic-dark'), 'a table with no dark list: the light plate for all');
 });
 
 test('a row with no picture keeps its name in a slot of the same size, with no image and no broken tile', async () => {
@@ -134,6 +147,8 @@ test('Crafting: a recipe has the picture of its research key RCP_<recipe id>; th
   const lim = cell(ui, 'Limited thing');
   assert.equal(src(lim), `/row-pictures/${TEX}.png`);
   assert.match(lim.closest('td').textContent, /limited use \(3\)/, 'the tag is still beside the name');
+  assert.ok(lim.querySelector('.rowname .tag'), 'the tag is inside the wrapping name text, so it never falls under the picture');
+  assert.equal(lim.querySelector('.rowname').firstChild.textContent.trim(), 'Limited thing');
   const unk = cell(ui, 'Not in the table');
   assert.equal(unk.querySelector('img'), null, 'a recipe the table does not list shows its name alone');
   assert.ok(unk.querySelector('.rowpic').classList.contains('rowpic-none'));
