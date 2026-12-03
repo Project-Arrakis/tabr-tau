@@ -53,8 +53,8 @@ export async function eachPage(ui, fn) {
 // headings, tab names and the summary tiles are the page's data and its way to act, not text to read; what remains is the lines of state, result, error and queued information between them.
 // A page's words can only grow here by adding a line a person must read, which is what the limit in uitext-budget.test.mjs is for.
 const NOT_PROSE = /^(table|select|option|datalist|button|h1|h2|h3|h4|summary|nav|header|input|textarea|script|style|template|svg|canvas)$/;
-// The Skills page (#1418) draws its skills as rows, not a table: the rows, the per-tree counts, the school's tree list and the point numbers are its data, like the cells of a table.
-const SK_DATA = ['sk-row', 'sk-sub', 'sk-stats', 'sk-ssub', 'sk-count'];
+// The Skills page (#1418) draws its skills as rows, not a table: the rows, the per-tree counts and the point numbers are its data, like the cells of a table.
+const SK_DATA = ['sk-row', 'sk-sub', 'sk-stats', 'sk-count'];
 function proseParts(root) {
   const blocks = [];
   let cur = [];

@@ -3,6 +3,7 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot, closeAll, GAP } from './boot.mjs';
+import { simulateSkills } from './skills-sim.mjs';
 
 afterEach(closeAll);
 
@@ -16,7 +17,9 @@ async function openSkills(ui) {
 const posts = (ui, p) => ui.posted.filter((x) => x.path === p);
 
 test('Reset skills: a plain question with the area and the count, a gap before OK counts, the confirmed count goes with the request and Undo is offered', async () => {
-  const ui = await boot({ get: { '/api/player/skills': skills(12) }, post: { '/api/player/skills/reset': { ok: true, changed: 12, noop: false } } }); ui.freeze();
+  const data = skills(12);
+  const ui = await boot({ get: { '/api/player/skills': data }, post: { '/api/player/skills/reset': { ok: true, changed: 12, noop: false } } }); ui.freeze();
+  simulateSkills(ui, data);
   await openSkills(ui);
   const btn = ui.doc.querySelector('[data-act="skReset"]');
   assert.ok(btn, 'the Skills tab has the reset button');
@@ -48,7 +51,7 @@ test('Reset skills: a plain question with the area and the count, a gap before O
   ui.click('#aok'); await ui.settle();
   assert.deepEqual(posts(ui, '/api/player/skills/reset').map((p) => p.body), [{ expected: 12, charge: false }]);
   assert.ok(ui.doc.querySelector('#ask').classList.contains('hide'), 'the question is closed');
-  assert.ok(ui.doc.querySelector('#toast').textContent.includes('1 skill reset to rank 0') || ui.doc.querySelector('#toast').textContent.includes('reset to rank 0'));
+  assert.ok(ui.doc.querySelector('#toast').textContent.includes('All schools: 12 skills reset to rank 0'), ui.doc.querySelector('#toast').textContent);
   assert.ok(ui.doc.querySelector('[data-act="skUndo"]'), 'Undo is offered after the reset');
   ui.dom.window.close();
 });

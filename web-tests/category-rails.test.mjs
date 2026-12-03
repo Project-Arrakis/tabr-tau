@@ -66,6 +66,28 @@ test('Crafting: the rail has All and the categories the page lists, with the sam
   assert.equal(ui.doc.activeElement.dataset.crcat, 'Combat');
 });
 
+test('hostile category names in the rows never make a file name or markup on the Research and Crafting rails: the rails list a fixed set, and every picture is a file of the fixed list', async () => {
+  const labels = ['Journey', '../../etc/passwd', '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'Water  Discipline!', 'combat', 'COMBAT', '<img src=x onerror=1>'];
+  const odd = { rows: [...labels.map((l, i) => rr('RCP_' + i, { name: 'Row ' + i, category: l })), rr('RCP_Ok', { name: 'Fine', category: 'Combat' })] };
+  const ui = await open('research', { '/api/player/research': odd });
+  const bs = buttons(ui, 'rshead');
+  const keyOf = (l) => l.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const known = new Set(['all_categories', 'essentials', 'water_discipline', 'combat', 'construction', 'exploration', 'vehicles', 'augmentations', 'uniques']);
+  for (const b of bs) {
+    const l = b.dataset.rscat === '' ? 'All Categories' : b.dataset.rscat;
+    const img = b.querySelector('img');
+    assert.equal(!!img, known.has(keyOf(l)), `${l}: a picture only for a name whose key is in the table`);
+    if (img) assert.match(img.getAttribute('src'), /^\/categories\/[a-z_]+_(icon|icon_selected|selected)\.png$/);
+    else assert.ok(b.classList.contains('cattext'), `${l}: the name as text`);
+  }
+  assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile name is text');
+  assert.ok([...ui.doc.querySelectorAll('#rshead img')].every((im) => /^\/categories\/[a-z_]+\.png$/.test(im.getAttribute('src'))), 'every picture is a file of the fixed list');
+  // the same for Crafting
+  const ui2 = await open('crafting', { '/api/player/crafting': { rows: labels.map((l, i) => ({ recipeId: 'R' + i, name: 'Row ' + i, category: l, source: 'Research', known: true, limited: false, uses: 0 })) } });
+  assert.ok([...ui2.doc.querySelectorAll('#crhead img')].every((im) => /^\/categories\/[a-z_]+\.png$/.test(im.getAttribute('src'))));
+  assert.equal(ui2.doc.querySelector('img[src="x"]'), null);
+});
+
 test('a picture that does not load gives way to the name, so a button is never an empty box', async () => {
   const ui = await open('research', { '/api/player/research': research });
   const b = ui.doc.querySelector('[data-rscat="Combat"]');

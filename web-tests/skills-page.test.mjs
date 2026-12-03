@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boot, closeAll } from './boot.mjs';
+import { simulateSkills } from './skills-sim.mjs';
 
 test.afterEach(() => closeAll());
 
@@ -26,9 +27,12 @@ const PICS = { icons: ['sk-001', 'sk-002', '../../x', 'sk-1'], skills: { 'Skills
   schools: { Trooper: { nav: 'school-trooper-nav', art: 'school-trooper-art' }, Mentat: { nav: '../evil', art: 'school-trooper-nav' } } };
 const phone = (w) => { w.matchMedia = (s) => ({ matches: /760/.test(s), media: s, addEventListener() {}, removeEventListener() {} }); };
 
+// extra.sim: the skill requests change the ranks the page reads back (skills-sim.mjs), as the server does; without it the page reads the same ranks again after a change
 async function open(over = {}, extra = {}) {
-  const ui = await boot({ get: { '/api/player/skills': sk(over), '/skill-pictures/map.json': PICS, ...(extra.get || {}) }, post: { '/api/player/skills/module': { ok: true, pointsBefore: 4, pointsAfter: 8 }, '/api/player/skills/max': { ok: true, changed: 2 }, '/api/player/skills/reset': { ok: true, changed: 1, noop: false }, '/api/player/skills/points': { ok: true }, ...(extra.post || {}) }, pre: extra.pre });
+  const data = sk(over);
+  const ui = await boot({ get: { '/api/player/skills': data, '/skill-pictures/map.json': PICS, ...(extra.get || {}) }, post: { '/api/player/skills/module': { ok: true, pointsBefore: 4, pointsAfter: 8 }, '/api/player/skills/max': { ok: true, changed: 2 }, '/api/player/skills/reset': { ok: true, changed: 1, noop: false }, '/api/player/skills/points': { ok: true }, ...(extra.post || {}) }, pre: extra.pre });
   ui.freeze();
+  if (extra.sim) simulateSkills(ui, data);
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:skills"]'); await ui.settle();
   await ui.settle(); // the table of pictures comes after the first draw, and the page is drawn again
@@ -205,7 +209,7 @@ test('trees fold and unfold: the heading button says aria-expanded and owns the 
 });
 
 test('Max and Reset of a tree: one request with the school and the tree, applied at once, and Undo puts the ranks back in one request', async () => {
-  const ui = await open();
+  const ui = await open({}, { sim: true });
   click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle();
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/max').map((p) => p.body), [{ school: 'Trooper', tree: 0, charge: false }], 'no question first');
   const undo = q(ui, '[data-act="skUndo"]');
@@ -216,10 +220,11 @@ test('Max and Reset of a tree: one request with the school and the tree, applied
   assert.equal(b[0].charge, false);
   assert.deepEqual(b[0].ranks, { 'Skills.Ability.EnergyCapsule': 0, 'Skills.Attribute.Weaponry1': 2, 'Skills.Perk.BodyShots': 1 }, 'every skill of the tree at the rank it had');
   assert.equal(q(ui, '[data-act="skUndo"]'), null, 'the offer is gone once it is used');
+  assert.equal(ui.doc.activeElement.id, 'skCharge', 'the keyboard goes to the Pay switch when the Undo button is gone');
 });
 
 test('Reset of a tree names the count that was shown; a tree with nothing to reset sends nothing', async () => {
-  const ui = await open();
+  const ui = await open({}, { sim: true });
   click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTReset"]')); await ui.settle();
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/reset').map((p) => p.body), [{ expected: 2, school: 'Trooper', tree: 0, charge: false }], 'Ranged Damage and Center of Mass have points');
   assert.ok(q(ui, '[data-act="skUndo"]'));
@@ -237,7 +242,7 @@ test('Pay for changes: Max of a tree is refused with the numbers when the points
   assert.equal(ui.posted.filter((p) => p.path === '/api/player/skills/max').length, 0, 'refused before any request');
   const t = q(ui, '#toast').textContent;
   assert.ok(t.includes('13') && t.includes('12') && t.includes('Nothing changed'), t);
-  ui = await open({ unspent: 13 });
+  ui = await open({ unspent: 13 }, { sim: true });
   await charge(ui);
   click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle();
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/max').map((p) => p.body), [{ school: 'Trooper', tree: 0, charge: true }]);
@@ -246,7 +251,7 @@ test('Pay for changes: Max of a tree is refused with the numbers when the points
 });
 
 test('Max of a school and of all schools ask first and offer Undo', async () => {
-  const ui = await open();
+  const ui = await open({}, { sim: true });
   click(ui, q(ui, '[data-act="skMax"][data-school="Trooper"]')); await ui.settle();
   assert.ok(q(ui, '#ask [role="dialog"], #ask [role="alertdialog"]'), 'a school-wide change asks first');
   assert.equal(ui.posted.filter((p) => p.path === '/api/player/skills/max').length, 0);
@@ -298,4 +303,40 @@ test('the Skill points panel: Set unspent points sends the number, and a phone k
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/points').map((p) => p.body), [{ points: 77 }]);
   const wide = await open();
   assert.equal(q(wide, '#skmore').hasAttribute('open'), true, 'a wide screen shows them');
+});
+
+// The Undo offer belongs to the state its action produced (#1418, review I1): it is dropped when the skills are read again and no longer hold the ranks the action set, and by Discard, Reload and Restore.
+const maxGunnery = async (ui) => { click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle(); assert.ok(q(ui, '[data-act="skUndo"]'), 'Undo is offered after Max'); };
+const readAgain = async (ui) => { ui.click('[data-sub="player:character"]'); await ui.settle(); ui.click('[data-sub="player:skills"]'); await ui.settle(); await ui.settle(); };
+
+test('the Undo offer stays while the skills are read again and still hold the ranks the action set', async () => {
+  const ui = await open({}, { sim: true });
+  await maxGunnery(ui);
+  await readAgain(ui);
+  assert.ok(q(ui, '[data-act="skUndo"]'), 'the same state: the offer is kept');
+});
+
+test('the Undo offer is dropped when the freshly read ranks are not the ones the action produced (queue discarded, file reloaded, game saved something else)', async () => {
+  const ui = await open({}, { sim: true });
+  await maxGunnery(ui);
+  // the world changes behind the page: what was Max is back at the old ranks (a discarded queue, a restored file) or the game lowered one skill
+  const modules = (await (await ui.w.fetch('/api/player/skills')).json()).modules;
+  modules.find((m) => m.id === 'Skills.Perk.BodyShots').rank = 1;
+  await readAgain(ui);
+  assert.equal(q(ui, '[data-act="skUndo"]'), null, 'no Undo for a state that is gone');
+  assert.equal(q(ui, '.sk-undo'), null);
+  assert.equal(modulePosts(ui).length, 0, 'and nothing was written to take it away');
+});
+
+test('Discard, Reload from disk and Restore drop the Undo offer at once', async () => {
+  for (const [how, go] of [
+    ['Discard', async (ui) => { ui.click('#btnDiscard'); await ui.settle(); ui.tick(450); ui.click('#aok'); await ui.settle(); }],
+    ['Reload', async (ui) => { const b = ui.doc.createElement('button'); b.dataset.act = 'reload'; ui.doc.body.appendChild(b); b.click(); await ui.settle(); ui.tick(450); ui.click('#aok'); await ui.settle(); }],
+  ]) {
+    const ui = await open({}, { sim: true, post: { '/api/save/discard': { ok: true }, '/api/save/rebase': { ok: true } } });
+    await maxGunnery(ui);
+    await go(ui);
+    await ui.settle();
+    assert.equal(q(ui, '[data-act="skUndo"]'), null, how + ' drops the offer');
+  }
 });

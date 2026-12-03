@@ -1921,7 +1921,7 @@ test('Land Claim Editor: the clickable cells take clicks anywhere inside them, a
   assert.ok(/\.lc-a\{[^}]*fill:none/.test(read('app.css')), 'the available cells are unfilled, which is why the rule above is needed');
 });
 
-test('Tables sort by any clicked header: text, numbers as numbers, descending on the second click, original order on the third, kept after a redraw', async () => {
+test('Tables sort by any clicked header: text, descending on the second click, original order on the third, kept after a redraw', async () => {
   const row = (o) => ({ id: 'X', name: 'X', learned: false, inInventory: false, inCatalog: true, ...o });
   const sets = { rows: [row({ id: 'b', name: 'Beta' }), row({ id: 'a', name: 'alpha' }), row({ id: 'c', name: 'Charlie', learned: true })], newPieces: [] };
   const ui = await boot({ get: { '/api/player/building-sets': sets } });
@@ -1941,6 +1941,21 @@ test('Tables sort by any clicked header: text, numbers as numbers, descending on
   assert.deepEqual(names(), ['Charlie', 'Beta', 'alpha']);
   ui.doc.querySelector('#ctq').value = ''; ui.click('[data-act="ctfilter"]'); await ui.settle(); // a redraw of the same table
   assert.deepEqual(names(), ['Charlie', 'Beta', 'alpha'], 'the sort survives a redraw');
+  ui.dom.window.close();
+});
+
+test('Tables sort numbers as numbers: the vehicles by durability, 2 before 9 before 10 (not the text order 10, 2, 9), descending on the second click', async () => {
+  const veh = (id, pct) => ({ id, name: 'BP_Buggy_CHOAM', type: 'Buggy', map: 'HaggaBasin', condition: pct, fuel: 10, x: 1, y: 2, components: [{ template_id: 'Engine_' + id, percent: pct, current: pct, max: 100 }], cargo: null });
+  const ui = await boot({ get: { '/api/vehicles': { vehicles: [veh(41, 9), veh(42, 10), veh(43, 2)], hidden: 0, recovered: [], backups: [], stored: [] }, '/api/vehicles/fuel': { total: 3, notFull: 0, unknown: 0, noFuelRecord: 0 } } });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click('[data-sub="player:vehicles"]'); await ui.settle();
+  const ids = () => [...ui.doc.querySelector('#main .vlist > table').tBodies[0].rows].filter((r) => r.querySelector('[data-vhopen]')).map((r) => +r.querySelector('[data-vhopen]').dataset.vhopen);
+  const th = [...ui.doc.querySelectorAll('#main .vlist > table > thead th')].find((h) => h.textContent === 'Durability (weakest part)');
+  assert.deepEqual(ids(), [41, 42, 43], 'the order the server gave');
+  th.click(); await ui.settle();
+  assert.deepEqual(ids(), [43, 41, 42], 'ascending as numbers: 2, 9, 10');
+  [...ui.doc.querySelectorAll('#main .vlist > table > thead th')].find((h) => h.textContent === 'Durability (weakest part)').click(); await ui.settle();
+  assert.deepEqual(ids(), [42, 41, 43], 'descending: 10, 9, 2');
   ui.dom.window.close();
 });
 
