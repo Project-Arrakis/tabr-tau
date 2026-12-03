@@ -127,12 +127,16 @@ func init() {
 }
 
 // MaxStack returns the most of an item one slot holds, and whether it is known: an item the game's tables list with a stack size has it, any other item in the catalog
-// holds one (gear, schematics, vehicles), and an id the catalog does not know has no answer.
+// holds one (gear, schematics, vehicles), and so does any other item the game's tables list with a volume (the ids that left the catalog keep the answer they had, #1434);
+// an id that neither the catalog nor the tables know has no answer.
 func MaxStack(id string) (int64, bool) {
 	if n, ok := stacks[id]; ok {
 		return n, true
 	}
 	if _, ok := byID[id]; ok {
+		return 1, true
+	}
+	if _, ok := volumes[id]; ok {
 		return 1, true
 	}
 	return 0, false
