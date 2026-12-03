@@ -53,7 +53,7 @@ test('1493: the header row is sticky (below the page header) and the table keeps
   has('.cfgt th', /top:\s*var\(--hdr-h/);
   assert.match(decl('th'), /position:\s*sticky/, 'the sticky header rule');
   assert.match(decl('.cfgt'), /border-collapse:\s*separate/, 'a collapsed border would scroll away from a sticky header');
-  assert.match(CSS, /html:has\(#gamewarn\.warn\) \.cfgt th\{[^}]*--warn-h/, 'under the sticky warning bar when one is shown');
+  assert.match(CSS, /html:has\(#gamewarn\.warn,#launchpass\.info\) \.cfgt th\{[^}]*--warn-h/, 'under the sticky warning bar when one is shown');
 });
 
 test('1493: fixed column widths that fit a 1280 px window with no sideways scroll', async () => {
@@ -62,15 +62,16 @@ test('1493: fixed column widths that fit a 1280 px window with no sideways scrol
   const rem = (cls) => { const m = CSS.match(new RegExp('\\.cfgt \\.' + cls + '\\{width:([\\d.]+)rem\\}')); assert.ok(m, 'a width for ' + cls); return +m[1] * 16; };
   const widths = ['c-sec', 'c-key', 'c-val', 'c-rst', 'c-del'].map(rem);
   const min = +decl('.cfgt').match(/min-width:\s*(\d+)px/)[1];
-  // 1280 window - 15 scrollbar - 2 x 20 main padding - 2 x 18 card padding - 2 border = 1187 px of table at most
-  assert.ok(min <= 1187, 'the table minimum ' + min + ' fits');
+  // measured in a browser at 1280: the table is 1161 px wide inside its card (1256 viewport less the main and card padding)
+  assert.ok(min <= 1161, 'the table minimum ' + min + ' fits');
   const fixed = widths.reduce((a, b) => a + b, 0);
-  assert.ok(1187 - fixed >= 280, 'the Default column keeps at least 280 px at 1280, left ' + (1187 - fixed));
+  assert.ok(1161 - fixed >= 280, 'the Default column keeps at least 280 px at 1280, left ' + (1161 - fixed));
   const heads = [...ui.doc.querySelectorAll('table.cfgt thead th')].map((th) => th.className);
   assert.deepEqual(heads, ['c-sec', 'c-key', 'c-val', 'c-def', 'c-rst', 'c-del']);
   for (const tr of ui.doc.querySelectorAll('table.cfgt tbody tr')) assert.deepEqual([...tr.children].map((td) => td.className.replace(/\b(mut|mono)\b\s*/g, '').trim()), heads);
   assert.match(decl('.cfgt input.cfgv'), /min-width:\s*0/, 'the Value box does not force the column wider');
-  assert.match(decl('.cfgt .c-sec'), /overflow-wrap:\s*anywhere/, 'a long section path breaks inside the narrow column');
+  assert.match(decl('.cfgt .c-key'), /overflow-wrap:\s*break-word/, 'a long name breaks between its words, inside a word only when it must');
+  assert.doesNotMatch(decl('.cfgt .c-sec') + decl('.cfgt .c-key'), /anywhere/);
 });
 
 test('1493: the Section is shown once per group, with the full name on hover', async () => {
@@ -102,11 +103,60 @@ test('1493: a setting already at its default shows a disabled Reset button with 
   assert.ok(b && b.disabled && b.textContent.trim() === 'Reset');
   assert.equal(b.title, 'Already the default');
   assert.ok(b.classList.contains('cfg-rst'));
-  // no visible note beside the button: the words stay only as text for a screen reader (the button's description), hidden by the .sr rule
-  const note = ui.doc.getElementById(b.getAttribute('aria-describedby'));
-  assert.ok(note && note.classList.contains('sr') && note.textContent.trim() === 'Already the default.');
-  assert.match(decl('.sr'), /position:s*absolute/);
-  assert.equal([...tr.querySelectorAll('.mut')].filter((n) => n.textContent.includes('Already the default')).length, 0, 'no visible note');
+  // no note beside the button and nothing described by a hidden span; the state shows in the Default cell as a short visible cue
+  assert.equal(b.getAttribute('aria-describedby'), null);
+  assert.equal(ui.doc.querySelector('[id^="cfgat"]'), null);
+  assert.equal(tr.querySelector('.sr'), null);
+  assert.ok(!tr.textContent.includes('Already the default.'));
+  const cue = tr.querySelector('td.c-def .mut[aria-hidden="true"]');
+  assert.ok(cue && cue.textContent.trim() === '· current', 'a muted cue in the Default cell');
+  const other = [...ui.doc.querySelectorAll('table.cfgt tbody tr')].find((r) => r.children[1].textContent.trim() === 'GatheringAmount');
+  assert.ok(!other.textContent.includes('current'), 'a setting that differs has no cue');
   assert.ok(b.getAttribute('aria-label').includes('already the default'));
   assert.equal(ui.posted.length, 0, 'display only: nothing is sent');
+});
+
+test('1493: from 1100 px down the card scrolls sideways itself and the header is not sticky; on a phone the names break between words', () => {
+  const m = CSS.match(/@media \(max-width:1100px\)\{\r?\n  \.cfgtbl([\s\S]*?)\r?\n\}/);
+  assert.ok(m, 'a 1100 px block');
+  const all = '.cfgtbl' + m[1];
+  assert.match(all, /\.cfgtbl\{overflow-x:\s*auto\}/);
+  assert.match(all, /\.cfgt th,html:has\(#gamewarn\.warn,#launchpass\.info\) \.cfgt th\{top:\s*0\}/);
+  const w = CSS.match(/@media \(min-width:721px\) and \(max-width:1100px\)\{\r?\n([\s\S]*?)\r?\n\}/);
+  assert.ok(w, 'a 721 to 1100 px block for the widths');
+  assert.match(w[1], /\.cfgt\{min-width:\s*770px\}/);
+  // the 770 px table keeps at least 130 px for the Default text once the narrower fixed columns are taken off (Reset and Delete keep their widths)
+  const rem = (cls) => +w[1].match(new RegExp('\\.cfgt \\.' + cls + '\\{width:([\\d.]+)rem\\}'))[1] * 16;
+  assert.ok(770 - (rem('c-sec') + rem('c-key') + rem('c-val') + 88 + 72) >= 130, 'room for the Default column at 770');
+  const p = CSS.match(/@media \(max-width:720px\)\{\r?\n([\s\S]*?)\r?\n\}/)[1];
+  assert.ok(CSS.indexOf(p) < CSS.indexOf(m[0]) && CSS.indexOf(p) < CSS.indexOf(w[0]), 'the 1100 px rules follow the small-screen block, and the widths stop at 721 px so they never override the phone rules');
+  assert.match(p, /\.cfgt \.c-sec,\.cfgt \.c-key\{overflow-wrap:\s*break-word;min-width:\s*9rem\}/);
+  assert.match(p, /\.cfgt\{table-layout:\s*auto;min-width:\s*640px\}/);
+  assert.doesNotMatch(p, /anywhere/);
+});
+
+test('1493: names carry break points as <wbr>, built from escaped text, and the text itself is unchanged', async () => {
+  const S3 = '/Script/DuneSandbox.User<b>Settings';
+  const f = { ...FILE, entries: [{ line: 1, section: S3, key: 'PlayerHealthRegenMultiplier2X', value: '1' }, { line: 2, section: S3, key: '<i>Key', value: '2' }], defaults: [{ line: 1, key: 'a', known: false, atDefault: false }, { line: 2, key: 'b', known: false, atDefault: false }], resetCounts: { change: 0, atDefault: 0, noDefault: 2, otherParts: 0 } };
+  const ui = await boot({ get: { '/api/config/files': [{ name: f.name, empty: false }], '/api/config/file': f, '/api/config/backups': [] } });
+  ui.click('[data-tab="config"]'); await ui.settle();
+  const rows = [...ui.doc.querySelectorAll('table.cfgt tbody tr')];
+  const sec = rows[0].querySelector('td.c-sec'), key = rows[0].querySelector('td.c-key');
+  assert.equal(sec.textContent, S3, 'the text is the same without the breaks');
+  assert.equal(key.textContent, 'PlayerHealthRegenMultiplier2X');
+  assert.deepEqual([...sec.childNodes].map((n) => (n.nodeName === 'WBR' ? '|' : n.textContent)).join(''), '/|Script/|DuneSandbox.|User<b>Settings');
+  assert.deepEqual([...key.childNodes].map((n) => (n.nodeName === 'WBR' ? '|' : n.textContent)).join(''), 'Player|Health|Regen|Multiplier2|X');
+  assert.equal(sec.querySelector('b'), null, 'a tag in the data stays text');
+  assert.equal(rows[1].querySelector('td.c-key i'), null);
+  assert.equal(rows[1].querySelector('td.c-key').textContent, '<i>Key');
+});
+
+test('1493: a file with no table of defaults has no Default or Reset column and the widths still add up', async () => {
+  const plain = { name: 'Game.ini', text: '', gameRunning: false, entries: FILE.entries };
+  const ui = await boot({ get: { '/api/config/files': [{ name: plain.name, empty: false }], '/api/config/file': plain, '/api/config/backups': [] } });
+  ui.click('[data-tab="config"]'); await ui.settle();
+  const heads = [...ui.doc.querySelectorAll('table.cfgt thead th')].map((th) => th.className);
+  assert.deepEqual(heads, ['c-sec', 'c-key', 'c-val', 'c-del']);
+  for (const tr of ui.doc.querySelectorAll('table.cfgt tbody tr')) assert.equal(tr.children.length, 4);
+  assert.equal(ui.doc.querySelector('.cfg-rst'), null);
 });

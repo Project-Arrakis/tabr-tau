@@ -131,7 +131,10 @@ test('CR-5: a research group marker and a config Reset that is off say why in te
   ui = await boot({ get: { '/api/config/files': [{ name: 'ServerCustomSettings.ini', empty: false }], '/api/config/file': file, '/api/config/backups': [] } });
   ui.click('[data-tab="config"]'); await ui.settle();
   const rowOf = (key) => [...ui.doc.querySelectorAll('table tbody tr')].find((tr) => tr.children[1] && tr.children[1].textContent.trim() === key);
-  assert.ok(reason(ui, rowOf('LootRespawnSpeed').querySelector('button')).includes('Already the default'));
+  // a setting at its default: the disabled Reset is named by its label and title, and the Default cell says '· current' in text (issue 1493 took the note beside the button away)
+  const atDef = rowOf('LootRespawnSpeed'), atBtn = atDef.querySelector('button');
+  assert.ok(atBtn.disabled && atBtn.title === 'Already the default' && atBtn.getAttribute('aria-label').includes('already the default'));
+  assert.ok(atDef.querySelector('td.c-def').textContent.includes('current'));
   assert.ok(reason(ui, rowOf('DifficultyLevel').querySelector('button')).includes('default unknown'));
   ui.dom.window.close();
 });
