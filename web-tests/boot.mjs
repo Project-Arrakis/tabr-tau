@@ -18,7 +18,7 @@ const open = [];
 // Closes every window a test opened, passed or failed: the page polls on a timer, and a window left open keeps the test process alive.
 export function closeAll() { while (open.length) open.pop().window.close(); }
 
-export async function boot({ post = {}, get = {}, session = {}, local = {}, pre = null } = {}) {
+export async function boot({ post = {}, get = {}, session = {}, local = {}, pre = null, patchApp = null } = {}) { // patchApp: (source) => source, a test's edit of app.js text before it runs (a build-time switch turned the other way)
   const dom = new JSDOM(read('index.html'), { url: 'http://127.0.0.1:8090/', runScripts: 'dangerously', pretendToBeVisual: true });
   const w = dom.window;
   open.push(dom);
@@ -58,7 +58,7 @@ export async function boot({ post = {}, get = {}, session = {}, local = {}, pre 
   w.eval(read('livemap.js'));
   w.eval(read('help.js'));
   for (const f of ['lcc/lcc.js', 'lcc/lcc-model.js', 'lcc/lcc-board.js', 'lcc/lcc-spec.js', 'lcc/lcc-term.js']) w.eval(read(f)); // the page links these five before app.js; jsdom does not fetch a script, so they are run here in the same order
-  w.eval(read('app.js'));
+  w.eval(patchApp ? patchApp(read('app.js')) : read('app.js'));
   const settle = async () => { for (let i = 0; i < 40; i++) { await new Promise((r) => w.setTimeout(r, 0)); if (inflight === 0 && i > 4) return; } };
   await settle();
   const click = (sel) => { const el = w.document.querySelector(sel); assert.ok(el, `no element for ${sel}`); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); };
