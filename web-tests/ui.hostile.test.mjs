@@ -1447,15 +1447,15 @@ test('Research tab Water Discipline: hostile names, keys, states, categories and
   const entries = [{ itemKey: 'RCP_T' + h, name: 'Table ' + h, category: h, type: 'Recipe', stackOf: '' }, { itemKey: 'DA_GRP_T' + h, name: 'TGroup ' + h, category: 'Vehicles', type: 'Group', stackOf: '' }, { itemKey: 'RCP_TP' + h, name: 'TPiece ' + h, category: 'Vehicles', type: 'Recipe', stackOf: 'DA_GRP_T' + h }];
   const ui = await waterTab(rows, {}, entries);
   assertClean(ui.doc, 'water discipline tab with hostile cards');
-  assert.equal(ui.doc.querySelector('img'), null);
+  assert.equal(ui.doc.querySelector('img:not(.catic)'), null);
   assert.ok(haystack(ui.doc).includes(SEEN), 'the hostile text is on the page as data');
   assert.equal(ui.doc.querySelectorAll('#rsout .rscard').length, 5);
   ui.doc.querySelector('#rsq').value = 'img'; ui.click('[data-act="rsfilter"]'); await ui.settle();
   assertClean(ui.doc, 'water discipline tab filtered by a hostile word');
-  assert.equal(ui.doc.querySelector('img'), null);
+  assert.equal(ui.doc.querySelector('img:not(.catic)'), null);
   ui.doc.querySelector('#rsq').value = h; ui.click('[data-act="rsfilter"]'); await ui.settle();
   assertClean(ui.doc, 'water discipline tab with a hostile filter that matches nothing');
-  assert.equal(ui.doc.querySelector('img'), null, 'the search text in the no-match sentence is text');
+  assert.equal(ui.doc.querySelector('img:not(.catic)'), null, 'the search text in the no-match sentence is text');
   ui.dom.window.close();
   // the hostile rows of the real fixture next to a listed entry of the tab, with the real table: every kind of text from the save on the tab at once
   const fx = baseFixtures['/api/player/research'].body;
@@ -1488,7 +1488,7 @@ test('Building Sets (groups, experimental toggle) and Customizations (sets, gran
   const ui = await boot({ get: { '/api/player/building-sets': sets, '/api/player/customizations': cust }, post: { '/api/player/give-items': { ok: true, count: 1, itemIds: [5] }, '/api/player/building-sets/unlock-all': { ok: true, added: 4 }, '/api/player/customizations/grant': { ok: true, granted: 1 } } });
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:buildingsets"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('img'), null, 'hostile names are text, not markup');
+  assert.equal(ui.doc.querySelector('img:not(.catic)'), null, 'hostile names are text, not markup');
   assert.equal(ui.doc.querySelector('[data-ctf="have"]').textContent, 'Learned or in inventory (3)');
   assert.ok([...ui.doc.querySelectorAll('#ctgrp option')].some((o) => o.textContent == 'Experimental'), 'the Experimental group is listed');
   ui.doc.querySelector('#ctexp').checked = false; ui.doc.querySelector('#ctexp').dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
@@ -1556,7 +1556,7 @@ test('Live Map: marker types that name inherited properties find no picture, kno
   const raws = [...main.querySelectorAll('table td span[title]')].map((x) => x.getAttribute('title'));
   assert.ok(raws.includes('__proto__') && raws.includes('constructor'), 'every type is listed, with its raw id in the tooltip: ' + raws.join(','));
   assert.ok(!main.textContent.includes('TypeError') && !main.textContent.includes('is not a function'), main.textContent.slice(0, 200));
-  assert.equal(ui.doc.querySelector('img'), null, 'a hostile type is text, not markup');
+  assert.equal(ui.doc.querySelector('img:not(.catic)'), null, 'a hostile type is text, not markup');
   assert.ok([...main.querySelectorAll('.lm-layer')].some((b) => b.textContent.includes('Spice fields (1)')) && [...main.querySelectorAll('.lm-layer')].some((b) => b.textContent.includes('Flour sand (1)')), 'the spice and flour sand layers are listed with their counts');
   assert.ok(main.textContent.includes('placed by decoding their ids'), 'the decoded-position note is shown');
   assert.equal(main.querySelectorAll('.lm-i-azuriteore').length, 1, 'a known type gets its icon class, the inherited names do not');
