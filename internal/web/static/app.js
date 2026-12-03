@@ -333,8 +333,26 @@ const IB_MAX = 120; // cards in the page at once; "Show more" adds this many
 const IB_SAVE = '@save'; // the category of the ids that are in this save and not in the catalog
 const IB = {}; // by the id of the box: { cat, q, view, shown, max, src, pic } (src: the catalog list, pic: a picture hook of its own or null)
 const ibState = (id) => IB[id] || (IB[id] = { cat: '', q: '', view: 'grid', shown: IB_MAX, max: IB_MAX, src: null, pic: null });
-// The picture of an item as a URL, or '' when it has none: the one place the pictures of #1389 come in. None is known yet, so every card shows the "No picture" tile.
-function pictureFor(id) { return ''; }
+// The picture of an item as a URL, or '' when it has none: the one place the pictures of #1389 come in. The table (/item-pictures/map.json: ids -> index, textures -> index) is asked for once, when the first
+// picture is wanted; until it has come, and for an item that is not in it (no picture), the answer is '' and the card shows the "No picture" tile. The file name is built only from a texture name of that table
+// (T_ and letters, digits, underscores), never from the item id, and an id is looked up as an own key only, so a hostile id finds nothing.
+let ITEMPICS = null, itemPicsAsked = false;
+function itemPicsLoad() {
+  if (itemPicsAsked) return;
+  itemPicsAsked = true;
+  fetch('/item-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
+    const names = [];
+    if (m && m.ids && m.textures) for (const [t, n] of Object.entries(m.textures)) names[n] = t;
+    ITEMPICS = { ids: (m && m.ids) || {}, names };
+    for (const box of document.querySelectorAll('#main .ibrowser')) ibDraw(box.dataset.ib); // the cards that were drawn before the table came get their pictures
+  });
+}
+function pictureFor(id) {
+  itemPicsLoad();
+  if (!ITEMPICS || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return '';
+  const t = ITEMPICS.names[ITEMPICS.ids[id]];
+  return typeof t === 'string' && /^T_[A-Za-z0-9_]+$/.test(t) ? '/item-pictures/' + t + '.png' : '';
+}
 const ibPicOf = (st, id) => String((st.pic || pictureFor)(id) || '');
 const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
 const ibCatLabel = (e) => (e.extra ? 'In your save' : itemCatLabel(itemCatKey(e.category)));
