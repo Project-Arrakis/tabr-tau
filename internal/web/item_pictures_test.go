@@ -313,32 +313,58 @@ func TestItemPicturesAreTheRecordedFiles(t *testing.T) {
 	}
 }
 
-// map.json is the table the page uses: item id to the file (without .png) of its picture; an item with no picture is not in it.
+// map.json is the table the page uses: item id to the index of its texture, and the texture names with their indexes; an item with no picture is not in it.
 func TestItemPictureMapMatchesTheManifest(t *testing.T) {
 	m := readItemPictureManifest(t)
 	b, err := static.ReadFile("static/item-pictures/map.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got map[string]string
-	if err := json.Unmarshal(b, &got); err != nil {
+	// the table: ids -> index and textures -> index (numbers only: no texture name is followed by a long string, which a secret scanner would read as a key); the page inverts the second table once
+	var tab struct {
+		IDs      map[string]int `json:"ids"`
+		Textures map[string]int `json:"textures"`
+	}
+	if err := json.Unmarshal(b, &tab); err != nil {
 		t.Fatal(err)
+	}
+	byIndex := map[int]string{}
+	for name, n := range tab.Textures {
+		if prev, dup := byIndex[n]; dup {
+			t.Errorf("map.json gives index %d to %s and %s", n, prev, name)
+		}
+		byIndex[n] = name
 	}
 	want := 0
 	for id, e := range m.Items {
+		n, in := tab.IDs[id]
 		if e.Source == "no-picture" {
-			if _, in := got[id]; in {
+			if in {
 				t.Errorf("%s has no picture but is in map.json", id)
 			}
 			continue
 		}
 		want++
-		if got[id] != strings.TrimSuffix(e.File, ".png") {
-			t.Errorf("%s: map.json says %q, the manifest file is %s", id, got[id], e.File)
+		if !in || byIndex[n]+".png" != e.File {
+			t.Errorf("%s: map.json says %q, the manifest file is %s", id, byIndex[n], e.File)
 		}
 	}
-	if len(got) != want {
-		t.Errorf("map.json has %d ids, the manifest has %d with a picture", len(got), want)
+	if len(tab.IDs) != want {
+		t.Errorf("map.json has %d ids, the manifest has %d with a picture", len(tab.IDs), want)
+	}
+	files := map[string]bool{}
+	for _, e := range m.Items {
+		if e.File != "" {
+			files[strings.TrimSuffix(e.File, ".png")] = true
+		}
+	}
+	if len(tab.Textures) != len(files) {
+		t.Errorf("map.json lists %d textures, the manifest uses %d", len(tab.Textures), len(files))
+	}
+	for name := range tab.Textures {
+		if !files[name] {
+			t.Errorf("map.json lists %s, which no item uses", name)
+		}
 	}
 	if len(b) > 400<<10 {
 		t.Errorf("map.json is %d bytes: it is read by every page load, keep it small", len(b))
