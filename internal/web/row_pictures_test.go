@@ -378,6 +378,16 @@ func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 			t.Errorf("THIRD-PARTY-NOTICES.md does not say %q about the row pictures", must)
 		}
 	}
+	// the README licence paragraph is the front-door statement: it must list this folder among the game art too (#1440)
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, must := range []string{"internal/web/static/row-pictures/", "742", "game's own textures"} {
+		if !strings.Contains(string(readme), must) {
+			t.Errorf("README.md does not say %q about the row pictures", must)
+		}
+	}
 	b, err := os.ReadFile("static/app.js")
 	if err != nil {
 		t.Fatal(err)
