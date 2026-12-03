@@ -2913,5 +2913,295 @@
         "source": "the game's own interface texture T_UI_IconTechtreeLocked_D (80 x 80, white with alpha), read from the installed game's files and scaled to 128 x 128, then encoded as lossless WebP"
       }
     ]
+  },
+  "categoryIcons": {
+    "note": "Category icons of the Research, Crafting and Skills rails (#1388): the game's own category icons as the Dune Docker console draws them, copied unchanged from the console (MIT, copyright RedBlink; the console's NOTICE grants no rights to Funcom's IP). Dune: Awakening game artwork that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/category_icons_test.go).",
+    "runtimeRoot": "internal/web/static/categories/",
+    "sourceRepo": "https://github.com/Red-Blink/dune-awakening-selfhost-docker",
+    "sourceCommit": "ca618636c97afe717a9c69a2317b6bb8b1e62af4",
+    "sourceLicence": "MIT (copyright RedBlink); the console's NOTICE says the project grants no rights to Funcom, Legendary or DUNE intellectual property and asks that Funcom proprietary assets are not redistributed with it",
+    "format": "PNG with alpha, 55 x 55, unchanged from the console; each category has a plain file and a selected file",
+    "files": [
+      {
+        "file": "all_categories_icon.png",
+        "key": "all_categories",
+        "role": "not selected",
+        "bytes": 5749,
+        "sha256": "abf4221f08dc1e380cb564e3d9170c07c97186cb445742e8ec615eca7be1bd7e",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/all_categories_icon.png"
+      },
+      {
+        "file": "all_categories_selected.png",
+        "key": "all_categories",
+        "role": "selected",
+        "bytes": 5086,
+        "sha256": "202d26befb6a9e5d2c8cc994f80f490ab86d56b87edf9f69decdb881796a598b",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/all_categories_selected.png"
+      },
+      {
+        "file": "essentials_icon.png",
+        "key": "essentials",
+        "role": "not selected",
+        "bytes": 4447,
+        "sha256": "922afccdf1a90ef9620885ff6c81f64ba549ded8099c74d6b748ca946db41cdf",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/essentials_icon.png"
+      },
+      {
+        "file": "essentials_icon_selected.png",
+        "key": "essentials",
+        "role": "selected",
+        "bytes": 5440,
+        "sha256": "f5c54fe8b4d37e9b3d378384198daab2f7e013ba14ebe70a2ed74228b9436049",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/essentials_icon_selected.png"
+      },
+      {
+        "file": "water_discipline_icon.png",
+        "key": "water_discipline",
+        "role": "not selected",
+        "bytes": 4517,
+        "sha256": "a6a0f0084e6c87bab9c78c74e9be152f421d7cb9138e76fb0c6233cf08bccbd8",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/water_discipline_icon.png"
+      },
+      {
+        "file": "water_discipline_icon_selected.png",
+        "key": "water_discipline",
+        "role": "selected",
+        "bytes": 4480,
+        "sha256": "9345a94f04ba1aeff09b2b874d7ed86607d35fc291e9d3647421f9300eb60348",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/water_discipline_icon_selected.png"
+      },
+      {
+        "file": "combat_icon.png",
+        "key": "combat",
+        "role": "not selected",
+        "bytes": 5336,
+        "sha256": "48847b794a9beedcaa0f958879f18e9ffe0840d42f9c1331003ddbe66c737c64",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/combat_icon.png"
+      },
+      {
+        "file": "combat_icon_selected.png",
+        "key": "combat",
+        "role": "selected",
+        "bytes": 4635,
+        "sha256": "79e60d6e47bc48afedf325eb45e6a39c7936982df4917c0029a651d9109e0e3e",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/combat_icon_selected.png"
+      },
+      {
+        "file": "construction_icon.png",
+        "key": "construction",
+        "role": "not selected",
+        "bytes": 5323,
+        "sha256": "c9de6207ab530066ebf5cf71181d8acf1124d32ecc6c6465064f0c295132dbc0",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/construction_icon.png"
+      },
+      {
+        "file": "construction_icon_selected.png",
+        "key": "construction",
+        "role": "selected",
+        "bytes": 4881,
+        "sha256": "1ee233f8a60d11dc26550a625c80647628adc908f58d66f8489b862fa03811c7",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/construction_icon_selected.png"
+      },
+      {
+        "file": "exploration_icon.png",
+        "key": "exploration",
+        "role": "not selected",
+        "bytes": 5705,
+        "sha256": "e40ddb03442e8a5d25b2602881e7bcd22b7ec8f98286de351509a74900e17800",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/exploration_icon.png"
+      },
+      {
+        "file": "exploration_icon_selected.png",
+        "key": "exploration",
+        "role": "selected",
+        "bytes": 5438,
+        "sha256": "d3a819e347faa1406a8566a21bd5c32e6a8bdfb7f19ac5fd15db06d144f3f605",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/exploration_icon_selected.png"
+      },
+      {
+        "file": "vehicles_icon.png",
+        "key": "vehicles",
+        "role": "not selected",
+        "bytes": 4945,
+        "sha256": "e292d50201dfe45717d47973f9588429b47c91f597799a962126ccae0de5a11a",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/vehicles_icon.png"
+      },
+      {
+        "file": "vehicles_icon_selected.png",
+        "key": "vehicles",
+        "role": "selected",
+        "bytes": 5413,
+        "sha256": "8db2bcd0a61c1a68bbd808c432d424a561a1343056c9b719e152d42d479bbf38",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/vehicles_icon_selected.png"
+      },
+      {
+        "file": "augmentations_icon.png",
+        "key": "augmentations",
+        "role": "not selected",
+        "bytes": 5650,
+        "sha256": "41a4e7893e2b79eaa8f7fb53e23d1b6658cea002bf02eb06437e596b2bd63af6",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/augmentations_icon.png"
+      },
+      {
+        "file": "augmentations_icon_selected.png",
+        "key": "augmentations",
+        "role": "selected",
+        "bytes": 5253,
+        "sha256": "e86a1d747d44cc4c99fadaf3aa5e015a66a63e6992704889b1c521f7536c1373",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/augmentations_icon_selected.png"
+      },
+      {
+        "file": "uniques_icon.png",
+        "key": "uniques",
+        "role": "not selected",
+        "bytes": 4903,
+        "sha256": "52802d222c66ee78449c493a97edeb50db6030e26fcc04d066bd5cfbd975c9fc",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/uniques_icon.png"
+      },
+      {
+        "file": "uniques_icon_selected.png",
+        "key": "uniques",
+        "role": "selected",
+        "bytes": 4652,
+        "sha256": "0f7bed8a7fc0a2ea970877d285dcf7713c13966a8bc31a815590edcfb31bcd94",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/uniques_icon_selected.png"
+      },
+      {
+        "file": "trooper_icon.png",
+        "key": "trooper",
+        "role": "not selected",
+        "bytes": 5480,
+        "sha256": "607bb23444e01b442f9852d98aceae31b3e7fcb3ad43e307c8f568b8d0d3b993",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/trooper_icon.png"
+      },
+      {
+        "file": "trooper_icon_selected.png",
+        "key": "trooper",
+        "role": "selected",
+        "bytes": 5154,
+        "sha256": "2218308e4b1226442eab651ab5374ec100ff4551f57db1ef7765317fd34cac31",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/trooper_icon_selected.png"
+      },
+      {
+        "file": "swordmaster_icon.png",
+        "key": "swordmaster",
+        "role": "not selected",
+        "bytes": 4939,
+        "sha256": "308b624da50b3f8cf843dae3b337020d3eb5bfe91fbfc7dc3a086c771d779a52",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/swordmaster_icon.png"
+      },
+      {
+        "file": "swordmaster_icon_selected.png",
+        "key": "swordmaster",
+        "role": "selected",
+        "bytes": 4753,
+        "sha256": "dedfc11083a14f98e791de01dcd42603b955a93d753491977ff887de052672ce",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/swordmaster_icon_selected.png"
+      },
+      {
+        "file": "bene_gesserit_icon.png",
+        "key": "bene_gesserit",
+        "role": "not selected",
+        "bytes": 5417,
+        "sha256": "86f67a3b8ff523f985ce5467c1d18e11a08157a0ff7f14a3d8f80da69c9ea7e5",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/bene_gesserit_icon.png"
+      },
+      {
+        "file": "bene_gesserit_icon_selected.png",
+        "key": "bene_gesserit",
+        "role": "selected",
+        "bytes": 5618,
+        "sha256": "55ad8c7eeab5fc720401c2b976c4add63cc83aa05da644cac4c5fac65be9603b",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/bene_gesserit_icon_selected.png"
+      },
+      {
+        "file": "mentat_icon.png",
+        "key": "mentat",
+        "role": "not selected",
+        "bytes": 4647,
+        "sha256": "7df086cabe09f81a449f5b5dd7c64d786eb1b3be6319301a13f3e4661ee9e274",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/mentat_icon.png"
+      },
+      {
+        "file": "mentat_icon_selected.png",
+        "key": "mentat",
+        "role": "selected",
+        "bytes": 4246,
+        "sha256": "730d22a1f43e3e860bb14a19babb6096435365e6c6618e5b37d123d49bc9b509",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/mentat_icon_selected.png"
+      },
+      {
+        "file": "planetologist_icon.png",
+        "key": "planetologist",
+        "role": "not selected",
+        "bytes": 5810,
+        "sha256": "b3ae730efe055fb043e6bfa00e940fba31e06ff3f8dcd1ac03ee6c6383d41918",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/planetologist_icon.png"
+      },
+      {
+        "file": "planetologist_icon_selected.png",
+        "key": "planetologist",
+        "role": "selected",
+        "bytes": 5152,
+        "sha256": "053e04d949e508bbad3d7b7db22ee82f11fed3540edc6ee42ae502e103754838",
+        "width": 55,
+        "height": 55,
+        "source": "console/web/public/assets/dune/planetologist_icon_selected.png"
+      }
+    ]
   }
 }
