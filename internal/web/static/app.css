@@ -55,6 +55,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--c-switch)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}.mono{font-family:var(--t-mono);font-size:var(--t-sm)}
 .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-2);padding:1px 8px;margin:2px;font-size:var(--t-sm)}
+/* #1468: an augment of an item that takes augments opens that item's Augments card; it is a button that looks like the tag */
+button.tag.aug-tag{font-family:inherit;line-height:inherit;color:inherit;cursor:pointer}button.tag.aug-tag:hover{border-color:var(--c-sky)}
+/* #1469: the labels of the Config Reset buttons stay on one line; the row they sit in wraps instead (the buttons never shrink below their label, and are never wider than the row) */
+button[data-act="cfgReset"],button[data-act="cfgResetAll"],td button[aria-describedby^="cfgdef"],td button[aria-describedby^="cfgat"]{white-space:nowrap;flex:none;max-width:100%}
 .hide{display:none}
 details summary{cursor:pointer;color:var(--acc2)}
 /* banners: a tinted band with a coloured edge; the colours are the module's status tokens, the words are always there as well (colour is never the only sign) */
