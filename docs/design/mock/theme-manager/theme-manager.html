@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>Theme manager mock (fixture data): colours picker with swatch cards</title>
+<!-- Design mock for tau #1422 (refs #1422). Docs only: static page, inline CSS and script, sample data, no network request, no external font, no storage.
+     Query: ?variant=dialog|menu, ?theme=dark|light, ?bare=1 (hide the mock strip), ?palette=ID (start with a palette), ?open=1 (open the picker), ?menu=1 (open the Theme menu), ?q=text (start with a filter).
+     The colour tokens are the editor's own (design/assets/tokens-fremen.css, dark and Dayside). The 18 palettes are the module's own (design/assets/palettes.css, values copied from it);
+     the House and Outfit entries are INVENTED sample colours that only show the groups, the count and the strip: they are not the game's dyes and nothing of the wiki is used. -->
+<style>
+:root{color-scheme:dark;
+  --c-ground:#1c1b1a;--c-panel:#282726;--c-raised:#343331;--c-sunken:#151313;--c-scrim:rgba(20,16,15,.78);
+  --c-rule:#9a866f;--c-hair:#4a3d34;--c-bronze:#a98b63;--c-stitch:#6b5c4e;
+  --c-text:#e8dcc8;--c-dim:#c9b79c;--c-on-spice:#0c1830;--c-spice:#7bb6ff;--c-blue:#2a5cab;--c-on-blue:#f8f2e6;--c-rust:#e8883f;--c-gold:#d9c3a0;--c-sky:#84b8c4;
+  --c-glow:rgba(80,140,230,.28);--c-ok:#8ab872;--c-warn:#e8a85c;--c-bad:#f77c74;--c-focus:#8fc0ff;
+  --k-boost:1;
+  --t-display:"Segoe UI","Trebuchet MS",system-ui,sans-serif;
+  --t-body:"Segoe UI Variable Text","Segoe UI","Trebuchet MS",system-ui,sans-serif;
+  --t-heading:"Dune Rise",var(--t-display);--t-xs:11px;--t-sm:12px;--t-md:13px;--t-lg:15px;--t-xl:18px;--t-2xl:24px;--t-track-caps:.12em;
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--r-1:2px;--r-2:3px;--r-3:4px;--hit:32px;
+  --e-3:0 16px 40px rgba(0,0,0,.55);}
+:root[data-theme=light]{color-scheme:light;
+  --c-ground:#e8e0d0;--c-panel:#f5f2ea;--c-raised:#ded4c0;--c-sunken:#faf8f3;--c-scrim:rgba(50,32,20,.5);
+  --c-rule:#7d6648;--c-hair:#b8a890;--c-bronze:#8b7355;--c-stitch:#b5a283;
+  --c-text:#2c2416;--c-dim:#4a3f2e;--c-on-spice:#fff;--c-spice:#1a4590;--c-blue:#1a4590;--c-on-blue:#fff;--c-rust:#8f3a1c;--c-gold:#5e4a28;--c-sky:#1f5a6e;--c-glow:rgba(31,78,153,.22);
+  --c-ok:#2f5e3c;--c-warn:#7e3e08;--c-bad:#9e2c1c;--c-focus:#143a78;--e-3:0 16px 40px rgba(60,45,20,.28);}
+*{box-sizing:border-box}
+html{background:var(--c-ground)}
+body{margin:0;background:var(--c-ground);color:var(--c-text);font:var(--t-md)/1.45 var(--t-body);min-width:320px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 96px}
+.mut{color:var(--c-dim)}
+button,input{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+svg.i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* mock-only strip (not part of the design) */
+.mockbar{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);align-items:center;margin:var(--s-3) 0 0;padding:var(--s-2) var(--s-3);border:1px dashed var(--c-rule);border-radius:var(--r-3);font-size:var(--t-sm);color:var(--c-dim)}
+.mockbar b{color:var(--c-text)}
+.mockbar label{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);cursor:pointer}
+body.bare .mockbar,body.bare .mocknote{display:none}
+.mocknote{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-dim)}
+
+/* the editor's own buttons (design/assets/components-fremen.css .d-btn, trimmed) */
+.d-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--hit);padding:0 var(--s-3);background-color:var(--c-raised);color:var(--c-text);border:1px solid var(--c-rule);border-radius:var(--r-2);font:600 var(--t-md)/1 var(--t-display);cursor:pointer}
+.d-btn:hover{border-color:var(--c-spice);background-color:color-mix(in srgb,var(--c-spice) calc(8% * var(--k-boost)),var(--c-raised));box-shadow:inset 0 0 12px var(--c-glow)}
+.d-btn.primary{background-color:var(--c-blue);border-color:var(--c-spice);color:var(--c-on-blue)}
+.d-btn.quiet{background-color:transparent;border-color:transparent;color:var(--c-dim)}
+.d-btn.quiet:hover{color:var(--c-text);background-color:var(--c-raised);border-color:var(--c-hair)}
+.d-btn.icon{width:var(--hit);padding:0}
+.d-btn.sm{min-height:26px;padding:0 var(--s-2);font-size:var(--t-sm)}
+.d-input{min-height:var(--hit);padding:0 var(--s-2);background-color:var(--c-sunken);color:var(--c-text);border:1px solid var(--c-rule);border-radius:var(--r-2);font:500 var(--t-md)/1.2 var(--t-body)}
+.d-input::-webkit-search-cancel-button{display:none}
+
+/* the editor page (sample): everything here reads the tokens, so a palette recolours it */
+.app{margin-top:var(--s-3);background:var(--c-panel);border:1px solid var(--c-hair);border-radius:var(--r-3)}
+.apphead{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--c-hair);position:relative}
+.apphead h1{margin:0;font:700 var(--t-lg)/1.2 var(--t-heading);color:var(--c-gold);letter-spacing:.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-host{display:inline-flex;align-items:center;gap:var(--s-1);position:relative}
+.theme-host .d-btn.sm{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:24px}
+.appbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s-3);padding:var(--s-3)}
+.card{background:var(--c-raised);border:1px solid var(--c-hair);border-radius:var(--r-3);padding:var(--s-3)}
+.card h2{margin:0 0 var(--s-2);font:700 var(--t-xs)/1.2 var(--t-body);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-gold)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s-2) 0}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid currentColor;border-radius:var(--r-1);font-size:var(--t-xs);font-weight:600}
+.chip.ok{color:var(--c-ok)}.chip.warn{color:var(--c-warn)}.chip.bad{color:var(--c-bad)}.chip.info{color:var(--c-sky)}
+.bar{height:8px;background:var(--c-sunken);border:1px solid var(--c-hair);border-radius:var(--r-1);overflow:hidden}
+.bar i{display:block;height:100%;width:62%;background:var(--c-spice)}
+table.sample{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+table.sample td,table.sample th{padding:5px 6px;border-bottom:1px solid var(--c-hair);text-align:left}
+table.sample th{color:var(--c-dim);font-weight:600}
+table.sample tr:hover td{background:color-mix(in srgb,var(--c-spice) 10%,var(--c-raised))}
+a.lnk{color:var(--c-spice)}
+
+/* ---- the Theme menu (app.css .x-thmenu, as it is today, plus what the mock adds) ---- */
+.x-thmenu{position:absolute;z-index:40;top:calc(100% + 4px);right:var(--s-3);width:288px;max-width:calc(100vw - 16px);max-height:min(78vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:4px 4px 8px;background-color:var(--c-raised);color:var(--c-text);border:1px solid var(--c-rule);border-radius:var(--r-3);box-shadow:var(--e-3)}
+.x-thmenu[data-variant=menu]{width:336px} /* variant B: a row holds a name, a tag and the strip */
+.x-thmenu[hidden]{display:none}
+.x-thmenu [hidden]{display:none !important}
+.x-thg{margin:8px 8px 2px;color:var(--c-dim);font:700 var(--t-xs)/1.2 var(--t-body);letter-spacing:.12em;text-transform:uppercase}
+.x-thmenu [role=menuitemradio],.x-thmenu [role=menuitem]{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;margin:0;padding:0 8px;border:0;border-radius:var(--r-2);background:none;color:var(--c-text);font:500 var(--t-md)/1.2 var(--t-body);text-align:left;cursor:pointer}
+.x-thmenu [role=menuitemradio]:hover,.x-thmenu [role=menuitem]:hover,.x-thmenu [role=menuitemradio]:focus,.x-thmenu [role=menuitem]:focus{background-color:color-mix(in srgb,var(--c-spice) 10%,var(--c-panel));outline:none}
+.x-thmenu [role=menuitemradio]:focus-visible,.x-thmenu [role=menuitem]:focus-visible{outline:2px solid var(--c-focus);outline-offset:-2px}
+.x-thdot{flex:none;width:14px;height:14px;border:1.5px solid var(--c-rule);border-radius:50%}
+[aria-checked=true]>.x-thdot{border-color:var(--c-spice);background:radial-gradient(circle,var(--c-spice) 0 38%,transparent 42%)}
+.x-thname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x-thtag{flex:none;color:var(--c-dim);font:400 var(--t-xs)/1.2 var(--t-body);white-space:nowrap}
+.x-thnote{margin:6px 8px 2px;color:var(--c-dim);font:400 var(--t-sm)/1.3 var(--t-body)}
+.x-thfindrow{position:sticky;top:0;z-index:1;margin:0;padding:6px 8px 4px;background-color:var(--c-raised)}
+.x-thfindbox{display:flex;align-items:center;gap:6px}
+.x-thfindbox .d-input{flex:1;min-width:0}
+.x-thcount{margin:3px 0 0;color:var(--c-dim);font:400 var(--t-xs)/1.3 var(--t-body)}
+
+/* NEW: the strip of four colours (page, panel, accent, second accent) on a card or a row. It is a picture of the palette, so it is hidden from assistive tech; the name says it all. */
+.sw{display:inline-flex;flex:none;gap:3px;forced-color-adjust:none}
+.sw i{display:block;width:18px;height:18px;border-radius:var(--r-1);outline:1px solid color-mix(in srgb,var(--c-text) 40%,transparent);outline-offset:-1px}
+.x-thmenu .sw i{width:14px;height:14px}
+/* NEW (variant dialog): a summary row in the menu, then a button that opens the picker */
+.sumrow{display:flex;align-items:center;gap:8px;margin:2px 4px 0;padding:4px 8px}
+.sumrow .x-thname{font-weight:600}
+/* NEW (variant menu): a folded group heading with its count */
+.x-thgh{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;margin:4px 0 0;padding:0 8px;border:0;border-radius:var(--r-2);background:none;color:var(--c-dim);font:600 var(--t-sm)/1.2 var(--t-body);text-align:left;cursor:pointer}
+.x-thgh:hover{background-color:color-mix(in srgb,var(--c-spice) 8%,var(--c-panel))}
+.x-thgh:focus-visible{outline:2px solid var(--c-focus);outline-offset:-2px}
+.x-thgh svg{transition:transform .12s}
+.x-thgh[aria-expanded=true] svg{transform:rotate(90deg)}
+.x-thgh .n{margin-left:auto;font-weight:400;font-size:var(--t-xs)}
+.x-thmenu [data-pal]{min-height:36px}
+
+/* ---- NEW (variant dialog): the Colours picker ---- */
+dialog.cp{padding:0;border:1px solid var(--c-rule);border-radius:var(--r-3);background:var(--c-panel);color:var(--c-text);width:min(960px,calc(100vw - 32px));max-height:min(86dvh,820px);box-shadow:var(--e-3);overflow:hidden}
+dialog.cp[open]{display:flex;flex-direction:column}
+dialog.cp::backdrop{background:var(--c-scrim)}
+.cp-head{padding:var(--s-3) var(--s-4) var(--s-2);border-bottom:1px solid var(--c-hair);background:var(--c-panel)}
+.cp-title{display:flex;align-items:center;gap:var(--s-2)}
+.cp-title h2{margin:0;flex:1;font:700 var(--t-xl)/1.2 var(--t-heading);color:var(--c-gold);letter-spacing:.02em}
+.cp-find{display:flex;gap:6px;margin-top:var(--s-2)}
+.cp-find .d-input{flex:1;min-width:0}
+.cp-count{margin:4px 0 0;font-size:var(--t-sm);color:var(--c-dim)}
+.cp-note{margin:0;padding:var(--s-2) var(--s-4) 0;font-size:var(--t-sm);color:var(--c-dim)}
+.cp-body{overflow-y:auto;overscroll-behavior:contain;padding:var(--s-2) var(--s-4) var(--s-4)}
+.cp-group{margin:var(--s-3) 0 0}
+.cp-group h3{margin:0 0 var(--s-2);font:700 var(--t-xs)/1.2 var(--t-body);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-dim)}
+.cp-group h3 .n{font-weight:400;letter-spacing:0;text-transform:none}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:6px}
+.pc{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;min-width:0;padding:6px 10px;text-align:left;background:var(--c-raised);color:var(--c-text);border:1px solid var(--c-hair);border-radius:var(--r-3);cursor:pointer;scroll-margin-top:110px}
+.pc:hover{border-color:var(--c-rule)}
+.pc[aria-checked=true]{border-color:var(--c-spice);box-shadow:0 0 0 1px var(--c-spice)}
+.pc-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.pc-name{display:flex;align-items:center;gap:6px;font-weight:600;font-size:var(--t-md)}
+.pc-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-name svg{visibility:hidden;color:var(--c-spice)}
+.pc[aria-checked=true] .pc-name svg{visibility:visible}
+.pc-sub{font-size:var(--t-xs);color:var(--c-dim)}
+.pc.off .pc-name span{color:var(--c-dim)}
+.cp-none{margin:var(--s-3) 0 0}
+.cp-empty{margin:var(--s-4) 0;color:var(--c-dim)}
+@media (max-width:640px){
+  dialog.cp{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border-width:0;margin:0}
+  .cp-grid{grid-template-columns:1fr}
+  .cp-head{padding:var(--s-2) var(--s-3)}.cp-note{padding:var(--s-2) var(--s-3) 0}.cp-body{padding:var(--s-2) var(--s-3) var(--s-4)}
+  .pc{min-height:52px}
+  .x-thmenu{right:var(--s-2)}
+}
+@media (pointer:coarse),(max-width:640px){
+  .x-thmenu [role=menuitemradio],.x-thmenu [role=menuitem],.x-thgh{min-height:44px}
+  .d-input,.cp .d-btn,.x-thfindbox .d-btn,.d-btn.icon{min-height:44px}.d-btn.icon{width:44px}
+  .cp-title .d-btn.icon,.apphead .d-btn.icon{width:44px}
+}
+@media (max-width:640px){.apphead .d-btn.sm{min-height:44px}.theme-host .d-btn.sm{max-width:150px;line-height:42px}}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+@media (forced-colors:active){.pc[aria-checked=true]{outline:2px solid Highlight}[aria-checked=true]>.x-thdot{border-color:Highlight;background:Highlight}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="mockbar" id="mockbar">
+  <span><b>Mock</b> (tau #1422): the Colours part of the Theme manager. Sample data, nothing is stored.</span>
+  <span role="radiogroup" aria-label="Variant"><b>Variant</b>
+    <label><input type="radio" name="variant" value="dialog"> A: picker dialog</label>
+    <label><input type="radio" name="variant" value="menu"> B: grouped list in the menu</label></span>
+  <span role="radiogroup" aria-label="Theme"><b>Theme</b>
+    <label><input type="radio" name="mtheme" value="dark"> Dark</label>
+    <label><input type="radio" name="mtheme" value="light"> Dayside</label></span>
+</div>
+<p class="mocknote" id="mocknote"></p>
+
+<div class="app" aria-label="The editor page (sample)">
+  <div class="apphead">
+    <h1>Tabr Tau</h1>
+    <div class="theme-host" id="theme-host">
+      <button type="button" class="d-btn icon quiet" id="bulb"></button>
+      <button type="button" class="d-btn sm quiet" id="theme-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu"></button>
+      <div class="x-thmenu" id="theme-menu" role="menu" aria-label="Theme: look, dark or dayside, colours, font, motion" hidden></div>
+    </div>
+  </div>
+  <div class="appbody">
+    <section class="card"><h2>Skill points</h2>
+      <p style="margin:0 0 6px">Unspent <b>12</b> &middot; spent <b>148</b></p>
+      <div class="bar" role="img" aria-label="62 percent of the points spent"><i></i></div>
+      <div class="chips"><span class="chip ok">Learned</span><span class="chip warn">Locked</span><span class="chip bad">Missing</span><span class="chip info">Info</span></div>
+      <button type="button" class="d-btn primary">Pay for changes</button> <button type="button" class="d-btn">Undo</button>
+    </section>
+    <section class="card"><h2>Recent changes</h2>
+      <table class="sample"><thead><tr><th scope="col">Skill</th><th scope="col">Rank</th></tr></thead>
+        <tbody><tr><td>Gunnery</td><td>3 of 5</td></tr><tr><td>Suspensor Training</td><td>2 of 5</td></tr><tr><td>Tactical Tech</td><td>1 of 5</td></tr></tbody></table>
+      <p class="mut" style="margin:8px 0 0">See the <a class="lnk" href="#" onclick="return false">full list</a>. Quiet text, a link and a status chip are all drawn from the palette.</p>
+    </section>
+  </div>
+</div>
+
+<dialog class="cp" id="cp" aria-labelledby="cp-title">
+  <div class="cp-head">
+    <div class="cp-title"><h2 id="cp-title">Colours</h2>
+      <button type="button" class="d-btn icon quiet" id="cp-close" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="cp-find"><input type="search" class="d-input" id="cp-q" placeholder="Filter colours" autocomplete="off" spellcheck="false" aria-label="Filter colours by name, group, Dark or Dayside">
+      <button type="button" class="d-btn quiet" id="cp-clear" hidden aria-label="Clear filter">Clear</button></div>
+    <p class="cp-count" id="cp-count" role="status" aria-live="polite"></p>
+  </div>
+  <p class="cp-note">A palette applies in its own theme only. Applies to this browser only. None puts the look's own colours back.</p>
+  <div class="cp-body" id="cp-body"></div>
+</dialog>
+
+</div>
+<script>
+(function () {
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var html = document.documentElement;
+var qs = new URLSearchParams(location.search);
+
+/* ---- data ---- */
+/* the module's own 18 palettes, in the module's order (design.Palettes): id, name, group, the one theme each applies in; the colours are copied from design/assets/palettes.css (the forced-theme block) */
+var REAL = [
+  ['warm-charcoal','Arrakis Incandescent','Planet','dark'],['umber-sand','Sandworm','Planet','dark'],['deep-teal','Kaitain','Planet','dark'],['storm-blue','Caladan Storm','Planet','dark'],['ember-red','Salusa Secundus','Planet','dark'],['circuit-indigo','Ix Technology','Planet','dark'],
+  ['mono-grey','Giedi Prime','House & faction','dark'],['cold-slate','Harkonnen','House & faction','dark'],['navy-blue','House Atreides','House & faction','dark'],['violet-iron','Sardaukar Imperial','House & faction','dark'],['ink-blue','Bene Gesserit','House & faction','dark'],
+  ['desert-dusk',"Muad'Dib",'Character','dark'],['sand-linen','Fremen Sietch','Character','light'],['void-violet','Guild Navigator','Guild & commerce','dark'],['steel-night','Spacing Guild','Guild & commerce','dark'],
+  ['deep-ocean','Water of Life','Mystical & mental','dark'],['paper-grey','Mentat','Mystical & mental','light'],['copper-cyan','Spice Vision','Mystical & mental','dark']];
+var REALCOLOURS = {"warm-charcoal":{"theme":"dark","t":{"ground":"#151313","panel":"#1c1b1a","raised":"#282726","sunken":"#151313","hair":"#343331","rule":"#878580","bronze":"#878580","text":"#cecdc3","dim":"#a9a7a4","spice":"#5a96bc","on-spice":"#101010","blue":"#5a96bc","on-blue":"#101010","focus":"#5a96bc","gold":"#e2ad4a","rust":"#e8b04b","sky":"#5a96bc","ok":"#7fb069","warn":"#e8b04b","bad":"#cd796d"}},"umber-sand":{"theme":"dark","t":{"ground":"#1a1611","panel":"#221e17","raised":"#342d22","sunken":"#1a1611","hair":"#5a4a36","rule":"#8a775e","bronze":"#8a775e","text":"#e8dcc4","dim":"#b5a792","spice":"#5ca7e8","on-spice":"#101010","blue":"#5ca7e8","on-blue":"#101010","focus":"#5ca7e8","gold":"#e8b88c","rust":"#e8a85c","sky":"#6cb4ee","ok":"#8ca674","warn":"#e8a85c","bad":"#d88163"}},"deep-teal":{"theme":"dark","t":{"ground":"#0f191c","panel":"#021015","raised":"#081e26","sunken":"#0f191c","hair":"#1b3743","rule":"#5e8c80","bronze":"#5e8c80","text":"#a8bcc9","dim":"#8ca1b3","spice":"#3f9aca","on-spice":"#101010","blue":"#3f9aca","on-blue":"#101010","focus":"#3f9aca","gold":"#d4a52a","rust":"#ccad31","sky":"#55a2c2","ok":"#4a9a4a","warn":"#ccad31","bad":"#d06363"}},"storm-blue":{"theme":"dark","t":{"ground":"#0d1117","panel":"#161b22","raised":"#272e38","sunken":"#0d1117","hair":"#484f5b","rule":"#747b86","bronze":"#747b86","text":"#e6edf3","dim":"#a2a9b1","spice":"#58a6ff","on-spice":"#101010","blue":"#58a6ff","on-blue":"#101010","focus":"#58a6ff","gold":"#ff9b54","rust":"#ffa657","sky":"#79c0ff","ok":"#7ee787","warn":"#ffa657","bad":"#ff7b72"}},"ember-red":{"theme":"dark","t":{"ground":"#0f0d0d","panel":"#1a1616","raised":"#2e2828","sunken":"#0f0d0d","hair":"#524848","rule":"#7d7171","bronze":"#7d7171","text":"#e8d6d6","dim":"#b19d9d","spice":"#ff6b6b","on-spice":"#101010","blue":"#ff6b6b","on-blue":"#101010","focus":"#ff6b6b","gold":"#ffb86c","rust":"#ffa500","sky":"#ff8c42","ok":"#c78860","warn":"#ffa500","bad":"#ff5858"}},"circuit-indigo":{"theme":"dark","t":{"ground":"#0a0c0f","panel":"#121517","raised":"#242930","sunken":"#0a0c0f","hair":"#4a5361","rule":"#6b7585","bronze":"#6b7585","text":"#e8ecf0","dim":"#99a1af","spice":"#8894ba","on-spice":"#101010","blue":"#6878a8","on-blue":"#000000","focus":"#8894ba","gold":"#ffb86c","rust":"#f1b644","sky":"#8894ba","ok":"#50fa7b","warn":"#f1b644","bad":"#ff5555"}},"mono-grey":{"theme":"dark","t":{"ground":"#0a0a0a","panel":"#121212","raised":"#252525","sunken":"#0a0a0a","hair":"#2a2a2a","rule":"#7c7c7c","bronze":"#7c7c7c","text":"#d4d4d4","dim":"#9e9e9e","spice":"#969696","on-spice":"#101010","blue":"#969696","on-blue":"#101010","focus":"#969696","gold":"#e3bdad","rust":"#a28f70","sky":"#8293ae","ok":"#769776","warn":"#a28f70","bad":"#ae8282"}},"cold-slate":{"theme":"dark","t":{"ground":"#090a0c","panel":"#1a1b21","raised":"#282931","sunken":"#090a0c","hair":"#46474f","rule":"#787980","bronze":"#787980","text":"#d4d7de","dim":"#b8bcc8","spice":"#7797c2","on-spice":"#101010","blue":"#6b8ebd","on-blue":"#101010","focus":"#7797c2","gold":"#d2d895","rust":"#c4c7a0","sky":"#8fa9d0","ok":"#8fb5a3","warn":"#c4c7a0","bad":"#cb7e7f"}},"navy-blue":{"theme":"dark","t":{"ground":"#11161c","panel":"#191f27","raised":"#28333d","sunken":"#11161c","hair":"#3f4d5c","rule":"#6e7d8d","bronze":"#6e7d8d","text":"#e4edf7","dim":"#9eacbb","spice":"#629bf8","on-spice":"#101010","blue":"#3b82f6","on-blue":"#101010","focus":"#629bf8","gold":"#22d3ee","rust":"#f59e0b","sky":"#629bf8","ok":"#10b981","warn":"#f59e0b","bad":"#f37878"}},"violet-iron":{"theme":"dark","t":{"ground":"#0c0c0e","panel":"#141418","raised":"#26262e","sunken":"#0c0c0e","hair":"#4a4a58","rule":"#707081","bronze":"#707081","text":"#e8e8f0","dim":"#9d9db2","spice":"#a980d2","on-spice":"#101010","blue":"#9d6fcc","on-blue":"#101010","focus":"#a980d2","gold":"#ffd700","rust":"#ffaa40","sky":"#9983ce","ok":"#6b9e6b","warn":"#ffaa40","bad":"#ff5050"}},"ink-blue":{"theme":"dark","t":{"ground":"#08090d","panel":"#101318","raised":"#20252e","sunken":"#08090d","hair":"#404854","rule":"#6d7483","bronze":"#6d7483","text":"#e0e4e8","dim":"#969dab","spice":"#7092b1","on-spice":"#101010","blue":"#2c5f8d","on-blue":"#ffffff","focus":"#7092b1","gold":"#c9934e","rust":"#c9934e","sky":"#6e96b1","ok":"#77956c","warn":"#c9934e","bad":"#bb7c7c"}},"desert-dusk":{"theme":"dark","t":{"ground":"#0f0e0c","panel":"#181614","raised":"#2a2822","sunken":"#0f0e0c","hair":"#4e4a40","rule":"#7a7465","bronze":"#7a7465","text":"#e8e2d0","dim":"#a8a08e","spice":"#4a9eff","on-spice":"#101010","blue":"#4a9eff","on-blue":"#101010","focus":"#4a9eff","gold":"#d4a85c","rust":"#e8a85c","sky":"#5ca8e8","ok":"#7ca668","warn":"#e8a85c","bad":"#d67e60"}},"sand-linen":{"theme":"light","t":{"ground":"#faf8f3","panel":"#f5f2ea","raised":"#e8e0d0","sunken":"#faf8f3","hair":"#b8a890","rule":"#8b7355","bronze":"#8b7355","text":"#2c2416","dim":"#625642","spice":"#1d6786","on-spice":"#ffffff","blue":"#1d6786","on-blue":"#ffffff","focus":"#1d6786","gold":"#805a34","rust":"#9e4908","sky":"#22667e","ok":"#3e684b","warn":"#9e4908","bad":"#ab390b"}},"void-violet":{"theme":"dark","t":{"ground":"#050308","panel":"#0d0a14","raised":"#1e1a26","sunken":"#050308","hair":"#3f3848","rule":"#71697a","bronze":"#71697a","text":"#f0e8ff","dim":"#a092b6","spice":"#4ca8ff","on-spice":"#101010","blue":"#4ca8ff","on-blue":"#101010","focus":"#4ca8ff","gold":"#c8884c","rust":"#ffa94d","sky":"#5ca7ff","ok":"#69db7c","warn":"#ffa94d","bad":"#ff6b6b"}},"steel-night":{"theme":"dark","t":{"ground":"#0a0b0d","panel":"#12141a","raised":"#24272e","sunken":"#0a0b0d","hair":"#484e58","rule":"#6e7681","bronze":"#6e7681","text":"#e8ecf4","dim":"#99a2af","spice":"#5194e3","on-spice":"#101010","blue":"#4a90e2","on-blue":"#101010","focus":"#5194e3","gold":"#ff9940","rust":"#ffaa40","sky":"#5ca7ff","ok":"#6bc46d","warn":"#ffaa40","bad":"#ea6563"}},"deep-ocean":{"theme":"dark","t":{"ground":"#0a0e14","panel":"#111621","raised":"#202938","sunken":"#0a0e14","hair":"#3f4e66","rule":"#677792","bronze":"#677792","text":"#e8f0ff","dim":"#98a7c1","spice":"#5eb3ff","on-spice":"#101010","blue":"#5eb3ff","on-blue":"#101010","focus":"#5eb3ff","gold":"#ffd700","rust":"#feca57","sky":"#54a0ff","ok":"#48dbfb","warn":"#feca57","bad":"#ff6b9d"}},"paper-grey":{"theme":"light","t":{"ground":"#fafafa","panel":"#f4f4f4","raised":"#e8e8e8","sunken":"#fafafa","hair":"#c0c0c0","rule":"#848484","bronze":"#848484","text":"#1a1a1a","dim":"#585858","spice":"#0550ae","on-spice":"#ffffff","blue":"#0550ae","on-blue":"#ffffff","focus":"#0550ae","gold":"#c7212c","rust":"#885b00","sky":"#0861c9","ok":"#187533","warn":"#885b00","bad":"#a40e26"}},"copper-cyan":{"theme":"dark","t":{"ground":"#140f0a","panel":"#1c1611","raised":"#2e251f","sunken":"#140f0a","hair":"#524438","rule":"#7f6e5e","bronze":"#7f6e5e","text":"#ffedc6","dim":"#b3a186","spice":"#00bfff","on-spice":"#101010","blue":"#00bfff","on-blue":"#101010","focus":"#00bfff","gold":"#ffd700","rust":"#ffa502","sky":"#00bfff","ok":"#26de81","warn":"#ffa502","bad":"#ff4e5e"}}};
+/* INVENTED sample colours for the two groups that #683 plans (House dyes, Outfit dyes): a hue each, made into dark palettes by the same shape every time. Not the game's dyes. */
+var SAMPLE = [
+  ['House dyes',['Atreides dyes',95],['Harkonnen dyes',355],['Alexin',28],['Argosaz',38],['Ecaz',140],['Hagal',185],['Imota',0],['Kenola',205]],
+  ['Outfit dyes',['Sunset Dye',18],['Dusk Rider',265],['Blue Dasher',215],['Maula',160],['CHOAM',48]]];
+function hsl(h, s, l) { return 'hsl(' + h + ',' + s + '%,' + l + '%)'; }
+function sampleTokens(h) {
+  return { ground: hsl(h, 22, 8), panel: hsl(h, 20, 12), raised: hsl(h, 18, 17), sunken: hsl(h, 22, 6), hair: hsl(h, 14, 24), rule: hsl(h, 12, 58), bronze: hsl(h, 12, 58), text: hsl(h, 14, 86), dim: hsl(h, 12, 74),
+    spice: hsl(h, 62, 70), 'on-spice': '#101010', blue: hsl(h, 50, 36), 'on-blue': '#f8f2e6', focus: hsl(h, 70, 76), gold: hsl((h + 30) % 360, 45, 72), rust: hsl((h + 160) % 360, 55, 66), sky: hsl((h + 200) % 360, 45, 70), ok: '#7fb069', warn: '#e8b04b', bad: '#e58a7e' };
+}
+var PALETTES = REAL.map(function (r) { return { id: r[0], name: r[1], group: r[2], theme: r[3], t: REALCOLOURS[r[0]].t, sample: false }; });
+SAMPLE.forEach(function (g) {
+  g.slice(1).sort(function (a, b) { return a[0].localeCompare(b[0]); }).forEach(function (e) {
+    PALETTES.push({ id: 'sample-' + e[0].toLowerCase().replace(/[^a-z]+/g, '-'), name: e[0], group: g[0], theme: 'dark', t: sampleTokens(e[1]), sample: true });
+  });
+});
+var TOTAL = PALETTES.length;
+var GROUPS = []; PALETTES.forEach(function (p) { if (GROUPS.indexOf(p.group) < 0) GROUPS.push(p.group); });
+var THEMEWORD = { dark: 'Dark', light: 'Dayside' };
+var KEYS = ['ground','panel','raised','sunken','hair','rule','bronze','text','dim','spice','on-spice','blue','on-blue','focus','gold','rust','sky','ok','warn','bad'];
+/* the strip: page, panel, accent, second accent */
+function strip(p) { return [p.t.ground, p.t.panel, p.t.spice, p.t.rust]; }
+
+/* ---- state ---- */
+var st = { variant: qs.get('variant') === 'menu' ? 'menu' : 'dialog', palette: null, theme: qs.get('theme') === 'light' ? 'light' : 'dark', q: qs.get('q') || '', open: {} };
+var wanted = qs.get('palette');
+if (wanted && PALETTES.some(function (p) { return p.id === wanted; })) st.palette = wanted;
+function byId(id) { return PALETTES.filter(function (p) { return p.id === id; })[0] || null; }
+function chosen() { return byId(st.palette); }
+function shows() { var p = chosen(); return !!p && p.theme === st.theme; }
+
+/* ---- apply: a palette recolours in its own theme only (the mock sets the tokens inline; the real page uses html[data-palette] and palettes.css) ---- */
+function applyAll() {
+  html.setAttribute('data-theme', st.theme);
+  KEYS.forEach(function (k) { html.style.removeProperty('--c-' + k); });
+  html.style.removeProperty('--c-glow');
+  /* the look's own colours, read before the palette is set: the strip of None shows them (they differ between Dark and Dayside) */
+  var cs = getComputedStyle(html); ['ground', 'panel', 'spice', 'rust'].forEach(function (k) { html.style.setProperty('--look-' + k, cs.getPropertyValue('--c-' + k)); });
+  var p = chosen();
+  if (p && p.theme === st.theme) {
+    KEYS.forEach(function (k) { if (p.t[k]) html.style.setProperty('--c-' + k, p.t[k]); });
+    html.style.setProperty('--c-glow', 'color-mix(in srgb,' + p.t.spice + ' 28%,transparent)');
+    html.style.setProperty('--k-boost', '1.5');
+  } else html.style.removeProperty('--k-boost');
+}
+
+/* ---- filter (as shipped in #747: every word typed must be in the name, group or theme word; punctuation and case ignored) ---- */
+function fold(s) { return String(s).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function hay(p) { return fold(p.name + ' ' + p.group + ' ' + THEMEWORD[p.theme] + (p.theme === 'light' ? ' light' : '')); }
+function matches(p) { var terms = fold(st.q).split(' ').filter(Boolean); var h = hay(p); return terms.every(function (t) { return h.indexOf(t) >= 0; }); }
+function countLine(n) {
+  var terms = fold(st.q).split(' ').filter(Boolean);
+  if (!terms.length) return TOTAL + ' palettes';
+  if (!n) { var t = st.q.trim(); return 'No palette matches “' + (t.length > 24 ? t.slice(0, 24) + '…' : t) + '”. Clear the box to see all ' + TOTAL + '.'; }
+  return n + ' of ' + TOTAL + ' palettes';
+}
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function stripEl(p) { var s = el('span', 'sw'); s.setAttribute('aria-hidden', 'true'); strip(p).forEach(function (c) { var i = el('i'); i.style.background = c; s.appendChild(i); }); return s; }
+function check() { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); s.appendChild(p); return s; }
+function chev() { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M9 6l6 6-6 6'); s.appendChild(p); return s; }
+function bulbIcon(lit) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', lit ? 'M12 4.5a5.2 5.2 0 0 0-3 9.5c.6.5.9 1.2.9 2v.5h4.2V16c0-.8.3-1.5.9-2a5.2 5.2 0 0 0-3-9.5zM9.5 18.5h5M10.5 21h3' : 'M12 3.5a6 6 0 0 0-3.4 10.9c.6.5.9 1.2.9 2v.6h5v-.6c0-.8.3-1.5.9-2A6 6 0 0 0 12 3.5zM9.5 18.5h5M10.5 21h3'); s.appendChild(p); return s; }
+function tagText(p) { return THEMEWORD[p.theme] + (p.theme !== st.theme ? ' only, not shown now' : ''); }
+
+/* ---- header ---- */
+var bulb = $('#bulb'), btn = $('#theme-btn'), menu = $('#theme-menu');
+function header() {
+  bulb.replaceChildren(bulbIcon(st.theme === 'light'));
+  bulb.setAttribute('aria-label', 'Switch to ' + (st.theme === 'light' ? 'Dark' : 'Dayside'));
+  var p = chosen();
+  btn.textContent = 'Theme: Fremen' + (p ? ' · ' + p.name : '');
+  btn.setAttribute('aria-label', btn.textContent + (p && !shows() ? ' (colours not applied: ' + THEMEWORD[p.theme] + ' only)' : '') + '. Open the menu');
+}
+
+/* ---- the menu: the groups that exist today (Look, Dark / Dayside, Font, Motion) stay as they are and are only drawn here; Colours is what changes ---- */
+var FIXED = [['Look', ['Fremen', 'Awakening', 'Sietch'], 0], ['Dark / Dayside', ['Follow the system', 'Dark', 'Dayside'], -1], ['Font', ['System', 'Dune Rise: headings'], 1], ['Motion', ['Full', 'Calm', 'Off'], 0]];
+function fixedGroup(title, values, on, afterColours) {
+  var head = el('div', 'x-thg', title); head.setAttribute('role', 'presentation'); head.id = 'g-' + title.replace(/\W+/g, '');
+  var box = el('div'); box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', head.id);
+  values.forEach(function (v, i) {
+    var it = el('button'); it.type = 'button'; it.setAttribute('role', 'menuitemradio'); it.tabIndex = -1; it.setAttribute('data-fixed', title);
+    var checked = title === 'Dark / Dayside' ? (v === (st.theme === 'dark' ? 'Dark' : 'Dayside')) : i === on;
+    it.setAttribute('aria-checked', String(checked));
+    it.appendChild(el('span', 'x-thdot')).setAttribute('aria-hidden', 'true'); it.appendChild(el('span', 'x-thname', v));
+    box.appendChild(it);
+  });
+  return [head, box];
+}
+function buildMenu() {
+  menu.replaceChildren();
+  menu.setAttribute('data-variant', st.variant);
+  FIXED.slice(0, 2).forEach(function (g) { fixedGroup(g[0], g[1], g[2]).forEach(function (n) { menu.appendChild(n); }); });
+  var head = el('div', 'x-thg', 'Colours'); head.id = 'g-colours'; head.setAttribute('role', 'presentation'); menu.appendChild(head);
+  var box = el('div'); box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', 'g-colours'); menu.appendChild(box);
+  if (st.variant === 'dialog') buildColoursA(box); else buildColoursB(box);
+  FIXED.slice(2).forEach(function (g) { fixedGroup(g[0], g[1], g[2]).forEach(function (n) { menu.appendChild(n); }); });
+  var note = el('p', 'x-thnote', 'A palette applies in its own theme only: 16 are dark, 2 are Dayside palettes (Fremen Sietch, Mentat).'); menu.appendChild(note);
+}
+function noneItem() {
+  var it = el('button'); it.type = 'button'; it.setAttribute('role', 'menuitemradio'); it.tabIndex = -1; it.setAttribute('data-pal', 'none'); it.setAttribute('aria-checked', String(!st.palette));
+  it.appendChild(el('span', 'x-thdot')).setAttribute('aria-hidden', 'true'); it.appendChild(el('span', 'x-thname', 'None (the look’s own)')); return it;
+}
+/* Variant A: Colours in the menu is None, what is chosen now (with its strip) and a button that opens the picker dialog */
+function buildColoursA(box) {
+  box.appendChild(noneItem());
+  var p = chosen();
+  var row = el('div', 'sumrow');
+  if (p) { row.appendChild(stripEl(p)); var nm = el('span', 'x-thname', p.name); row.appendChild(nm); if (!shows()) row.appendChild(el('span', 'x-thtag', THEMEWORD[p.theme] + ' only')); }
+  else row.appendChild(el('span', 'x-thtag', 'No palette chosen: the look’s own colours show.'));
+  box.appendChild(row);
+  var open = el('button'); open.type = 'button'; open.setAttribute('role', 'menuitem'); open.tabIndex = -1; open.id = 'open-cp'; open.setAttribute('aria-haspopup', 'dialog');
+  open.appendChild(el('span', 'x-thname', 'Choose colours…')); open.appendChild(el('span', 'x-thtag', TOTAL + ' palettes')); box.appendChild(open);
+}
+/* Variant B: Colours stays in the menu: the filter, None, then folded groups; a row has the strip */
+var find, countEl, clearB;
+function buildColoursB(box) {
+  var row = el('div', 'x-thfindrow'); var fb = el('div', 'x-thfindbox');
+  find = el('input', 'd-input'); find.type = 'search'; find.id = 'thq'; find.placeholder = 'Filter colours'; find.autocomplete = 'off'; find.spellcheck = false; find.tabIndex = -1; find.value = st.q;
+  find.setAttribute('aria-label', 'Filter colours by name, group, Dark or Dayside');
+  clearB = el('button', 'd-btn quiet', 'Clear'); clearB.type = 'button'; clearB.setAttribute('aria-label', 'Clear filter'); clearB.tabIndex = -1; clearB.hidden = !st.q;
+  fb.appendChild(find); fb.appendChild(clearB); row.appendChild(fb);
+  countEl = el('p', 'x-thcount'); countEl.setAttribute('role', 'status'); countEl.setAttribute('aria-live', 'polite'); row.appendChild(countEl);
+  box.appendChild(row);
+  var list = el('div'); list.id = 'thlist'; list.setAttribute('role', 'presentation'); box.appendChild(list);
+  find.addEventListener('input', function () { st.q = find.value; clearB.hidden = !st.q; fillB(); });
+  clearB.addEventListener('click', function () { st.q = ''; find.value = ''; clearB.hidden = true; fillB(); find.focus(); });
+  fillB();
+}
+function fillB() {
+  var list = $('#thlist'); list.replaceChildren();
+  var q = fold(st.q); var shown = 0;
+  list.appendChild(noneItem());
+  GROUPS.forEach(function (g, gi) {
+    var items = PALETTES.filter(function (p) { return p.group === g; });
+    var hits = items.filter(function (p) { return !q || matches(p); });
+    var pin = items.filter(function (p) { return p.id === st.palette && !(hits.indexOf(p) >= 0); });
+    if (!hits.length && !pin.length) return;
+    shown += hits.length;
+    var openNow = q ? true : (st.open[g] != null ? st.open[g] : (chosen() ? chosen().group === g : gi === 0));
+    var h = el('button', 'x-thgh'); h.type = 'button'; h.tabIndex = -1; h.setAttribute('aria-expanded', String(openNow)); h.setAttribute('data-grp', g);
+    h.appendChild(chev()); h.appendChild(el('span', '', g)); h.appendChild(el('span', 'n', (q ? hits.length + ' of ' : '') + items.length));
+    if (q) h.setAttribute('aria-disabled', 'true'); /* while filtering every group with a match is open */
+    list.appendChild(h);
+    var inner = el('div'); inner.setAttribute('role', 'group'); inner.setAttribute('aria-label', g); inner.hidden = !openNow && !pin.length;
+    (openNow ? hits.concat(pin) : pin).forEach(function (p) { inner.appendChild(palRow(p, hits.indexOf(p) < 0)); });
+    inner.hidden = !inner.firstChild;
+    list.appendChild(inner);
+  });
+  countEl.textContent = countLine(shown);
+}
+function palRow(p, kept) {
+  var it = el('button'); it.type = 'button'; it.setAttribute('role', 'menuitemradio'); it.tabIndex = -1; it.setAttribute('data-pal', p.id); it.setAttribute('aria-checked', String(p.id === st.palette));
+  it.appendChild(el('span', 'x-thdot')).setAttribute('aria-hidden', 'true');
+  it.appendChild(el('span', 'x-thname', p.name));
+  var off = p.theme !== st.theme;
+  if (off) it.appendChild(el('span', 'x-thtag', THEMEWORD[p.theme] + ' only'));
+  else if (kept) it.appendChild(el('span', 'x-thtag', '(chosen)'));
+  it.appendChild(stripEl(p));
+  return it;
+}
+
+/* ---- the menu: open, close, keys ---- */
+function items() { return Array.prototype.slice.call(menu.querySelectorAll('input.d-input, [role=menuitemradio], [role=menuitem], button.x-thgh')).filter(function (e) { return !e.closest('[hidden]'); }); }
+function focusItem(list, i) { list.forEach(function (x) { x.tabIndex = -1; }); list[i].tabIndex = 0; list[i].focus(); try { list[i].scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+function openMenu(last) {
+  buildMenu(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  var l = items(); var at = last ? l.length - 1 : Math.max(0, l.findIndex(function (x) { return x.getAttribute('aria-checked') === 'true'; })); focusItem(l, at);
+}
+function closeMenu(back) { if (menu.hidden) return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); }
+btn.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openMenu(false); else closeMenu(true); });
+btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(false); } else if (e.key === 'ArrowUp') { e.preventDefault(); openMenu(true); } });
+bulb.addEventListener('click', function () { st.theme = st.theme === 'light' ? 'dark' : 'light'; sync(); });
+function pickPalette(id) { st.palette = id === 'none' ? null : id; sync(); }
+function sync() {
+  applyAll(); header(); syncMockbar();
+  if (!menu.hidden) { var keep = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-pal') : null; buildMenu(); if (keep) { var again = menu.querySelector('[data-pal="' + keep + '"]'); if (again) focusItem(items(), items().indexOf(again)); } }
+  if (cp.open) fillA();
+}
+menu.addEventListener('click', function (e) {
+  var it = e.target.closest ? e.target.closest('[role=menuitemradio],[role=menuitem],button.x-thgh') : null; if (!it) return;
+  if (it.id === 'open-cp') { closeMenu(false); openPicker(); return; }
+  if (it.classList.contains('x-thgh')) { if (st.q) return; var g = it.getAttribute('data-grp'); st.open[g] = it.getAttribute('aria-expanded') !== 'true'; fillB(); var again = menu.querySelector('[data-grp="' + g + '"]'); if (again) focusItem(items(), items().indexOf(again)); return; }
+  var pal = it.getAttribute('data-pal');
+  if (pal) { pickPalette(pal); return; }
+  var grp = it.getAttribute('data-fixed');
+  if (grp === 'Dark / Dayside') { var v = it.textContent; if (v === 'Dark' || v === 'Dayside') { st.theme = v === 'Dark' ? 'dark' : 'light'; sync(); } }
+});
+menu.addEventListener('keydown', function (e) {
+  var k = e.key;
+  if (e.target === find) {
+    var ring = items(); var at = ring.indexOf(find);
+    if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); focusItem(ring, (at + (k === 'ArrowDown' ? 1 : -1) + ring.length) % ring.length); }
+    else if (k === 'Enter') { e.preventDefault(); var first = ring.filter(function (x) { return x.getAttribute('data-pal') && x.getAttribute('data-pal') !== 'none'; })[0]; if (first) focusItem(ring, ring.indexOf(first)); }
+    else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); if (find.value) { st.q = ''; find.value = ''; clearB.hidden = true; fillB(); } else closeMenu(true); }
+    else if (k === 'Tab') closeMenu(false);
+    return;
+  }
+  var list = items(); var i = list.indexOf(document.activeElement);
+  if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') { e.preventDefault(); focusItem(list, k === 'Home' ? 0 : k === 'End' ? list.length - 1 : (i + (k === 'ArrowDown' ? 1 : -1) + list.length) % list.length); }
+  else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (list[i]) list[i].click(); }
+  else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+  else if (k === 'Tab') closeMenu(false);
+  else if (find && k.length === 1 && /[a-z0-9]/i.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement && document.activeElement.getAttribute('data-pal')) find.focus();
+});
+document.addEventListener('click', function (e) { if (!e.target.isConnected) return; /* the menu was drawn again by this click */ if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) closeMenu(false); });
+
+/* ---- the picker dialog (variant A): the Console's idea, in the editor's tokens ---- */
+var cp = $('#cp'), cpq = $('#cp-q'), cpClear = $('#cp-clear'), cpCount = $('#cp-count'), cpBody = $('#cp-body');
+function card(p, kept) {
+  var b = el('button', 'pc' + (p.theme !== st.theme ? ' off' : '')); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(p.id === st.palette)); b.tabIndex = p.id === st.palette ? 0 : -1; b.setAttribute('data-pal', p.id);
+  var text = el('span', 'pc-text'); var nm = el('span', 'pc-name'); nm.appendChild(el('span', '', p.name)); nm.appendChild(check());
+  var sub = el('span', 'pc-sub', tagText(p) + (kept ? ' · chosen' : '')); sub.id = 'sub-' + p.id; b.setAttribute('aria-describedby', sub.id);
+  text.appendChild(nm); text.appendChild(sub); b.appendChild(text); b.appendChild(stripEl(p)); return b;
+}
+function fillA() {
+  var q = fold(st.q); var shown = 0; cpBody.replaceChildren();
+  /* None is always listed, first: it is a choice, not a palette */
+  var nb = el('div', 'cp-none'); var nbtn = el('button', 'pc'); nbtn.type = 'button'; nbtn.setAttribute('role', 'radio'); nbtn.setAttribute('aria-checked', String(!st.palette)); nbtn.tabIndex = !st.palette ? 0 : -1; nbtn.setAttribute('data-pal', 'none');
+  var nt = el('span', 'pc-text'); var nn = el('span', 'pc-name'); nn.appendChild(el('span', '', 'None')); nn.appendChild(check()); nt.appendChild(nn); var ns = el('span', 'pc-sub', 'The look’s own colours'); ns.id = 'sub-none'; nbtn.setAttribute('aria-describedby', 'sub-none'); nt.appendChild(ns); nbtn.appendChild(nt);
+  var lookStrip = el('span', 'sw'); lookStrip.setAttribute('aria-hidden', 'true'); ['var(--look-ground)', 'var(--look-panel)', 'var(--look-spice)', 'var(--look-rust)'].forEach(function (c) { var i = el('i'); i.style.background = c; lookStrip.appendChild(i); }); nbtn.appendChild(lookStrip);
+  var nbox = el('div'); nbox.setAttribute('role', 'radiogroup'); nbox.setAttribute('aria-label', 'No palette'); nbox.appendChild(nbtn); nb.appendChild(nbox); cpBody.appendChild(nb);
+  GROUPS.forEach(function (g, gi) {
+    var items = PALETTES.filter(function (p) { return p.group === g; });
+    var hits = items.filter(function (p) { return !q || matches(p); });
+    var pin = items.filter(function (p) { return p.id === st.palette && hits.indexOf(p) < 0; });
+    if (!hits.length && !pin.length) return;
+    shown += hits.length;
+    var sec = el('section', 'cp-group'); var h = el('h3'); h.id = 'cpg-' + gi; h.appendChild(document.createTextNode(g + ' ')); h.appendChild(el('span', 'n', '(' + (q ? hits.length + ' of ' : '') + items.length + ')')); sec.appendChild(h);
+    var grid = el('div', 'cp-grid'); grid.setAttribute('role', 'radiogroup'); grid.setAttribute('aria-labelledby', h.id);
+    hits.concat(pin).forEach(function (p) { grid.appendChild(card(p, pin.indexOf(p) >= 0)); });
+    sec.appendChild(grid); cpBody.appendChild(sec);
+  });
+  if (q && !shown) cpBody.appendChild(el('p', 'cp-empty', 'Nothing to show but None and the palette you have chosen.'));
+  cpCount.textContent = countLine(shown) + (q && st.palette && !matches(chosen()) ? ', plus the chosen one' : '');
+  cpClear.hidden = !st.q;
+  /* the card that is "None" is not a palette: keep the arrows in the rendered order across every group */
+}
+function cards() { return Array.prototype.slice.call(cpBody.querySelectorAll('[role=radio]')); }
+function openPicker() { cpq.value = st.q; fillA(); if (!cp.open) cp.showModal(); var c = cards().filter(function (x) { return x.getAttribute('aria-checked') === 'true'; })[0]; if (c) { c.focus(); } else cpq.focus(); }
+cpq.addEventListener('input', function () { st.q = cpq.value; fillA(); });
+cpClear.addEventListener('click', function () { st.q = ''; cpq.value = ''; fillA(); cpq.focus(); });
+$('#cp-close').addEventListener('click', function () { cp.close(); });
+cp.addEventListener('cancel', function (e) { if (st.q) { e.preventDefault(); st.q = ''; cpq.value = ''; fillA(); cpq.focus(); } }); /* Escape clears the filter first, the next press closes */
+cp.addEventListener('close', function () { st.q = ''; cpq.value = ''; btn.focus(); });
+cp.addEventListener('click', function (e) { if (e.target === cp) cp.close(); });
+cpBody.addEventListener('click', function (e) { var c = e.target.closest ? e.target.closest('[role=radio]') : null; if (!c) return; pickPalette(c.getAttribute('data-pal')); var again = cpBody.querySelector('[data-pal="' + c.getAttribute('data-pal') + '"]'); if (again) { cards().forEach(function (x) { x.tabIndex = -1; }); again.tabIndex = 0; again.focus(); } });
+cp.addEventListener('keydown', function (e) {
+  var k = e.key;
+  if (e.target === cpq) { if (k === 'ArrowDown') { e.preventDefault(); var l = cards(); if (l[0]) { cards().forEach(function (x) { x.tabIndex = -1; }); var sel = l.filter(function (x) { return x.getAttribute('aria-checked') === 'true'; })[0] || l[0]; sel.tabIndex = 0; sel.focus(); } } return; }
+  var list = cards(); var i = list.indexOf(document.activeElement); if (i < 0) return;
+  /* arrows only move the focus (browsing does not repaint the page); Space or Enter chooses; Home and End jump; the order is the order on the screen */
+  var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  var to = k === 'Home' ? 0 : k === 'End' ? list.length - 1 : (k in keys ? i + keys[k] : -2);
+  if (to === -2) { if (k.length === 1 && /[a-z0-9]/i.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey) cpq.focus(); return; }
+  e.preventDefault();
+  if (to < 0) { cpq.focus(); return; }
+  to = (to + list.length) % list.length; list.forEach(function (x) { x.tabIndex = -1; }); list[to].tabIndex = 0; list[to].focus(); try { list[to].scrollIntoView({ block: 'nearest' }); } catch (er) {}
+});
+
+/* ---- the mock's own strip ---- */
+function syncMockbar() {
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=variant]'), function (r) { r.checked = r.value === st.variant; });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=mtheme]'), function (r) { r.checked = r.value === st.theme; });
+  $('#mocknote').textContent = st.variant === 'dialog'
+    ? 'Variant A: Colours in the menu shrinks to None, the chosen palette and a "Choose colours…" button that opens a dialog (filter, sections, a card with a strip for each palette). Press it in the menu.'
+    : 'Variant B: Colours stays in the menu: the filter, None and folded groups with a count; each row gets the strip. Groups other than the chosen one start folded; typing in the filter opens every group with a match.';
+}
+Array.prototype.forEach.call(document.querySelectorAll('input[name=variant]'), function (r) { r.addEventListener('change', function () { if (cp.open) cp.close(); st.variant = r.value; closeMenu(false); syncMockbar(); }); });
+Array.prototype.forEach.call(document.querySelectorAll('input[name=mtheme]'), function (r) { r.addEventListener('change', function () { st.theme = r.value; sync(); }); });
+if (qs.get('bare') === '1') document.body.classList.add('bare');
+
+sync();
+if (qs.get('menu') === '1') openMenu(false); else if (qs.get('open') === '1') { if (st.variant === 'dialog') openPicker(); else openMenu(false); }
+})();
+</script>
+</body>
+</html>
