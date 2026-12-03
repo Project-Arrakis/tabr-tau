@@ -46,9 +46,9 @@ test('the request is a JSON body with the id as one string, and the queue and it
   const ui = await boot_({ '/api/player/give-items': { ok: true, count: 3, requested: 3, given: 3, reason: '', limit: '', outcome: 'written' } });
   await openGive(ui);
   for (const t of ["Duke Leto's Desk & Chair", RECEPTION, 'Wall Reliefs & Artwork Pack']) { pick(ui, t); ui.click('[data-act="queueAdd"]'); await ui.settle(); }
-  const tags = [...ui.doc.querySelectorAll('span.tag')].map((t) => t.textContent.replace(/\s+/g, ' ').replace(/ x$/, '').trim());
+  const tags = [...ui.doc.querySelectorAll('.ib-queue tbody tr')].map((r) => r.cells[1].textContent + ' x ' + r.cells[0].textContent.trim()); // the queue is a table since #1390
   assert.deepEqual(tags, ["1 x Duke Leto's Desk & Chair", '1 x Reception Hall Light & Carpet Pack', '1 x Wall Reliefs & Artwork Pack']);
-  assert.ok(![...ui.doc.querySelectorAll('span.tag')].some((t) => t.innerHTML.includes('&amp;amp;')), 'a name is escaped once');
+  assert.ok(!ui.doc.querySelector('.ib-queue').innerHTML.includes('&amp;amp;'), 'a name is escaped once');
   ui.click('[data-act="queueGive"]'); await ui.settle();
   const sent = posts(ui, '/api/player/give-items');
   assert.equal(sent.length, 1);

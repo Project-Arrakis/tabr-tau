@@ -76,7 +76,8 @@ test('#1148: a redraw with no item chosen draws no block, and Add to queue (whic
   assert.equal(form(ui).block, false);
   await fill(ui);
   ui.click('[data-act="queueAdd"]'); await ui.settle();
-  assert.match(q(ui, '#main').textContent, /Queue \(1\)\s*3 x Helm_1 \(grade 2\)/, 'the line is queued as it was entered');
+  assert.match(q(ui, '#main').textContent, /Queue \(1\)/);
+  assert.deepEqual([...ui.doc.querySelectorAll('.ib-queue tbody tr')].map((r) => [...r.cells].slice(0, 4).map((c) => c.textContent.trim())), [['Helm_1', '3', '2', 'Plate, Plate (grade 3)']], 'the line is queued as it was entered (a table since #1390)');
   assert.deepEqual(form(ui), { gt: '', gq: '1', gg: '0', block: false, gag: null, slots: [null, null, null] }, 'a queued line starts the card afresh, as before');
 });
 

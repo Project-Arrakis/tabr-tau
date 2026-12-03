@@ -355,3 +355,49 @@ test('#1390: the style uses only tokens for colour and size, and no text under t
   assert.equal(/font-size:\s*(\d+)px/.test(block), false, 'no pixel font size: the tokens');
   for (const m of block.matchAll(/font-size:var\((--t-[a-z0-9]+)\)/g)) assert.ok(['--t-xs', '--t-sm', '--t-md', '--t-base'].includes(m[1]), m[1]);
 });
+
+// ---- slice 3: the queue of Give item as a table
+
+const rowsOf = (ui) => [...ui.doc.querySelectorAll('.ib-queue tbody tr')].map((r) => [...r.cells].slice(0, 4).map((c) => c.textContent.trim()));
+
+test('#1390: the queue is a table of item, quantity, grade and augments, with a picture slot, and a button that removes a line', async () => {
+  const ui = await open();
+  assert.equal(q(ui, '.ib-queue'), null, 'no table until something is queued');
+  await press(ui, q(ui, '[data-ibpick="Helm_1"]'));
+  q(ui, '#gq').value = '3'; q(ui, '#gg').value = '2'; q(ui, '#ga0').value = 'Aug_A'; q(ui, '#gag').value = '4';
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  await press(ui, q(ui, '[data-ibpick="IronBar"]'));
+  q(ui, '#gq').value = '10';
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  assert.deepEqual([...ui.doc.querySelectorAll('.ib-queue thead th')].map((t) => t.textContent.trim()), ['Item', 'Quantity', 'Grade', 'Augments', 'Remove from the queue']);
+  assert.deepEqual(rowsOf(ui), [['Dyvetz Helm (item)', '3', '2', 'Plate (grade 4)'], ['Iron Bar', '10', '0', '']]);
+  assert.match(q(ui, '#main').textContent, /Queue \(2\)/);
+  assert.equal(all(ui, '.ib-queue .ib-pic.ib-nopic').length, 2, 'the picture slot shows the tile until a picture is known');
+  assert.equal(q(ui, '.ib-queue [data-act="queueDel"][data-id="0"]').getAttribute('aria-label'), 'Remove Dyvetz Helm (item) from the queue');
+  await press(ui, q(ui, '.ib-queue [data-act="queueDel"][data-id="0"]'));
+  assert.deepEqual(rowsOf(ui), [['Iron Bar', '10', '0', '']]);
+});
+
+test('#1390: Give queued items sends the queue as it was (the table only shows it), and a hostile name is text', async () => {
+  const ui = await open(CAT, { '/api/player/give-items': { ok: true, count: 2, requested: 2, given: 2, reason: '', limit: '', outcome: 'written' } });
+  await press(ui, q(ui, '[data-ibpick="Hostile_1"]'));
+  q(ui, '#gq').value = '2';
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  await press(ui, q(ui, '[data-ibpick="Helm_1"]'));
+  q(ui, '#ga0').value = 'Aug_A'; q(ui, '#gag').value = '3';
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  assert.equal(all(ui, '.ib-queue img').length, 0);
+  assert.equal(q(ui, '.ib-queue tbody tr td').textContent.trim(), HOSTILE);
+  await press(ui, q(ui, '[data-act="queueGive"]'));
+  assert.deepEqual(ui.posted.find((p) => p.path === '/api/player/give-items').body, { items: [{ template_id: 'Hostile_1', quantity: 2, quality: 0 }, { template_id: 'Helm_1', quantity: 1, quality: 0, augments: ['Aug_A'], grade: 3 }] });
+  assert.equal(q(ui, '.ib-queue'), null);
+});
+
+test('#1390: the queue table asks the same picture hook as the cards', async () => {
+  const ui = await open();
+  ui.w.pictureFor = (id) => (id === 'IronBar' ? '/p/iron.webp' : '');
+  await press(ui, q(ui, '[data-ibpick="IronBar"]'));
+  await press(ui, q(ui, '[data-act="queueAdd"]'));
+  const img = q(ui, '.ib-queue img');
+  assert.ok(img); assert.equal(img.getAttribute('src'), '/p/iron.webp'); assert.equal(img.getAttribute('loading'), 'lazy');
+});

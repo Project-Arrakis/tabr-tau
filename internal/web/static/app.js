@@ -480,6 +480,13 @@ document.addEventListener('click', (e) => {
   if (g) { g.scrollTop = top; const next = g.querySelectorAll('[data-ibpick]')[before]; if (next) next.focus({ preventScroll: true }); }
 });
 
+// The queue of Give item as a table (#1390): the item (with its picture slot, from the same hook as the browser), the quantity, the grade and the augments, and a button that takes the line out. The lines are giveQueue as it was
+// and what Give queued items sends is giveQueue unchanged; only the way it is shown differs.
+function giveQueueTable() {
+  const aug = (q) => (q.augments && q.augments.length ? q.augments.map((a) => augName(a)).join(', ') + ' (grade ' + (q.grade || 0) + ')' : '');
+  return html`<div class="scroll ib-queue"><table><thead><tr><th>Item</th><th>Quantity</th><th>Grade</th><th>Augments</th><th><span class="sr">Remove from the queue</span></th></tr></thead><tbody>${giveQueue.map((q, i) => html`<tr><td><span class="ib-qi">${ibPic(String(pictureFor(q.template_id) || ''))}<span title="${q.template_id}">${itemKindName(q.template_id)}</span></span></td><td>${q.quantity}</td><td>${q.quality || 0}</td><td>${aug(q)}</td><td><button class="b sec sm d-btn sm" data-act="queueDel" data-id="${i}" title="Remove from the queue" aria-label="Remove ${itemKindName(q.template_id)} from the queue">x</button></td></tr>`)}</tbody></table></div>`;
+}
+
 // Augments (#96). The slots are one drop-down each, with the augments that fit the item (from the console's compatibility data) and their
 // best-grade effects; "applied" are the ids already on the item.
 let augSeq = 0; // the newest request wins when the picker changes quickly
@@ -1262,7 +1269,7 @@ async function playerSection(s) {
     h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${itemBrowser('gt', cat)}<div class="row">${itemPicker("gt", cat, 'Selected item (pick one above, or type a name or id)', true)}
     Qty<input id="gq" aria-label="Quantity to give" type="number" value="1" min="1">Grade<select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select><button class="b d-btn primary" data-act="give">Give</button><button class="b sec d-btn" data-act="queueAdd">Add to queue</button></div>
     <div class="row" id="gaug"></div>
-    ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b>${giveQueue.map((q, i) => html`<span class="tag">${q.quantity} x ${itemKindName(q.template_id)}${q.quality ? ' (grade ' + q.quality + ')' : ''}${q.augments && q.augments.length ? ' + ' + q.augments.map((a) => augName(a)).join(', ') : ''} <button class="b sec sm d-btn sm" data-act="queueDel" data-id="${i}" title="Remove from the queue">x</button></span>`)}<button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
+    ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b></div>${giveQueueTable()}<div class="row"><button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
     ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
     ${invCard}`);
   } else if (c == 'carepackage') {

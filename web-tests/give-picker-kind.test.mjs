@@ -61,7 +61,7 @@ test('Give item queue: the queued line names the kind of an item with both forms
   const ui = await boot_();
   await openGive(ui);
   for (const t of ['Dyvetz Helm', 'Dyvetz Helm (schematic)', 'Iron Bar', 'Scorchbolt (schematic)']) { pick(ui, t, 2); ui.click('[data-act="queueAdd"]'); await ui.settle(); }
-  const tags = [...ui.doc.querySelectorAll('span.tag')].map((t) => t.textContent.replace(/\s+/g, ' ').replace(/ x$/, '').trim());
+  const tags = [...ui.doc.querySelectorAll('.ib-queue tbody tr')].map((r) => r.cells[1].textContent + ' x ' + r.cells[0].textContent.trim()); // the queue is a table since #1390
   assert.deepEqual(tags, ['2 x Dyvetz Helm (item)', '2 x Dyvetz Helm (schematic)', '2 x Iron Bar', '2 x Scorchbolt (schematic)']);
 });
 
