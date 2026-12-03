@@ -1465,6 +1465,8 @@ const catFiles = (name) => { const k = catKey(name); return Object.prototype.has
 // items: [{ value, key (the name the picture is looked up by), label (the accessible name and the caption), title }]; attr is the data attribute the page's click handler reads (data-rscat, data-crcat, data-skgrp).
 // A button is always the same size, with or without its picture, so choosing one moves nothing; the caption line keeps its height when nothing is chosen.
 function catRail(attr, items, cur) {
+  // attr is written into the page as an attribute NAME with raw(), which no escaping can protect: only the three names the pages' click handlers read are accepted, anything else (data, a computed name) throws (#1451)
+  if (attr !== 'data-rscat' && attr !== 'data-crcat' && attr !== 'data-skgrp') throw new Error('catRail: attribute name not allowed');
   const sel = items.find((i) => i.value === cur);
   return html`<div class="catrail" role="group" aria-label="Category"><div class="catrail-items">${items.map((i) => {
     const on = i.value === cur, f = catFiles(i.key);
