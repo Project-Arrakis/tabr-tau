@@ -230,3 +230,18 @@ func TestCheckGameNowForACopy(t *testing.T) {
 		t.Fatalf("%+v", c)
 	}
 }
+
+// With a LOCALAPPDATA that is not a full path (".", "rel", "C:") the tree would be built under the working directory, so it cannot be told and every save is the game's
+// own, as for an empty value (#1330, #1332). Without this a hard link to the game's file, which no spelling gives away, was answered "not the game's".
+func TestARelativeLocalAppDataMeansEverySaveIsTheGamesOwn(t *testing.T) {
+	for _, local := range []string{".", "rel", "C:"} {
+		t.Run("LOCALAPPDATA="+local, func(t *testing.T) {
+			work := t.TempDir()
+			t.Chdir(work)
+			t.Setenv("LOCALAPPDATA", local)
+			if !gamesOwnSave(put(t, filepath.Join(t.TempDir(), "reports", "game.db"))) {
+				t.Fatalf("with LOCALAPPDATA=%q the tree cannot be told, so unsure means the game's own", local)
+			}
+		})
+	}
+}
