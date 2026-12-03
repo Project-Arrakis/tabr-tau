@@ -1,0 +1,221 @@
+{
+ "schools": [
+  {
+   "key": "Trooper",
+   "trees": [
+    {
+     "name": "Gunnery",
+     "skills": [
+      {"id": "Skills.Ability.EnergyCapsule", "type": "Ability", "icon": "sk-001"},
+      {"id": "Skills.Perk.HeavyWeaponNaib", "type": "Technique", "icon": "sk-002"},
+      {"id": "Skills.Attribute.Weaponry1", "type": "Passive", "icon": "sk-003"},
+      {"id": "Skills.Attribute.Weaponry2", "type": "Passive", "icon": "sk-004"},
+      {"id": "Skills.Attribute.Weaponry3", "type": "Passive", "icon": "sk-005"},
+      {"id": "Skills.Attribute.Weaponry5", "type": "Passive", "icon": "sk-006"},
+      {"id": "Skills.Perk.BodyShots", "type": "Technique", "icon": "sk-007"},
+      {"id": "Skills.Attribute.Weaponry4", "type": "Passive", "icon": "sk-008"},
+      {"id": "Skills.Attribute.Weaponry6", "type": "Passive", "icon": "sk-009"}
+     ]
+    },
+    {
+     "name": "Suspensor Training",
+     "skills": [
+      {"id": "Skills.Ability.SuspensorBlast", "type": "Ability", "icon": "sk-010"},
+      {"id": "Skills.Ability.SuspensorGrenade_Reduction", "type": "Ability", "icon": "sk-011"},
+      {"id": "Skills.Perk.SuspensorDash", "type": "Technique", "icon": "sk-012"},
+      {"id": "Skills.Attribute.SuspensorTech1", "type": "Passive", "icon": "sk-013"},
+      {"id": "Skills.Perk.DeathFromAbove", "type": "Technique", "icon": "sk-014"},
+      {"id": "Skills.Ability.SuspensorGrenade_Amplification", "type": "Ability", "icon": "sk-015"},
+      {"id": "Skills.Ability.CollapseGrenade", "type": "Ability", "icon": "sk-016"}
+     ]
+    },
+    {
+     "name": "Tactical Tech",
+     "skills": [
+      {"id": "Skills.Spice.GadgetReload", "type": "Spice effect", "icon": "sk-017"},
+      {"id": "Skills.Ability.CablePull", "type": "Ability", "icon": "sk-018"},
+      {"id": "Skills.Ability.FragGrenade", "type": "Ability", "icon": "sk-019"},
+      {"id": "Skills.Ability.AssaultSeeker", "type": "Ability", "icon": "sk-020"},
+      {"id": "Skills.Perk.TrooperCooldowns", "type": "Technique", "icon": "sk-021"},
+      {"id": "Skills.Ability.MagneticAttractor", "type": "Ability", "icon": "sk-022"}
+     ]
+    }
+   ]
+  },
+  {
+   "key": "Mentat",
+   "trees": [
+    {
+     "name": "Mental Calculus",
+     "skills": [
+      {"id": "Skills.Perk.ShieldWeakpoint", "type": "Spice effect", "icon": "sk-023"},
+      {"id": "Skills.Attribute.MentalCalculus3", "type": "Passive", "icon": "sk-009"},
+      {"id": "Skills.Ability.TurretSeeker", "type": "Ability", "icon": "sk-024"},
+      {"id": "Skills.Attribute.MentalCalculus1", "type": "Passive", "icon": "sk-008"},
+      {"id": "Skills.Perk.HeadShots", "type": "Technique", "icon": "sk-025"},
+      {"id": "Skills.Perk.ExploitWeakness", "type": "Technique", "icon": "sk-026"},
+      {"id": "Skills.Attribute.MentalCalculus2", "type": "Passive", "icon": "sk-003"},
+      {"id": "Skills.Attribute.MentalCalculus4", "type": "Passive", "icon": "sk-027"},
+      {"id": "Skills.Attribute.MentalCalculus5", "type": "Passive", "icon": "sk-028"}
+     ]
+    },
+    {
+     "name": "Assassination",
+     "skills": [
+      {"id": "Skills.Ability.HunterSeeker", "type": "Ability", "icon": "sk-029"},
+      {"id": "Skills.Ability.PoisonCapsuleLauncher", "type": "Ability", "icon": "sk-030"},
+      {"id": "Skills.Ability.PoisonMine", "type": "Ability", "icon": "sk-031"},
+      {"id": "Skills.Attribute.Assassination2", "type": "Passive", "icon": "sk-003"},
+      {"id": "Skills.Perk.PoisonTooth", "type": "Technique", "icon": "sk-032"},
+      {"id": "Skills.Attribute.Assassination1", "type": "Passive", "icon": "sk-033"},
+      {"id": "Skills.Ability.StunDart", "type": "Ability", "icon": "sk-034"}
+     ]
+    },
+    {
+     "name": "Tactician",
+     "skills": [
+      {"id": "Skills.Ability.PortableGenerator", "type": "Ability", "icon": "sk-035"},
+      {"id": "Skills.Ability.SuspensorWall", "type": "Ability", "icon": "sk-036"},
+      {"id": "Skills.Ability.SuspensorMine_Amplification", "type": "Ability", "icon": "sk-037"},
+      {"id": "Skills.Ability.SuspensorMine_Reduction", "type": "Ability", "icon": "sk-038"},
+      {"id": "Skills.Ability.SolidoDecoy", "type": "Ability", "icon": "sk-039"},
+      {"id": "Skills.Perk.IronWill", "type": "Technique", "icon": "sk-040"}
+     ]
+    }
+   ]
+  },
+  {
+   "key": "Planetologist",
+   "trees": [
+    {
+     "name": "Scientist",
+     "skills": [
+      {"id": "Skills.Perk.BatteryExpert", "type": "Technique", "icon": "sk-041"},
+      {"id": "Skills.Attribute.Scientist1", "type": "Passive", "icon": "sk-042"},
+      {"id": "Skills.Attribute.Scientist2", "type": "Passive", "icon": "sk-043"},
+      {"id": "Skills.Attribute.Scientist4", "type": "Passive", "icon": "sk-042"},
+      {"id": "Skills.Attribute.Scientist5", "type": "Passive", "icon": "sk-044"},
+      {"id": "Skills.Attribute.Scientist3", "type": "Passive", "icon": "sk-013"},
+      {"id": "Skills.Science.m_PowerMax", "type": "Passive", "icon": "sk-045"}
+     ]
+    },
+    {
+     "name": "Explorer",
+     "skills": [
+      {"id": "Skills.Attribute.Explorer5", "type": "Passive", "icon": "sk-046"},
+      {"id": "Skills.Ability.SuspensorPad", "type": "Ability", "icon": "sk-047"},
+      {"id": "Skills.Attribute.Explorer1", "type": "Passive", "icon": "sk-048"},
+      {"id": "Skills.Attribute.Explorer3", "type": "Passive", "icon": "sk-049"},
+      {"id": "Skills.Attribute.Explorer2", "type": "Passive", "icon": "sk-050"},
+      {"id": "Skills.Attribute.Explorer4", "type": "Passive", "icon": "sk-051"}
+     ]
+    },
+    {
+     "name": "Mechanic",
+     "skills": [
+      {"id": "Skills.Spice.VehicleHeat", "type": "Spice effect", "icon": "sk-052"},
+      {"id": "Skills.Attribute.Driver1", "type": "Passive", "icon": "sk-009"},
+      {"id": "Skills.Attribute.Driver2", "type": "Passive", "icon": "sk-053"},
+      {"id": "Skills.Attribute.Driver4", "type": "Passive", "icon": "sk-049"},
+      {"id": "Skills.Attribute.Driver5", "type": "Passive", "icon": "sk-053"},
+      {"id": "Skills.Attribute.Driver3", "type": "Passive", "icon": "sk-042"},
+      {"id": "Skills.Attribute.Driver6", "type": "Passive", "icon": "sk-044"}
+     ]
+    }
+   ]
+  },
+  {
+   "key": "BeneGesserit",
+   "trees": [
+    {
+     "name": "Weirding Way",
+     "skills": [
+      {"id": "Skills.Spice.BinduDodge", "type": "Spice effect", "icon": "sk-054"},
+      {"id": "Skills.Ability.Hypersprint", "type": "Ability", "icon": "sk-055"},
+      {"id": "Skills.Perk.Backstabber", "type": "Technique", "icon": "sk-056"},
+      {"id": "Skills.Attribute.WeirdingWay2", "type": "Passive", "icon": "sk-057"},
+      {"id": "Skills.Ability.BinduNerveStrike", "type": "Ability", "icon": "sk-058"},
+      {"id": "Skills.Attribute.WeirdingWay1", "type": "Passive", "icon": "sk-057"},
+      {"id": "Skills.Ability.WeirdingStep", "type": "Ability", "icon": "sk-059"}
+     ]
+    },
+    {
+     "name": "The Voice",
+     "skills": [
+      {"id": "Skills.Spice.VoiceSplash", "type": "Spice effect", "icon": "sk-060"},
+      {"id": "Skills.Ability.VoiceCompel", "type": "Ability", "icon": "sk-061"},
+      {"id": "Skills.Ability.Blindspot", "type": "Ability", "icon": "sk-062"},
+      {"id": "Skills.Perk.VoiceAnalysis", "type": "Technique", "icon": "sk-063"},
+      {"id": "Skills.Attribute.Manipulation1", "type": "Passive", "icon": "sk-064"},
+      {"id": "Skills.Ability.VoiceStop", "type": "Ability", "icon": "sk-065"}
+     ]
+    },
+    {
+     "name": "Body Control",
+     "skills": [
+      {"id": "Skills.Ability.LitanyAgainstFear", "type": "Ability", "icon": "sk-066"},
+      {"id": "Skills.Attribute.SelfControl3", "type": "Passive", "icon": "sk-067"},
+      {"id": "Skills.Attribute.SelfControl1", "type": "Passive", "icon": "sk-068"},
+      {"id": "Skills.Perk.RegenCap", "type": "Technique", "icon": "sk-069"},
+      {"id": "Skills.Attribute.SelfControl4", "type": "Passive", "icon": "sk-070"},
+      {"id": "Skills.Perk.BinduStability", "type": "Technique", "icon": "sk-071"},
+      {"id": "Skills.Attribute.SelfControl2", "type": "Passive", "icon": "sk-072"},
+      {"id": "Skills.Attribute.SelfControl5", "type": "Passive", "icon": "sk-073"},
+      {"id": "Skills.Perk.MetabolizePoison", "type": "Technique", "icon": "sk-074"}
+     ]
+    }
+   ]
+  },
+  {
+   "key": "Swordmaster",
+   "trees": [
+    {
+     "name": "The Blade",
+     "skills": [
+      {"id": "Skills.Spice.ParryBoost", "type": "Spice effect", "icon": "sk-075"},
+      {"id": "Skills.Attribute.Blade1", "type": "Passive", "icon": "sk-057"},
+      {"id": "Skills.Perk.MeleeChain", "type": "Technique", "icon": "sk-076"},
+      {"id": "Skills.Attribute.Blade2", "type": "Passive", "icon": "sk-057"},
+      {"id": "Skills.Ability.Whirlwind", "type": "Ability", "icon": "sk-077"},
+      {"id": "Skills.Ability.RiposteInjure", "type": "Ability", "icon": "sk-078"},
+      {"id": "Skills.Ability.RiposteBreak", "type": "Ability", "icon": "sk-079"}
+     ]
+    },
+    {
+     "name": "The Will",
+     "skills": [
+      {"id": "Skills.Perk.ThriveOnDanger", "type": "Technique", "icon": "sk-080"},
+      {"id": "Skills.Ability.DeflectionSlow", "type": "Ability", "icon": "sk-081"},
+      {"id": "Skills.Attribute.Resolve1", "type": "Passive", "icon": "sk-070"},
+      {"id": "Skills.Attribute.Resolve2", "type": "Passive", "icon": "sk-082"},
+      {"id": "Skills.Perk.ToughLunge", "type": "Technique", "icon": "sk-083"},
+      {"id": "Skills.Attribute.UnstoppableAttacks", "type": "Passive", "icon": "sk-084"}
+     ]
+    },
+    {
+     "name": "The Way",
+     "skills": [
+      {"id": "Skills.Spice.ShadowStrike", "type": "Spice effect", "icon": "sk-085"},
+      {"id": "Skills.Ability.CripplingStrike", "type": "Ability", "icon": "sk-086"},
+      {"id": "Skills.Ability.KneeCharge", "type": "Ability", "icon": "sk-087"},
+      {"id": "Skills.Attribute.Aggression1", "type": "Passive", "icon": "sk-068"},
+      {"id": "Skills.Perk.SprintStamina", "type": "Technique", "icon": "sk-088"},
+      {"id": "Skills.Attribute.Aggression3", "type": "Passive", "icon": "sk-089"},
+      {"id": "Skills.Attribute.Aggression2", "type": "Passive", "icon": "sk-090"},
+      {"id": "Skills.Ability.BattleCry", "type": "Ability", "icon": "sk-091"},
+      {"id": "Skills.Attribute.Aggression4", "type": "Passive", "icon": "sk-092"}
+     ]
+    }
+   ]
+  }
+ ],
+ "other": [
+  {"id": "Skills.Ability.HealingCapsule", "icon": "sk-093"},
+  {"id": "Skills.Ability.SuspensorGrenade_Stabilization", "icon": "sk-094"},
+  {"id": "Skills.Ability.HealerSeeker", "icon": "sk-095"},
+  {"id": "Skills.Ability.SuspensorMine_Stabilization", "icon": "sk-096"},
+  {"id": "Skills.Perk.Gunsmith", "icon": "sk-097"},
+  {"id": "Skills.Ability.ControlSpace", "icon": null},
+  {"id": "Skills.Attribute.Blade3", "icon": "sk-057"}
+ ]
+}

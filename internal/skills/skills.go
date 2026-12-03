@@ -48,6 +48,7 @@ func init() {
 		}
 		return mods[i].ID < mods[j].ID
 	})
+	buildTrees()
 }
 
 // All lists the catalog's modules by school then id. The slice must not be changed.
