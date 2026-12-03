@@ -194,25 +194,15 @@ func TestNewAugmentsFitTheItemsTheGameSays(t *testing.T) {
 	}
 }
 
-// Which augments no item the data lists takes: the power pack, shield and vehicle ones, whose items are not clothing or weapons.
-func TestOnlyPowerPackShieldAndVehicleAugmentsHaveNoItem(t *testing.T) {
-	var none []string
+// Every augment of the game's data fits some item now: since #1399 the 8 power pack and shield augments and the 24 vehicle ones fit the equipment of equipment-slots.json.
+func TestEveryAugmentFitsAnItem(t *testing.T) {
 	for id := range byID {
 		if !Fittable(id) {
-			none = append(none, id)
-		}
-	}
-	sort.Strings(none)
-	if len(none) != 32 {
-		t.Fatalf("%d augments fit no item: %v", len(none), none)
-	}
-	for _, id := range none {
-		if !strings.HasPrefix(id, "T6_Augment_Powerpack") && !strings.HasPrefix(id, "T6_Augment_Shield") && !strings.HasPrefix(id, "T6_Augment_Vehicle_") {
 			t.Errorf("%s fits no item", id)
 		}
 	}
-	if !Fittable("T6_Augment_Armor16") || !Fittable("T6_Augment_Ch5_Armor1") {
-		t.Fatal("gear augments must be fittable")
+	if !Fittable("T6_Augment_Armor16") || !Fittable("T6_Augment_Ch5_Armor1") || !Fittable("T6_Augment_Shield1") || !Fittable("T6_Augment_Vehicle_Armor1") {
+		t.Fatal("gear, shield and vehicle augments must be fittable")
 	}
 }
 
