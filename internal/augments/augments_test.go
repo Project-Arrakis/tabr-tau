@@ -142,3 +142,22 @@ func TestReadAppliedDefaultsAreTheMinimumGradeAndAFullSetOfRolls(t *testing.T) {
 		t.Errorf("written back: %s", back)
 	}
 }
+
+// A list that is only partly stored keeps what is stored and defaults only the rest; an id the data does not know defaults to grade 1 and one roll, as before (#1431).
+func TestReadAppliedPartialListsAndAnUnknownID(t *testing.T) {
+	stored := `{"AppliedEffectIndices":[],"StatRolls":[1,1,1,1,1]}`
+	stats := `{"FAugmentedItemStats":[[],{"AppliedAugments":[{"Name":"T6_Augment_Armor16"},{"Name":"T6_Augment_Shield3"},{"Name":"Not_An_Augment"}],"AppliedAugmentQualities":[4],"AppliedAugmentRollData":[` + stored + `]}]}`
+	a := ReadApplied(stats)
+	if len(a) != 3 {
+		t.Fatalf("%+v", a)
+	}
+	if string(a[0].Quality) != "4" || string(a[0].RollData) != stored {
+		t.Errorf("the stored grade and rolls of the first are kept: %s %s", a[0].Quality, a[0].RollData)
+	}
+	if want := Perfect("T6_Augment_Shield3", 1); string(a[1].Quality) != "3" || string(a[1].RollData) != string(want.RollData) {
+		t.Errorf("the second has nothing stored: %s %s, want grade 3 and %s", a[1].Quality, a[1].RollData, want.RollData)
+	}
+	if string(a[2].Quality) != "1" || string(a[2].RollData) != `{"AppliedEffectIndices":[],"StatRolls":[1]}` {
+		t.Errorf("an unknown id defaults to grade 1 and one roll: %s %s", a[2].Quality, a[2].RollData)
+	}
+}

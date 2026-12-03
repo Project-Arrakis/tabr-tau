@@ -12,13 +12,14 @@ import (
 func TestAnUnreadableColumnListMakesTheSaveReadOnly(t *testing.T) {
 	p := makeSave(t, `create table t(a integer); insert into t values (1);`)
 	old := tableHasColumnFor
+	t.Cleanup(func() { tableHasColumnFor = old })
 	tableHasColumnFor = func(interface {
 		Query(q string, args ...any) (*sql.Rows, error)
 	}, string, string) (bool, error) {
 		return false, errors.New("disk I/O error in the test")
 	}
 	s, err := Open(p)
-	tableHasColumnFor = old
+	tableHasColumnFor = old // the second Open below reads the columns for real
 	if err != nil {
 		t.Fatal(err)
 	}

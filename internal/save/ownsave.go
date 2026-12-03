@@ -22,7 +22,7 @@ import (
 //     Saved\Cloud\PlayerClientStorage\<something> layout anywhere (the game run by another user, a redirected profile);
 //   - the same, after links, junctions and 8.3 short names are resolved (filepath.EvalSymlinks; for a file that does not exist yet, its nearest existing folder);
 //   - it is the very same file as one of the game's files (a hard link);
-//   - the folder of the tree cannot be told (LOCALAPPDATA is not set), the path cannot be made absolute, it is a device path, or it still has an unresolved 8.3 short name.
+//   - the folder of the tree cannot be told (LOCALAPPDATA is not set or is not a full path), the path cannot be made absolute, it is a device path, or it still has an unresolved 8.3 short name.
 //
 // Folders are compared name by name, so "PlayerClientStorage2" next to the tree is not under it.
 

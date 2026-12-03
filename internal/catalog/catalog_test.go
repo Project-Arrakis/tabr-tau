@@ -202,6 +202,16 @@ func TestProvenanceNamesTheRemovedIdsThatKeepAStackSize(t *testing.T) {
 	if strings.Contains(doc, "none is in `stacks.json`") {
 		t.Error("PROVENANCE.md says none of the removed ids is in stacks.json")
 	}
+	// the three ids #1344 removed: all keep a volumes.json row, only B1C4_Unique_Consumable keeps a stacks.json row
+	for _, id := range []string{"B1C4_Unique_Consumable", "HoltzmanShieldActiveDrain_Unique_B1C4_1", "Heatsource"} {
+		_, inStacks := stacks[id]
+		if _, inVolumes := Volume(id); !inVolumes || inStacks != (id == "B1C4_Unique_Consumable") {
+			t.Errorf("%s: volumes row %v, stacks row %v: the notes on the three removed in #1344 are wrong", id, inVolumes, inStacks)
+		}
+	}
+	if strings.Contains(doc, "Their rows stay in `stacks.json` and `volumes.json`") {
+		t.Error("PROVENANCE.md says all three ids removed in #1344 keep a stacks.json row")
+	}
 	for _, id := range []string{"EventChoamCargo", "OrnithopterScannerDirectionalAbility", "OrnithopterScannerOmniAbility", "SandbikeScannerDirectionalAbility"} {
 		if _, ok := byID[id]; ok {
 			t.Errorf("%s is expected to be out of the catalog; the test's premise is wrong", id)
