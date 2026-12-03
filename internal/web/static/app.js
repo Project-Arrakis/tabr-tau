@@ -841,7 +841,8 @@ async function autoRefresh(o) {
   autoAt = Date.now();
   try {
     const r = await api('/api/save/discard', { ifClean: true });
-    if (r && r.kept) return; // an edit was made while the status was being read: nothing is thrown away
+    if (r && r.kept) return;
+    skUndoDrop(); // an edit was made while the status was being read: nothing is thrown away
     await render(true, true); // the page's own redraw: the focus goes back, the page is not moved (#696)
   } catch (e) { /* the next poll shows the banner and tries again */ } finally { autoBusy = false; }
 }
@@ -1029,7 +1030,7 @@ async function resetArea({ count, title, body, list = [], typed, ok, path, extra
 // ---------- the queue: an edit is written to the game's file as it is made; while the file cannot be written (the game is in a single-player session) edits wait here
 // the "N queued" chip opens the list of queued changes in the banner (#597); it is hidden when nothing is queued
 $('#pending').onclick = () => { KEEP.qlist = true; const d = $('#gamewarn .bn-list'); if (!d) return; d.open = true; d.scrollIntoView({ block: 'nearest' }); d.querySelector('summary').focus(); };
-$('#btnDiscard').onclick = async () => { if (await ask({ title: 'Discard the queued changes?', body: `${lastPending.length === 1 ? 'This change is' : lastPending.length > 1 ? `These ${lastPending.length} changes are` : 'The queued changes are'} waiting to be written to the save, which cannot be written while a world is loaded, and would be dropped. The game file is not touched.`, list: lastPending, ok: 'Discard', danger: true })) act(() => api('/api/save/discard', {}), 'Discarded', true, true); };
+$('#btnDiscard').onclick = async () => { if (await ask({ title: 'Discard the queued changes?', body: `${lastPending.length === 1 ? 'This change is' : lastPending.length > 1 ? `These ${lastPending.length} changes are` : 'The queued changes are'} waiting to be written to the save, which cannot be written while a world is loaded, and would be dropped. The game file is not touched.`, list: lastPending, ok: 'Discard', danger: true })) { skUndoDrop(); act(() => api('/api/save/discard', {}), 'Discarded', true, true); } };
 
 // ---------- clear a container (#338)
 // One row under a container's item list: a box for the currency, and a button that asks twice (the two-press rule of data-confirm, then a typed count). The count
@@ -1326,6 +1327,7 @@ async function playerSection(s) {
     h.push(html`<div class="card d-panel"><h3 class="d-head">Player tags</h3>${tg.length ? tg.map((t) => html`<span class="tag">${t.tag} <a href="#" data-act="tagDel" data-tag="${t.tag}" aria-label="Remove tag ${t.tag}" title="Remove tag ${t.tag}">×</a></span>`) : html`<span class="mut">none</span>`}<div class="row"><input id="tag" aria-label="Tag name" placeholder="Tag.Name" size="40"><button class="b d-btn primary" data-act="tagAdd">Add tag</button></div></div>`);
   } else if (s == 'skills') {
     SK = await api('/api/player/skills');
+    skUndoCheck();
     h.push(html`<div id="skbal" class="sk-balwrap"></div>
     <div class="card d-panel" id="skpts"></div>
     <div class="card d-panel" id="skcard"><div id="skhead"></div><div id="skpanel" role="tabpanel"><div id="skschool"></div><div id="skfilter"></div><div id="skout"></div></div></div>`);
@@ -1423,6 +1425,14 @@ function journeyList() {
 // Undo of a tree, school or all Max or Reset puts the ranks that were changed back, in one edit (the batch form of the rank request).
 let SK = null, skSchool = 'Trooper', skCharge = false, skQ = '', skMode = 'all', skFold = {}, skMore = false, skUndo = null, skUndoFocus = false;
 const SKOTHER = ['Hidden', 'Other'];
+// The Undo offer belongs to the state its action produced: it is dropped when the character's skills are read again and no longer hold the ranks the action set (the queue was discarded, the file was reloaded or restored,
+// the game saved something else), and by every action that replaces the state. Undo would otherwise write old ranks over what is there now.
+function skUndoDrop() { skUndo = null; skUndoFocus = false; }
+function skUndoCheck() {
+  if (!skUndo) return;
+  const now = {}; (SK && SK.modules || []).forEach((m) => { now[m.id] = m.rank; });
+  if (Object.keys(skUndo.after).some((id) => now[id] !== skUndo.after[id])) skUndoDrop();
+}
 const skPhone = () => !!(window.matchMedia && window.matchMedia('(max-width:760px)').matches);
 const skPts = (n) => nn(n, 'pt', 'pts');
 const SKFILE = /^(sk-\d{3}|school-[a-z]+-(?:nav|art))$/;
@@ -1508,7 +1518,7 @@ function skDrawPoints() {
       ${k != 'Other' ? html`<button type="button" class="b sec d-btn" data-act="skStarter" data-fk="skStarter">Restore starter skills</button>${mb('Max all ' + skLabel(k) + ' skills', needS, k)}` : ''}${mb('Max all skills of all schools', needA, 'all')}
       <span class="sk-sp"></span>
       ${SK.resetCount ? tip('skresetnote', 'Every skill of the five schools that has points goes back to rank 0, in one edit, after you confirm. Hidden skills and skills the catalog does not know are left alone. Undo is offered afterwards.', html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote">Reset all skills to rank 0 (${SK.resetCount})</button>`) : html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote" disabled>Reset all skills to rank 0 (0)</button><span class="mut" id="skresetnote">Nothing to reset: every skill of the five schools is already at rank 0.</span>`}</div></details>
-    ${about('skills.points', 'Skill point controls', html`<p class="mut">The save does not keep spent plus unspent equal to the total (some skills are granted free), so these three numbers are shown as stored and not worked out from each other.</p>`)}`);
+    ${about('skills.points', 'Skill points', html`<p class="mut">The save does not keep spent plus unspent equal to the total (some skills are granted free), so these three numbers are shown as stored and not worked out from each other.</p>`)}`);
 }
 function skDrawHead() {
   const groups = [...SK.schools.map((x) => [x.key, x.label]), ['Other', 'Other']];
@@ -1612,7 +1622,8 @@ async function skBulk({ path, args, rows, label, kind }) {
     if (!n) { skUndo = null; toast(kind == 'max' ? `${label}: already at the highest rank.` : `${label}: nothing to reset.`, 'note'); return; }
     const pay = kind == 'max' ? (charge ? `, ${skPts(r.charged == null ? need : r.charged)} taken from the unspent points (${before} → ${before - (r.charged == null ? need : r.charged)})` : '') : (charge && back ? `, ${skPts(back)} given back (${before} → ${before + back})` : '');
     const base = `${label}: ${nn(n, 'skill', 'skills')} ${kind == 'max' ? 'raised to the highest rank' : 'reset to rank 0'}`;
-    skUndo = { label: base, text: base + '.', ranks: prior, charge };
+    const after = {}; rows.forEach((m) => { if (m.known) after[m.id] = kind == 'max' ? m.max : 0; });
+    skUndo = { label: base, text: base + '.', ranks: prior, after, charge };
     skUndoFocus = true;
     toast(base + pay + '.' + NOT_SAVED);
   }, null);
@@ -1652,7 +1663,7 @@ document.addEventListener('error', (e) => {
   if (im && im.classList && im.classList.contains('skimg')) { const slot = im.parentNode; im.remove(); if (slot) slot.classList.add('sk-ph'); }
 }, true);
 
-// The category icon rails (#1388) of Research, Crafting and Skills: one small picture per category, the game's own category icons as the Dune Docker console draws them. CATICONS is the table: category key (the lower-cased name, non-letters
+// The category icon rails (#1388) of Research and Crafting (the five school entries are unused since the Skills tab has its own pictures, #1418): one small picture per category, the game's own category icons as the Dune Docker console draws them. CATICONS is the table: category key (the lower-cased name, non-letters
 // turned into _) -> [the file when not selected, the file when selected] in /categories/ (listed in the art manifest, docs/art-notice.md). The file name comes from this table, never from the save or the request, so a name that is not in it
 // (the Skills "Other" group, a category the game adds) has no picture and shows its name as text instead. The name is always the tooltip and the accessible name, and the selected one is also written under the rail.
 const CATICONS = {
@@ -4085,6 +4096,7 @@ const A = {
   askNo: () => endAsk(false),
   confirmLocation: async () => (await ask({ title: 'Allow saving to this location?', body: 'The editor can only see the game on this computer, and this save is somewhere it cannot vouch for (a network share, a removable drive, or a folder other than the one the game itself uses). Saving while the game, on this or another computer, has the file open can corrupt it or lose your work. Continue only if the game is closed everywhere that can open this save.', ok: 'Allow saving', danger: true })) && act(() => api('/api/save/confirm-location', {}), 'Saving is allowed for this save until the editor closes'),
   reload: async () => (await ask({ title: 'Reload from disk?', body: 'The file is read again. Any changes still queued are put back onto it where they still apply; one that no longer applies is listed so you can make it again.', ok: 'Reload' })) && act(async () => {
+    skUndoDrop();
     const r = await api('/api/save/rebase', {});
     const x = r && r.restored;
     toast(x ? `Reloaded: ${x.applied} change${x.applied === 1 ? '' : 's'} kept` + ((x.conflicts || []).length ? `, ${x.conflicts.length} could not be put back` : '') : 'Reloaded from disk.');
@@ -4395,7 +4407,7 @@ const A = {
   skRank: (d) => skRankSet(d.id, +d.r, [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === d.id && x.dataset.r === d.r && x.getAttribute('aria-disabled') != 'true')),
   skUndo: () => {
     const u = skUndo; if (!u) return;
-    return act(async () => { await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + NOT_SAVED); }, null);
+    return act(async () => { await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + NOT_SAVED); }, null).then(() => { const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); });
   },
   skUndoX: () => { skUndo = null; skillsList(); const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); },
   skMode: (d) => { skMode = d.m; skKeep(() => { skDrawFilter(); skDrawTrees(); }); },
@@ -4604,7 +4616,7 @@ const A = {
       }, null, true, true);
     } finally { backingUp = false; }
   },
-  restore: async (d) => (await ask({ title: 'Restore this backup over the save?', body: d.copy ? 'Replace this file with ' + d.n + '. This backup was made from a copy, not from the game\'s save. The current file is backed up first.' : 'Replace game.db with ' + d.n + '. The current file is backed up first. Leave the world to the game\'s main menu first (the game may stay open); it is restored once the checks pass.', ok: 'Restore', typed: 'restore', danger: true })) && act(() => api('/api/save/restore', { name: d.n }), 'Restored'),
+  restore: async (d) => (await ask({ title: 'Restore this backup over the save?', body: d.copy ? 'Replace this file with ' + d.n + '. This backup was made from a copy, not from the game\'s save. The current file is backed up first.' : 'Replace game.db with ' + d.n + '. The current file is backed up first. Leave the world to the game\'s main menu first (the game may stay open); it is restored once the checks pass.', ok: 'Restore', typed: 'restore', danger: true })) && (skUndoDrop(), act(() => api('/api/save/restore', { name: d.n }), 'Restored')),
 };
 document.addEventListener('click', (e) => {
   const cf0 = e.target.closest('[data-confirm]');
