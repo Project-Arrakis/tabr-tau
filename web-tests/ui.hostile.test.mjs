@@ -26,6 +26,10 @@ const confuse = (v) => (typeof v === 'number' ? ATTACK : Array.isArray(v) ? v.ma
 const confusedFixtures = Object.fromEntries(Object.entries(baseFixtures).map(([k, f]) => [k, { status: f.status, body: confuse(f.body) }]));
 let fixtures = baseFixtures;
 const read = (n) => fs.readFileSync(path.join(static_, n), 'utf8');
+// The two picture tables the pages ask for once (Give item pictures, #1389; Research and Crafting row pictures, #1393). The walk serves the shipped tables, so the pictures are drawn and every src is checked by assertClean (#1452).
+const PICMAPS = { '/item-pictures/map.json': 'item-pictures/map.json', '/row-pictures/map.json': 'row-pictures/map.json' };
+const picmapCache = {};
+const picmap = (p) => (picmapCache[p] ??= JSON.parse(read(PICMAPS[p])));
 
 // Allowlists: anything else appearing in the rendered DOM is an injection.
 const TAGS = new Set('html head body meta title link script header nav main div aside span b a p h1 h2 h3 h4 ul li code small table thead tbody tr th td input select option datalist button details summary textarea br label canvas svg g rect text path defs clippath section i em dl dt dd dialog lineargradient stop radialgradient mask filter fegaussianblur circle image img caption ol strong'.split(' '));
@@ -45,7 +49,7 @@ export function assertClean(doc, label) {
       if (n === 'style' && /^(width:\s*\d+(\.\d+)?%;|--h:\s*\d+;|left:\s*\d+(\.\d+)?%;\s*top:\s*\d+(\.\d+)?%;)$/.test(a.value)) continue; // the Landsraad board's measured values (a bar's width, a house symbol's hue, a pin), set through the style object from numbers
       if (n === 'style' && /^--lcc-v:\s*\d+(\.\d+)?%;?$/.test(a.value)) continue; // the Specializations view's bar fill, a number turned into a percentage and set through the style object (#1105)
       if (n === "style" && /^(--lcc-k-crest-[ah]:\s*url\("\/lcc\/art\/factions\/[a-z]+\.webp"\);?\s*)+$/.test(a.value)) continue; // the Command Center crest of a faction: a fixed same-origin picture, set through the style object (#1028)
-      const art = (v) => (/^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes("..")) || /^\/research\/[A-Za-z0-9_]+\.webp$/.test(v) || /^\/categories\/[a-z_]+\.png$/.test(v); // a bundled picture on the same origin: no host form, no climbing out of the folder; the Water Discipline cards' pictures (#1359) are one flat folder of .webp files, the category rail icons (#1388) one flat folder of .png files
+      const art = (v) => (/^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes("..")) || /^\/research\/[A-Za-z0-9_]+\.webp$/.test(v) || /^\/categories\/[a-z_]+\.png$/.test(v) || /^\/(?:item|row)-pictures\/T_[A-Za-z0-9_]+\.png$/.test(v); // a bundled picture on the same origin: no host form, no climbing out of the folder; the Water Discipline cards' pictures (#1359) are one flat folder of .webp files, the category rail icons (#1388) one flat folder of .png files
       if (tag === "img" && n === "src" && !art(a.value)) bad.push(`img with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (tag === "image" && (n === "href" || n === "xlink:href") && !art(a.value)) bad.push(`svg image with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (!(ATTRS.has(n) || n.startsWith('data-'))) bad.push(`unexpected attribute ${n} on <${tag}>`);
@@ -84,6 +88,7 @@ async function boot({ post = {}, get = {}, confused = false, noStorage = false }
       const gv = typeof get[u.pathname] === 'function' ? get[u.pathname](u) : get[u.pathname];
       if (gv && gv.__fail) return { ok: false, status: gv.__status || 400, statusText: 'Bad Request', json: async () => ({ error: gv.__fail, code: gv.__code }), blob: async () => new w.Blob([JSON.stringify({ error: gv.__fail })]) };
       if (gv) return { ok: true, status: 200, statusText: 'OK', json: async () => gv, blob: async () => new w.Blob(['a,b\n1,2\n']) };
+      if (Object.prototype.hasOwnProperty.call(PICMAPS, u.pathname)) { const body = picmap(u.pathname); return { ok: true, status: 200, statusText: 'OK', json: async () => body, blob: async () => new w.Blob(['x']) }; }
       const f = (confused ? confusedFixtures : baseFixtures)[u.pathname];
       const status = f ? f.status : 404;
       return { ok: status < 400, status, statusText: f ? 'OK' : 'Not Found', json: async () => (f ? f.body : { error: 'not in fixtures: ' + u.pathname }), blob: async () => new w.Blob(['x']) };
@@ -125,6 +130,54 @@ for (const confused of [false, true]) for (const [tabName, ...subs] of VIEWS) {
     if (!confused && !NO_DATA.has(subs.at(-1))) {
       assert.ok(haystack(ui.doc).includes(SEEN), `${label}: the hostile text should be visible as plain data, but it is not in the rendered page at all (fixture or view not exercised)`);
     }
+    ui.dom.window.close();
+  });
+}
+
+// TAU-D02-305 (#1452): the walk above serves the shipped picture tables, so Give item, Research and Crafting draw their pictures, and assertClean accepts an img src only if it is a file of the two picture folders.
+// A table of hostile names (keys of Object.prototype, a path out of the folder, markup, a name that is not a texture name) must draw no picture at all and leave the page clean.
+const PICVIEWS = [
+  ['char:inventory', '#gt-grid img', '/item-pictures/'],
+  ['player:research', '#rsout img.rowimg', '/row-pictures/'],
+  ['player:crafting', '#crout img.rowimg', '/row-pictures/'],
+];
+// The fixture rows of Research and Crafting carry the attack strings as keys, which no table lists; so the walk gets the same rows with keys the shipped table does list, to draw their pictures.
+function rowsWithRealKeys(sub) {
+  const keys = Object.keys(picmap('/row-pictures/map.json').keys);
+  if (sub === 'player:research') { const b = baseFixtures['/api/player/research'].body; return { '/api/player/research': { ...b, rows: b.rows.map((r, i) => ({ ...r, itemKey: keys[i % keys.length] })) } }; }
+  if (sub === 'player:crafting') { const rcp = keys.filter((k) => k.startsWith('RCP_')), b = baseFixtures['/api/player/crafting'].body; return { '/api/player/crafting': { ...b, rows: b.rows.map((r, i) => ({ ...r, recipeId: rcp[i % rcp.length].slice(4) })) } }; }
+  return {};
+}
+async function openPicView(sub, extra) {
+  const ui = await boot({ get: { ...rowsWithRealKeys(sub), ...(extra || {}) } });
+  ui.click('[data-tab="player"]'); await ui.settle();
+  ui.click(`[data-sub="${sub}"]`); await ui.settle(); await ui.settle();
+  return ui;
+}
+for (const [sub, sel, folder] of PICVIEWS) {
+  test(`the walk draws the shipped pictures of ${sub}, and every src is a file of ${folder}`, async () => {
+    const ui = await openPicView(sub);
+    const srcs = [...ui.doc.querySelectorAll(sel)].map((i) => i.getAttribute('src'));
+    assert.ok(srcs.length > 0, `${sub}: no picture was drawn, so the walk would not see the picture paths`);
+    for (const s of srcs) assert.ok(s.startsWith(folder) && /^[/A-Za-z0-9_.-]+\.png$/.test(s) && !s.includes('..'), `${sub}: ${s}`);
+    assertClean(ui.doc, sub);
+    ui.dom.window.close();
+  });
+  test(`a hostile picture table draws no picture on ${sub} and leaves the page clean`, async () => {
+    const hostileNames = ['../../app.js', '<img src=x onerror=window.__pwned=1>', '__proto__', 'constructor', 'T_ok/../../x', 'T_x.png"onerror="1', 'https://evil.example/T_x', ''];
+    let get;
+    if (folder === '/item-pictures/') {
+      const ids = JSON.parse('{"__proto__": 0, "constructor": 1}'); // own keys named like members of Object.prototype
+      for (const k of Object.keys(picmap('/item-pictures/map.json').ids)) ids[k] = 2;
+      get = { '/item-pictures/map.json': { ids, textures: Object.fromEntries(hostileNames.map((n, i) => [n, i])) } };
+    } else {
+      const keys = JSON.parse('{"__proto__": 0, "constructor": 1}');
+      for (const k of Object.keys(picmap('/row-pictures/map.json').keys)) keys[k] = 2;
+      get = { '/row-pictures/map.json': { textures: hostileNames, keys, dark: [0, 1, 2] } };
+    }
+    const ui = await openPicView(sub, get);
+    assert.equal(ui.doc.querySelectorAll(sel).length, 0, `${sub}: a hostile texture name drew a picture`);
+    assertClean(ui.doc, sub);
     ui.dom.window.close();
   });
 }
@@ -824,7 +877,7 @@ test('Give Items queue: items are queued, listed with hostile names as text, rem
   ui.doc.querySelector('#gt').value = 'Spice Melange'; ui.doc.querySelector('#gq').value = '0';
   ui.click('[data-act="queueAdd"]'); await ui.settle();
   assert.equal(ui.doc.querySelectorAll('[data-act="queueDel"]').length, 2);
-  assert.equal(ui.doc.querySelector('img'), null, 'a hostile item name is text, not markup');
+  assert.equal(ui.doc.querySelector('img:not(.ib-img)'), null, 'a hostile item name is text, not markup'); // the game pictures of the item browser (.ib-img, #1389) are the only images, and assertClean holds their src to the picture folder
   ui.click('[data-act="queueDel"][data-id="1"]'); await ui.settle();
   ui.doc.querySelector('#gt').value = 'Spice Melange'; ui.doc.querySelector('#gq').value = '5'; ui.doc.querySelector('#gg').value = '0';
   ui.click('[data-act="queueAdd"]'); await ui.settle();
@@ -849,7 +902,7 @@ test('Augments: the editor lists the fitting augments as text, applies the picke
   ui.click('[data-sub="char:inventory"]'); await ui.settle();
   assert.equal(ui.doc.querySelectorAll('[data-act="augEdit"]').length, 1, 'only an item that takes augments gets the button');
   ui.click('[data-act="augEdit"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('img'), null, 'a hostile augment name is text, not markup');
+  assert.equal(ui.doc.querySelector('img:not(.ib-img)'), null, 'a hostile augment name is text, not markup'); // the game pictures of the item browser (.ib-img, #1389) are the only images, and assertClean holds their src to the picture folder
   assert.equal(ui.doc.querySelectorAll('#au0 option').length, 3, 'none plus the two fitting augments');
   assert.equal(ui.doc.querySelector('#au0').value, 'Aug_B', 'the applied augment is preselected');
   assert.ok(ui.doc.querySelector('#au0 option[value="Aug_A"]').textContent.includes('Armor +5%; Weight -1%'), 'effects are shown');
