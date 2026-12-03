@@ -26,8 +26,10 @@ test('catRail writes the three attribute names its pages read, and throws for an
 
 test('raw() is called in the page script only by catRail, with its checked attr, and html.js says it is for constants', () => {
   const lines = appJs.split('\n');
-  const calls = lines.map((l, i) => ({ l, n: i + 1 })).filter(({ l }) => /\braw\(/.test(l) && !/^\s*\/\//.test(l));
-  assert.deepEqual(calls.map(({ l }) => (l.match(/\braw\([^)]*\)/g) || []).join(' ')), ['raw(attr)'], 'a new raw() call in app.js: check that it takes a literal written in the source, then list it here');
+  // a call whose one argument is a plain quoted literal (no template, no concatenation, no variable) cannot carry data, so it needs no entry here: the inline SVG icons are written this way
+  const plain = (l) => l.replace(/\braw\('[^'\$]*'\)/g, '');
+  const calls = lines.map((l, i) => ({ l: plain(l), n: i + 1 })).filter(({ l }) => /\braw\(/.test(l) && !/^\s*\/\//.test(l));
+  assert.deepEqual(calls.map(({ l }) => (l.match(/\braw\([^)]*\)/g) || []).join(' ')), ['raw(attr)'], 'a new raw() call in app.js that is not a plain quoted literal: check that it takes a constant written in the source, then list it here');
   const at = calls[0].n - 1;
   let start = at;
   while (start > 0 && !/^function catRail\(/.test(lines[start])) start--;
