@@ -201,6 +201,31 @@ func TestCatalogDataSectionNumbersItsFilesInOrder(t *testing.T) {
 	}
 }
 
+// The notice names the game's 1.6.0.0 research tab as the page and the art notice do (Water Discipline, settled in #1351), in the heading and in the text of its
+// section, not by the name it was first given (audit TAU-D02-208, #1445). The old name is written in two pieces so this file does not carry it.
+func TestResearchTabIsNamedWaterDisciplineInTheNotice(t *testing.T) {
+	const head = "## Research entries of the Water Discipline research tab: taken from the game's own tech-tree files"
+	i := strings.Index(Text, head)
+	if i < 0 {
+		t.Fatalf("the section heading %q is missing", head)
+	}
+	sec := Text[i+len(head):]
+	if j := strings.Index(sec, "\n## "); j >= 0 {
+		sec = sec[:j]
+	}
+	old := "Po" + "lar"
+	for _, bad := range []string{old + " research tab", old + " tab", old + " chapter"} {
+		if strings.Contains(Text, bad) {
+			t.Errorf("the notice names the research tab %q; the settled name is Water Discipline", bad)
+		}
+	}
+	for _, must := range []string{"Water Discipline research tab", "Research screen's Water Discipline tab"} {
+		if !strings.Contains(sec, must) {
+			t.Errorf("the section does not say %q", must)
+		}
+	}
+}
+
 // The marker pictures in the Live Map's icon folder are counted in the notices and the README, and the 36 that are the game's own interface textures
 // (not copied from the console) are named as such, so adding a picture without updating the counts fails here (audit TAU-D01-1, #1324).
 func TestMarkerPictureCountsMatchTheFolder(t *testing.T) {
