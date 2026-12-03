@@ -47,13 +47,13 @@ test('#1390: the browser is above the Give item row; the box, Qty, Grade, Give a
   assert.equal(card.querySelector('h3').textContent, 'Give item');
   assert.ok(q(ui, '.ibrowser').compareDocumentPosition(q(ui, '#gt')) & ui.w.Node.DOCUMENT_POSITION_FOLLOWING, 'the box comes after the browser');
   for (const s of ['#gt', '#gq', '#gg', '#gaug', '[data-act="give"]', '[data-act="queueAdd"]']) assert.ok(q(ui, s), s);
-  assert.equal(q(ui, '[data-act="give"]').textContent, 'Give Item');
-  assert.equal(q(ui, '[data-act="queueAdd"]').textContent, 'Add Item');
+  assert.equal(q(ui, '[data-act="give"]').textContent, 'Give item');
+  assert.equal(q(ui, '[data-act="queueAdd"]').textContent, 'Add item');
   assert.equal(q(ui, '#gt').getAttribute('aria-label'), 'Selected item');
   assert.equal(q(ui, '#gt').closest('label').textContent.trim(), 'Selected item', 'the box has a visible label, around it');
   assert.equal(q(ui, '#gq').closest('label').textContent.trim(), 'Quantity');
   assert.equal(q(ui, '#gg').closest('label').textContent.replace(/s+/g, ' ').trim().startsWith('Grade'), true);
-  assert.equal(all(ui, '[data-ib]').length, 1, 'only Give item uses it: the other item boxes keep the picker they have');
+  assert.equal(all(ui, '[data-ib]').length, 1, 'Player > Inventory has one picker: Give item (the other places that add an item draw the same component on their own pages)');
   assert.ok(q(ui, '#gt-dl option'), 'the box still lists names for the browser\'s own drop-down');
 });
 

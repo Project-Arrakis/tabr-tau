@@ -104,7 +104,7 @@ test('Care package: New kit, Edit, Add item and removing an item keep the page o
   set(ui, '#kitItem', 'Spice Melange');
   at = await press(ui, '[data-act="kitAddLine"]', 800);
   assert.equal(at(), 800, 'Add item keeps the offset');
-  focused(ui, '[data-act="kitAddLine"]');
+  focused(ui, '#kitItem'); // the focus goes back to the box for the next item (#1390)
   assert.equal(ui.doc.querySelectorAll('[data-act="kitDelLine"]').length, 3);
   at = await press(ui, '[data-act="kitDelLine"][data-id="2"]', 800);
   assert.equal(at(), 800, 'removing an item keeps the offset');

@@ -277,7 +277,7 @@ test('Vehicles: the cargo hold of the open vehicle can be changed like a base co
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:vehicles"]'); await ui.settle();
   ui.click('[data-vhopen="152"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('#main img'), null, 'a hostile template id is text');
+  assert.equal(ui.doc.querySelector('#main img:not(.ib-img)'), null, 'a hostile template id is text (the only pictures are the item pictures of the browser)');
   assert.ok(ui.doc.querySelector('#main').textContent.includes('90.5 of 100 (91%)'), 'the fuel says how big the tank is where that is known');
   const qty = ui.doc.querySelector('input[data-item="1"][data-field="stack_size"]');
   assert.ok(qty && qty.value === '40', 'the quantity of a stack is an input');
