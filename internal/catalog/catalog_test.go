@@ -167,3 +167,27 @@ func TestVolumesProvenanceSizesMatch(t *testing.T) {
 		}
 	}
 }
+
+// The 51 ids #1367 took out of the catalog keep the answer they had: an item of the game's tables (a volumes.json row) that is in no stacks.json row holds one per slot, so give,
+// a stack edit and a base import stay capped for an item of one of them that is in a save. An id the tables do not list is still unknown (#1434).
+func TestMaxStackOfAnIdRemovedFromTheCatalogStaysOne(t *testing.T) {
+	const removed = "Combat_Heavy_B1C4_Unique_Top1" // out of items.json by #1367; has a volumes.json row, none in stacks.json
+	if _, ok := Name(removed); ok {
+		t.Fatalf("%s is expected to be out of the catalog; the test's premise is wrong", removed)
+	}
+	if _, ok := Volume(removed); !ok {
+		t.Fatalf("%s is expected in the game's item tables (volumes.json); the test's premise is wrong", removed)
+	}
+	if n, ok := MaxStack(removed); !ok || n != 1 {
+		t.Errorf("%s: %d %v, want 1 true", removed, n, ok)
+	}
+	// one that stacks keeps the table's number although it is out of the catalog
+	if n, ok := MaxStack("EventChoamCargo"); !ok || n < 2 {
+		t.Errorf("EventChoamCargo: %d %v, want its stacks.json size", n, ok)
+	}
+	for id := range volumes {
+		if _, ok := MaxStack(id); !ok {
+			t.Errorf("%s is in the game's tables and has no stack size", id)
+		}
+	}
+}
