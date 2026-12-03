@@ -33,7 +33,7 @@ const picmap = (p) => (picmapCache[p] ??= JSON.parse(read(PICMAPS[p])));
 
 // Allowlists: anything else appearing in the rendered DOM is an injection.
 const TAGS = new Set('html head body meta title link script header nav main div aside span b a p h1 h2 h3 h4 ul li code small table thead tbody tr th td input select option datalist button details summary textarea br label canvas svg g rect text path defs clippath section i em dl dt dd dialog lineargradient stop radialgradient mask filter fegaussianblur circle image img caption ol strong article progress'.split(' '));
-const SCRIPTS = new Set(['/motion-boot.js', '/look-boot.js', '/theme-menu.js', '/html.js', '/livemap.js', '/help.js', '/lcc/lcc.js', '/lcc/lcc-model.js', '/lcc/lcc-board.js', '/lcc/lcc-spec.js', '/lcc/lcc-term.js', '/app.js']); // the only scripts the page may contain, all same-origin files (the Motion and Look scripts are in the head, the Theme menu's before the page's)
+const SCRIPTS = new Set(['/motion-boot.js', '/look-boot.js', '/skin-boot.js', '/skin-studio.js', '/theme-menu.js', '/html.js', '/livemap.js', '/help.js', '/lcc/lcc.js', '/lcc/lcc-model.js', '/lcc/lcc-board.js', '/lcc/lcc-spec.js', '/lcc/lcc-term.js', '/app.js']); // the only scripts the page may contain, all same-origin files (the Motion and Look scripts are in the head, the Theme menu's before the page's)
 const ATTRS = new Set('preserveaspectratio x1 y1 x2 y2 offset stop-color stop-opacity maskcontentunits mask cx cy r filter opacity stroke-opacity stddeviation alt decoding loading scope aria-checked aria-controls aria-orientation aria-selected aria-disabled autocomplete aria-valuemin aria-valuemax aria-valuenow aria-invalid stroke stroke-width stroke-linecap stroke-linejoin for aria-expanded aria-haspopup focusable fill lang charset name content rel href class id type value min max step placeholder size list selected disabled rows spellcheck colspan title src download role width height aria-modal aria-live aria-label aria-labelledby aria-describedby aria-sort aria-current aria-pressed inert tabindex label checked open viewbox x y rx transform d hidden aria-hidden clip-path'.split(' '));
 
 export function assertClean(doc, label) {
@@ -191,12 +191,12 @@ test('the Player Summary shows what the save holds, above the Player tabs', asyn
     skillPoints: { unspent: 5, total: 35 }, intel: { points: 300, max: 2779 },
     vitals: { health: 112.5, healthMinMax: 150, hydration: 52.5, maxHydration: 100, spiceAddiction: 0, maxSpiceAddiction: 10 },
     identity: { platform: 'Steam', platformId: 'P1', funcomId: 'F1', flsId: 'L1' }, ids: { actor: 2, account: 1, controller: 1, playerState: 3 },
-    currency: [{ label: 'Solari in wallet', balance: 250000 }, { label: 'Solari in backpack', balance: 40000 }, { label: 'Ice carried', balance: 3700 }, { label: 'House credit in wallet', balance: 0 }],
+    currency: [{ label: 'Solari in wallet', balance: 250000 }, { label: 'Solari in backpack', balance: 40000 }, { label: 'Ice in backpack', balance: 3700 }, { label: 'House credit in wallet', balance: 0 }],
   };
   const ui = await boot({ get: { '/api/player/summary': summary } });
   ui.click('[data-tab="player"]'); await ui.settle();
   const text = ui.doc.querySelector('#main').textContent;
-  for (const want of ['Player summary', 'Harkonnen', '36', '20,000', '5 unspent, 35 earned', '300 of 2,779', '112.5 (max 150 or more)', '52.5 of 100', 'Steam ID', 'Solari in wallet', '250,000', 'Solari in backpack', '40,000', 'House credit in wallet', 'Ice carried', '3,700']) {
+  for (const want of ['Player summary', 'Harkonnen', '36', '20,000', '5 unspent, 35 earned', '300 of 2,779', '112.5 (max 150 or more)', '52.5 of 100', 'Steam ID', 'Solari in wallet', '250,000', 'Solari in backpack', '40,000', 'House credit in wallet', 'Ice in backpack', '3,700']) {
     assert.ok(text.includes(want), `the summary should show ${want}`);
   }
   assert.ok(ui.doc.querySelector('[data-sub="player:bases"]'), 'the Player tabs are still there');
