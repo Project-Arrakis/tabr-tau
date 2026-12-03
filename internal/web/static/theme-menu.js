@@ -11,6 +11,7 @@
 // or "Dark only" and a tooltip, and the button's own tooltip says the palette is not applied.
 // The menu is a role="menu" popover: Arrow Up and Down, Home and End move, Enter or Space picks (the menu stays open, so a combination can be tried), Escape closes it and gives the focus back to
 // the button, Tab leaves it, a click outside closes it. It is placed under the button inside the window and scrolls when it is taller than the window; its items are 44 px high on a touch screen.
+// The last item, Skin studio... (#1472), opens the studio dialog of skin-studio.js; it is in the arrow-key ring but is not a radio item.
 // Built with createElement and textContent only (no markup from a string); the icon is an inline SVG built here, so it does not wait for the module's sprite file.
 (function (root) {
   'use strict';
@@ -218,6 +219,26 @@
   const lightNames = PALETTES.filter((p) => p.theme === 'light').map((p) => p.name);
   note.textContent = 'A palette applies in its own theme only: ' + (PALETTES.length - lightNames.length) + ' are dark, ' + lightNames.length + ' are Dayside palettes (' + lightNames.join(', ') + ').';
   menu.appendChild(note);
+  // the Skin studio (#1472): one item after the choices, built only where skin-studio.js ran before this file. A skin's colours win over the palette, so the menu says so while a skin with colours is on.
+  const S = root.TauSkin;
+  const SS = root.TauSkinStudio;
+  let studio = null;
+  let skinNote = null;
+  if (SS && S) {
+    skinNote = doc.createElement('p');
+    skinNote.className = 'x-thnote';
+    skinNote.setAttribute('data-thskin', '');
+    skinNote.hidden = true;
+    menu.appendChild(skinNote);
+    studio = doc.createElement('button');
+    studio.type = 'button';
+    studio.id = 'theme-studio';
+    studio.setAttribute('role', 'menuitem');
+    studio.setAttribute('aria-haspopup', 'dialog');
+    studio.tabIndex = -1;
+    studio.textContent = 'Skin studio...';
+    menu.appendChild(studio);
+  }
   host.appendChild(bulb);
   host.appendChild(btn);
   host.appendChild(menu);
@@ -225,7 +246,7 @@
   const allItems = () => Array.prototype.slice.call(menu.querySelectorAll('[role="menuitemradio"]'));
   const items = () => Array.prototype.slice.call(menu.querySelectorAll('[role="menuitemradio"]:not([hidden])'));
   // the places the arrows walk through: the filter box and the items that are shown, in the order of the page
-  const ring = () => Array.prototype.slice.call(menu.querySelectorAll('input.x-thfind, [role="menuitemradio"]:not([hidden])'));
+  const ring = () => Array.prototype.slice.call(menu.querySelectorAll('input.x-thfind, [role="menuitemradio"]:not([hidden]), [role="menuitem"]'));
   const applyFilter = () => {
     if (!search) return;
     const terms = fold(search.value).split(' ').filter(Boolean);
@@ -276,7 +297,14 @@
       }
     });
     applyFilter();
+    if (skinNote) {
+      const on = S.shows();
+      skinNote.hidden = !on;
+      skinNote.textContent = on ? 'A skin is on: its colours override the palette.' : '';
+      studio.title = on ? 'The skin on the page is ' + S.active().skin.name : 'Colours, type and shape, saved profiles, JSON';
+    }
   };
+  const openStudio = () => { close(false); SS.open(btn); };
 
   const place = () => {
     const r = btn.getBoundingClientRect();
@@ -319,6 +347,7 @@
     if (e.key === 'ArrowDown') { e.preventDefault(); open(false); } else if (e.key === 'ArrowUp') { e.preventDefault(); open(true); }
   });
   bulb.addEventListener('click', () => { L.setTheme(L.theme() === 'light' ? 'dark' : 'light'); });
+  if (studio) studio.addEventListener('click', openStudio);
   menu.addEventListener('click', (e) => {
     const it = e.target && e.target.closest ? e.target.closest('[role="menuitemradio"]') : null;
     if (!it) return;
@@ -353,7 +382,8 @@
       focusItem(list, k === 'Home' ? 0 : k === 'End' ? list.length - 1 : (i + (k === 'ArrowDown' ? 1 : -1) + list.length) % list.length);
     } else if (k === 'Enter' || k === ' ') {
       e.preventDefault();
-      if (list[i] && list[i] !== search) pick(list[i].getAttribute('data-thgroup'), list[i].getAttribute('data-thvalue'));
+      if (list[i] && list[i] === studio) openStudio();
+      else if (list[i] && list[i] !== search) pick(list[i].getAttribute('data-thgroup'), list[i].getAttribute('data-thvalue'));
     } else if (k === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -366,5 +396,6 @@
   root.addEventListener('resize', () => { if (!menu.hidden) place(); });
   doc.addEventListener('taulook', refresh);
   doc.addEventListener('taumotion', refresh);
+  doc.addEventListener('tauskin', refresh);
   refresh();
 })(window);

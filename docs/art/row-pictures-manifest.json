@@ -13380,7 +13380,7 @@
    "node": "DA_BLD_AdvancedSurvivalFabricator_Placeable",
    "kind": "building"
   },
-  "BLD_AdvancedVehicleFabricator_Patent": {
+  "BLD_AdvancedVehiclesFabricator_Patent": {
    "texture": "T_UI_IconPlacEnvPropChoamFabricatorVehiclesLarge_D",
    "node": "DA_BLD_AdvancedVehicleFabricator_Placeable",
    "kind": "building"
@@ -13400,17 +13400,22 @@
    "node": "DA_BLD_C4AmmoContainer_Placeable",
    "kind": "building"
   },
-  "BLD_AugmentStation-Placeable_Patent": {
+  "BLD_AugmentStation_Patent": {
    "texture": "T_UI_IconPlacChoamModdingStation_D",
    "node": "DA_BLD_AugmentStation-Placeable",
    "kind": "building"
   },
-  "BLD_BasicFabricator_Patent_Patent": {
+  "BLD_BasicContainer_Patent": {
+   "texture": "T_UI_IconPlacChoamStorageContainerSmall_D",
+   "node": "DA_BLD_GenericContainer_Placeable",
+   "kind": "building"
+  },
+  "BLD_BasicFabricator_Patent": {
    "texture": "T_UI_IconPlacChoamFabricatorLarge01R_D",
    "node": "DA_BLD_BasicFabricator_Patent",
    "kind": "building"
   },
-  "BLD_BasicLighting_Patent_Patent": {
+  "BLD_BasicLighting_Patent": {
    "texture": "T_UI_IconPlacChoamStandingLight02_D",
    "node": "DA_BLD_BasicLighting_Patent",
    "kind": "building"
@@ -13421,24 +13426,24 @@
    "node": "DA_BLD_BloodPurifier2_Placeable",
    "kind": "building"
   },
-  "BLD_ChoamLevel2Set_Patent": {
+  "BLD_ChoamLevel2Set": {
    "texture": "T_UI_IconPlacChoamLevel2Foundation_D",
    "node": "DA_BLD_ChoamLevel2Set",
    "kind": "building"
   },
-  "BLD_ChoamShelterSet_Patent": {
-   "texture": "T_UI_IconPlacChoamShelterFoundation_D",
-   "node": "DA_BLD_ChoamShelterSet",
-   "kind": "building"
-  },
-  "BLD_Choam_PentashieldSurfaceHorizontal_Patent": {
+  "BLD_ChoamPentashieldSurfaceHorizontal_Patent": {
    "texture": "T_UI_IconPlacNeutPentashieldCeiling_D",
    "node": "DA_BLD_Choam_PentashieldSurfaceHorizontal_Placeable",
    "kind": "building"
   },
-  "BLD_Choam_PentashieldSurfaceVertical_Patent": {
+  "BLD_ChoamPentashieldSurfaceVertical_Patent": {
    "texture": "T_UI_IconPlacNeutPentashieldWall_D",
    "node": "DA_BLD_Choam_PentashieldSurfaceVertical_Placeable",
+   "kind": "building"
+  },
+  "BLD_ChoamShelterSet": {
+   "texture": "T_UI_IconPlacChoamShelterFoundation_D",
+   "node": "DA_BLD_ChoamShelterSet",
    "kind": "building"
   },
   "BLD_ComponentsContainer_Patent": {
@@ -13446,7 +13451,7 @@
    "node": "DA_BLD_C4ComponentsContainer_Placeable",
    "kind": "building"
   },
-  "BLD_DeathStill_Patent": {
+  "BLD_Deathstill_Patent": {
    "texture": "T_UI_IconPlacFremDeathstillT5R_D",
    "node": "DA_BLD_DeathStill_Placeable",
    "kind": "building"
@@ -13456,14 +13461,9 @@
    "node": "DA_BLD_C4FastRefinery_Placeable",
    "kind": "building"
   },
-  "BLD_FremenDeathStill_Patent": {
+  "BLD_Fremen_Deathstill_Patent": {
    "texture": "T_UI_IconPlacFremDeathstillT3R_D",
    "node": "DA_BLD_FremenDeathStill_Placeable",
-   "kind": "building"
-  },
-  "BLD_GenericContainer_Patent": {
-   "texture": "T_UI_IconPlacChoamStorageContainerSmall_D",
-   "node": "DA_BLD_GenericContainer_Placeable",
    "kind": "building"
   },
   "BLD_IceRefinery_Patent": {
@@ -13492,7 +13492,7 @@
    "node": "DA_BLD_LargeSpiceRefinery_Placeable",
    "kind": "building"
   },
-  "BLD_LargeWindtrap_Patent": {
+  "BLD_LargeWindTrap_Patent": {
    "texture": "T_UI_IconPlacChoamWindtrapOmnidirectional01_D",
    "node": "DA_BLD_LargeWindtrap_Placeable",
    "kind": "building"
@@ -13538,7 +13538,7 @@
    "node": "DA_BLD_C4PolarFabricator_Placeable",
    "kind": "building"
   },
-  "BLD_PowerGenerator_Patent_Patent": {
+  "BLD_PowerGenerator_Patent": {
    "texture": "T_UI_IconPlacChoamPowerGeneratorR_D",
    "node": "DA_BLD_PowerGenerator_Patent",
    "kind": "building"
@@ -13563,19 +13563,19 @@
    "node": "DA_BLD_C4SchematicContainer_Placeable",
    "kind": "building"
   },
-  "BLD_SmallChemicalRefinery_Patent": {
+  "BLD_SmallChemicalRefinery": {
    "texture": "T_UI_IconPlacChoamChemicalRefinerySmall_D",
    "node": "DA_BLD_SmallChemicalRefinery_Placeable",
    "kind": "building"
   },
-  "BLD_SmallOreRefinery_Patent_Patent": {
+  "BLD_SmallOreRefinery_Patent": {
    "texture": "T_UI_IconPlacChoamOreRefinerySmall_D",
    "node": "DA_BLD_SmallOreRefinery_Patent",
    "kind": "building"
   },
-  "BLD_SmallStorageContainer_Patent": {
-   "texture": "T_UI_IconPlacEnvPropNeutCrateSpice01_D",
-   "node": "DA_BLD_SmallStorageContainer_Placeable",
+  "BLD_SmallSpiceRefinery": {
+   "texture": "T_UI_IconPlacChoamSpiceRefiner_D",
+   "node": "DA_BLD_SpiceRefinery_Placeable",
    "kind": "building"
   },
   "BLD_SpiceGenerator_Patent": {
@@ -13583,9 +13583,9 @@
    "node": "DA_BLD_SpiceGenerator_Placeable",
    "kind": "building"
   },
-  "BLD_SpiceRefinery_Patent": {
-   "texture": "T_UI_IconPlacChoamSpiceRefiner_D",
-   "node": "DA_BLD_SpiceRefinery_Placeable",
+  "BLD_SpiceSilo_Patent": {
+   "texture": "T_UI_IconPlacEnvPropNeutCrateSpice01_D",
+   "node": "DA_BLD_SmallStorageContainer_Placeable",
    "kind": "building"
   },
   "BLD_StorageContainer_Patent": {
@@ -13603,17 +13603,17 @@
    "node": "DA_BLD_SurvivalFabricator_Placeable",
    "kind": "building"
   },
-  "BLD_Totem_Patent_Patent": {
+  "BLD_Totem_Patent": {
    "texture": "T_UI_IconPlacEnvPropChoamTotemAdvanced_D",
    "node": "DA_BLD_Totem_Patent",
    "kind": "building"
   },
-  "BLD_Totem_Small_Patent_Patent": {
+  "BLD_Totem_Small_Patent": {
    "texture": "T_UI_IconPlacChoamTotemR_D",
    "node": "DA_BLD_Totem_Small_Patent",
    "kind": "building"
   },
-  "BLD_VehiclesFabricator_Patent": {
+  "BLD_VehicleFabricator_Patent": {
    "texture": "T_UI_IconPlacFabricatorVehiclesR_D",
    "node": "DA_BLD_VehiclesFabricator_Placeable",
    "kind": "building"
@@ -13639,12 +13639,7 @@
    "node": "DA_BLD_WearablesFabricator_Placeable",
    "kind": "building"
   },
-  "BLD_WindTurbineDirectional_Patent": {
-   "texture": "T_UI_IconPlacChoamWindturbineDirectional01_D",
-   "node": "DA_BLD_WindTurbineDirectional_Placeable",
-   "kind": "building"
-  },
-  "BLD_WindTurbineOmni_Patent_Patent": {
+  "BLD_WindTurbineOmni_Patent": {
    "texture": "T_UI_IconPlacChoamWindturbineOmnidrectional01_D",
    "node": "DA_BLD_WindTurbineOmni_Patent",
    "kind": "building"
@@ -13653,6 +13648,11 @@
    "texture": null,
    "reason": "the icon texture T_UI_IconPlacChoamWatercisternSmall01I_D is the shared water cistern texture that 196 unrelated items name: not a picture; inferred: the building set of the same name",
    "node": "DA_BLD_Windtrap_Placeable",
+   "kind": "building"
+  },
+  "BLD_WindturbineDirectional_Patent": {
+   "texture": "T_UI_IconPlacChoamWindturbineDirectional01_D",
+   "node": "DA_BLD_WindTurbineDirectional_Placeable",
    "kind": "building"
   },
   "DA_GRP_AdvSubFief+Choam2": {
