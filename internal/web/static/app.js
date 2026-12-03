@@ -256,6 +256,13 @@ const pickerLabel = (name, kind, id, ambiguous) => (kind === 'schematic' ? (ambi
 // and the apostrophe look-alikes (U+2018, U+2019, U+201B, U+02BC, U+2032, the acute accent and the grave accent) as the straight one. It is applied to BOTH sides of a match and only to compare:
 // shown names, ids and what is sent are never changed.
 function foldName(s) { return String(s == null ? '' : s).replace(/[\u2018\u2019\u201B\u02BC\u2032\u00B4\u0060]/g, "'").toLowerCase(); }
+// A Map whose keys are compared folded (#1412): has, get and set fold the key, so the label map of the catalog finds a name typed with a straight apostrophe whichever way the game spells it.
+class FoldedMap extends Map {
+  constructor(entries) { super(); for (const [k, v] of entries || []) this.set(k, v); }
+  has(k) { return super.has(foldName(k)); }
+  get(k) { return super.get(foldName(k)); }
+  set(k, v) { return super.set(foldName(k), v); }
+}
 // A category is filed under its name in lower case; an entry with none is filed under 'other'. Its label is the name in words with a capital for each word (Customizations, Building sets).
 const itemCatKey = (c) => (typeof c === 'string' && c.trim() ? c.trim() : 'other');
 const itemCatLabel = (k) => String(k).replace(/[_-]+/g, ' ').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
@@ -279,9 +286,9 @@ async function loadCatalog(extraIds = []) {
     const perCat = new Map();
     for (const e of list) perCat.set(itemCatKey(e.category), (perCat.get(itemCatKey(e.category)) || 0) + 1);
     const cats = [...perCat].map(([key, n]) => ({ key, label: itemCatLabel(key), n })).sort((a, b) => a.label.localeCompare(b.label));
-    const byLabel = new Map(list.map((e) => [foldName(e.label), e.id]));
+    const byLabel = new FoldedMap(list.map((e) => [e.label, e.id]));
     // a schematic whose name no other entry has is still found by the bare name, as before the rows said what they are
-    for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(foldName(e.name))) byLabel.set(foldName(e.name), e.id);
+    for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(e.name.toLowerCase())) byLabel.set(e.name.toLowerCase(), e.id);
     CATALOG = { list, cats, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
   }
   // ids that exist in this save but not in the catalog stay selectable by their id
