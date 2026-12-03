@@ -31,6 +31,40 @@ func RealOwnSaveCheckForTests() (restore func()) {
 	return func() { ownSaveFor = old }
 }
 
+// KnownLayoutForTests makes the layout guard (layoutguard.go) accept the tables that ddl defines, as well as the layouts the editor knows, so a test can write into a table it
+// has made differently on purpose (a column without a declared type, say). Test code calls it; production code never does (the guard test fails if it does). It returns a function
+// that takes the tables out again.
+func KnownLayoutForTests(ddl string) (restore func()) {
+	add := map[string]map[string]bool{}
+	if err := addKnownLayout(add, ddl); err != nil {
+		panic("KnownLayoutForTests: " + err.Error())
+	}
+	extraLayouts.Lock()
+	defer extraLayouts.Unlock()
+	if extraLayouts.m == nil {
+		extraLayouts.m = map[string]map[string]bool{}
+	}
+	var added [][2]string
+	for t, hs := range add {
+		for h := range hs {
+			if extraLayouts.m[t] == nil {
+				extraLayouts.m[t] = map[string]bool{}
+			}
+			if !extraLayouts.m[t][h] {
+				extraLayouts.m[t][h] = true
+				added = append(added, [2]string{t, h})
+			}
+		}
+	}
+	return func() {
+		extraLayouts.Lock()
+		defer extraLayouts.Unlock()
+		for _, a := range added {
+			delete(extraLayouts.m[a[0]], a[1])
+		}
+	}
+}
+
 func resetGameCache() {
 	gameCache.Lock()
 	gameCache.at, gameCache.names, gameCache.err = time.Time{}, nil, ""

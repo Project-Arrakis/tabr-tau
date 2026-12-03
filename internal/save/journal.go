@@ -751,6 +751,14 @@ func (s *Save) replayOp(o opRec) string {
 				}
 				args[i] = v
 			}
+			if st.Rd && st.Q == layoutQuery && len(args) == 1 {
+				// the layout of a table the edit writes: checked as for a new edit, and it must be what it was (layoutguard.go)
+				table, _ := args[0].(string)
+				if err := m.replayLayout(table, st.H); err != nil {
+					return err
+				}
+				continue
+			}
 			if st.Rd {
 				// what the edit looked at must be what the newer file shows now, or the values it worked out from it (a total plus 250, the next free slot, the next id) are stale
 				if !readable(st.Q) {
