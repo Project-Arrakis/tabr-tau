@@ -58,7 +58,7 @@ test('only one of the two is known: the flag alone, the bar alone', async () => 
 
 test('hostile values are shown as text and the page writes nothing to show the line', async () => {
   // maxHeatExhaustion is the one value drawn as the save sent it (no Number()), so the payload goes there.
-  const payload = '<img src=x onerror=alert(1)><script>alert(2)</script>';
+  const payload = '<img src=x onerror=alert(1)><scr' + 'ipt>alert(2)</scr' + 'ipt>';
   const ui = await show({ heatExhaustion: 12.5, maxHeatExhaustion: payload, sunstroke: true });
   const card = ui.doc.querySelector('#sumcard');
   assert.equal(card.querySelector('img'), null, 'no element was made from the text');
