@@ -101,10 +101,11 @@ button.ib-v[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 -2px
 .ib-src,.ib-lh{display:none}
 .ib-more{grid-column:1/-1;justify-self:center}
 .ib-sel{display:flex;gap:10px;align-items:center;min-height:52px;margin:8px 0}
-.ib-sel .ib-dlc{margin-left:6px}
+.ib-sel .ib-dlc{margin-left:6px}.ib-none{font-size:var(--t-sm)}
 @media (min-width:721px){
-  .ib-list .ib-lh{display:grid;grid-template-columns:52px minmax(0,2fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr);gap:10px;padding:0 8px;font-size:var(--t-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
-  .ib-list .ib-lh span:first-child{grid-column:2}
+  .ib-list .ib-lh{display:flex;gap:10px;padding:0 9px;font-size:var(--t-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+  .ib-lp{flex:none;width:36px}
+  .ib-lt{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr);gap:10px}
   .ib-list .ib-card{min-height:2.75rem}
   .ib-list .ib-pic{width:36px;height:36px}.ib-list .ib-pic img{width:36px;height:36px}.ib-list .ib-nopic::after{content:""}
   .ib-list .ib-txt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:center}

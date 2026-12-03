@@ -194,7 +194,7 @@ test('#1390: typing a name or an id in the box marks its card; a name that is no
   assert.deepEqual(state(ui).on, ['IronBar']);
   gt.value = 'Spice'; fire(ui, gt, 'change'); await ui.settle();
   assert.deepEqual(state(ui).on, []);
-  assert.equal(q(ui, '#gt-sel').textContent.trim(), '');
+  assert.equal(q(ui, '#gt-sel').textContent.trim(), 'No item chosen');
 });
 
 test('#1390: after the page redraws, the category, the filter, the view, the cards shown and the chosen item are as they were (#1148)', async () => {

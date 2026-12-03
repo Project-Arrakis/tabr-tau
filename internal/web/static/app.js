@@ -351,7 +351,7 @@ function ibParts(id) {
   const st = ibState(id), hits = ibList(st), shown = hits.slice(0, st.shown);
   const left = hits.length - shown.length;
   const count = !hits.length ? 'No item matches' : left > 0 ? `Showing ${shown.length} of ${hits.length}` : `${hits.length} item${hits.length === 1 ? '' : 's'}`;
-  const cards = html`<div class="ib-lh" aria-hidden="true"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></div>${shown.map((e) => ibCard(st, e))}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show more (${left} left)</button>` : ''}`;
+  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${shown.map((e) => ibCard(st, e))}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show more (${left} left)</button>` : ''}`;
   return { cards, count };
 }
 function ibDraw(id) {
@@ -367,7 +367,7 @@ function ibDraw(id) {
 // The summary of the chosen item, with its picture, below the grid.
 function ibSummary(st, sel) {
   const e = sel && st.src ? st.src.list.find((x) => x.id === sel) : null;
-  if (!e) return html``;
+  if (!e) return html`<span class="mut ib-none">No item chosen</span>`;
   return html`${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span>${e.requiredDlc ? html` <span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></span>`;
 }
 // Marks the card of the chosen item (aria-pressed) and the summary; one card is the one the Tab key reaches (the chosen one, else the first), the arrow keys move between the others.
