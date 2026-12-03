@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -177,5 +178,52 @@ func TestUnlockRecipeRules(t *testing.T) {
 	o2 := &Ops{S: testsave.PlayerWithSQL(t, strings.Replace(researchWorld, `,"CraftingRecipesLibraryActorComponent":{"m_KnownItemRecipes":[`, `,"Other":{"x":[`, 1))}
 	if _, err := o2.UnlockRecipe(Args{"recipe_id": "T4_Rifle_Recipe"}); err == nil {
 		t.Fatal("no recipes list, no write")
+	}
+}
+
+// dupResearchOps is a character whose research list holds the key RCP_T4_Rifle_Recipe twice, in the two given states (an empty state leaves the field out), and knows no recipes.
+func dupResearchOps(t *testing.T, first, second string) *Ops {
+	t.Helper()
+	props := `{"TechKnowledgePlayerComponent":{"m_TechKnowledgePoints":10,"m_TechKnowledge":{"m_TechKnowledgeData":[` + pe("RCP_T4_Rifle_Recipe", first, true) + `,` + pe("RCP_T4_Rifle_Recipe", second, true) +
+		`]}},"CraftingRecipesLibraryActorComponent":{"m_KnownItemRecipes":[]}}`
+	return &Ops{S: testsave.PlayerWithSQL(t, `update actors set properties=jsonb('`+props+`') where id=2;`)}
+}
+
+// A research key that appears twice is acted on only when every entry of it is one the editor acts on (researchBuyable): an entry in a locked, unknown or missing state is not hidden by
+// another that sorts first or is read first. Both unlocks refuse, and write nothing, whatever the order and whichever state is the odd one (#1432).
+func TestAResearchKeyHeldTwiceIsUnlockedOnlyWhenEveryEntryIsBuyable(t *testing.T) {
+	for _, c := range []struct{ first, second, why string }{
+		{"NotPurchased", "SomethingNew", "state this editor does not know"}, // the unknown state sorts after NotPurchased, so min() hides it
+		{"SomethingNew", "NotPurchased", "state this editor does not know"},
+		{"NotPurchased", "", "no unlock state"}, // a missing state is skipped by min()
+		{"", "NotPurchased", "no unlock state"},
+		{"Purchased", "ManuallyLocked", "locked by the game"}, // the first entry alone looks bought
+		{"NotPurchased", "ManuallyLocked", "locked by the game"},
+		{"ManuallyLocked", "Purchased", "locked by the game"},
+	} {
+		name := fmt.Sprintf("%q then %q", c.first, c.second)
+		o := dupResearchOps(t, c.first, c.second)
+		if _, err := o.UnlockResearch(Args{"item_key": "RCP_T4_Rifle_Recipe"}); err == nil || !strings.Contains(err.Error(), c.why) || !strings.Contains(err.Error(), "Nothing was changed") {
+			t.Errorf("UnlockResearch, %s: must be refused with %q: %v", name, c.why, err)
+		}
+		if o.S.Dirty() {
+			t.Errorf("UnlockResearch, %s: a refusal must not change the save", name)
+		}
+		o = dupResearchOps(t, c.first, c.second)
+		if _, err := o.UnlockRecipe(Args{"recipe_id": "T4_Rifle_Recipe"}); err == nil || !strings.Contains(err.Error(), c.why) || !strings.Contains(err.Error(), "Nothing was changed") {
+			t.Errorf("UnlockRecipe, %s: must be refused with %q: %v", name, c.why, err)
+		}
+		if o.S.Dirty() {
+			t.Errorf("UnlockRecipe, %s: a refusal must not change the save", name)
+		}
+	}
+	// two entries that are both buyable still unlock
+	o := dupResearchOps(t, "NotPurchased", "Purchased")
+	if _, err := o.UnlockResearch(Args{"item_key": "RCP_T4_Rifle_Recipe"}); err != nil {
+		t.Fatalf("both entries are buyable: %v", err)
+	}
+	o = dupResearchOps(t, "NotPurchased", "Purchased")
+	if _, err := o.UnlockRecipe(Args{"recipe_id": "T4_Rifle_Recipe"}); err != nil {
+		t.Fatalf("both entries are buyable: %v", err)
 	}
 }

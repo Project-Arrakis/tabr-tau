@@ -348,10 +348,13 @@ func (o *Ops) UnlockResearch(a Args) (any, error) {
 		if len(rows) == 0 {
 			return fmt.Errorf("research key %s is not in this character's research list", key)
 		}
-		st, _ := rows[0]["st"].(string)
-		if !researchBuyable(st) {
-			return researchLockedWhy(key, st)
+		// every entry of the key must be one the editor acts on: a key held twice (not seen in a save) is not unlocked because the first entry looks fine
+		for _, r := range rows {
+			if s, _ := r["st"].(string); !researchBuyable(s) {
+				return researchLockedWhy(key, s)
+			}
 		}
+		st, _ := rows[0]["st"].(string)
 		idx, _ := toInt(rows[0]["idx"])
 		already = st == researchBoughtState
 		switch kind {
@@ -461,14 +464,17 @@ func (o *Ops) UnlockRecipe(a Args) (any, error) {
 	}
 	var added bool
 	if _, err := o.S.Mutate("unlock recipe "+id, func(m *save.Mut) error {
-		rows, err := m.Query(`select count(*) c, min(json_extract(i.value,'$.UnlockedState')) st from actors a, json_each(a.properties,'`+researchArr+`') i
-			where a.id=? and json_extract(i.value,'$.ItemKey')=?`, p.Pawn, "RCP_"+id)
+		// c is how many entries the key has, bad how many of them are not researchBuyable (a null state counts), st the first of their states in sort order ("" for no state; null when none is bad)
+		rows, err := m.Query(`select count(*) c, coalesce(sum(case when `+researchBuyableSQL+` then 0 else 1 end),0) bad,
+				min(case when `+researchBuyableSQL+` then null else coalesce(json_extract(i.value,'$.UnlockedState'),'') end) st
+			from actors a, json_each(a.properties,'`+researchArr+`') i where a.id=? and json_extract(i.value,'$.ItemKey')=?`, p.Pawn, "RCP_"+id)
 		if err != nil {
 			return err
 		}
 		c, _ := toInt(rows[0]["c"])
+		bad, _ := toInt(rows[0]["bad"])
 		st, _ := rows[0]["st"].(string)
-		if c > 0 && !researchBuyable(st) {
+		if c > 0 && bad > 0 {
 			// the research entry is one the editor does not act on: a recipe the character already knows stays a no-op, a new one is not added
 			k, err := m.Query(`select count(*) c from actors a, json_each(a.properties,'`+recipesArr+`') i where a.id=? and json_extract(i.value,'$.BaseRecipeId.Name')=?`, p.Pawn, id)
 			if err != nil {
