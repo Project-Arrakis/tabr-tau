@@ -62,6 +62,7 @@ These console features are not in tabr-tau, and the page no longer shows a disab
 | **Journey node** | One step of the Story, Contract, Codex or Tutorial lists. |
 | **Specialization track** | One of the five tracks (Combat, Crafting, Exploration, Gathering, Sabotage) with its XP, level and keystones. The dossier lists the keystones of the chosen track, earned or not earned. |
 | **Does nothing in game 1.6.0** | A note under the item picker of Give item (and the care package editor) for an emote whose ability the game removed in 1.6.0.0: the emote table still lists the item, but the ability that plays it is gone from the client, so the item can be given and using it does nothing. Today that is `Emote_Chestpump` (Heartbeat of War) only: of the 39 emotes in the catalog, 38 still have their ability. Display only; the give is not blocked. |
+| **Name search** | The item box of Give item, the item browser filter and the Research, Crafting, Journey and inventory searches ignore case and treat the curly apostrophe the game uses (Smuggler’s) and the straight one on a keyboard (Smuggler's) as the same. Only the comparison is folded: names, ids and what is written are unchanged. |
 | **Grade** | The quality level of an item, 0 to 5. |
 
 ## How saving works
