@@ -323,7 +323,7 @@ func (s *Save) load() error {
 	blocked := fingerprint(db)
 	note := schemaNote(db)
 	byID := markersHaveMapNameID(db)
-	quality, qualityErr := tableHasColumn(db, "vehicle_modules", "quality_level")
+	quality, qualityErr := tableHasColumnFor(db, "vehicle_modules", "quality_level")
 	if qualityErr != nil && blocked == "" { // never write on a guess about the layout (#1339); never hide a more specific reason
 		blocked = "the save's table columns could not be read: " + qualityErr.Error()
 	}
