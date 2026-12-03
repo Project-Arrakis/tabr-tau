@@ -493,7 +493,7 @@ func ReadApplied(stats string) []Applied {
 	}
 	out := make([]Applied, 0, len(d.Names))
 	for i, n := range d.Names {
-		a := Applied{ID: n.Name, Quality: json.RawMessage("1"), RollData: json.RawMessage(`{"AppliedEffectIndices":[],"StatRolls":[1]}`)}
+		a := Perfect(n.Name, 1) // the default for a grade or rolls the item does not store: the augment's minimum grade, every roll at its best (#1431)
 		if i < len(d.Quals) {
 			a.Quality = d.Quals[i]
 		}

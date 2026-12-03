@@ -1151,7 +1151,7 @@ test('Research: one strip, with the Water Discipline tab button between Vehicles
   assert.equal(catBtn.getAttribute('aria-label'), 'Water Discipline (1 entry)','the console category button stays, with its own count, while it holds something');
   assert.ok(catBtn.title.includes('console') && catBtn.title.includes('between Vehicles and Augmentations'), catBtn.title);
   assert.equal(ui.doc.querySelector('[data-rscat=""]').getAttribute('aria-label'), 'All categories (6 entries)');
-  assert.ok(/\.catrail-items\{display:flex;flex-wrap:wrap/.test(read('app.css')), 'the rail wraps, so no button is off screen');
+  assert.ok(/\.catrail-items\{[^}]*flex-wrap:wrap/.test(read('app.css')), 'the rail wraps, so no button is off screen');
   ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
   assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 0, 'the tab shows cards, not a table');
   assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rssech')].map((h) => h.querySelector('.rssecn').textContent + '|' + h.querySelector('.rssecc').textContent), ['Water Discipline|0 / 1', 'Construction|0 / 2'], 'sections in the game\'s order, only those with cards');

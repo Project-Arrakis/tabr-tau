@@ -20,6 +20,9 @@ func tableHasColumn(db interface {
 	return found, rs.Err()
 }
 
+// tableHasColumnFor is tableHasColumn; it is a variable so a test can make the read at load fail and show that the save is then read-only (#1437).
+var tableHasColumnFor = tableHasColumn
+
 // VehicleModulesHaveQuality reports whether vehicle_modules of this save has the column quality_level (game 1.6.0.0 and later). It is the answer read when the save was loaded; a
 // save whose columns could not be read at load is read-only (WriteBlocked), so no write runs on a guess.
 func (s *Save) VehicleModulesHaveQuality() bool {
