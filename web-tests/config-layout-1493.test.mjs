@@ -38,6 +38,8 @@ const open = async () => {
 const SHEET = CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''); // without comments and the small-screen block
 const decl = (sel) => [...SHEET.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === sel)).map((m) => m[2]).join(';');
 const has = (sel, re) => assert.match(decl(sel), re, sel + ' needs ' + re);
+// the width in px of the rule `.cfgt .<cls>{width:<n>rem}` found in `css`, read with indexOf and parseFloat (no pattern is built from a variable)
+const widthRem = (css, cls) => { const key = '.cfgt .' + cls + '{width:'; const a = css.indexOf(key); assert.ok(a >= 0, 'a width for ' + cls); const b = css.indexOf('rem}', a); assert.ok(b > a, 'a width in rem for ' + cls); return parseFloat(css.slice(a + key.length, b)) * 16; };
 
 test('1493: the table card does not scroll and the table is not inside a scroller', async () => {
   const ui = await open();
@@ -59,7 +61,7 @@ test('1493: the header row is sticky (below the page header) and the table keeps
 test('1493: fixed column widths that fit a 1280 px window with no sideways scroll', async () => {
   const ui = await open();
   assert.match(decl('.cfgt'), /table-layout:\s*fixed/);
-  const rem = (cls) => { const m = CSS.match(new RegExp('\\.cfgt \\.' + cls + '\\{width:([\\d.]+)rem\\}')); assert.ok(m, 'a width for ' + cls); return +m[1] * 16; };
+  const rem = (cls) => widthRem(CSS, cls);
   const widths = ['c-sec', 'c-key', 'c-val', 'c-rst', 'c-del'].map(rem);
   const min = +decl('.cfgt').match(/min-width:\s*(\d+)px/)[1];
   // measured in a browser at 1280: the table is 1161 px wide inside its card (1256 viewport less the main and card padding)
@@ -126,7 +128,7 @@ test('1493: from 1100 px down the card scrolls sideways itself and the header is
   assert.ok(w, 'a 721 to 1100 px block for the widths');
   assert.match(w[1], /\.cfgt\{min-width:\s*770px\}/);
   // the 770 px table keeps at least 130 px for the Default text once the narrower fixed columns are taken off (Reset and Delete keep their widths)
-  const rem = (cls) => +w[1].match(new RegExp('\\.cfgt \\.' + cls + '\\{width:([\\d.]+)rem\\}'))[1] * 16;
+  const rem = (cls) => widthRem(w[1], cls);
   assert.ok(770 - (rem('c-sec') + rem('c-key') + rem('c-val') + 88 + 72) >= 130, 'room for the Default column at 770');
   const p = CSS.match(/@media \(max-width:720px\)\{\r?\n([\s\S]*?)\r?\n\}/)[1];
   assert.ok(CSS.indexOf(p) < CSS.indexOf(m[0]) && CSS.indexOf(p) < CSS.indexOf(w[0]), 'the 1100 px rules follow the small-screen block, and the widths stop at 721 px so they never override the phone rules');
