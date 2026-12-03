@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>Guilds page mock (sample data)</title>
+<!-- Design mock for tau #1423 (refs #1423). Docs only: static page, inline CSS and script, invented sample data, no network request, no external font, no picture.
+     Query: ?theme=dark|light, ?state=guild|large|sparse|count|none, ?host=tau|console|imperium, ?bare=1 (hide the mock strip), ?q=text, ?rank=leader|officer|member|nr, ?status=on|off|unk, ?sort=rank|name|status|seen|fac. -->
+<style>
+:root{color-scheme:dark;
+  --c-ground:#1c1b1a;--c-panel:#282726;--c-raised:#343331;--c-sunken:#151313;--c-rule:#9a866f;--c-hair:#4a3d34;--c-bronze:#a98b63;--c-stitch:#6b5c4e;
+  --c-text:#e8dcc8;--c-dim:#c9b79c;--c-on-spice:#0c1830;--c-spice:#7bb6ff;--c-fill:#2a5cab;--c-on-fill:#f8f2e6;--c-rust:#e8883f;--c-gold:#d9c3a0;--c-sky:#84b8c4;
+  --c-glow:rgba(80,140,230,.28);--c-ok:#8ab872;--c-warn:#e8a85c;--c-bad:#f77c74;--c-focus:#8fc0ff;
+  --weave:repeating-linear-gradient(45deg,rgba(232,220,200,.022) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.14) 0 1px,transparent 1px 4px);
+  --vignette:radial-gradient(130% 80% at 50% -10%,rgba(120,140,210,.05),transparent 60%),radial-gradient(140% 120% at 50% 50%,transparent 60%,rgba(0,0,0,.3) 100%);
+  --e-1:0 1px 0 rgba(255,255,255,.03) inset;--e-3:0 16px 40px rgba(0,0,0,.55);
+  --t-display:"Segoe UI","Trebuchet MS",system-ui,sans-serif;--t-body:"Segoe UI Variable Text","Segoe UI","Trebuchet MS",system-ui,sans-serif;
+  --t-heading:"Dune Rise",var(--t-display);--t-xs:11px;--t-sm:12px;--t-md:13px;--t-lg:15px;--t-xl:18px;--t-2xl:24px;--t-track-caps:.12em;
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--r-1:2px;--r-2:3px;--r-3:4px;--hit:32px;}
+:root[data-theme=light]{color-scheme:light;--c-ground:#e8e0d0;--c-panel:#f5f2ea;--c-raised:#ded4c0;--c-sunken:#faf8f3;--c-rule:#7d6648;--c-hair:#b8a890;--c-bronze:#8b7355;--c-stitch:#b5a283;
+  --c-text:#2c2416;--c-dim:#4a3f2e;--c-on-spice:#fff;--c-spice:#1a4590;--c-fill:#1a4590;--c-on-fill:#fff;--c-rust:#8f3a1c;--c-gold:#5e4a28;--c-sky:#1f5a6e;--c-glow:rgba(31,78,153,.22);
+  --c-ok:#2f5e3c;--c-warn:#7e3e08;--c-bad:#9e2c1c;--c-focus:#143a78;--e-3:0 16px 40px rgba(60,45,20,.28);--vignette:none;
+  --weave:repeating-linear-gradient(45deg,rgba(74,48,32,.035) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 1px,transparent 1px 4px);}
+*{box-sizing:border-box}
+html{background:var(--c-ground)}
+body{margin:0;background:var(--c-ground) var(--vignette);color:var(--c-text);font:var(--t-md)/1.45 var(--t-body);min-width:320px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 96px}
+.mut{color:var(--c-dim)}
+b{font-weight:600}
+button,input{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+svg.i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* mock-only strip (not part of the design) */
+.mockbar{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);align-items:center;margin:var(--s-3) 0 0;padding:var(--s-2) var(--s-3);border:1px dashed var(--c-rule);border-radius:var(--r-3);background:var(--c-sunken);font-size:var(--t-sm)}
+.mockbar b{color:var(--c-gold);text-transform:uppercase;letter-spacing:.08em;font-size:var(--t-xs)}
+.mockbar a{color:var(--c-spice);text-decoration:none;border-bottom:1px solid currentColor;padding:2px 0}
+.mockbar .grp{display:inline-flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
+.banner{margin:var(--s-3) 0;padding:var(--s-2) var(--s-3);border-left:3px solid var(--c-warn);background:color-mix(in srgb,var(--c-warn) 12%,var(--c-panel));border-radius:var(--r-2);font-size:var(--t-sm)}
+body.bare .mockbar,body.bare .banner{display:none}
+
+/* app bar and panels */
+.bar{display:flex;align-items:center;gap:var(--s-3);min-height:48px;padding:0 16px;background:var(--c-panel) var(--weave);position:relative;flex-wrap:wrap;margin:var(--s-3) -16px 0}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:repeating-linear-gradient(90deg,var(--c-bronze) 0 6px,transparent 6px 10px);opacity:.85}
+.bar h1{margin:0;font:700 var(--t-lg)/1 var(--t-display);color:var(--c-gold);letter-spacing:.04em}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav span{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 12px;border-radius:var(--r-2);color:var(--c-dim);font:600 var(--t-sm) var(--t-display);letter-spacing:.08em;text-transform:uppercase}
+.nav span.cur{color:var(--c-text);background:color-mix(in srgb,var(--c-spice) 9%,transparent);box-shadow:inset 0 -2px 0 var(--c-spice)}
+.panel{position:relative;background:var(--c-panel) var(--weave);border:1px solid var(--c-hair);border-radius:var(--r-3);box-shadow:var(--e-1);padding:var(--s-4);margin:var(--s-4) 0}
+.panel::before{content:"";position:absolute;inset:3px;border:1px dashed var(--c-stitch);border-radius:3px;pointer-events:none}
+.panel>*{position:relative}
+h2.head,h3.head{display:flex;align-items:center;gap:var(--s-2);margin:0 0 var(--s-3);font:700 var(--t-xs)/1.2 var(--t-heading);letter-spacing:var(--t-track-caps);text-transform:uppercase;color:var(--c-gold)}
+.head::before{content:"";width:8px;height:2px;flex:none;background:var(--c-spice);border-radius:1px}
+.head::after{content:"";order:2;flex:1;border-top:1px dashed var(--c-bronze);opacity:.75}
+.head .cnt{order:3;text-transform:none;letter-spacing:0;font:600 var(--t-sm) var(--t-body);color:var(--c-dim);white-space:nowrap}
+
+/* buttons, inputs, switch */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--hit);padding:0 12px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-raised);color:var(--c-text);font:600 var(--t-sm) var(--t-display);cursor:pointer;white-space:nowrap}
+.b:hover:not(:disabled){border-color:var(--c-spice);box-shadow:0 0 0 1px var(--c-glow)}
+.b:active:not(:disabled){transform:translateY(1px)}
+.b.primary{background:var(--c-fill);border-color:var(--c-fill);color:var(--c-on-fill)}
+.b.danger{border-color:var(--c-bad);color:var(--c-bad);background:transparent}
+.b.sm{min-height:28px;padding:0 9px;font-size:var(--t-sm)}
+.b:disabled{opacity:.55;cursor:not-allowed}
+.in{min-height:var(--hit);padding:0 10px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-sunken);color:var(--c-text);font-size:var(--t-md)}
+.in.num{width:92px}
+.lbl{font:600 var(--t-xs) var(--t-display);letter-spacing:.1em;text-transform:uppercase;color:var(--c-dim)}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:var(--hit);cursor:pointer;font-weight:600;font-size:var(--t-md)}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{position:relative;width:38px;height:20px;border-radius:10px;border:1px solid var(--c-rule);background:var(--c-sunken);flex:none}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--c-dim);transition:transform .12s}
+.sw input:checked+.tr{background:var(--c-fill);border-color:var(--c-fill)}
+.sw input:checked+.tr::after{transform:translateX(18px);background:var(--c-on-fill)}
+.sw input:focus-visible+.tr{outline:2px solid var(--c-focus);outline-offset:2px}
+.sw em{font-style:normal;font-weight:500;color:var(--c-dim);font-size:var(--t-sm);min-width:22px}
+.seg{display:inline-flex;border:1px solid var(--c-rule);border-radius:var(--r-2);overflow:hidden;background:var(--c-raised)}
+.seg button{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);padding:0 12px;border:0;border-right:1px solid var(--c-hair);background:transparent;font:600 var(--t-sm) var(--t-display);color:var(--c-dim);cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{color:var(--c-text);background:color-mix(in srgb,var(--c-spice) 16%,var(--c-raised));box-shadow:inset 0 -2px 0 var(--c-spice)}
+.seg button:focus-visible{outline-offset:-2px}
+.seg em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums}
+
+
+/* Guilds page (hybrid): sticky guild card + sortable, filterable member table */
+.sm{font-size:var(--t-sm)}
+.eyebrow{margin:0;font:600 var(--t-xs) var(--t-display);letter-spacing:.12em;text-transform:uppercase;color:var(--c-dim)}
+.bar .bar-title{margin:0;font:700 var(--t-lg)/1 var(--t-display);color:var(--c-gold);letter-spacing:.04em}
+.pg{margin:var(--s-4) 0 0}
+.pg h1{margin:0;font:700 var(--t-xl)/1.2 var(--t-display);color:var(--c-text)}
+.pg p{margin:2px 0 0;color:var(--c-dim);font-size:var(--t-sm)}
+.lbl{margin-right:6px}
+.inl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+bdi{unicode-bidi:isolate}
+.clip2{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+svg.fm{width:20px;height:24px;flex:none;display:block}
+svg.fm.big{width:56px;height:66px}
+.fmark{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.fmark span{overflow-wrap:anywhere}
+.crest{flex:none;display:flex;align-items:center;justify-content:center;width:84px;height:96px;border:1px dashed var(--c-bronze);border-radius:var(--r-3);background:var(--c-sunken)}
+.av{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--c-bronze);border-radius:var(--r-2);background:var(--c-sunken);color:var(--c-dim)}
+.av svg{width:22px;height:22px;fill:currentColor}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:0 7px;min-height:22px;border:1px solid var(--c-hair);border-radius:var(--r-1);font:600 var(--t-xs)/1 var(--t-display);letter-spacing:.05em;text-transform:uppercase;color:var(--c-dim);white-space:nowrap}
+.chip svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip.r-leader{color:var(--c-gold);border-color:var(--c-bronze);background:color-mix(in srgb,var(--c-bronze) 14%,transparent)}
+.chip.r-officer{color:var(--c-sky);border-color:var(--c-sky)}
+.chip.r-member{color:var(--c-dim)}
+.chip.nr{border-style:dashed}
+.chip.you{color:var(--c-spice);border-color:var(--c-spice)}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-sm);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-sizing:border-box;border:2px solid var(--c-dim)}
+.st.on{color:var(--c-ok);font-weight:600}
+.st.on .dot{background:var(--c-ok);border-color:var(--c-ok);box-shadow:0 0 6px color-mix(in srgb,var(--c-ok) 55%,transparent)}
+.st.off{color:var(--c-dim)}
+time{font-variant-numeric:tabular-nums}
+
+/* guild card */
+.hgrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--s-4);align-items:start;margin-top:var(--s-4)}
+.hgrid .panel{margin:0}
+.gcard{position:sticky;top:var(--s-3);max-height:calc(100vh - 24px);overflow:auto}
+.gcard .gtop{display:flex;flex-direction:column;gap:var(--s-3)}
+.gcard .crest{width:100%;height:120px}
+.gcard h2{margin:2px 0 6px;font:700 var(--t-xl)/1.15 var(--t-display);color:var(--c-text)}
+.gcard .fline{display:flex;align-items:center;gap:8px;margin:0;font-weight:600}
+.mt{margin:var(--s-3) 0}
+.mt .mtl{display:flex;align-items:baseline;gap:6px}
+.mt .mtl b{font:700 36px/1 var(--t-display);font-variant-numeric:tabular-nums}
+.mt .mtl span{color:var(--c-dim);font-size:var(--t-md)}
+.meter{height:8px;margin:6px 0 4px;border-radius:4px;background:var(--c-sunken);border:1px solid var(--c-hair);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c-spice)}
+.meter.full i{background:var(--c-warn)}
+.mt p{margin:0;font-size:var(--t-sm);color:var(--c-dim)}
+.onl{display:flex;align-items:center;gap:8px;margin:0 0 var(--s-2);font-size:var(--t-sm);font-weight:600}
+.rk-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;border:1px solid var(--c-hair);background:var(--c-sunken);gap:2px;margin:var(--s-3) 0 var(--s-2)}
+.rk-bar i{display:block;height:100%}
+.rk-bar i.leader,.sw2.leader{background:var(--c-gold)}
+.rk-bar i.officer,.sw2.officer{background:var(--c-sky)}
+.rk-bar i.member,.sw2.member{background:var(--c-dim);opacity:.7}
+.rk-bar i.nr,.sw2.nr{background:repeating-linear-gradient(135deg,var(--c-dim) 0 3px,transparent 3px 6px)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:var(--t-sm)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.sw2{width:10px;height:10px;border-radius:2px;flex:none}
+.desc{margin-top:var(--s-3)}
+.desc p{margin:0;color:var(--c-text);font-size:var(--t-md);line-height:1.5;overflow-wrap:anywhere}
+.desc p.clamp{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lnk{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 2px;border:0;background:transparent;color:var(--c-spice);font:600 var(--t-sm) var(--t-body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.lnk[hidden]{display:none}
+.lnk:hover{color:var(--c-text)}
+.miss{margin:var(--s-3) 0 0;font-size:var(--t-sm);color:var(--c-dim)}
+
+/* notes and empty states */
+.ronote{display:flex;gap:var(--s-3);align-items:flex-start;margin:var(--s-4) 0 0;padding:var(--s-3);border:1px solid var(--c-hair);border-left:3px solid var(--c-sky);border-radius:var(--r-2);background:var(--c-sunken);font-size:var(--t-sm)}
+.ronote svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:var(--c-sky);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ronote p{margin:0}
+.inote{margin:0 0 var(--s-3);padding:var(--s-3);border:1px dashed var(--c-rule);border-radius:var(--r-3);background:var(--c-sunken);font-size:var(--t-sm);color:var(--c-dim)}
+.nomatch{padding:var(--s-5) var(--s-3);text-align:center;border:1px dashed var(--c-rule);border-radius:var(--r-3);background:var(--c-sunken)}
+.nomatch h2,.nomatch h3{margin:var(--s-2) 0 4px;font:700 var(--t-lg) var(--t-display)}
+.nomatch p{margin:0 auto var(--s-3);max-width:46ch;color:var(--c-dim);font-size:var(--t-sm)}
+.nomatch .fm.big{margin:0 auto;opacity:.8}
+.you-card{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;max-width:420px;margin:var(--s-4) auto 0;padding:var(--s-3);border:1px solid var(--c-hair);border-radius:var(--r-3);background:var(--c-panel);text-align:left}
+.you-card .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.you-card .nm{font-weight:600}
+
+/* toolbar */
+details.rosterd>summary,details.fdet>summary{list-style:none;cursor:pointer}
+details.rosterd>summary::-webkit-details-marker,details.fdet>summary::-webkit-details-marker{display:none}
+details.rosterd>summary{display:flex;align-items:center;gap:8px;min-height:var(--hit);padding:0 12px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-raised);font:600 var(--t-md) var(--t-body)}
+details.rosterd>summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .12s}
+details.rosterd[open]>summary::before{transform:rotate(45deg)}
+details.rosterd>.note{margin:var(--s-2) 0;font-size:var(--t-sm);color:var(--c-dim)}
+details.fdet>summary{display:none;align-items:center;gap:8px;min-height:var(--hit);padding:0 12px;border:1px solid var(--c-rule);border-radius:var(--r-2);background:var(--c-raised);font:600 var(--t-sm) var(--t-display)}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;min-height:20px;padding:0 5px;border-radius:10px;background:var(--c-fill);color:var(--c-on-fill);font:700 var(--t-xs) var(--t-display)}
+.filters{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);align-items:flex-end;margin:var(--s-3) 0}
+.find{position:relative;flex:1;min-width:200px;max-width:300px}
+.find svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;fill:none;stroke:var(--c-dim);stroke-width:2;stroke-linecap:round}
+.find input{width:100%;padding-left:32px}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg .lbl{margin:0}
+.seg button{min-width:var(--hit);justify-content:center}
+.seg em{margin-left:2px;color:var(--c-dim)}
+.seg button[aria-pressed=true] em{color:inherit}
+.sortgrp{display:none;gap:var(--s-2);align-items:flex-end}
+.stk .sortgrp{display:flex}
+.sortgrp .fg{flex:1}
+.cline{display:flex;justify-content:flex-end;margin:0 0 var(--s-2);font-size:var(--t-sm);color:var(--c-dim)}
+.b[aria-pressed=true]{background:color-mix(in srgb,var(--c-spice) 16%,var(--c-raised));box-shadow:inset 0 -2px 0 var(--c-spice)}
+
+/* table */
+.tblwrap{min-width:0}
+.tbl{border:1px solid var(--c-hair);border-radius:var(--r-3);overflow:hidden;background:var(--c-panel)}
+.trow{display:grid;grid-template-columns:var(--cols);align-items:center;column-gap:var(--s-3);padding:0 var(--s-3)}
+.trow .sub{display:contents}
+.thr{background:var(--c-raised);border-bottom:1px solid var(--c-rule);min-height:var(--hit)}
+.thr [role=columnheader]{display:flex;align-items:center}
+.sortb{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);padding:0 6px;margin:0 -6px;border:0;border-radius:var(--r-2);background:transparent;color:var(--c-dim);font:700 var(--t-xs) var(--t-display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.sortb:hover{color:var(--c-text)}
+.sortb[data-on=true]{color:var(--c-text)}
+.sortb .arr{display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--c-dim);opacity:.45}
+.sortb[data-on=true] .arr{opacity:1;border-top-color:var(--c-spice)}
+.sortb[data-on=true][data-rev=false] .arr{border-top:0;border-bottom:5px solid var(--c-spice)}
+.mrow{min-height:56px;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--c-hair)}
+.mrow:last-child{border-bottom:0}
+.mrow:hover{background:color-mix(in srgb,var(--c-spice) 6%,transparent)}
+.mrow.me{background:color-mix(in srgb,var(--c-spice) 9%,transparent);box-shadow:inset 3px 0 0 var(--c-spice)}
+.mrow [role=cell]{min-width:0}
+.mrow .c-mem{display:flex;align-items:center;gap:10px}
+.mrow .nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;min-width:0}
+.mrow .nm bdi{max-width:100%}
+.mrow .c-seen{font-size:var(--t-sm)}
+.stk .thr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;min-height:0;padding:0;border:0}
+.stk .tbl{position:relative}
+.stk .trow{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding:10px var(--s-3)}
+.stk .trow .sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;grid-column:1/-1;padding-left:50px}
+.stk .mrow{min-height:0}
+.stk .mrow .c-seen.now{display:none}
+
+@media (max-width:900px){
+  .hgrid{grid-template-columns:minmax(0,1fr);gap:var(--s-3)}
+  .gcard{position:static;max-height:none;overflow:visible;padding:var(--s-3)}
+  .gcard .gtop{flex-direction:row;align-items:center}
+  .gcard .crest{width:44px;height:52px}
+  .gcard .crest svg.fm.big{width:26px;height:30px}
+  .gcard h2{font-size:var(--t-lg);margin-bottom:2px}
+  .mt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s-3);align-items:center;margin:var(--s-3) 0 var(--s-2)}
+  .mt .mtl b{font-size:var(--t-2xl)}
+  .mt .meter{margin:0}
+  .mt p{grid-column:1/-1;margin-top:2px}
+  .rk-bar,.legend{display:none}
+  .desc p.clamp{-webkit-line-clamp:2;line-clamp:2}
+  details.fdet>summary{display:flex}
+  details.fdet:not([open])>.filters{display:none}
+}
+@media (max-width:600px){
+  .wrap{padding:0 10px 64px}
+  .bar{margin:var(--s-3) -10px 0;padding:0 10px}
+  .panel{padding:var(--s-3)}
+  .find{max-width:none;flex-basis:100%}
+}
+@media (max-width:600px),(pointer:coarse){
+  :root{--hit:44px}
+  .mockbar .seg button{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (forced-colors:active){
+  .dot{border-color:CanvasText}.st.on .dot{background:Highlight;border-color:Highlight}
+  .meter i{background:Highlight}.crest,.av{border-color:CanvasText}
+  .seg button[aria-pressed=true],.b[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px;text-decoration:underline}
+  .sortb[data-on=true]{text-decoration:underline;outline:1px solid Highlight}
+  .sortb[data-on=true] .arr{border-top-color:Highlight}.sortb[data-on=true][data-rev=false] .arr{border-bottom-color:Highlight}
+  .mrow.me{border-left:4px solid Highlight}
+  .rk-bar i,.sw2{border:1px solid CanvasText;forced-color-adjust:none}
+  .rk-bar i.leader,.sw2.leader{background:LinkText}.rk-bar i.officer,.sw2.officer{background:Highlight}.rk-bar i.member,.sw2.member{background:GrayText}
+}
+.mrow .nm bdi{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="none"/><line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.5" opacity=".45"/></pattern>
+<symbol id="shield" viewBox="0 0 24 28"><path d="M2 2h20v15l-10 9L2 17z" fill="url(#hatch)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<div class="wrap">
+<div class="mockbar" id="mockbar" role="group" aria-label="Mock controls (not part of the design)"></div>
+<p class="banner"><b>Sample data.</b> Nothing here reads or writes a save, a server or a network. Every name is invented (Member 1 and so on). The House picture is a placeholder shield. The Host switch in the strip stands in for the copy and rules each host (Tau, the Console, the Imperium portal) would supply; the page itself names none of them.</p>
+<div class="bar"><p class="bar-title">Tau</p><nav class="nav" aria-label="Player tabs (stand-in)"><span>Summary</span><span>Landsraad</span><span class="cur" aria-current="page">Guilds</span><span>Bases</span><span>Vehicles</span><span>Admin</span></nav></div>
+<main>
+<div class="pg"><h1>Guilds</h1><p>Your guild: who is in it, what rank they hold and who is around.</p></div>
+<div id="app"></div>
+</main>
+</div>
+<script>
+(function () {
+'use strict';
+// ---- invented sample data (nothing is read from a save, a server or a network) ----
+const NOW = Date.UTC(2026, 11, 2, 12, 0, 0);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FAC = { ATR: 'House Atreides', HRK: 'House Harkonnen', NEU: 'Neutral', SMG: 'Smugglers' };
+const RANKS = { leader: { n: 3, one: 'Leader', many: 'Leaders' }, officer: { n: 2, one: 'Officer', many: 'Officers' }, member: { n: 1, one: 'Member', many: 'Members' } };
+const DESC = 'Sample description. A guild leader writes a few lines here about who the guild is for and how it plays. It can run long, so the page shows the first lines and a Show more button, and the full text is always one press away.';
+const base = () => [
+  { name: 'Member 1', fac: 'ATR', rank: 'leader', online: true },
+  { name: 'Member 2', fac: 'ATR', rank: 'officer', online: false, seen: 95 },
+  { name: 'Member 3', fac: 'ATR', rank: 'officer', online: true, you: true },
+  { name: 'Member 4', fac: 'ATR', rank: 'member', online: true },
+  { name: 'Member 5', fac: 'HRK', rank: 'member', online: false, seen: 4320 },
+  { name: 'Member 6', fac: 'NEU', rank: 'member', online: false, seen: 57600 },
+  { name: 'Member 7', fac: 'ATR', rank: 'member', online: false, seen: 420 },
+];
+// 32 members who all share the guild's House: the faction column is left out
+const large = () => {
+  const out = base().map((m) => Object.assign({}, m, { fac: 'ATR' }));
+  for (let i = 8; i <= 32; i++) out.push({ name: 'Member ' + i, fac: 'ATR', rank: i <= 10 ? 'officer' : 'member', online: i % 4 == 0, seen: i % 4 == 0 ? undefined : 30 + i * 97 });
+  return out;
+};
+// a host that does not report everything: some ranks, statuses and factions are missing
+const sparse = () => {
+  const m = base();
+  m[1].rank = null; m[4].rank = null; m[4].online = null; m[4].seen = null;
+  m[2].fac = null; m[5].fac = null;
+  m[3].online = null; m[6].online = null; m[6].seen = null;
+  return m;
+};
+const STATES = {
+  guild: { label: 'Guild', guild: { name: 'Sample Guild', fac: 'ATR', desc: DESC, limit: 32, members: base() } },
+  large: { label: 'Full guild (32)', guild: { name: 'Sample Guild', fac: 'ATR', desc: DESC, limit: 32, members: large() } },
+  sparse: { label: 'Fields missing', guild: { name: 'Sample Guild', fac: null, desc: '', limit: 32, members: sparse() } },
+  count: { label: 'Count and own rank only', guild: { name: 'Sample Guild', fac: null, desc: '', limit: null, count: 7, myRank: 'officer', members: null } },
+  none: { label: 'No guild', guild: null },
+};
+// Host configuration: the page itself names no host. Each host supplies its own copy, whether names of other players start
+// closed, and which member fields it never sends (those are left out, not shown as "not reported").
+const HOSTS = {
+  tau: { label: 'Tau', note: 'This page is view-only. Guilds are changed in the game.', empty: { title: 'No guild', text: 'Single player has no guilds, so there is nothing to list.', own: true }, rosterClosed: false, omit: [] },
+  console: { label: 'Console', note: 'This page is view-only. Rank changes and removals are made in the guilds panel of the Console.', empty: { title: 'No guild', text: 'This player is not in a guild.' }, rosterClosed: false, omit: ['status', 'seen'] },
+  imperium: { label: 'Imperium (private)', note: 'This page is view-only. The portal never changes a guild.', empty: { title: 'No guild', text: 'This character is not in a guild, or this copy has no guild data.' }, rosterClosed: true, rosterNote: 'These are other real players. The list is closed so a screenshot does not show their names.', omit: ['status', 'seen'] },
+};
+const SELF = { name: 'Member 3', fac: 'ATR', last: 'Last played 2 h ago' };
+
+// ---- helpers ----
+const BIDI = /[‎‏‪-‮⁦-⁩]/g;
+const clean = (s) => String(s == null ? '' : s).replace(BIDI, '').trim();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nm = (s) => clean(s) ? '<bdi title="' + esc(clean(s)) + '">' + esc(clean(s)) + '</bdi>' : '<span class="mut">Unnamed member</span>';
+const ICON = {
+  r_leader: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M4 8l4 4 4-7 4 7 4-4-2 10H6z"/></svg>',
+  r_officer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg>',
+  r_member: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>',
+  person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+};
+const fmark = (big) => '<svg class="fm' + (big ? ' big' : '') + '" aria-hidden="true" focusable="false"><use href="#shield"/></svg>';
+const dash = () => '<span aria-hidden="true">–</span><span class="vh">not reported</span>';
+const facHTML = (f) => f ? '<span class="fmark">' + fmark() + '<span>' + esc(FAC[f]) + '</span></span>' : dash();
+const rankChip = (r) => r ? '<span class="chip r-' + r + '">' + ICON['r_' + r] + RANKS[r].one + '</span>' : dash();
+const kind = (m) => m.online === true ? 'on' : m.online === false ? 'off' : 'unk';
+const statusHTML = (m) => { const k = kind(m); return k == 'unk' ? dash() : '<span class="st ' + k + '"><i class="dot" aria-hidden="true"></i>' + (k == 'on' ? 'Online' : 'Offline') + '</span>'; };
+const pad = (n) => (n < 10 ? '0' : '') + n;
+const abs = (mins) => { const d = new Date(NOW - mins * 60000); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' UTC'; };
+function ago(mins) {
+  if (mins < 60) return mins + ' min ago';
+  if (mins < 1440) return Math.round(mins / 60) + ' h ago';
+  if (mins < 43200) return Math.round(mins / 1440) + ' d ago';
+  const d = new Date(NOW - mins * 60000);
+  return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
+function seenHTML(m) {
+  if (m.online === true) return 'Now';
+  if (m.seen == null) return dash();
+  return '<time datetime="' + new Date(NOW - m.seen * 60000).toISOString() + '" title="' + abs(m.seen) + '">' + ago(m.seen) + '</time>';
+}
+const natural = (a, b) => clean(a.name).localeCompare(clean(b.name), 'en', { numeric: true });
+const seenKey = (m) => m.online === true ? -1 : m.seen == null ? Infinity : m.seen;
+const SORTS = {
+  rank: { label: 'Rank', way: ['leader first', 'member first'], c: (a, b) => (b.rank ? RANKS[b.rank].n : 0) - (a.rank ? RANKS[a.rank].n : 0) || seenKey(a) - seenKey(b) || natural(a, b) },
+  name: { label: 'Name', way: ['A to Z', 'Z to A'], c: natural },
+  status: { label: 'Status', way: ['online first', 'offline first'], c: (a, b) => (kind(a) == kind(b) ? 0 : ['on', 'off', 'unk'].indexOf(kind(a)) - ['on', 'off', 'unk'].indexOf(kind(b))) || natural(a, b) },
+  seen: { label: 'Last seen', way: ['newest first', 'oldest first'], c: (a, b) => (seenKey(a) == seenKey(b) ? 0 : seenKey(a) < seenKey(b) ? -1 : 1) || natural(a, b) },
+  fac: { label: 'Faction', way: ['A to Z', 'Z to A'], c: (a, b) => (a.fac ? FAC[a.fac] : '￿').localeCompare(b.fac ? FAC[b.fac] : '￿') || natural(a, b) },
+};
+const sortList = (list, key, rev) => list.slice().sort((a, b) => (rev ? -1 : 1) * SORTS[key].c(a, b));
+
+// ---- state ----
+const q = new URLSearchParams(location.search);
+const S = {
+  state: STATES[q.get('state')] ? q.get('state') : 'guild',
+  host: HOSTS[q.get('host')] ? q.get('host') : 'tau',
+  theme: q.get('theme') == 'light' ? 'light' : 'dark',
+  q: q.get('q') || '', rank: ['leader', 'officer', 'member', 'nr'].includes(q.get('rank')) ? q.get('rank') : 'all',
+  status: ['on', 'off', 'unk'].includes(q.get('status')) ? q.get('status') : 'all',
+  sort: SORTS[q.get('sort')] ? q.get('sort') : 'rank', rev: false, descOpen: false, rosterOpen: null, fdetOpen: false,
+};
+const $ = (s) => document.querySelector(s);
+const host = () => HOSTS[S.host];
+const cur = () => STATES[S.state].guild;
+// the members as this host sends them: fields it never sends are removed
+function members(g) {
+  if (!g || !g.members) return null;
+  const o = host().omit;
+  return g.members.map((m) => { const c = Object.assign({}, m); if (o.includes('status')) delete c.online; if (o.includes('seen')) delete c.seen; if (c.online === undefined && !o.includes('status')) c.online = null; return c; });
+}
+function avail(g, ms) {
+  return {
+    rank: ms.some((m) => m.rank),
+    status: ms.some((m) => m.online != null),
+    seen: ms.some((m) => m.online === true || m.seen != null),
+    fac: ms.some((m) => m.fac) && !(g.fac && ms.every((m) => m.fac === g.fac)),
+  };
+}
+function stats(g, ms) {
+  const by = { leader: 0, officer: 0, member: 0, nr: 0 };
+  (ms || []).forEach((m) => { by[m.rank || 'nr']++; });
+  return { n: ms ? ms.length : g.count, by, online: (ms || []).filter((m) => m.online === true).length };
+}
+let MS = [], AV = {}, COLS = [];
+const matches = (m) => (!S.q.trim() || clean(m.name).toLowerCase().includes(S.q.trim().toLowerCase()))
+  && (S.rank == 'all' || (m.rank || 'nr') == S.rank) && (S.status == 'all' || kind(m) == S.status);
+const filterN = () => (S.q.trim() ? 1 : 0) + (S.rank != 'all' ? 1 : 0) + (S.status != 'all' ? 1 : 0);
+
+// ---- pieces ----
+const meterHTML = (g, n) => g.limit
+  ? '<div class="mt"><div class="mtl"><b>' + n + '</b><span>of ' + g.limit + ' members</span></div>'
+    + '<div class="meter' + (n >= g.limit ? ' full' : '') + '" role="meter" aria-label="Members" aria-valuemin="0" aria-valuemax="' + g.limit + '" aria-valuenow="' + n + '" aria-valuetext="' + n + ' of ' + g.limit + ' members"><i style="width:' + Math.round(100 * n / g.limit) + '%"></i></div>'
+    + '<p>' + (n >= g.limit ? 'The guild is full.' : (g.limit - n) + ' free place' + (g.limit - n == 1 ? '' : 's') + '.') + '</p></div>'
+  : '<div class="mt"><div class="mtl"><b>' + n + '</b><span>member' + (n == 1 ? '' : 's') + '</span></div></div>';
+const GROUPS = [['leader', 'Leader'], ['officer', 'Officers'], ['member', 'Members'], ['nr', 'Rank not reported']];
+function card(g, st) {
+  const miss = [];
+  if (!g.fac) miss.push('faction'); if (!g.desc) miss.push('description'); if (!g.limit) miss.push('member limit');
+  const mix = AV.rank && MS.length
+    ? '<div class="rk-bar" role="img" aria-label="Rank mix: ' + GROUPS.filter(([k]) => st.by[k]).map(([k, t]) => st.by[k] + ' ' + t.toLowerCase()).join(', ') + '">' + GROUPS.filter(([k]) => st.by[k]).map(([k, t]) => '<i class="' + k + '" title="' + t + ': ' + st.by[k] + '" style="flex:' + st.by[k] + '"></i>').join('') + '</div>'
+      + '<ul class="legend" aria-label="Members by rank">' + GROUPS.filter(([k]) => st.by[k]).map(([k, t]) => '<li><i class="sw2 ' + k + '" aria-hidden="true"></i>' + t + '<b>' + st.by[k] + '</b></li>').join('') + '</ul>'
+    : '';
+  return '<aside class="panel gcard" aria-labelledby="gname"><div class="gtop"><span class="crest" title="Placeholder for the House picture">' + fmark(true) + '</span>'
+    + '<div><p class="eyebrow">Guild</p><h2 id="gname" class="clip2" title="' + esc(clean(g.name)) + '"><bdi>' + esc(clean(g.name) || 'Unnamed guild') + '</bdi></h2>' + (g.fac ? '<p class="fline">' + facHTML(g.fac) + '</p>' : '') + '</div></div>'
+    + meterHTML(g, st.n)
+    + (g.members ? (AV.status ? '<p class="onl"><i class="dot" aria-hidden="true" style="border-color:var(--c-ok);background:var(--c-ok)"></i>' + st.online + ' online now</p>' : '') + mix
+      : '<p class="sm"><span class="lbl">Your rank</span>' + rankChip(g.myRank) + '</p>')
+    + (g.desc ? '<div class="desc"><p id="desc"' + (S.descOpen ? '' : ' class="clamp"') + '>' + esc(g.desc) + '</p><button type="button" class="lnk" id="descbtn" data-act="desc" aria-expanded="' + S.descOpen + '" aria-controls="desc"' + (S.descOpen ? '' : ' hidden') + '>' + (S.descOpen ? 'Show less' : 'Show more') + '</button></div>' : '')
+    + (miss.length ? '<p class="miss">Not sent by this host: ' + miss.join(', ') + '.</p>' : '') + '</aside>';
+}
+const noteHTML = () => '<aside class="ronote" aria-label="About this page">' + ICON.info + '<p>' + esc(host().note) + '</p></aside>';
+function seg(label, key, id, opts) {
+  return '<div class="fg"><span class="lbl" id="' + id + '">' + label + '</span><span class="seg" role="group" aria-labelledby="' + id + '">' + opts.map(([v, t, n]) => '<button type="button" data-seg="' + key + '" data-v="' + v + '" aria-pressed="' + (S[key] == v) + '">' + t + (n == null ? '' : ' <em>' + n + '</em>') + '</button>').join('') + '</span></div>';
+}
+const sortKeys = () => ['rank', 'name', 'status', 'seen', 'fac'].filter((k) => k == 'name' || AV[k]);
+function toolbar() {
+  const c = (f) => MS.filter(f).length, nr = c((m) => !m.rank), unk = c((m) => m.online == null);
+  const keys = sortKeys();
+  const way = (k) => SORTS[k].label + ', ' + SORTS[k].way[0];
+  return '<details class="fdet" id="fdet"' + (S.fdetOpen ? ' open' : '') + '><summary>Filter and sort' + (filterN() ? ' <span class="badge" aria-label="' + filterN() + ' filter' + (filterN() > 1 ? 's' : '') + ' on">' + filterN() + '</span>' : '') + '</summary>'
+    + '<div class="filters"><label class="find"><span class="vh">Search members by name</span>' + ICON.search + '<input class="in" type="search" id="q" placeholder="Search members" autocomplete="off" value="' + esc(S.q) + '"></label>'
+    + (AV.rank ? seg('Rank', 'rank', 'l-rank', [['all', 'All', MS.length], ['leader', 'Leader', c((m) => m.rank == 'leader')], ['officer', 'Officers', c((m) => m.rank == 'officer')], ['member', 'Members', c((m) => m.rank == 'member')]].concat(nr ? [['nr', 'Not reported', nr]] : [])) : '')
+    + (AV.status ? seg('Status', 'status', 'l-status', [['all', 'All'], ['on', 'Online', c((m) => m.online === true)], ['off', 'Offline', c((m) => m.online === false)]].concat(unk ? [['unk', 'Not reported', unk]] : [])) : '')
+    + '<div class="sortgrp"><label class="fg"><span class="lbl">Sort by</span><select class="in" id="sortsel">' + keys.map((k) => '<option value="' + k + '"' + (S.sort == k ? ' selected' : '') + '>' + way(k) + '</option>').join('') + '</select></label>'
+    + '<button type="button" class="b" data-act="rev" aria-pressed="' + S.rev + '">Reverse</button></div></div></details>'
+    + '<div class="cline"><span id="count" aria-hidden="true"></span><span class="vh" id="live" role="status" aria-live="polite"></span></div>';
+}
+function colsFor() {
+  const c = [['name', 'Member', 'c-mem', 'minmax(150px,2.2fr)']];
+  if (AV.rank) c.push(['rank', 'Rank', 'c-rank', 'minmax(110px,1fr)']);
+  if (AV.fac) c.push(['fac', 'Faction', 'c-fac', 'minmax(140px,1.6fr)']);
+  if (AV.status) c.push(['status', 'Status', 'c-st', 'minmax(90px,.9fr)']);
+  if (AV.seen) c.push(['seen', 'Last seen', 'c-seen', 'minmax(90px,.9fr)']);
+  return c;
+}
+function row(m) {
+  const sub = (AV.fac ? '<div class="c-fac" role="cell">' + facHTML(m.fac) + '</div>' : '') + (AV.status ? '<div class="c-st" role="cell">' + statusHTML(m) + '</div>' : '') + (AV.seen ? '<div class="c-seen' + (m.online === true ? ' now' : '') + '" role="cell">' + seenHTML(m) + '</div>' : '');
+  return '<div class="trow mrow' + (m.you ? ' me' : '') + '" role="row"><div class="c-mem" role="cell"><span class="av">' + ICON.person + '</span><span class="nm">' + nm(m.name) + (m.you ? '<span class="chip you">You</span>' : '') + '</span></div>'
+    + (AV.rank ? '<div class="c-rank" role="cell">' + rankChip(m.rank) + '</div>' : '') + (sub ? '<div class="sub" role="none">' + sub + '</div>' : '') + '</div>';
+}
+function head() {
+  const hd = (k, t, i) => {
+    const on = S.sort == k, w = SORTS[k].way[on && S.rev ? 1 : 0];
+    return '<div role="columnheader"' + (on ? ' aria-sort="' + (S.rev ? 'descending' : 'ascending') + '"' : '') + '><button type="button" class="sortb" data-act="sort" data-k="' + k + '" data-fk="sort-' + k + '" data-on="' + on + '" data-rev="' + (on && S.rev) + '" title="' + (on ? 'Sorted ' + w + '. Press to reverse.' : 'Sort by ' + t.toLowerCase()) + '">' + t + '<span class="arr" aria-hidden="true"></span>' + (on ? '<span class="vh">, ' + w + '</span>' : '') + '</button></div>';
+  };
+  const main = COLS.filter((c) => ['name', 'rank'].includes(c[0])), sub = COLS.filter((c) => !['name', 'rank'].includes(c[0]));
+  return '<div class="trow thr" role="row">' + main.map((c) => hd(c[0], c[1])).join('') + (sub.length ? '<div class="sub" role="none">' + sub.map((c) => hd(c[0], c[1])).join('') + '</div>' : '') + '</div>';
+}
+const noMatch = () => '<div class="nomatch" role="status"><h3>No members match</h3><p>' + (S.q.trim() ? 'Nothing is called “' + esc(clean(S.q)) + '”' + (S.rank != 'all' || S.status != 'all' ? ' with these filters' : '') + '.' : 'No member has this rank and status.') + '</p><button type="button" class="b primary" data-act="clear" data-fk="clear">Clear filters</button></div>';
+let liveT = 0;
+function list(fk) {
+  const g = cur(), shown = sortList(MS.filter(matches), S.sort, S.rev);
+  const txt = filterN() ? 'Showing ' + shown.length + ' of ' + MS.length : MS.length + ' members';
+  const c = $('#count'); if (c) c.textContent = txt;
+  clearTimeout(liveT); liveT = setTimeout(() => { const l = $('#live'); if (l) l.textContent = txt; }, 400);
+  const sb = document.querySelector('#fdet>summary'); if (sb) sb.innerHTML = 'Filter and sort' + (filterN() ? ' <span class="badge" aria-label="' + filterN() + ' filter' + (filterN() > 1 ? 's' : '') + ' on">' + filterN() + '</span>' : '');
+  $('#list').innerHTML = shown.length
+    ? '<div class="tbl" role="table" aria-label="Members of ' + esc(clean(g.name)) + '" style="--cols:' + COLS.map((c) => c[3]).join(' ') + '">' + head() + '<div role="rowgroup">' + shown.map(row).join('') + '</div></div>'
+    : noMatch();
+  tabs();
+  if (fk) { const el = document.querySelector('[data-fk="' + fk + '"]'); if (el) el.focus(); }
+}
+// the header buttons are not reachable while the header row is only for screen readers (stacked rows)
+function tabs() { document.querySelectorAll('.sortb').forEach((b) => { b.tabIndex = $('#app').classList.contains('stk') ? -1 : 0; }); }
+function need() { return 26 + COLS.reduce((a, c) => a + parseInt(c[3].match(/[0-9]+/)[0], 10), 0) + 12 * (COLS.length - 1); }
+let ro = null;
+function fit() {
+  const w = $('#tblwrap'); if (!w) return;
+  const width = w.getBoundingClientRect().width;
+  if (width > 0) { $('#app').classList.toggle('stk', width < need()); tabs(); }
+  fitDesc();
+}
+function fitDesc() {
+  const p = $('#desc'), b = $('#descbtn'); if (!p || !b) return;
+  if (S.descOpen) { b.hidden = false; return; }
+  b.hidden = !(p.scrollHeight > p.clientHeight + 1);
+}
+const wide = window.matchMedia ? window.matchMedia('(min-width:901px)') : { matches: true, addEventListener() {} };
+function syncFdet() { const d = $('#fdet'); if (!d) return; if (wide.matches) d.open = true; else d.open = S.fdetOpen || filterN() > 0; }
+
+function render() {
+  const g = cur(), h = host();
+  if (S.rosterOpen === null) S.rosterOpen = !h.rosterClosed;
+  if (!g) {
+    MS = []; $('#app').classList.remove('stk');
+    $('#app').innerHTML = '<section class="panel" aria-labelledby="nogh"><div class="nomatch">' + fmark(true) + '<h2 id="nogh">' + esc(h.empty.title) + '</h2><p>' + esc(h.empty.text) + '</p>'
+      + (h.empty.own ? '<div class="you-card"><span class="av">' + ICON.person + '</span><span class="t"><span class="lbl">Your character</span><span class="nm">' + nm(SELF.name) + '</span><span class="sm inl">' + facHTML(SELF.fac) + '<span>' + esc(SELF.last) + '</span></span></span></div>' : '') + '</div></section>' + noteHTML();
+    return;
+  }
+  MS = members(g) || []; AV = MS.length ? avail(g, MS) : {}; COLS = MS.length ? colsFor() : [];
+  const st = stats(g, g.members ? MS : null);
+  if (!AV[S.sort] && S.sort != 'name') S.sort = AV.rank ? 'rank' : 'name';
+  let main;
+  if (!g.members) main = '<p class="inote">This host shares the member count and your own rank only. Other players’ names, ranks and status are not shared.</p>';
+  else {
+    const body = toolbar() + '<div class="tblwrap" id="tblwrap"><div id="list"></div></div>';
+    main = '<section aria-labelledby="mh"><h2 class="vh" id="mh">Members</h2>' + (h.rosterClosed
+      ? '<details class="rosterd" id="rosterd"' + (S.rosterOpen ? ' open' : '') + '><summary>Member list (' + MS.length + '): names of other players</summary><p class="note">' + esc(h.rosterNote) + '</p>' + body + '</details>'
+      : body) + '</section>';
+  }
+  $('#app').innerHTML = '<div class="hgrid">' + card(g, st) + '<div class="hmain">' + main + noteHTML() + '</div></div>';
+  if (g.members) { list(); syncFdet(); if (ro) { ro.disconnect(); ro.observe($('#tblwrap')); } fit(); }
+}
+
+// ---- boot ----
+function boot() {
+  document.documentElement.dataset.theme = S.theme;
+  if (q.get('bare') == '1') document.body.classList.add('bare');
+  const mb = $('#mockbar');
+  mb.innerHTML = '<b>Mock</b><span class="grp"><b>Look</b><span class="seg"><button type="button" data-theme-set="dark">Dark</button><button type="button" data-theme-set="light">Day</button></span></span>'
+    + '<span class="grp"><b>Data</b><span class="seg" role="group" aria-label="Sample data">' + Object.keys(STATES).map((k) => '<button type="button" data-state-set="' + k + '">' + STATES[k].label + '</button>').join('') + '</span></span>'
+    + '<span class="grp"><b>Host</b><span class="seg" role="group" aria-label="Host copy and rules">' + Object.keys(HOSTS).map((k) => '<button type="button" data-host-set="' + k + '">' + HOSTS[k].label + '</button>').join('') + '</span></span>';
+  const paint = () => {
+    mb.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeSet == S.theme));
+    mb.querySelectorAll('[data-state-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.stateSet == S.state));
+    mb.querySelectorAll('[data-host-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.hostSet == S.host));
+  };
+  const reset = () => { S.descOpen = false; S.q = ''; S.rank = 'all'; S.status = 'all'; S.fdetOpen = false; };
+  mb.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.themeSet) { S.theme = t.dataset.themeSet; document.documentElement.dataset.theme = S.theme; }
+    if (t.dataset.stateSet) { S.state = t.dataset.stateSet; reset(); render(); }
+    if (t.dataset.hostSet) { S.host = t.dataset.hostSet; S.rosterOpen = null; reset(); render(); }
+    paint();
+  });
+  paint();
+  const app = $('#app');
+  app.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-seg],[data-act]'); if (!t) return;
+    if (t.dataset.seg) { S[t.dataset.seg] = t.dataset.v; t.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b == t)); list(); return; }
+    const a = t.dataset.act;
+    if (a == 'desc') { S.descOpen = !S.descOpen; const p = $('#desc'); p.classList.toggle('clamp', !S.descOpen); t.setAttribute('aria-expanded', S.descOpen); t.textContent = S.descOpen ? 'Show less' : 'Show more'; fitDesc(); return; }
+    if (a == 'clear') { S.q = ''; S.rank = 'all'; S.status = 'all'; render(); const i = $('#q'); if (i) i.focus(); return; }
+    if (a == 'sort') { const k = t.dataset.k; if (S.sort == k) S.rev = !S.rev; else { S.sort = k; S.rev = false; } const s = $('#sortsel'); if (s) s.value = S.sort; list('sort-' + k); return; }
+    if (a == 'rev') { S.rev = !S.rev; t.setAttribute('aria-pressed', S.rev); list(); }
+  });
+  app.addEventListener('input', (e) => { if (e.target.id == 'q') { S.q = e.target.value; list(); } });
+  app.addEventListener('change', (e) => { if (e.target.id == 'sortsel') { S.sort = e.target.value; S.rev = false; const r = document.querySelector('[data-act=rev]'); if (r) r.setAttribute('aria-pressed', 'false'); list(); } });
+  app.addEventListener('toggle', (e) => { if (e.target.id == 'rosterd') { S.rosterOpen = e.target.open; if (e.target.open) fit(); } if (e.target.id == 'fdet' && !wide.matches) S.fdetOpen = e.target.open; }, true);
+  if (typeof ResizeObserver == 'function') ro = new ResizeObserver(() => fit());
+  window.addEventListener('resize', fitDesc);
+  if (wide.addEventListener) wide.addEventListener('change', syncFdet);
+  render();
+}
+window.GH = { S, STATES, HOSTS, render, $ };
+boot();
+})();
+</script>
+</body>
+</html>
