@@ -45,7 +45,7 @@ export function assertClean(doc, label) {
       if (n === 'style' && /^(width:\s*\d+(\.\d+)?%;|--h:\s*\d+;|left:\s*\d+(\.\d+)?%;\s*top:\s*\d+(\.\d+)?%;)$/.test(a.value)) continue; // the Landsraad board's measured values (a bar's width, a house symbol's hue, a pin), set through the style object from numbers
       if (n === 'style' && /^--lcc-v:\s*\d+(\.\d+)?%;?$/.test(a.value)) continue; // the Specializations view's bar fill, a number turned into a percentage and set through the style object (#1105)
       if (n === "style" && /^(--lcc-k-crest-[ah]:\s*url\("\/lcc\/art\/factions\/[a-z]+\.webp"\);?\s*)+$/.test(a.value)) continue; // the Command Center crest of a faction: a fixed same-origin picture, set through the style object (#1028)
-      const art = (v) => (/^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes("..")) || /^\/research\/[A-Za-z0-9_]+\.webp$/.test(v); // a bundled picture on the same origin: no host form, no climbing out of the folder; the Water Discipline cards' pictures (#1359) are one flat folder of .webp files
+      const art = (v) => (/^\/lcc\/art\/[A-Za-z0-9_\/.-]+$/.test(v) && !v.includes("//") && !v.includes("..")) || /^\/research\/[A-Za-z0-9_]+\.webp$/.test(v) || /^\/categories\/[a-z_]+\.png$/.test(v); // a bundled picture on the same origin: no host form, no climbing out of the folder; the Water Discipline cards' pictures (#1359) are one flat folder of .webp files, the category rail icons (#1388) one flat folder of .png files
       if (tag === "img" && n === "src" && !art(a.value)) bad.push(`img with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (tag === "image" && (n === "href" || n === "xlink:href") && !art(a.value)) bad.push(`svg image with a source outside the bundled art: ${a.value.slice(0, 60)}`);
       if (!(ATTRS.has(n) || n.startsWith('data-'))) bad.push(`unexpected attribute ${n} on <${tag}>`);
@@ -1019,9 +1019,9 @@ test('Skills: schools, rank bars, set rank (with and without paying), starter sk
   const ui = await boot({ get: { '/api/player/skills': sk }, post: { '/api/player/skills/module': { ok: true, pointsBefore: 3, pointsAfter: 6 }, '/api/player/skills/points': { ok: true, before: 45, after: 90 }, '/api/player/skills/starter': { ok: true, changed: 2 } } });
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:skills"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('img'), null, 'a hostile skill name is text, not markup');
+  assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile skill name is text, not markup (the only pictures are the rail icons, from a fixed table)');
   assert.ok(ui.doc.querySelector('#main').textContent.includes('Earned in total') && ui.doc.querySelector('#main').textContent.includes('106'));
-  assert.equal(ui.doc.querySelector('[data-skgrp="Trooper"]').textContent, 'Trooper (1)', 'the school chip counts learned skills');
+  assert.equal(ui.doc.querySelector('[data-skgrp="Trooper"]').getAttribute('aria-label'), 'Trooper (1 learned)', 'the school button counts learned skills (in its name: the rail shows pictures)');
   assert.equal(ui.doc.querySelectorAll('select[data-skill]').length, 2, 'only the chosen school skills are listed');
   assert.equal(ui.doc.querySelector('.rankbar').textContent, '●●○', 'rank 2 of 3');
   ui.doc.querySelector('select[data-skill="Skills.Ability.Sprint"]').value = '3';
@@ -1051,8 +1051,8 @@ test('Research and Crafting: categories, filter, hostile names as text, and Unlo
   const ui = await boot({ get: { '/api/player/research': research, '/api/player/crafting': crafting }, post: { '/api/player/research/unlock': { ok: true, alreadyPurchased: false }, '/api/player/crafting/unlock': { ok: true, alreadyKnown: false } } });
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:research"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('img'), null, 'a hostile research name is text, not markup');
-  assert.equal(ui.doc.querySelector('[data-rscat=""]').textContent, 'All (4)');
+  assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile research name is text, not markup (the only pictures are the rail icons, from a fixed table)');
+  assert.equal(ui.doc.querySelector('[data-rscat=""]').getAttribute('aria-label'), 'All categories (4 entries)');
   assert.equal(ui.doc.querySelectorAll('[data-act="rsUnlock"]').length, 2, 'Unlock only where something is missing');
   assert.ok([...ui.doc.querySelectorAll('[data-act="rsUnlock"]')].some((b) => b.textContent == 'Repair unlock'), 'a purchased entry with its recipe missing offers a repair');
   assert.ok(ui.doc.querySelector('#rsout button[disabled]').textContent == 'Group', 'a group marker has a disabled button');
@@ -1066,7 +1066,7 @@ test('Research and Crafting: categories, filter, hostile names as text, and Unlo
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/research/unlock').map((p) => p.body), [{ item_key: 'RCP_Rifle' }]);
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:crafting"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('img'), null);
+  assert.equal(ui.doc.querySelector('img[src="x"]'), null);
   assert.ok(ui.doc.querySelector('#crout').textContent.includes('limited use (1)'));
   assert.equal(ui.doc.querySelectorAll('[data-act="crUnlock"]').length, 1, 'Unlock only for recipes not known');
   ui.click('[data-act="crUnlock"]'); await ui.settle();
@@ -1088,17 +1088,17 @@ test('Research: one strip, with the Water Discipline tab button between Vehicles
   const strip = [...ui.doc.querySelectorAll('[data-rscat]')].map((b) => b.dataset.rscat);
   // the console's own Water Discipline category holds an entry here, so it shows first as always; the tab button is the one between Vehicles and Augmentations
   assert.deepEqual(strip, ['', 'Water Discipline', 'Combat', 'Construction', 'Exploration', 'Vehicles', 'tab:Water Discipline', 'Augmentations', 'Uniques', 'Essentials'], strip.join('|'));
-  assert.equal(ui.doc.querySelectorAll('#rshead .sub').length, 1, 'one strip');
+  assert.equal(ui.doc.querySelectorAll('#rshead .catrail').length, 1, 'one rail');
   assert.equal(ui.doc.querySelectorAll('#rshead .rstabgrp, #rshead .rstabcap').length, 0, 'no caption and no separate group');
   const tabBtn = ui.doc.querySelector('[data-rscat="tab:Water Discipline"]'), catBtn = ui.doc.querySelector('[data-rscat="Water Discipline"]');
-  assert.equal(tabBtn.textContent, 'Water Discipline', 'the tab button is named like the tab of the game and shows no count');
+  assert.equal(tabBtn.getAttribute('aria-label'), 'Water Discipline tab', 'the tab button is named like the tab of the game and shows no count');
   assert.equal(tabBtn.parentElement, catBtn.parentElement, 'both buttons are in the same strip');
   assert.equal(tabBtn.previousElementSibling.dataset.rscat, 'Vehicles');
   assert.equal(tabBtn.nextElementSibling.dataset.rscat, 'Augmentations');
-  assert.equal(catBtn.textContent, 'Water Discipline (1)', 'the console category button stays, with its own count, while it holds something');
+  assert.equal(catBtn.getAttribute('aria-label'), 'Water Discipline (1 entry)','the console category button stays, with its own count, while it holds something');
   assert.ok(catBtn.title.includes('console') && catBtn.title.includes('between Vehicles and Augmentations'), catBtn.title);
-  assert.equal(ui.doc.querySelector('[data-rscat=""]').textContent, 'All (6)');
-  assert.ok(/\.sub\.rsstrip\{flex-wrap:wrap/.test(read('app.css')), 'the strip wraps on a phone, so no button is off screen');
+  assert.equal(ui.doc.querySelector('[data-rscat=""]').getAttribute('aria-label'), 'All categories (6 entries)');
+  assert.ok(/\.catrail-items\{display:flex;flex-wrap:wrap/.test(read('app.css')), 'the rail wraps, so no button is off screen');
   ui.click('[data-rscat="tab:Water Discipline"]'); await ui.settle();
   assert.equal(ui.doc.querySelectorAll('#rsout tbody tr').length, 0, 'the tab shows cards, not a table');
   assert.deepEqual([...ui.doc.querySelectorAll('#rsout .rssech')].map((h) => h.querySelector('.rssecn').textContent + '|' + h.querySelector('.rssecc').textContent), ['Water Discipline|0 / 1', 'Construction|0 / 2'], 'sections in the game\'s order, only those with cards');

@@ -1,6 +1,6 @@
 // Tabr Tau UI. All HTML is built with html`...` (escaped by construction, see html.js) and written with setHTML.
 // Nothing here knows about the session: it is an HttpOnly cookie the browser sends on its own.
-const { html, setHTML } = window.TabrHTML;
+const { html, setHTML, raw } = window.TabrHTML;
 const $ = (s, r = document) => r.querySelector(s);
 
 // What the editor said about the last edit it was sent: 'written' (it is in the game's file), 'queued' (accepted, written when the file can be), or null when the
@@ -1223,7 +1223,7 @@ function skillsList() {
   const inGroup = (m) => (skSchool == 'Other' ? SKOTHER.includes(m.school) : m.school == skSchool);
   const rows = SK.modules.filter(inGroup);
   const count = (k) => SK.modules.filter((m) => (k == 'Other' ? SKOTHER.includes(m.school) : m.school == k) && m.rank > 0).length;
-  setHTML($('#skhead'), html`<div class="sub">${groups.map(([k, v]) => html`<button data-skgrp="${k}" class="${skSchool == k ? 'on' : ''}">${v} (${count(k)})</button>`)}</div>
+  setHTML($('#skhead'), html`${catRail('data-skgrp', groups.map(([k, v]) => ({ value: k, key: v, label: `${v} (${count(k)} learned)` })), skSchool)}
     <div class="row"><label><input type="checkbox" id="skCharge" ${skCharge ? 'checked' : ''}> Pay for changes from the unspent points (and give them back when lowering)</label>
     ${skSchool != 'Other' ? html`<button class="b sec d-btn" data-act="skStarter">Restore starter skills</button>` : ''}
     ${skSchool != 'Other' ? html`<button class="b d-btn primary" data-act="skMax" data-school="${skSchool}">Max all ${groups.find(([k]) => k == skSchool)[1]} skills</button>` : ''}<button class="b d-btn primary" data-act="skMax" data-school="all">Max all skills of all schools</button>
@@ -1234,6 +1234,48 @@ function skillsList() {
     { k: 'spent', label: 'Points', f: (m) => m.spent },
     { k: 'max', label: 'Set rank', f: (m) => (m.known ? html`<select data-skill="${m.id}" data-name="${m.name}" aria-label="Rank of ${m.name}">${Array.from({ length: m.max + 1 }, (_, i) => html`<option ${i == m.rank ? 'selected' : ''}>${i}</option>`)}</select>` : html`<span class="mut">catalog does not know its ranks</span>`) }], rows, { empty: 'No skills in this school.' }));
 }
+
+// The category icon rails (#1388) of Research, Crafting and Skills: one small picture per category, the game's own category icons as the Dune Docker console draws them. CATICONS is the table: category key (the lower-cased name, non-letters
+// turned into _) -> [the file when not selected, the file when selected] in /categories/ (listed in the art manifest, docs/art-notice.md). The file name comes from this table, never from the save or the request, so a name that is not in it
+// (the Skills "Other" group, a category the game adds) has no picture and shows its name as text instead. The name is always the tooltip and the accessible name, and the selected one is also written under the rail.
+const CATICONS = {
+  all_categories: ['all_categories_icon.png', 'all_categories_selected.png'],
+  essentials: ['essentials_icon.png', 'essentials_icon_selected.png'],
+  water_discipline: ['water_discipline_icon.png', 'water_discipline_icon_selected.png'],
+  combat: ['combat_icon.png', 'combat_icon_selected.png'],
+  construction: ['construction_icon.png', 'construction_icon_selected.png'],
+  exploration: ['exploration_icon.png', 'exploration_icon_selected.png'],
+  vehicles: ['vehicles_icon.png', 'vehicles_icon_selected.png'],
+  augmentations: ['augmentations_icon.png', 'augmentations_icon_selected.png'],
+  uniques: ['uniques_icon.png', 'uniques_icon_selected.png'],
+  trooper: ['trooper_icon.png', 'trooper_icon_selected.png'],
+  swordmaster: ['swordmaster_icon.png', 'swordmaster_icon_selected.png'],
+  bene_gesserit: ['bene_gesserit_icon.png', 'bene_gesserit_icon_selected.png'],
+  mentat: ['mentat_icon.png', 'mentat_icon_selected.png'],
+  planetologist: ['planetologist_icon.png', 'planetologist_icon_selected.png'],
+};
+const catKey = (name) => String(name == null ? '' : name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'all_categories';
+const catFiles = (name) => { const k = catKey(name); return Object.prototype.hasOwnProperty.call(CATICONS, k) ? CATICONS[k] : null; };
+// items: [{ value, key (the name the picture is looked up by), label (the accessible name and the caption), title }]; attr is the data attribute the page's click handler reads (data-rscat, data-crcat, data-skgrp).
+// A button is always the same size, with or without its picture, so choosing one moves nothing; the caption line keeps its height when nothing is chosen.
+function catRail(attr, items, cur) {
+  const sel = items.find((i) => i.value === cur);
+  return html`<div class="catrail" role="group" aria-label="Category"><div class="catrail-items">${items.map((i) => {
+    const on = i.value === cur, f = catFiles(i.key);
+    return html`<button type="button" class="catbtn${on ? ' on' : ''}${f ? '' : ' cattext'}" ${raw(attr)}="${i.value}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${i.label}" title="${i.title || i.label}">${f ? html`<img class="catic" src="/categories/${f[on ? 1 : 0]}" alt="" width="48" height="48" decoding="async">` : html`<span>${i.label}</span>`}</button>`;
+  })}</div><span class="catrail-cap">${sel ? sel.label : ''}</span></div>`;
+}
+// the rail is drawn again when a button is pressed: the focus goes back to the button that was pressed, so the keyboard keeps its place
+const railFocus = (name, value) => { const b = [...document.querySelectorAll('[data-' + name + ']')].find((x) => x.dataset[name] === value); if (b) b.focus(); };
+// a picture that does not load (the file is missing or blocked) gives way to the name, so the button is never an empty box
+document.addEventListener('error', (e) => {
+  const im = e.target;
+  if (!im || !im.classList || !im.classList.contains('catic')) return;
+  const b = im.closest('button'); if (!b) return;
+  b.classList.add('cattext');
+  const sp = document.createElement('span'); sp.textContent = b.getAttribute('aria-label') || '';
+  im.replaceWith(sp);
+}, true);
 
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
@@ -1406,9 +1448,10 @@ function researchList() {
   const hasTab = RS.some((r) => r.tab == RSTABNAME);
   // the console's category of the tab's name has nothing in it once the tab holds the entries of the tab, so it is left out then (and put back when chosen or not empty)
   const catHidden = (c) => hasTab && c == RSTABNAME && rsCat != c && !RS.some((r) => rsIn(r, c));
-  const catBtn = (c) => html`<button data-rscat="${c}" class="${rsCat == c ? 'on' : ''}"${c == RSTABNAME && hasTab ? html` title="The console's category of this name, not the game's Water Discipline tab (the button between Vehicles and Augmentations)"` : ''}>${c} (${RS.filter((r) => rsIn(r, c)).length})</button>`;
+  // the category icon rail (#1388): All, the categories, and the game's Water Discipline tab between Vehicles and Augmentations; the count of a category is in its name (tooltip, caption and accessible name), the tab has none
+  const catItem = (c) => { const n = nn(RS.filter((r) => rsIn(r, c)).length, 'entry', 'entries'); return { value: c, key: c, label: `${c} (${n})`, title: c == RSTABNAME && hasTab ? `${c} (${n}): the console's category of this name, not the game's Water Discipline tab (the button between Vehicles and Augmentations)` : '' }; };
   const fixed = cards.filter((c) => c.fix).length;
-  setHTML($('#rshead'), html`<div class="sub rsstrip"><button data-rscat="" class="${rsCat == '' ? 'on' : ''}">All (${RS.length})</button>${RCATS.filter((c) => (c != RSTAB || hasTab) && !catHidden(c)).map((c) => (c == RSTAB ? html`<button data-rscat="${RSTAB}" class="${rsCat == RSTAB ? 'on' : ''}" title="The Water Discipline tab of the game's Research screen (1.6.0.0): its entries in sections, one card each">${RSTABNAME}</button>` : catBtn(c)))}</div>
+  setHTML($('#rshead'), html`${catRail('data-rscat', [{ value: '', key: 'All Categories', label: `All categories (${nn(RS.length, 'entry', 'entries')})` }, ...RCATS.filter((c) => (c != RSTAB || hasTab) && !catHidden(c)).map((c) => (c == RSTAB ? { value: RSTAB, key: RSTABNAME, label: `${RSTABNAME} tab`, title: "The Water Discipline tab of the game's Research screen (1.6.0.0): its entries in sections, one card each" } : catItem(c)))], rsCat)}
     <div class="row">${rsCat && !tabView ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
     <input id="rsq" aria-label="${tabView ? 'Filter the cards' : 'Filter the research'}" placeholder="${tabView ? 'Filter the cards by name' : 'Filter by name, key, type or group'}" size="34" value="${rsQ}"><button class="b sec d-btn" data-act="rsfilter">Filter</button><button class="b sec d-btn" data-act="rsclear">Clear</button>
     <span class="mut">${tabView ? html`${countText(cardsShown.length, cards.length, 'card', 'cards', rsFiltered)}; ${cards.filter((c) => c.learned).length} of ${cards.length} purchased${fixed ? `, ${fixed} of them missing a recipe or set` : ''}.${hiddenSections ? ` ${nn(hiddenSections, 'section', 'sections')} hidden by the filter.` : ''}` : html`${countText(rows.length, inCat.length, 'entry', 'entries', rsFiltered)}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${done} of ${RS.length} entries unlocked in all.`}</span></div>
@@ -1426,7 +1469,7 @@ function craftingList() {
   const words = crQ.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = inCat.filter((r) => words.every((w) => [r.name, r.recipeId, r.category, r.source].join(' ').toLowerCase().includes(w)));
   const known = CR.filter((r) => r.known).length;
-  setHTML($('#crhead'), html`<div class="sub"><button data-crcat="" class="${crCat == '' ? 'on' : ''}">All (${CR.length})</button>${RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => html`<button data-crcat="${c}" class="${crCat == c ? 'on' : ''}">${c} (${CR.filter((r) => r.category == c).length})</button>`)}</div>
+  setHTML($('#crhead'), html`${catRail('data-crcat', [{ value: '', key: 'All Categories', label: `All categories (${nn(CR.length, 'recipe', 'recipes')})` }, ...RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => ({ value: c, key: c, label: `${c} (${nn(CR.filter((r) => r.category == c).length, 'recipe', 'recipes')})` }))], crCat)}
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
     <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known} of ${CR.length} known.</span></div>`);
   setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => html`<span title="${r.recipeId}">${r.name}</span>${r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : ''}` }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
@@ -4104,11 +4147,11 @@ document.addEventListener('click', (e) => {
   const cf = e.target.closest('[data-ctf]');
   if (cf) { ctFilter = cf.dataset.ctf; catalogList(); return; }
   const rc = e.target.closest('[data-rscat]');
-  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; researchList(); return; }
+  if (rc) { rsCat = rc.dataset.rscat; rsGroup = ''; researchList(); railFocus('rscat', rsCat); return; }
   const cc = e.target.closest('[data-crcat]');
-  if (cc) { crCat = cc.dataset.crcat; craftingList(); return; }
+  if (cc) { crCat = cc.dataset.crcat; craftingList(); railFocus('crcat', crCat); return; }
   const sg = e.target.closest('[data-skgrp]');
-  if (sg) { skSchool = sg.dataset.skgrp; skillsList(); return; }
+  if (sg) { skSchool = sg.dataset.skgrp; skillsList(); railFocus('skgrp', skSchool); return; }
   const jg = e.target.closest('[data-jgrp]');
   if (jg) { if (JGROUPS.some(([k]) => k == jg.dataset.jgrp)) { jgrp = jg.dataset.jgrp; journeyList(); } return; }
   const vo = e.target.closest('[data-vhopen], [data-vhtap]');
