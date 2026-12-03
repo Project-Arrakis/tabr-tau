@@ -35,7 +35,7 @@ var liveMaps = []mapConfig{
 //
 // The frames are those of the two hub pictures (Arrakeen: x -27190 to 17043.26, y -12790 to 12501.58, a picture of 4096 x 2342 map units at 10.8 centimetres to the pixel in both directions,
 // not turned; Harko Village: x -24900 to 34800, y -22360 to 37340, a square of 4096 pixels, not turned; the same formula as the other maps, no flip). The pictures are this project's own renders of the
-// game's hub geometry (the static meshes of the game's hub levels, read from the installed game's files and drawn from above in exactly these frames, so a position is right to a pixel of the picture;
+// game's hub geometry (the 3D map meshes that the game uses for its in-game hub maps, read from the installed game's files and drawn from above in exactly these frames, so a position is right to a pixel of the picture;
 // docs/art-notice.md says so, and the art manifest lists each with its source, size and hash; the tests of internal/web keep the three in step). Each file is scaled down from the render, and the page
 // scales it to the map space of Width x Height.
 var hubMaps = []mapConfig{
