@@ -118,10 +118,12 @@ func (heatColdWrite) names(items []heatColdItem) string {
 }
 
 // clearHeatColdTx is ClearHeatCold inside the edit m, for the character whose pawn actor is pawn. It reads all six values first and refuses the edit for a value of the wrong type before
-// it writes any; a value that is zero or false already is not written, so a second run leaves no edit behind. It sets no description.
+// it writes any. When nothing needs clearing it writes nothing, so a second run leaves no edit behind. When something does, it writes EVERY value the save holds (zero in its own kind,
+// the flag false), the ones that were clear too: the values are not compared when a queued edit is put back (#1383), so a value that was clear at queue time and raised by the game before
+// the put-back must still end cleared. The answer still names what was clear already. It sets no description.
 func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
 	var w heatColdWrite
-	var todo []heatColdItem
+	var todo, present []heatColdItem
 	for _, f := range heatColdFields {
 		shape, err := m.Query(shapeHeatCold[f.column], f.path, f.path, pawn)
 		if err != nil {
@@ -132,46 +134,50 @@ func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
 			return heatColdWrite{}, fmt.Errorf("the character's %s record is not kept as JSONB, as the game keeps it: nothing was changed", f.column)
 		}
 		it := heatColdItem{Field: f}
-		if len(shape) == 1 && shape[0]["t"] != nil {
-			rows, err := m.QueryVolatile(readHeatCold[f.column], f.path, f.path, pawn)
-			if err != nil {
-				return heatColdWrite{}, err
-			}
-			if len(rows) == 1 {
-				it.Type, it.Value = rows[0]["t"], rows[0]["v"]
-			}
+		if len(shape) == 1 {
+			it.Type = shape[0]["t"] // what the write depends on, compared when the edit is put back; the value below is not
 		}
 		if it.Type == nil {
 			w.Missing = append(w.Missing, it)
 			continue
 		}
-		if f.boolean {
-			switch it.Type {
-			case "true":
-				it.Value = true
-				todo = append(todo, it)
-			case "false":
-				it.Value = false
-				w.AlreadyClear = append(w.AlreadyClear, it)
-			default:
-				return heatColdWrite{}, wrongHeatColdType(f, it.Type, "true or false")
-			}
-			continue
-		}
 		// The JSON type decides, not the value read: SQLite reads true as 1 and "0" as text, and neither is a number here.
-		if it.Type != "real" && it.Type != "integer" {
+		if f.boolean && it.Type != "boolean" {
+			return heatColdWrite{}, wrongHeatColdType(f, it.Type, "true or false")
+		}
+		if !f.boolean && it.Type != "real" && it.Type != "integer" {
 			return heatColdWrite{}, wrongHeatColdType(f, it.Type, "a number")
 		}
-		var zero bool
-		switch v := it.Value.(type) {
-		case float64:
-			zero = v == 0
-		case int64:
-			zero = v == 0
-		default:
-			return heatColdWrite{}, wrongHeatColdType(f, it.Type, "a number")
+		rows, err := m.QueryVolatile(readHeatCold[f.column], f.path, f.path, pawn)
+		if err != nil {
+			return heatColdWrite{}, err
 		}
-		if zero {
+		if len(rows) != 1 {
+			return heatColdWrite{}, wrongHeatColdType(f, "missing", "what it was a moment ago")
+		}
+		it.Value = rows[0]["v"]
+		var clear bool
+		if f.boolean {
+			clear = rows[0]["t"] == "false"
+			if rows[0]["t"] == "true" {
+				it.Value = true
+			} else if clear {
+				it.Value = false
+			} else {
+				return heatColdWrite{}, wrongHeatColdType(f, rows[0]["t"], "true or false")
+			}
+		} else {
+			switch v := it.Value.(type) {
+			case float64:
+				clear = v == 0
+			case int64:
+				clear = v == 0
+			default:
+				return heatColdWrite{}, wrongHeatColdType(f, it.Type, "a number")
+			}
+		}
+		present = append(present, it)
+		if clear {
 			w.AlreadyClear = append(w.AlreadyClear, it)
 		} else {
 			todo = append(todo, it)
@@ -180,7 +186,10 @@ func clearHeatColdTx(m *save.Mut, pawn int64) (heatColdWrite, error) {
 	if len(w.Missing) == len(heatColdFields) {
 		return heatColdWrite{}, errNoHeatCold
 	}
-	for _, it := range todo {
+	if len(todo) == 0 {
+		return w, nil
+	}
+	for _, it := range present {
 		f := it.Field
 		var err error
 		switch {

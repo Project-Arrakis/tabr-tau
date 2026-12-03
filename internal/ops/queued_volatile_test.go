@@ -239,3 +239,59 @@ func TestClearHeatColdSaysWhenARecordIsNotKeptAsJSONB(t *testing.T) {
 		t.Fatalf("something was written: %v", after)
 	}
 }
+
+// A value that was clear when Clear heat and cold was queued and was raised by the game before the put-back ends cleared too: when anything is cleared, every value the save holds is
+// written (the reads of the values are not compared, so a skipped one would be skipped for good).
+func TestAQueuedClearHeatColdAlsoClearsWhatWasClearAtQueueTimeAndRaisedSince(t *testing.T) {
+	defer save.NoGameRunningForTests()()
+	o := hcOps(t, `{"DuneHydrationAttributeSet":{"HeatExhaustion":{"BaseValue":0.0,"CurrentValue":0.0}},"DuneColdnessAttributeSet":{"ColdLevelCurrent":{"BaseValue":7.5,"CurrentValue":7.5}}}`,
+		`{"ColdnessLevelActorComponent":{"m_PersistedFrostbiteStackCount":0},"BP_DunePlayerCharacter_C":{"m_bHeatstroke":false}}`)
+	jp := journaledQueue(t, o, o.ClearHeatCold)
+	if n := len(journalStatements(t, jp)); n < 6 {
+		t.Fatalf("every value the save holds is written, not only the one that was not clear: %d statements", n)
+	}
+	gameChanges(t, o.S.Path, `update actors set
+		gas_attributes=jsonb_set(jsonb_set(gas_attributes,'$.DuneHydrationAttributeSet.HeatExhaustion.BaseValue',80.5),'$.DuneHydrationAttributeSet.HeatExhaustion.CurrentValue',80.5),
+		properties=jsonb_set(jsonb_set(properties,'$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount',3),'$.BP_DunePlayerCharacter_C.m_bHeatstroke',jsonb('true')) where id=2`)
+	if f := o.S.Flush(); !f.Saved || o.S.Held() != nil {
+		t.Fatalf("written: %+v", f)
+	}
+	rec := diskRecords(t, o.S.Path)
+	wantG := `{"DuneHydrationAttributeSet":{"HeatExhaustion":{"BaseValue":0.0,"CurrentValue":0.0}},"DuneColdnessAttributeSet":{"ColdLevelCurrent":{"BaseValue":0.0,"CurrentValue":0.0}}}`
+	wantP := `{"ColdnessLevelActorComponent":{"m_PersistedFrostbiteStackCount":0},"BP_DunePlayerCharacter_C":{"m_bHeatstroke":false}}`
+	if rec["g"] != wantG || rec["p"] != wantP {
+		t.Fatalf("every value ends cleared:\n%v\n%v", rec["g"], rec["p"])
+	}
+}
+
+// The automatic pass (fillHydrationTx with onlyBelowMax): a character who was full when the pass was queued is not written, and the game saving less water before the put-back leaves it
+// there: the pass runs again by itself. Before #1383 that put-back was held instead, because the read of the water was compared; this documents the change.
+func TestAQueuedAutoPassDoesNotFillWaterThatWasFullAtQueueTime(t *testing.T) {
+	defer save.NoGameRunningForTests()()
+	o := hydrationOps(t)
+	if _, err := o.FillHydration(); err != nil { // full now
+		t.Fatal(err)
+	}
+	if f := o.S.Flush(); !f.Saved {
+		t.Fatalf("fixture written: %+v", f)
+	}
+	var pawn int64 = 2
+	jp := journaledQueue(t, o, func() (any, error) {
+		return o.S.Mutate("pass", func(m *save.Mut) error {
+			if _, err := fillHydrationTx(m, pawn, true); err != nil {
+				return err
+			}
+			_, err := m.Exec(`update actors set location_y=555 where id=2`) // another job's write, so the pass leaves an edit
+			return err
+		})
+	})
+	_ = jp
+	gameChanges(t, o.S.Path, `update actors set gas_attributes=jsonb_set(gas_attributes,'$.DuneHydrationAttributeSet.CurrentHydration.CurrentValue','40.000000') where id=2`)
+	if f := o.S.Flush(); !f.Saved {
+		t.Fatalf("the edit is put back: %+v", f)
+	}
+	row := mustOne(t, o, `select json_extract(gas_attributes,'$.DuneHydrationAttributeSet.CurrentHydration.CurrentValue') c from actors where id=2`)
+	if row["c"] != "40.000000" {
+		t.Fatalf("the water the game saved stays: %v", row)
+	}
+}
