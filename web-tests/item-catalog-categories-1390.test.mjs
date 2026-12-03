@@ -44,7 +44,7 @@ test('#1390: the categories are counted from the whole catalog, by name; an entr
     { id: 'H_1', name: 'H1', category: '<img src=x onerror=1>' },
   ];
   const { cat } = await catalogOf(items);
-  assert.deepEqual(cat.cats.map((c) => [c.key, c.label, c.n]), [['<img src=x onerror=1>', '<img Src=x Onerror=1>', 1], ['building_sets', 'Building Sets', 1], ['clothing', 'Clothing', 2], ['other', 'Other', 1]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(cat.cats.map((c) => [c.key, c.label, c.n]))), [['<img src=x onerror=1>', '<img Src=x Onerror=1>', 1], ['building_sets', 'Building Sets', 1], ['clothing', 'Clothing', 2], ['other', 'Other', 1]]);
   assert.equal(cat.cats.reduce((n, c) => n + c.n, 0), items.length, 'the counts add up to the whole catalog');
 });
 
