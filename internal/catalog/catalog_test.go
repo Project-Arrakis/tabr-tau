@@ -191,3 +191,26 @@ func TestMaxStackOfAnIdRemovedFromTheCatalogStaysOne(t *testing.T) {
 		}
 	}
 }
+
+// The notes on the 51 ids #1367 removed name the four that are in stacks.json and keep their stack size, and do not say that none of them is (#1435).
+func TestProvenanceNamesTheRemovedIdsThatKeepAStackSize(t *testing.T) {
+	b, err := os.ReadFile("PROVENANCE.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(b)
+	if strings.Contains(doc, "none is in `stacks.json`") {
+		t.Error("PROVENANCE.md says none of the removed ids is in stacks.json")
+	}
+	for _, id := range []string{"EventChoamCargo", "OrnithopterScannerDirectionalAbility", "OrnithopterScannerOmniAbility", "SandbikeScannerDirectionalAbility"} {
+		if _, ok := byID[id]; ok {
+			t.Errorf("%s is expected to be out of the catalog; the test's premise is wrong", id)
+		}
+		if n, ok := stacks[id]; !ok || n < 2 {
+			t.Errorf("%s: the notes say it is in stacks.json, the data has %d %v", id, n, ok)
+		}
+		if !strings.Contains(doc, "`"+id+"`") {
+			t.Errorf("PROVENANCE.md does not name %s as a removed id that keeps its stack size", id)
+		}
+	}
+}
