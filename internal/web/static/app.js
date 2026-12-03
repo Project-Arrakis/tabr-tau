@@ -1446,7 +1446,7 @@ function skillsList() {
 
 // The category icon rails (#1388) of Research, Crafting and Skills: one small picture per category, the game's own category icons as the Dune Docker console draws them. CATICONS is the table: category key (the lower-cased name, non-letters
 // turned into _) -> [the file when not selected, the file when selected] in /categories/ (listed in the art manifest, docs/art-notice.md). The file name comes from this table, never from the save or the request, so a name that is not in it
-// (the Skills "Other" group, a category the game adds) has no picture and shows its name as text instead. The name is always the tooltip and the accessible name, and the selected one is also written under the rail.
+// (the Skills "Other" group, a category the game adds) has no picture and shows its name as text instead. The name is always the tooltip and the accessible name, and the selected one is also written in a box after the last diamond (without the count).
 const CATICONS = {
   all_categories: ['all_categories_icon.png', 'all_categories_selected.png'],
   essentials: ['essentials_icon.png', 'essentials_icon_selected.png'],
@@ -1465,14 +1465,18 @@ const CATICONS = {
 };
 const catKey = (name) => String(name == null ? '' : name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'all_categories';
 const catFiles = (name) => { const k = catKey(name); return Object.prototype.hasOwnProperty.call(CATICONS, k) ? CATICONS[k] : null; };
-// items: [{ value, key (the name the picture is looked up by), label (the accessible name and the caption), title }]; attr is the data attribute the page's click handler reads (data-rscat, data-crcat, data-skgrp).
-// A button is always the same size, with or without its picture, so choosing one moves nothing; the caption line keeps its height when nothing is chosen.
+// items: [{ value, key (the name the picture is looked up by), label (the accessible name and the tooltip, with Tau's own count), name (the short name drawn in the box after the last diamond; without one, the label less a trailing "(count)"), title }]; attr is the data attribute the page's click handler reads (data-rscat, data-crcat, data-skgrp).
+// The pictures are the console's 55 x 55 crops of the whole game diamond, stored turned -45 degrees: app.css turns them back by the console's angles (45 degrees, Combat 135, the selected Construction and All -45; the button carries data-category for that) so each glyph stands upright in its diamond.
+// The Water Discipline tab of Research has the game's cube (category-glyphs/, the game texture is named in the art manifest): the game draws it as a glyph in a diamond, so app.css draws the diamond in the game's colours and the glyph as a mask (CATGLYPHS names the keys that have one).
+// A button is always the same size, with or without its picture, so choosing one moves nothing. The chosen entry's name is in a box after the last diamond (it drops below the rail, centred, when the row is full, as the console's does).
+const CATGLYPHS = new Set(['tab_water_discipline']);
+const catName = (i) => (i.name != null ? i.name : String(i.label).replace(/ \([^()]*\)$/, ''));
 function catRail(attr, items, cur) {
   const sel = items.find((i) => i.value === cur);
-  return html`<div class="catrail" role="group" aria-label="Category"><div class="catrail-items">${items.map((i) => {
-    const on = i.value === cur, f = catFiles(i.key);
-    return html`<button type="button" class="catbtn${on ? ' on' : ''}${f ? '' : ' cattext'}" ${raw(attr)}="${i.value}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${i.label}" title="${i.title || i.label}">${f ? html`<img class="catic" src="/categories/${f[on ? 1 : 0]}" alt="" width="48" height="48" decoding="async">` : html`<span>${i.label}</span>`}</button>`;
-  })}</div><span class="catrail-cap">${sel ? sel.label : ''}</span></div>`;
+  return html`<div class="catrail" data-n="${items.length}" role="group" aria-label="Category"><div class="catrail-items"><div class="catrail-icons">${items.map((i) => {
+    const on = i.value === cur, k = catKey(i.key), f = catFiles(i.key), g = !f && CATGLYPHS.has(k), nm = catName(i);
+    return html`<button type="button" class="catbtn${on ? ' on' : ''}${f || g ? '' : ' cattext'}${g ? ' catglyph' : ''}" ${raw(attr)}="${i.value}" data-category="${k}" data-catname="${nm}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${i.label}" title="${i.title || i.label}">${f ? html`<img class="catic" src="/categories/${f[on ? 1 : 0]}" alt="" width="55" height="55" decoding="async">` : g ? html`<span class="catdia"></span><span class="catcube"></span>` : html`<span>${nm}</span>`}</button>`;
+  })}</div>${sel ? html`<span class="catrail-label">${catName(sel)}</span>` : ''}</div></div>`;
 }
 // the rail is drawn again when a button is pressed: the focus goes back to the button that was pressed, so the keyboard keeps its place
 const railFocus = (name, value) => { const b = [...document.querySelectorAll('[data-' + name + ']')].find((x) => x.dataset[name] === value); if (b) b.focus(); };
@@ -1483,7 +1487,7 @@ document.addEventListener('error', (e) => {
   if (!im || !im.classList || !im.classList.contains('catic')) return;
   const b = im.closest('button'); if (!b) return;
   b.classList.add('cattext');
-  const sp = document.createElement('span'); sp.textContent = b.getAttribute('aria-label') || '';
+  const sp = document.createElement('span'); sp.textContent = b.dataset.catname || b.getAttribute('aria-label') || '';
   im.replaceWith(sp);
 }, true);
 
@@ -1689,7 +1693,7 @@ function researchList() {
   // the category icon rail (#1388): All, the categories, and the game's Water Discipline tab between Vehicles and Augmentations; the count of a category is in its name (tooltip, caption and accessible name), the tab has none
   const catItem = (c) => { const n = nn(RS.filter((r) => rsIn(r, c)).length, 'entry', 'entries'); return { value: c, key: c, label: `${c} (${n})`, title: c == RSTABNAME && hasTab ? `${c} (${n}): the console's category of this name, not the game's Water Discipline tab (the button between Vehicles and Augmentations)` : '' }; };
   const fixed = cards.filter((c) => c.fix).length;
-  setHTML($('#rshead'), html`${catRail('data-rscat', [{ value: '', key: 'All Categories', label: `All categories (${nn(RS.length, 'entry', 'entries')})` }, ...RCATS.filter((c) => (c != RSTAB || hasTab) && !catHidden(c)).map((c) => (c == RSTAB ? { value: RSTAB, key: RSTABNAME, label: `${RSTABNAME} tab`, title: "The Water Discipline tab of the game's Research screen (1.6.0.0): its entries in sections, one card each" } : catItem(c)))], rsCat)}
+  setHTML($('#rshead'), html`${catRail('data-rscat', [{ value: '', key: 'All Categories', label: `All categories (${nn(RS.length, 'entry', 'entries')})` }, ...RCATS.filter((c) => (c != RSTAB || hasTab) && !catHidden(c)).map((c) => (c == RSTAB ? { value: RSTAB, key: 'tab_water_discipline', name: RSTABNAME, label: `${RSTABNAME} tab`, title: "The Water Discipline tab of the game's Research screen (1.6.0.0): its entries in sections, one card each" } : catItem(c)))], rsCat)}
     <div class="row">${rsCat && !tabView ? html`<select id="rsGrp"><option value="">All product groups</option>${groups.map((g) => html`<option ${g == rsGroup ? 'selected' : ''}>${g}</option>`)}</select>` : ''}
     <input id="rsq" aria-label="${tabView ? 'Filter the cards' : 'Filter the research'}" placeholder="${tabView ? 'Filter the cards by name' : 'Filter by name, key, type or group'}" size="34" value="${rsQ}"><button class="b sec d-btn" data-act="rsfilter">Filter</button><button class="b sec d-btn" data-act="rsclear">Clear</button>
     <span class="mut">${tabView ? html`${countText(cardsShown.length, cards.length, 'card', 'cards', rsFiltered)}; ${cards.filter((c) => c.learned).length} of ${cards.length} purchased${fixed ? `, ${fixed} of them missing a recipe or set` : ''}.${hiddenSections ? ` ${nn(hiddenSections, 'section', 'sections')} hidden by the filter.` : ''}` : html`${countText(rows.length, inCat.length, 'entry', 'entries', rsFiltered)}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${done} of ${RS.length} entries unlocked in all.`}</span></div>
