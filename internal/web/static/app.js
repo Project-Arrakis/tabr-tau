@@ -836,13 +836,13 @@ const autoRefreshOn = () => { try { return localStorage.autoRefresh !== '0'; } c
 async function autoRefresh(o) {
   if (autoBusy || !autoRefreshOn() || !o.changedOnDisk || o.pending.length || o.dirty || askState || Date.now() - autoAt < 15000) return; // at most every 15 seconds
   const a = document.activeElement;
-  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'autorefresh') return;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'autorefresh' && a.id !== 'skCharge') return; // the Pay switch holds the focus after an Undo and has nothing typed in it
   autoBusy = true;
   autoAt = Date.now();
   try {
     const r = await api('/api/save/discard', { ifClean: true });
-    if (r && r.kept) return;
-    skUndoDrop(); // an edit was made while the status was being read: nothing is thrown away
+    if (r && r.kept) return; // an edit was made while the status was being read: nothing is thrown away
+    skUndoDrop(); // the page is about to be read again from the file
     await render(true, true); // the page's own redraw: the focus goes back, the page is not moved (#696)
   } catch (e) { /* the next poll shows the banner and tries again */ } finally { autoBusy = false; }
 }
@@ -1030,7 +1030,7 @@ async function resetArea({ count, title, body, list = [], typed, ok, path, extra
 // ---------- the queue: an edit is written to the game's file as it is made; while the file cannot be written (the game is in a single-player session) edits wait here
 // the "N queued" chip opens the list of queued changes in the banner (#597); it is hidden when nothing is queued
 $('#pending').onclick = () => { KEEP.qlist = true; const d = $('#gamewarn .bn-list'); if (!d) return; d.open = true; d.scrollIntoView({ block: 'nearest' }); d.querySelector('summary').focus(); };
-$('#btnDiscard').onclick = async () => { if (await ask({ title: 'Discard the queued changes?', body: `${lastPending.length === 1 ? 'This change is' : lastPending.length > 1 ? `These ${lastPending.length} changes are` : 'The queued changes are'} waiting to be written to the save, which cannot be written while a world is loaded, and would be dropped. The game file is not touched.`, list: lastPending, ok: 'Discard', danger: true })) { skUndoDrop(); act(() => api('/api/save/discard', {}), 'Discarded', true, true); } };
+$('#btnDiscard').onclick = async () => { if (await ask({ title: 'Discard the queued changes?', body: `${lastPending.length === 1 ? 'This change is' : lastPending.length > 1 ? `These ${lastPending.length} changes are` : 'The queued changes are'} waiting to be written to the save, which cannot be written while a world is loaded, and would be dropped. The game file is not touched.`, list: lastPending, ok: 'Discard', danger: true })) { act(async () => { const r = await api('/api/save/discard', {}); skUndoDrop(); return r; }, 'Discarded', true, true); } };
 
 // ---------- clear a container (#338)
 // One row under a container's item list: a box for the currency, and a button that asks twice (the two-press rule of data-confirm, then a typed count). The count
@@ -4096,8 +4096,8 @@ const A = {
   askNo: () => endAsk(false),
   confirmLocation: async () => (await ask({ title: 'Allow saving to this location?', body: 'The editor can only see the game on this computer, and this save is somewhere it cannot vouch for (a network share, a removable drive, or a folder other than the one the game itself uses). Saving while the game, on this or another computer, has the file open can corrupt it or lose your work. Continue only if the game is closed everywhere that can open this save.', ok: 'Allow saving', danger: true })) && act(() => api('/api/save/confirm-location', {}), 'Saving is allowed for this save until the editor closes'),
   reload: async () => (await ask({ title: 'Reload from disk?', body: 'The file is read again. Any changes still queued are put back onto it where they still apply; one that no longer applies is listed so you can make it again.', ok: 'Reload' })) && act(async () => {
-    skUndoDrop();
     const r = await api('/api/save/rebase', {});
+    skUndoDrop();
     const x = r && r.restored;
     toast(x ? `Reloaded: ${x.applied} change${x.applied === 1 ? '' : 's'} kept` + ((x.conflicts || []).length ? `, ${x.conflicts.length} could not be put back` : '') : 'Reloaded from disk.');
   }, null),
@@ -4407,7 +4407,12 @@ const A = {
   skRank: (d) => skRankSet(d.id, +d.r, [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === d.id && x.dataset.r === d.r && x.getAttribute('aria-disabled') != 'true')),
   skUndo: () => {
     const u = skUndo; if (!u) return;
-    return act(async () => { await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + NOT_SAVED); }, null).then(() => { const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); });
+    return act(async () => {
+      // read the skills again first: when the editor's copy is newer than this page (another window, a refresh in the background) the offer may belong to a state that is gone, and the old ranks must not be written over what is there now
+      SK = await api('/api/player/skills'); skUndoCheck();
+      if (skUndo !== u) { toast('The skills changed since this offer was made, so Undo is no longer offered. Nothing was changed.', 'note'); return; }
+      await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + NOT_SAVED);
+    }, null).then(() => { const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); });
   },
   skUndoX: () => { skUndo = null; skillsList(); const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); },
   skMode: (d) => { skMode = d.m; skKeep(() => { skDrawFilter(); skDrawTrees(); }); },
@@ -4616,7 +4621,7 @@ const A = {
       }, null, true, true);
     } finally { backingUp = false; }
   },
-  restore: async (d) => (await ask({ title: 'Restore this backup over the save?', body: d.copy ? 'Replace this file with ' + d.n + '. This backup was made from a copy, not from the game\'s save. The current file is backed up first.' : 'Replace game.db with ' + d.n + '. The current file is backed up first. Leave the world to the game\'s main menu first (the game may stay open); it is restored once the checks pass.', ok: 'Restore', typed: 'restore', danger: true })) && (skUndoDrop(), act(() => api('/api/save/restore', { name: d.n }), 'Restored')),
+  restore: async (d) => (await ask({ title: 'Restore this backup over the save?', body: d.copy ? 'Replace this file with ' + d.n + '. This backup was made from a copy, not from the game\'s save. The current file is backed up first.' : 'Replace game.db with ' + d.n + '. The current file is backed up first. Leave the world to the game\'s main menu first (the game may stay open); it is restored once the checks pass.', ok: 'Restore', typed: 'restore', danger: true })) && act(async () => { const r = await api('/api/save/restore', { name: d.n }); skUndoDrop(); return r; }, 'Restored'),
 };
 document.addEventListener('click', (e) => {
   const cf0 = e.target.closest('[data-confirm]');

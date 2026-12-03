@@ -305,7 +305,7 @@ test('the Skill points panel: Set unspent points sends the number, and a phone k
   assert.equal(q(wide, '#skmore').hasAttribute('open'), true, 'a wide screen shows them');
 });
 
-// The Undo offer belongs to the state its action produced (#1418, review I1): it is dropped when the skills are read again and no longer hold the ranks the action set, and by Discard, Reload and Restore.
+// The Undo offer belongs to the state its action produced (#1418): it is dropped when the skills are read again and no longer hold the ranks the action set, and by Discard, Reload and Restore.
 const maxGunnery = async (ui) => { click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle(); assert.ok(q(ui, '[data-act="skUndo"]'), 'Undo is offered after Max'); };
 const readAgain = async (ui) => { ui.click('[data-sub="player:character"]'); await ui.settle(); ui.click('[data-sub="player:skills"]'); await ui.settle(); await ui.settle(); };
 
@@ -328,15 +328,36 @@ test('the Undo offer is dropped when the freshly read ranks are not the ones the
   assert.equal(modulePosts(ui).length, 0, 'and nothing was written to take it away');
 });
 
-test('Discard, Reload from disk and Restore drop the Undo offer at once', async () => {
-  for (const [how, go] of [
-    ['Discard', async (ui) => { ui.click('#btnDiscard'); await ui.settle(); ui.tick(450); ui.click('#aok'); await ui.settle(); }],
-    ['Reload', async (ui) => { const b = ui.doc.createElement('button'); b.dataset.act = 'reload'; ui.doc.body.appendChild(b); b.click(); await ui.settle(); ui.tick(450); ui.click('#aok'); await ui.settle(); }],
+test('Discard, Reload from disk and Restore drop the Undo offer once the request is answered, and a refused request keeps it', async () => {
+  const typeAndOk = async (ui) => { const t = ui.doc.querySelector('#atype'); if (t) { t.value = 'restore'; t.dispatchEvent(new ui.w.Event('input', { bubbles: true })); } ui.tick(450); ui.click('#aok'); await ui.settle(); };
+  const viaButton = (act, extra = {}) => async (ui) => { const b = ui.doc.createElement('button'); b.dataset.act = act; Object.assign(b.dataset, extra); ui.doc.body.appendChild(b); b.click(); await ui.settle(); await typeAndOk(ui); };
+  for (const [how, go, ok, route] of [
+    ['Discard', async (ui) => { ui.click('#btnDiscard'); await ui.settle(); await typeAndOk(ui); }, { '/api/save/discard': { ok: true } }, '/api/save/discard'],
+    ['Reload', viaButton('reload'), { '/api/save/rebase': { ok: true } }, '/api/save/rebase'],
+    ['Restore', viaButton('restore', { n: 'game-1.db' }), { '/api/save/restore': { ok: true } }, '/api/save/restore'],
   ]) {
-    const ui = await open({}, { sim: true, post: { '/api/save/discard': { ok: true }, '/api/save/rebase': { ok: true } } });
+    let ui = await open({}, { sim: true, post: ok });
     await maxGunnery(ui);
     await go(ui);
-    await ui.settle();
+    assert.ok(ui.posted.some((p) => p.path === route), how + ' sent its request');
     assert.equal(q(ui, '[data-act="skUndo"]'), null, how + ' drops the offer');
+    ui.dom.window.close();
+    // a refused request changed nothing, so the offer is still true
+    ui = await open({}, { sim: true, post: { [route]: { __fail: 'refused', __status: 409 } } });
+    await maxGunnery(ui);
+    await go(ui);
+    assert.ok(q(ui, '[data-act="skUndo"]'), how + ' refused: the offer stays');
   }
+});
+
+test('Undo reads the skills again before it writes: a working copy newer than the page means no old ranks are posted', async () => {
+  const ui = await open({}, { sim: true });
+  await maxGunnery(ui);
+  // another window or a refresh in the background changed the skills; this page has not drawn since
+  const modules = (await (await ui.w.fetch('/api/player/skills')).json()).modules;
+  modules.find((m) => m.id === 'Skills.Perk.BodyShots').rank = 1;
+  click(ui, q(ui, '[data-act="skUndo"]')); await ui.settle();
+  assert.equal(modulePosts(ui).length, 0, 'the stale ranks are not written');
+  assert.ok(q(ui, '#toast').textContent.includes('Undo is no longer offered') && q(ui, '#toast').textContent.includes('Nothing was changed'), q(ui, '#toast').textContent);
+  assert.equal(q(ui, '[data-act="skUndo"]'), null, 'and the offer is gone from the page');
 });
