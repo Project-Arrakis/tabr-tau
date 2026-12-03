@@ -99,9 +99,9 @@ func TestMapPicturesMatchTheArtManifestAndTheNotice(t *testing.T) {
 			t.Errorf("docs/art-notice.md does not name %s", file)
 		}
 	}
-	// every map of the Saved map has a picture now (the two hubs came with #758's pictures): the manifest lists no map without one
-	if len(without) > 0 {
-		t.Errorf("withoutPicture is %v: every map has a picture; a map added without one is listed there and drawn as an outline", without)
+	// every map of the Saved map has a picture except the one the manifest says has none (#1489, drawn on a plain grid); the tie to the map configurations is in internal/ops/livemap_hub_test.go
+	if strings.Join(without, ",") != "PolarCap_1" {
+		t.Errorf("withoutPicture is %v: only PolarCap_1 is drawn without a picture; a map added without one is listed there and drawn on a plain grid", without)
 	}
 	// the notice says where the two hub pictures come from, plainly: the companion app's tiles, not Funcom's render, shipped on the owner's decision, not affiliated, removable on request
 	for _, must := range []string{"map tiles of the gaming.tools companion app", "not** from the same source", "shipped on the decision of the project owner", "not affiliated with gaming.tools", "open an issue on this repository and they will be taken out"} {

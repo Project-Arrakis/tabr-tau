@@ -295,6 +295,14 @@
     lmDraw();
   }
 
+  // The squares of the plain grid of a map with no picture: the first of these sizes (a world unit is a centimetre) that gives at most 16 squares across the map; 0 when the frame is not usable.
+  function lmGridStep(cfg) {
+    const span = cfg.maxX - cfg.minX;
+    if (!(span > 0)) return 0;
+    return [100000, 250000, 500000, 1000000, 2500000, 5000000].find((s) => span / s <= 16) || 5000000;
+  }
+  function lmGridText(cfg) { const g = lmGridStep(cfg); return g ? ` (squares of ${g >= 100000 ? g / 100000 + ' km' : g / 100 + ' m'})` : ''; }
+
   function lmDraw() {
     const c = lmCanvas();
     if (!c || !lm.data) return;
@@ -307,7 +315,17 @@
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.setTransform(lm.dpr * lm.scale, 0, 0, lm.dpr * lm.scale, lm.dpr * lm.ox, lm.dpr * lm.oy);
     if (lm.img && lm.img.complete && lm.img.naturalWidth) ctx.drawImage(lm.img, 0, 0, cfg.width, cfg.height);
-    else { ctx.fillStyle = '#14181d'; ctx.fillRect(0, 0, cfg.width, cfg.height); ctx.strokeStyle = '#3a414a'; ctx.lineWidth = 2 / lm.scale; ctx.strokeRect(0, 0, cfg.width, cfg.height); }
+    else {
+      ctx.fillStyle = '#14181d'; ctx.fillRect(0, 0, cfg.width, cfg.height); // a map with no picture: a plain ground with a grid, so a marker can be read against something (#1489)
+      const g = lmGridStep(cfg);
+      if (g) {
+        ctx.strokeStyle = '#242a31'; ctx.lineWidth = 1 / lm.scale; ctx.beginPath();
+        for (let x = Math.ceil(cfg.minX / g) * g; x <= cfg.maxX; x += g) { const px = (x - cfg.minX) / (cfg.maxX - cfg.minX) * cfg.width; ctx.moveTo(px, 0); ctx.lineTo(px, cfg.height); }
+        for (let y = Math.ceil(cfg.minY / g) * g; y <= cfg.maxY; y += g) { const py = (y - cfg.minY) / (cfg.maxY - cfg.minY) * cfg.height; ctx.moveTo(0, py); ctx.lineTo(cfg.width, py); }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#3a414a'; ctx.lineWidth = 2 / lm.scale; ctx.strokeRect(0, 0, cfg.width, cfg.height);
+    }
     const r = Math.max(2.5, 4 / lm.scale * 1.0);
     // Your own things are drawn last so the thousands of markers never cover them.
     const MINE = { bases: 1, storage: 2, vehicles: 3, character: 4 }; // draw order among your own things; the big base ring is the bottom layer, its storage sits on it
@@ -429,7 +447,11 @@
   }
 
   async function liveMapView() {
-    const d = await api('/api/livemap?map=' + encodeURIComponent(lm.map));
+    // Opened afresh (the tab was not showing, and the Landsraad board is not the way in): it opens on the map the character is on when the list has it, else on the last choice (#1489). A redraw
+    // of the open tab (the person chose a map, a layer, a refresh) keeps the map shown.
+    const follow = !document.querySelector('#lmcard') && !(lm.focus && lm.focus.fresh);
+    const d = await api('/api/livemap?map=' + encodeURIComponent(lm.map) + (follow ? '&follow=1' : ''));
+    if (d.config && d.config.key && d.config.key !== lm.map) { lm.map = d.config.key; lm.view = null; }
     lm.data = d;
     const fromBoard = !!(lm.focus && lm.focus.fresh), boardHouse = lm.focus ? lm.focus.label : '';
     if (lm.focus && lm.focus.fresh) { lm.focus.fresh = false; lm.view = { z: 4, cx: lm.focus.fx * d.config.width, cy: lm.focus.fy * d.config.height }; } // opened from the Landsraad board: centred on the house
@@ -442,11 +464,12 @@
     const groups = LM_GROUPS.filter((g) => counts[g.id]);
     setHTML($('#main'), html`
       <div class="card d-panel" id="lmcard"><h3>Saved map</h3>
-        <div class="row">${(d.maps || []).map((m) => html`<button class="b ${m.key == d.config.key ? '' : 'sec'} d-btn ${m.key == d.config.key ? 'primary' : ''}" data-lmmap="${m.key}">${m.label}</button>`)}
+        <div class="row"><label>Map <select id="lmmapsel" data-lmsel="1">${(d.maps || []).map((m) => html`<option value="${m.key}" ${m.key == d.config.key ? 'selected' : ''}>${m.label}</option>`)}</select></label>
           ${tip('lmundtip', 'Markers you have not discovered yet are shown faded.', html`<button class="b sec d-btn" data-lmund="1" aria-describedby="lmundtip">${lm.showUndiscovered ? 'Hide' : 'Show'} undiscovered markers</button>`)}
           <button class="b sec d-btn" data-lmz="in" aria-label="Zoom in">+</button><button class="b sec d-btn" data-lmz="out" aria-label="Zoom out">&minus;</button><button class="b sec d-btn" data-lmz="fit">Fit</button></div>
         <p class="mut">The save as of its last write, not the running game.</p>
-        ${d.config.image ? '' : html`<p class="mut" id="lmnopic">The editor has no picture of ${d.config.label} yet, so its markers are drawn on the outline of the map.</p>`}
+        ${d.here && !d.here.listed ? html`<p class="info" id="lmhere">The character is on ${d.here.label}, which the Saved map has no map of. This shows ${d.config.label}.</p>` : ''}
+        ${d.config.image ? '' : html`<p class="mut" id="lmnopic">The editor has no picture of ${d.config.label} yet, so its markers are drawn on a plain grid${lmGridText(d.config)}.</p>`}
         ${d.storedVehicles ? html`<p class="mut">${d.storedVehicles} of your ${d.storedVehicles == 1 ? 'vehicles is' : 'vehicles are'} stored (in the vehicle backup or waiting for recovery) and not shown.</p>` : ''}
         ${boardHouse && lm.focus.key === lm.map ? html`<p class="lm-house" id="lmhouse" title="The yellow ring on the map marks its place."><b>Showing House ${boardHouse}</b> on ${d.config.label}. ${Number.isInteger(lm.focus.id) ? html`<button class="b sec d-btn" data-lmback="${lm.focus.id}">Back to House ${boardHouse}</button> ` : ''}<button class="b sec d-btn" data-lmclear="1">Stop showing it</button></p>` : ''}
         <div class="lm-wrap"><canvas id="lmc" class="lm" tabindex="0" role="img" aria-label="${'Saved map of ' + d.config.label + (boardHouse && lm.focus.key === lm.map ? ', centred on House ' + boardHouse : '') + '. Press plus and minus to zoom, 0 to show the whole map, the arrow keys to move.'}"></canvas></div>
@@ -464,9 +487,12 @@
     }
   }
 
+  document.addEventListener('change', (e) => { // the map chooser: a drop-down, so the keyboard picks a map the usual way (display only: no request but the read of that map)
+    const m = e.target && e.target.closest ? e.target.closest('[data-lmsel]') : null;
+    if (m) { lm.map = m.value; lm.view = null; lm.focus = null; render(); }
+  });
+
   document.addEventListener('click', (e) => {
-    const m = e.target.closest('[data-lmmap]');
-    if (m) { lm.map = m.dataset.lmmap; lm.view = null; lm.focus = null; render(); return; }
     const z = e.target.closest('[data-lmz]');
     if (z) { if (z.dataset.lmz === 'in') lmZoom(1.2); else if (z.dataset.lmz === 'out') lmZoom(1 / 1.2); else lmReset(); return; }
     const g = e.target.closest('[data-lmg]');

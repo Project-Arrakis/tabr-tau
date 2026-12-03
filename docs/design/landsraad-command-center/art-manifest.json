@@ -2005,7 +2005,7 @@
     ]
   },
   "mapArt": {
-    "note": "The map pictures of the Saved map (internal/web/static/maps/, served from this program's own address, listed in docs/art-notice.md). Every picture there is listed here with its size and hash, and the tests compare this list with the embedded files byte for byte (internal/web/livemap_maps_test.go). A map that has no picture (Image empty in internal/ops/livemap.go) is listed under withoutPicture: the Saved map draws its frame as a plain outline; every map has one now, so the list is empty. The two console pictures are Dune: Awakening game artwork; the two hub pictures are map tiles of the gaming.tools companion app (docs/art-notice.md says which is which). A picture is added only with its source, size and hash here and its terms in the notice.",
+    "note": "The map pictures of the Saved map (internal/web/static/maps/, served from this program's own address, listed in docs/art-notice.md). Every picture there is listed here with its size and hash, and the tests compare this list with the embedded files byte for byte (internal/web/livemap_maps_test.go). A map that has no picture (Image empty in internal/ops/livemap.go) is listed under withoutPicture: the Saved map draws its frame as a plain outline; the one without a picture is the map of the far north (PolarCap_1), drawn on a plain grid (#1489). The two console pictures are Dune: Awakening game artwork; the two hub pictures are map tiles of the gaming.tools companion app (docs/art-notice.md says which is which). A picture is added only with its source, size and hash here and its terms in the notice.",
     "runtimeRoot": "internal/web/static/maps/",
     "files": [
       {
@@ -2049,7 +2049,7 @@
         "source": "the map tiles of the gaming.tools companion app (not Funcom's own render and not the Dune Docker console), assembled by the project owner from the 4096 x 4096 tile pack (zoom 4), then scaled down 2 times to this file; shipped on the project owner's decision, unofficial and not affiliated with gaming.tools or Funcom (docs/art-notice.md); shown in the map space of 4096 x 4096 of the frame x -24900 to 34800, y -22360 to 37340, not turned (the frame was fitted by eye on the lit rooms)"
       }
     ],
-    "withoutPicture": []
+    "withoutPicture": ["PolarCap_1"]
   },
   "markerIcons": {
     "note": "Marker pictures added for the Saved map after the console icons (#1307); the console icons already in internal/web/static/maps/icons/ are described in docs/art-notice.md only. Every picture here is Dune: Awakening game artwork (a glyph of the game's own interface) that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/livemap_icons_test.go).",
