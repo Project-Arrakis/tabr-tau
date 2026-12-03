@@ -59,6 +59,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--c-switch)}
 button.tag.aug-tag{font-family:inherit;line-height:inherit;color:inherit;cursor:pointer}button.tag.aug-tag:hover{border-color:var(--c-sky)}
 /* #1469: the labels of the Config Reset buttons stay on one line; the row they sit in wraps instead (the buttons never shrink below their label, and are never wider than the row) */
 button[data-act="cfgReset"],button[data-act="cfgResetAll"],td button[aria-describedby^="cfgdef"],td button[aria-describedby^="cfgat"]{white-space:nowrap;flex:none;max-width:100%}
+/* #1479: the five buttons of a kit row in the Care package list (Apply, Edit, Duplicate, Export, Delete) stay on one line: the cell they sit in is as wide as the row of buttons, and a narrow screen scrolls the list sideways (its .scroll box) instead of leaving Delete alone on a second line */
+td:has(> button[data-act="kitApply"]){white-space:nowrap}
 .hide{display:none}
 details summary{cursor:pointer;color:var(--acc2)}
 /* banners: a tinted band with a coloured edge; the colours are the module's status tokens, the words are always there as well (colour is never the only sign) */

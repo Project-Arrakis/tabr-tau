@@ -54,7 +54,7 @@ test('#1468: Augments on a row opens the card, scrolls it into view (smooth) and
 
 test('#1468: an augment of the row does the same, and with reduced motion the move is at once', async () => {
   const { ui, log } = await inventory({ reduced: true });
-  const tag = ui.doc.querySelector('button.aug-tag[data-act="augEdit"][data-id="7"]');
+  const tag = ui.doc.querySelector('button.aug-tag[data-act="augTag"][data-id="7"]');
   assert.ok(tag, 'the augment of an item that takes augments is a button');
   assert.equal(tag.textContent.trim().length > 0, true);
   assert.match(tag.getAttribute('aria-label'), /^Edit the augments of /);
