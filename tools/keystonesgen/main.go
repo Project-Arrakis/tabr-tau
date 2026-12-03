@@ -1,10 +1,10 @@
 // keystonesgen writes internal/catalog/keystones.json, the specialization keystones of each of the game's five specializations (their ids, the level the game's track
-// lists them at and their names), from PakRead dumps of the game's own assets.
+// lists them at and their names), from offline dumps of the game's own assets.
 //
-//	pakread dumpassets <the five DA_*Track assets of Dune/Systems/Specialization, the assets of Dune/Systems/Specialization/Keystones and Dune/Systems/Specialization/GUI>
+//	<extraction tool> dump <the five DA_*Track assets of Dune/Systems/Specialization, the assets of Dune/Systems/Specialization/Keystones and Dune/Systems/Specialization/GUI>
 //	go run ./tools/keystonesgen -dumps <that folder> -out internal/catalog/keystones.json
 //
-// The folder holds the JSON files `pakread dumpassets` writes, one per package (named Dune__Systems__Specialization__DA_CombatTrack.json and so on). The same dumps give the same
+// The folder holds the JSON files the extraction step writes, one per package (named Dune__Systems__Specialization__DA_CombatTrack.json and so on). The same dumps give the same
 // file, byte for byte.
 package main
 
@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	dumps := flag.String("dumps", "", "the folder of PakRead dumpassets output of the specialization assets")
+	dumps := flag.String("dumps", "", "the folder of extraction-tool output of the specialization assets")
 	out := flag.String("out", "internal/catalog/keystones.json", "where to write the file")
 	flag.Parse()
 	if *dumps == "" {

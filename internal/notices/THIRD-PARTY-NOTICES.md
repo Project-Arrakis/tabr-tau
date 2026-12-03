@@ -446,7 +446,7 @@ that commit's file are not taken.
 The rules that use `equipment-slots.json` (an exact id match, one slot on a shield and a power pack, two on a PSU, and the keystones that open them) follow
 `console/api/src/duneDb.js` and `console/web/src/lib/augmentEligibility.ts` of that commit.
 
-`internal/augments/augment-fit-client.json` is not from the console: it is made by `tools/augmentfitgen` from PakRead dumps of the game's own tables and data
+`internal/augments/augment-fit-client.json` is not from the console: it is made by `tools/augmentfitgen` from offline dumps of the game's own tables and data
 assets (the `ApplicableItems` tag query of each augment, its name and its stat roll count; game build 26983797, #1360), read from the installed game
 read-only, and is merged over the console's file, which stays as it is. The game's names and data belong to their owners; this project is unofficial and not
 affiliated with or endorsed by Funcom.
@@ -456,7 +456,7 @@ affiliated with or endorsed by Funcom.
 `internal/journey/journey-tags.json` is a copy of `runtime/data/journey-tags.json` of
 https://github.com/Red-Blink/dune-awakening-selfhost-docker (git blob 62bd7f08), MIT-licensed under the licence reproduced in the item
 catalog section above, with entries added and none changed: the journeys and contracts of game 1.6.0.0 (two story journeys, the new nodes of two
-others, the tags of Landsraad journey nodes and 25 contracts) were added by `tools/journeytagsgen` from PakRead dumps of the game's own assets (#1361);
+others, the tags of Landsraad journey nodes and 25 contracts) were added by `tools/journeytagsgen` from offline dumps of the game's own assets (#1361);
 `internal/journey/journey_1_6_0_test.go` takes those additions out again and compares the rest with the copy. It gives readable names for Journey story nodes and contracts, the order of sibling nodes, and the gameplay tags
 that nodes and contracts set. The game's names belong to their owners; this project is unofficial and not affiliated with or endorsed by
 Funcom. The naming, parent and ordering rules in `internal/journey` follow the console's `console/api/src/duneDb/presentation.js`.
@@ -515,7 +515,7 @@ Three files under `internal/catalog/` hold data that comes from the game's own i
 
 A sixth file holds the specialization keystones of the game's own tracks (game 1.6.0.0, Steam build 26983797):
 
-- `internal/catalog/keystones.json` (added for #1379): for each of the five specializations, the 47 keystones the game's track asset lists (`DA_<Line>Track`, `m_Keystones`: 235 in all): the keystone's id (`m_UniqueIdentifier`, the name the save's keystone list uses), the level the track lists it at (`m_Level`) and the name the game shows for it (the English `m_Name` of the keystone's GUI data asset, read through the keystone asset's `m_GUIData`). The names are the game's own short text (235 entries, 73 distinct names); no description, artwork or other text is copied. It was read from the installed client with PakRead, read-only. It is shown read-only on the Specializations view, which lists the keystones of the selected specialization, earned or not; which keystones a save holds is the save's own list, not this file. `tools/keystonesgen` makes it.
+- `internal/catalog/keystones.json` (added for #1379): for each of the five specializations, the 47 keystones the game's track asset lists (`DA_<Line>Track`, `m_Keystones`: 235 in all): the keystone's id (`m_UniqueIdentifier`, the name the save's keystone list uses), the level the track lists it at (`m_Level`) and the name the game shows for it (the English `m_Name` of the keystone's GUI data asset, read through the keystone asset's `m_GUIData`). The names are the game's own short text (235 entries, 73 distinct names); no description, artwork or other text is copied. It was read from the installed client with an offline extraction tool, read-only. It is shown read-only on the Specializations view, which lists the keystones of the selected specialization, earned or not; which keystones a save holds is the save's own list, not this file. `tools/keystonesgen` makes it.
 
 A fifth file holds cold stats of gear from the game's own tables (game 1.6.0.0, Steam build 26983797):
 
@@ -559,7 +559,7 @@ can return what the game's own tables say a base cost. If you hold the rights an
 
 - `internal/ops/research_polar.go` (added in #1342, 2026-12-01, game build 26983797): for 64 research keys of game 1.6.0.0 (the entries of the game's Polar research tab and the member recipes of its groups), the category
   and product group of the entry and whether it is on the Research screen's Polar tab. It is read from the game's content files (`Content/Dune/Systems/TechKnowledge/Data/TechTreeNodes`), read-only,
-  with the trainer's `pakread dumpassets`. It holds research keys (recipe, group and building identifiers, which the save itself stores) and category names: no text, images or code of the game.
+  with an offline extraction tool. It holds research keys (recipe, group and building identifiers, which the save itself stores) and category names: no text, images or code of the game.
   It is compiled into the executable and used for one thing: to list those entries in the Research tab of the editor under the category the game gives them.
 
 This project is unofficial and not affiliated with or endorsed by Funcom; the game, its files and its names belong to their owners. If you hold the rights and want the table changed or

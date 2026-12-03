@@ -1,7 +1,7 @@
-// augmentfitgen makes internal/augments/augment-fit-client.json from PakRead dumps of the game's own tables and data assets (#1360).
+// augmentfitgen makes internal/augments/augment-fit-client.json from offline dumps of the game's own tables and data assets (#1360).
 //
-//	pakread dumpassets 'DT_BaseItems_Augments|DT_ItemTable_Augments'      (the tables, one folder)
-//	pakread dumpassets 'DA_AUGMENT_'                                       (the augment data assets, one folder)
+//	<extraction tool> dump 'DT_BaseItems_Augments|DT_ItemTable_Augments'      (the tables, one folder)
+//	<extraction tool> dump 'DA_AUGMENT_'                                       (the augment data assets, one folder)
 //	go run ./tools/augmentfitgen -tables <tables folder> -assets <assets folder> -build "Steam build 26983797, game 1.6.0.0" \
 //	    -compare internal/augments/augment-compatibility.json
 //

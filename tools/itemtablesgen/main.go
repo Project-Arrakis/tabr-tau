@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	items := flag.String("items", "", "the folder with the DT_BaseItems_* dumps (pakread dumpassets 'DT_BaseItems|CDT_BaseItems')")
+	items := flag.String("items", "", "the folder with the DT_BaseItems_* dumps (offline dumps of 'DT_BaseItems|CDT_BaseItems')")
 	cust := flag.String("customizations", "", "the DT_ItemTableCustomizations dump")
 	out := flag.String("out", "internal/catalog", "the folder to write stacks.json, volumes.json and customization_unlocks.json into")
 	flag.Parse()

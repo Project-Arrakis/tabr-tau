@@ -30,7 +30,7 @@ func canonicalSum(t *testing.T, b []byte) string {
 // changes the hash. A change that is meant is made with tools/augmentfitgen and the hash is updated with it.
 const (
 	consoleSum = "0674690cfc1c9757ac7f5f37d27ea95afeea3030bb263b147095da45ab887194"
-	clientSum  = "e51630af2f420b5b0c23a085e1519840cdcb883cb3d3889f47cd4c2291bf9834"
+	clientSum  = "ff53e85d1f48e8cc5727bdee4df3a9eab9dda6147028c0b1113c75e1671682e7"
 )
 
 func TestTheTwoDataFilesAreThePinnedOnes(t *testing.T) {

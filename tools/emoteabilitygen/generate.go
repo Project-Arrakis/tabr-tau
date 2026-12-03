@@ -18,7 +18,7 @@ import (
 // whose package is not in the list is written: giving the item works, but using it plays nothing. A row with no reference, or one that is not under /Game/, is counted as
 // unresolved and is neither written nor counted as having an ability: nothing is marked that is not proven.
 //
-// The inputs are the JSON dump `pakread dumpassets` writes (a one-element array whose first object has "Rows") and the list `pakread list` writes.
+// The inputs are the JSON dump the extraction step writes (a one-element array whose first object has "Rows") and the list of the client's package paths it writes.
 
 // Result is what Generate returns: the file's bytes and the counts the summary names.
 type Result struct {
@@ -108,7 +108,7 @@ func Generate(tableDump, pathList string) (*Result, error) {
 	}
 	// A list that holds none of the abilities (the wrong file, or a list cut short) would mark every emote: refused.
 	if res.WithAbility == 0 {
-		return nil, fmt.Errorf("%s holds none of the %d abilities the table names (is it the output of `pakread list GA_`?)", pathList, res.Rows)
+		return nil, fmt.Errorf("%s holds none of the %d abilities the table names (is it the client's list of ability packages?)", pathList, res.Rows)
 	}
 	sort.Strings(res.Gone)
 	// The ids are sorted above, so the bytes do not depend on the order the dump listed the rows in.

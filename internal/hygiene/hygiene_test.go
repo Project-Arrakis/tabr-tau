@@ -857,3 +857,33 @@ func TestThePublicTextPageNamesEveryWorkflowAndCheck(t *testing.T) {
 		}
 	}
 }
+
+// The name of the offline extraction tool is private (#1439). The built-in list must refuse it in every way it is written; the name is
+// assembled from parts so that this file does not spell it either.
+func TestBuiltInListRefusesTheExtractionToolName(t *testing.T) {
+	name := reverse("daerkap")
+	c := mustNew(t, "", "")
+	for _, s := range []string{
+		name,
+		"read with " + strings.ToUpper(name[:1]) + name[1:3] + strings.ToUpper(name[3:4]) + name[4:] + " from the installed client",
+		"`" + name + " dumpassets`",
+		"the dumps of " + strings.ToUpper(name),
+		name[:3] + " " + name[3:],
+	} {
+		if len(c.Check(s)) == 0 {
+			t.Errorf("Check(%q) found nothing", s)
+		}
+	}
+	if len(c.Check("an offline extraction tool")) != 0 {
+		t.Error("the generic wording must not be a hit")
+	}
+}
+
+// reverse spells a word backwards, so a test can hold a reserved word without the file spelling it (a split literal is still found by the scan).
+func reverse(s string) string {
+	r := []rune(s)
+	for i, j := 0, len(r)-1; i < j; i, j = i+1, j-1 {
+		r[i], r[j] = r[j], r[i]
+	}
+	return string(r)
+}

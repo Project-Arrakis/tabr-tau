@@ -200,7 +200,7 @@ func Generate(o Options) (*Result, error) {
 	}
 	res := &Result{}
 	out := fileOut{
-		Source:    "The game's own data: DT_BaseItems_Augments, DT_ItemTable_Augments, the DA_AUGMENT_* data assets (ApplicableItems), read with PakRead from the installed client; made by tools/augmentfitgen (#1360)",
+		Source:    "The game's own data: DT_BaseItems_Augments, DT_ItemTable_Augments, the DA_AUGMENT_* data assets (ApplicableItems), read with an offline extraction tool from the installed client; made by tools/augmentfitgen (#1360)",
 		Build:     o.Build,
 		MatchRule: "An augment is compatible when any item tag equals an augment tag or sits below it.",
 		Augments:  map[string]augmentOut{},

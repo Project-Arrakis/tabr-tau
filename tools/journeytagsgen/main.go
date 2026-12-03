@@ -1,6 +1,6 @@
-// journeytagsgen adds the journeys and contracts of a game update to internal/journey/journey-tags.json from PakRead dumps of the game's own assets.
+// journeytagsgen adds the journeys and contracts of a game update to internal/journey/journey-tags.json from offline dumps of the game's own assets.
 //
-//	pakread dumpassets '<the DA_SQ_, DA_MQ_, DA_FQ_, DA_DLC_, DA_LDR_ and DA_CT_ assets>'      (the client's assets, one JSON file per package)
+//	<extraction tool> dump '<the DA_SQ_, DA_MQ_, DA_FQ_, DA_DLC_, DA_LDR_ and DA_CT_ assets>'      (the client's assets, one JSON file per package)
 //	go run ./tools/journeytagsgen -dumps <that folder> -cards DA_SQ_PolarCap,DA_SQ_WaterWars,DA_FQ_ClimbTheRanks -contract-prefix DA_CT_PolarCap_
 //
 // It only adds. A name, child list or tag set the catalog already has is kept as it is (a difference is reported), a story journey gets names, the
@@ -18,7 +18,7 @@ import (
 )
 
 func main() {
-	dumps := flag.String("dumps", "", "the folder of PakRead dumpassets output of the client's DA_* assets")
+	dumps := flag.String("dumps", "", "the folder of extraction-tool output of the client's DA_* assets")
 	in := flag.String("in", "internal/journey/journey-tags.json", "the catalog to read")
 	out := flag.String("out", "", "where to write the new catalog (default: the -in file)")
 	cards := flag.String("cards", "", "comma-separated journey cards to add or extend")

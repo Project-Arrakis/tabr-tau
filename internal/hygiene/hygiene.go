@@ -51,6 +51,7 @@ var reservedDigests = []string{
 	"bb5865066104da838c54688c4450dd4069e65b065048f59e5a31fab81e228180",
 	"463bbf36edbb88cc27a7138ee858b33da2874e02f1038581a1ce7698d069eb4f",
 	"603804cfd7a43745f9dc3053241ba70591aa5784d455fad1c40233dcb191e8e2",
+	"a75ab6b7d417a0e0048a2f82922755bfd4e55245dd9a3dda52dbc8416db4f20e",
 }
 
 // maxWords is the most words in a row that one digest may stand for.
