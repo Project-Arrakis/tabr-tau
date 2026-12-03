@@ -121,6 +121,8 @@ button.ib-v[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 -2px
 /* The row under the browser: each label stays with its box when the row wraps. */
 .ib-give{gap:8px 14px}.ib-give .ib-u{white-space:nowrap}
 .ib-give .ib-u-sel{flex:1 1 22rem;min-width:0}.ib-give .pick-wide{flex:1 1 auto;min-width:0;max-width:100%}
+.ib-give .d-btn{white-space:nowrap}
+.vpane .ib-grid,.kiteditor .ib-grid{height:clamp(11rem,32vh,16rem)} /* the picker in a narrow pane or the kit editor is shorter than the one of Give item (issue 1390) */
 /* The queue: a table on a wide page; on a phone each line is a small block (the name and Remove first, then the quantity, grade and augments), so nothing is pushed off the screen and the page scrolls, not the table. */
 .ib-queue{max-height:none;margin:4px 0 8px}.ib-queue td{vertical-align:middle}.ib-qi{display:flex;gap:10px;align-items:center}.ib-queue .ib-pic,.ib-queue .ib-pic img{width:36px;height:36px}
 .ib-queue td.ib-qx{width:1%;white-space:nowrap}.ib-queue td.ib-qx button{min-width:36px}
@@ -891,6 +893,7 @@ button.d-btn .x-btnfx.all{color:var(--c-ok)}
   .vpane .scroll th{letter-spacing:.02em}
   .vpane .scroll .d-btn{white-space:nowrap;padding:0 6px}
   .vpane input[type=number]{width:70px;padding:6px}
+  .vpane .scroll .ib-more{padding:0 12px} /* Show more is a button inside a scrolling box too; it keeps its own padding (issue 1390) */
 }
 
 /* ==== Command Center board view: width, layout and the floor for the text of the tab (display only) ====
