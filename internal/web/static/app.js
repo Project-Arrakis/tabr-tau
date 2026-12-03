@@ -839,12 +839,13 @@ const autoRefreshOn = () => { try { return localStorage.autoRefresh !== '0'; } c
 async function autoRefresh(o) {
   if (autoBusy || !autoRefreshOn() || !o.changedOnDisk || o.pending.length || o.dirty || askState || Date.now() - autoAt < 15000) return; // at most every 15 seconds
   const a = document.activeElement;
-  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'autorefresh') return;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'autorefresh' && a.id !== 'skCharge') return; // the Pay switch holds the focus after an Undo and has nothing typed in it
   autoBusy = true;
   autoAt = Date.now();
   try {
     const r = await api('/api/save/discard', { ifClean: true });
     if (r && r.kept) return; // an edit was made while the status was being read: nothing is thrown away
+    skUndoDrop(); // the page is about to be read again from the file
     await render(true, true); // the page's own redraw: the focus goes back, the page is not moved (#696)
   } catch (e) { /* the next poll shows the banner and tries again */ } finally { autoBusy = false; }
 }
@@ -1032,7 +1033,7 @@ async function resetArea({ count, title, body, list = [], typed, ok, path, extra
 // ---------- the queue: an edit is written to the game's file as it is made; while the file cannot be written (the game is in a single-player session) edits wait here
 // the "N queued" chip opens the list of queued changes in the banner (#597); it is hidden when nothing is queued
 $('#pending').onclick = () => { KEEP.qlist = true; const d = $('#gamewarn .bn-list'); if (!d) return; d.open = true; d.scrollIntoView({ block: 'nearest' }); d.querySelector('summary').focus(); };
-$('#btnDiscard').onclick = async () => { if (await ask({ title: 'Discard the queued changes?', body: `${lastPending.length === 1 ? 'This change is' : lastPending.length > 1 ? `These ${lastPending.length} changes are` : 'The queued changes are'} waiting to be written to the save, which cannot be written while a world is loaded, and would be dropped. The game file is not touched.`, list: lastPending, ok: 'Discard', danger: true })) act(() => api('/api/save/discard', {}), 'Discarded', true, true); };
+$('#btnDiscard').onclick = async () => { if (await ask({ title: 'Discard the queued changes?', body: `${lastPending.length === 1 ? 'This change is' : lastPending.length > 1 ? `These ${lastPending.length} changes are` : 'The queued changes are'} waiting to be written to the save, which cannot be written while a world is loaded, and would be dropped. The game file is not touched.`, list: lastPending, ok: 'Discard', danger: true })) { act(async () => { const r = await api('/api/save/discard', {}); skUndoDrop(); return r; }, 'Discarded', true, true); } };
 
 // ---------- clear a container (#338)
 // One row under a container's item list: a box for the currency, and a button that asks twice (the two-press rule of data-confirm, then a typed count). The count
@@ -1334,11 +1335,10 @@ async function playerSection(s) {
     h.push(html`<div class="card d-panel"><h3 class="d-head">Player tags</h3>${tg.length ? tg.map((t) => html`<span class="tag">${t.tag} <a href="#" data-act="tagDel" data-tag="${t.tag}" aria-label="Remove tag ${t.tag}" title="Remove tag ${t.tag}">×</a></span>`) : html`<span class="mut">none</span>`}<div class="row"><input id="tag" aria-label="Tag name" placeholder="Tag.Name" size="40"><button class="b d-btn primary" data-act="tagAdd">Add tag</button></div></div>`);
   } else if (s == 'skills') {
     SK = await api('/api/player/skills');
-    h.push(html`<div class="card d-panel"><h3 class="d-head">Skill point controls</h3>
-      <div class="row"><span>Earned in total <b>${SK.total}</b></span><span>Spent in skills <b>${SK.spent}</b></span><span>Unspent <b>${SK.unspent}</b></span></div>
-      <div class="row">Unspent points<input id="skPts" aria-label="Unspent skill points" type="number" min="0" max="100000" value="${SK.unspent}" class="w90"><button class="b d-btn primary" data-act="skPoints">Set unspent points</button></div>
-      ${about('skills.points', 'Skill point controls', html`<p class="mut">The save does not keep spent plus unspent equal to the total (some skills are granted free), so these three numbers are shown as stored and not worked out from each other.</p>`)}</div>
-    <div class="card d-panel"><h3 class="d-head">Skill browser</h3><div id="skhead"></div><div id="skout"></div></div>`);
+    skUndoCheck();
+    h.push(html`<div id="skbal" class="sk-balwrap"></div>
+    <div class="card d-panel" id="skpts"></div>
+    <div class="card d-panel" id="skcard"><div id="skhead"></div><div id="skpanel" role="tabpanel"><div id="skschool"></div><div id="skfilter"></div><div id="skout"></div></div></div>`);
   } else if (s == 'research') {
     const rsAns = await api('/api/player/research');
     RS = rsAns.rows;
@@ -1425,30 +1425,253 @@ function journeyList() {
     { k: 'status', label: 'Status', f: stat }, { k: 'tags', label: 'Tags', f: (r) => (r.tags ? r.tags : '') }], rows.slice(0, JMAX), { actions: act, empty: q ? 'No node matches the filter.' : 'This list is empty.' }));
 }
 
-// The Skill Browser, as the console's: a school at a time, each skill with a rank bar and a rank control. A change is one edit in the
-// the queue. By default it sets the skill only, as Dune Docker's control does; "Pay for it" also takes the points from, or gives them
-// back to, the unspent points.
-let SK = null, skSchool = 'Trooper', skCharge = false;
+// ---------- The Skills tab (#1418)
+// The character's skills grouped by school and tree, each skill with its picture, type, and a rank control (a radio group of pips: 0 clears, then one pip per rank). Every change goes through the editor's own skill requests (the rank of one
+// skill, Max and Reset of a tree, of a school or of all, the points and the starter skills), never a route of its own; a change is one edit in the queue. By default a change sets the skills only, as Dune Docker's control does;
+// "Pay for changes" also takes the points from the unspent points when ranks go up (Max too: it is refused, with nothing changed, when the points are short) and gives them back when ranks go down (Reset too).
+// What each tree holds comes from the server (skills/trees.go: the tree and place of each skill); the pictures come from /skill-pictures/map.json, a fixed table asked for once, and no file name is ever made from a skill id or a name.
+// Undo of a tree, school or all Max or Reset puts the ranks that were changed back, in one edit (the batch form of the rank request).
+let SK = null, skSchool = 'Trooper', skCharge = false, skQ = '', skMode = 'all', skFold = {}, skMore = false, skUndo = null, skUndoFocus = false;
 const SKOTHER = ['Hidden', 'Other'];
+// The Undo offer belongs to the state its action produced: it is dropped when the character's skills are read again and no longer hold the ranks the action set (the queue was discarded, the file was reloaded or restored,
+// the game saved something else), and by every action that replaces the state. Undo would otherwise write old ranks over what is there now.
+function skUndoDrop() { skUndo = null; skUndoFocus = false; }
+function skUndoCheck() {
+  if (!skUndo) return;
+  const now = {}; (SK && SK.modules || []).forEach((m) => { now[m.id] = m.rank; });
+  if (Object.keys(skUndo.after).some((id) => now[id] !== skUndo.after[id])) skUndoDrop();
+}
+const skPhone = () => !!(window.matchMedia && window.matchMedia('(max-width:760px)').matches);
+const skPts = (n) => nn(n, 'pt', 'pts');
+const SKFILE = /^(sk-\d{3}|school-[a-z]+-(?:nav|art))$/;
+let SKPICS = null, skPicsAsked = false;
+function skPicsLoad() {
+  if (skPicsAsked) return;
+  skPicsAsked = true;
+  fetch('/skill-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
+    const obj = (o) => (o && typeof o == 'object' && !Array.isArray(o) ? o : {});
+    SKPICS = { icons: m && Array.isArray(m.icons) ? m.icons.map((x) => (typeof x == 'string' && SKFILE.test(x) ? x : '')) : [], skills: obj(m && m.skills), schools: obj(m && m.schools) };
+    if (SK && $('#skout')) skillsList(); // the rows drawn before the table came get their pictures
+  });
+}
+const skIcon = (id) => { if (!SKPICS || !Object.hasOwn(SKPICS.skills, id)) return ''; const i = SKPICS.skills[id], f = Number.isInteger(i) ? SKPICS.icons[i] : ''; return f ? '/skill-pictures/' + f + '.png' : ''; };
+const skSchoolPic = (key, which) => { if (!SKPICS || !Object.hasOwn(SKPICS.schools, key)) return ''; const f = SKPICS.schools[key] && SKPICS.schools[key][which]; return typeof f == 'string' && SKFILE.test(f) && f.endsWith('-' + which) ? '/skill-pictures/' + f + '.png' : ''; };
+const SKI = {
+  chev: raw('<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>'),
+  find: raw('<svg class="sk-i sk-find-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'),
+};
+// the words on a type chip are the game's (Ability, Passive, Technique, Spice effect) and Key for a key row; a type the page does not know is shown as it is, in the neutral colour
+const skTypeClass = (t) => ({ Ability: 'k-ab', Passive: 'k-pa', Technique: 'k-te', 'Spice effect': 'k-sp', Key: 'k-key' }[t] || '');
+const skType = (m) => m.type || ({ Ability: 'Ability', Attribute: 'Passive', Science: 'Passive', Perk: 'Technique', Spice: 'Spice effect', Key: 'Key' }[m.kind] || m.kind || '');
+const skCost = (m, r) => (m.known && r > 0 && Array.isArray(m.ladder) && r <= m.ladder.length ? m.ladder[r - 1] : 0);
+const skDelta = (m, r) => skCost(m, r) - m.spent; // what the save would take (or give back) for rank r, from the points the skill holds now
+const skLearned = (m) => m.rank > 0 || m.spent > 0;
+const skToMax = (rows) => rows.reduce((a, m) => a + (m.known && m.rank < m.max ? Math.max(0, skCost(m, m.max) - m.spent) : 0), 0);
+const skBack = (rows) => rows.reduce((a, m) => a + (m.known && m.spent > 0 ? m.spent : 0), 0);
+const skOrder = (a, b) => (a.known === b.known ? ((a.order || 0) - (b.order || 0)) || String(a.name).localeCompare(String(b.name)) : a.known ? -1 : 1);
+const skShort = (need) => skCharge && need > SK.unspent;
+const skSchools = () => SK.schools.map((x) => x.key);
+const skRows = (k) => SK.modules.filter((m) => (k == 'Other' ? SKOTHER.includes(m.school) : m.school == k));
+const skRowsAll = () => SK.modules.filter((m) => skSchools().includes(m.school));
+const skLabel = (k) => (k == 'Other' ? 'Other' : (SK.schools.find((x) => x.key == k) || { label: k }).label);
+// the groups of a school as cards: its trees in the game's order, then the key rows (the server says the names), then any skill the server did not place; Other is one card
+function skGroups(k) {
+  const rows = skRows(k);
+  if (k == 'Other') return [{ name: 'Other skills', idx: -1, rows: rows.slice().sort(skOrder) }];
+  const names = SK.trees && Object.hasOwn(SK.trees, k) && Array.isArray(SK.trees[k]) ? SK.trees[k] : [];
+  const out = names.map((name, idx) => ({ name, idx, keys: idx == names.length - 1 && name == 'School keys', rows: rows.filter((m) => m.tree === idx).sort(skOrder) }));
+  const rest = rows.filter((m) => !Number.isInteger(m.tree) || m.tree < 0 || m.tree >= names.length);
+  if (rest.length) out.push({ name: names.length ? 'Other skills of this school' : 'Skills', idx: -1, rows: rest.sort(skOrder) });
+  return out.filter((g) => g.rows.length);
+}
+const skStats = (rows) => {
+  const rs = rows.filter((m) => m.known), top = rs.reduce((a, m) => a + m.max, 0);
+  return { n: rows.length, learned: rows.filter(skLearned).length, spent: rows.reduce((a, m) => a + m.spent, 0), pct: top ? Math.round(100 * rs.reduce((a, m) => a + m.rank, 0) / top) : 0, toMax: skToMax(rows), back: skBack(rows) };
+};
+const skMatch = (m) => {
+  const q = skQ.trim().toLowerCase();
+  if (q && !(String(m.name).toLowerCase().includes(q) || skType(m).toLowerCase().includes(q))) return false;
+  return skMode == 'learned' ? skLearned(m) : skMode == 'not' ? !skLearned(m) : true;
+};
+const skFilterOn = () => !!(skQ.trim() || skMode != 'all');
+const skFoldKey = (k, g) => k + '/' + g.idx;
+const skFolded = (k, g) => (Object.hasOwn(skFold, skFoldKey(k, g)) ? !!skFold[skFoldKey(k, g)] : skPhone() && g.idx > 0);
+// the redraw replaces nodes: the control that had the keyboard (data-fk) gets it back
+function skKeep(fn) {
+  const a = document.activeElement, fk = a && a.dataset && a.closest && a.closest('#skbal, #skpts, #skhead, #skpanel') ? a.dataset.fk : null;
+  fn();
+  if (fk) { const n = [...document.querySelectorAll('#skbal [data-fk], #skpts [data-fk], #skhead [data-fk], #skpanel [data-fk]')].find((x) => x.dataset.fk === fk); if (n) { n.focus({ preventScroll: true }); if (n.tagName == 'INPUT' && n.type != 'checkbox') { try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) { /* a box with no cursor */ } } } }
+}
 function skillsList() {
   if (!SK || !$('#skout')) return;
-  const groups = [...SK.schools.map((x) => [x.key, x.label]), ['Other', 'Other']];
-  const inGroup = (m) => (skSchool == 'Other' ? SKOTHER.includes(m.school) : m.school == skSchool);
-  const rows = SK.modules.filter(inGroup);
-  const count = (k) => SK.modules.filter((m) => (k == 'Other' ? SKOTHER.includes(m.school) : m.school == k) && m.rank > 0).length;
-  setHTML($('#skhead'), html`${catRail('data-skgrp', groups.map(([k, v]) => ({ value: k, key: v, label: `${v} (${count(k)} learned)` })), skSchool)}
-    <div class="row"><label><input type="checkbox" id="skCharge" ${skCharge ? 'checked' : ''}> Pay for changes from the unspent points (and give them back when lowering)</label>
-    ${skSchool != 'Other' ? html`<button class="b sec d-btn" data-act="skStarter">Restore starter skills</button>` : ''}
-    ${skSchool != 'Other' ? html`<button class="b d-btn primary" data-act="skMax" data-school="${skSchool}">Max all ${groups.find(([k]) => k == skSchool)[1]} skills</button>` : ''}<button class="b d-btn primary" data-act="skMax" data-school="all">Max all skills of all schools</button>
-    <span class="mut">${nn(rows.length, 'skill', 'skills')}, ${rows.filter((m) => m.rank > 0).length} learned.</span></div>
-    <div class="row">${SK.resetCount ? tip('skresetnote', 'Every skill of the five schools that has points goes back to rank 0, in one edit, after you type a confirmation. Hidden skills and skills the catalog does not know are left alone.', html`<button class="b bad d-btn danger" data-act="skReset" aria-describedby="skresetnote">Reset all skills to rank 0 (${SK.resetCount})</button>`) : html`<button class="b bad d-btn danger" data-act="skReset" aria-describedby="skresetnote" disabled>Reset all skills to rank 0 (0)</button><span class="mut" id="skresetnote">Nothing to reset: every skill of the five schools is already at rank 0.</span>`}</div>`);
-  const bar = (m) => (m.known ? html`<span class="rankbar" title="rank ${m.rank} of ${m.max}">${'●'.repeat(m.rank)}${'○'.repeat(Math.max(0, m.max - m.rank))}</span>` : html`<span class="mut" title="not in the catalog: ${m.spent} points spent">?</span>`);
-  setHTML($('#skout'), tbl([{ k: 'name', label: 'Skill', f: (m) => html`<span title="${m.id}">${m.name}</span>` }, { k: 'kind', label: 'Type' }, { k: 'rank', label: 'Rank', f: bar },
-    { k: 'spent', label: 'Points', f: (m) => m.spent },
-    { k: 'max', label: 'Set rank', f: (m) => (m.known ? html`<select data-skill="${m.id}" data-name="${m.name}" aria-label="Rank of ${m.name}">${Array.from({ length: m.max + 1 }, (_, i) => html`<option ${i == m.rank ? 'selected' : ''}>${i}</option>`)}</select>` : html`<span class="mut">catalog does not know its ranks</span>`) }], rows, { empty: 'No skills in this school.' }));
+  skPicsLoad();
+  skKeep(() => { skDrawBal(); skDrawPoints(); skDrawHead(); skDrawSchool(); skDrawFilter(); skDrawTrees(); });
+  if (skUndoFocus) { skUndoFocus = false; const u = $('#skbal [data-act="skUndo"]'); if (u) u.focus({ preventScroll: true }); }
 }
+function skDrawBal() {
+  setHTML($('#skbal'), html`<div class="sk-bal" role="group" aria-label="Unspent points and Pay for changes"><span class="sk-balnum"><span class="sk-lbl">Unspent</span><b>${SK.unspent}</b></span>
+    <label class="sk-sw"><input type="checkbox" class="d-toggle" id="skCharge" role="switch" data-fk="skCharge" ${skCharge ? 'checked' : ''}> Pay for changes <em>${skCharge ? 'On' : 'Off'}</em></label>
+    <span class="sk-bhint">${skCharge ? 'Rank changes, Max and Reset use the unspent points: going up takes them, going down gives them back.' : 'Rank changes set the skill only; the unspent points stay as they are.'}</span></div>
+    ${skUndo ? html`<div class="sk-undo"><span>${skUndo.text}</span><button type="button" class="b sec d-btn sm" data-act="skUndo" data-fk="skUndo">Undo</button><button type="button" class="b sec d-btn sm" data-act="skUndoX" data-fk="skUndoX" aria-label="Dismiss the Undo offer">Dismiss</button></div>` : ''}`);
+}
+function skDrawPoints() {
+  const typed = $('#skPts') && $('#skPts').value !== String(SK.unspent) ? $('#skPts').value : null;
+  const k = skSchool, rows = skRows(k), all = skRowsAll(), needS = skToMax(rows), needA = skToMax(all);
+  const mb = (label, need, school) => html`<button type="button" class="b d-btn primary" data-act="skMax" data-school="${school}" data-fk="skMax-${school}" ${skShort(need) ? html`aria-disabled="true" aria-label="${label}, costs ${skPts(need)}, needs ${skPts(need - SK.unspent)} more" title="Needs ${skPts(need - SK.unspent)} more"` : ''}>${label}${skCharge ? ` (${skPts(need)})` : ''}</button>`;
+  const phone = skPhone();
+  setHTML($('#skpts'), html`<h3 class="d-head">Skill points</h3>
+    <div class="row sk-stats"><span class="sk-stat"><b>${SK.total}</b><span>Earned in total</span></span><span class="sk-stat"><b>${SK.spent}</b><span>Spent in skills</span></span><span class="sk-stat sk-hot"><b>${SK.unspent}</b><span>Unspent</span></span></div>
+    <div class="row"><label for="skPts">Unspent points</label><input id="skPts" aria-label="Unspent skill points" type="number" min="0" max="100000" value="${typed === null ? SK.unspent : typed}" class="w90" data-fk="skPts"><button class="b d-btn primary" data-act="skPoints" data-fk="skPoints">Set unspent points</button></div>
+    <details class="sk-more" id="skmore" ${!phone || skMore ? 'open' : ''}><summary class="b sec d-btn" data-fk="skmore">More actions</summary><div class="sk-tools row">
+      ${k != 'Other' ? html`<button type="button" class="b sec d-btn" data-act="skStarter" data-fk="skStarter">Restore starter skills</button>${mb('Max all ' + skLabel(k) + ' skills', needS, k)}` : ''}${mb('Max all skills of all schools', needA, 'all')}
+      <span class="sk-sp"></span>
+      ${SK.resetCount ? tip('skresetnote', 'Every skill of the five schools that has points goes back to rank 0, in one edit, after you confirm. Hidden skills and skills the catalog does not know are left alone. Undo is offered afterwards.', html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote">Reset all skills to rank 0 (${SK.resetCount})</button>`) : html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote" disabled>Reset all skills to rank 0 (0)</button><span class="mut" id="skresetnote">Nothing to reset: every skill of the five schools is already at rank 0.</span>`}</div></details>
+    ${about('skills.points', 'Skill points', html`<p class="mut">The save does not keep spent plus unspent equal to the total (some skills are granted free), so these three numbers are shown as stored and not worked out from each other.</p>`)}`);
+}
+function skDrawHead() {
+  const groups = [...SK.schools.map((x) => [x.key, x.label]), ['Other', 'Other']];
+  const learned = (k) => skRows(k).filter(skLearned).length;
+  setHTML($('#skhead'), html`<div class="sk-tabs" role="tablist" aria-label="School">${groups.map(([k, v]) => {
+    const on = k == skSchool, nav = skSchoolPic(k, 'nav');
+    return html`<button type="button" role="tab" class="sk-tab" id="sktab-${groups.findIndex((g) => g[0] == k)}" data-skgrp="${k}" data-fk="tab-${k}" aria-selected="${on ? 'true' : 'false'}" tabindex="${on ? 0 : -1}" aria-controls="skpanel">${nav ? html`<span class="sk-ic sk-s36" aria-hidden="true"><img class="skimg" src="${nav}" alt="" width="28" height="28" decoding="async"></span>` : html`<span class="sk-ic sk-s36 sk-ph" aria-hidden="true"></span>`}<span class="sk-tt"><b>${v}</b><span>${learned(k)} learned</span></span></button>`;
+  })}</div>`);
+  const i = groups.findIndex((g) => g[0] == skSchool);
+  $('#skpanel').setAttribute('aria-labelledby', 'sktab-' + (i < 0 ? 0 : i));
+}
+function skDrawSchool() {
+  const k = skSchool, rows = skRows(k), st = skStats(rows), art = skSchoolPic(k, 'art'), groups = skGroups(k);
+  setHTML($('#skschool'), html`<div class="sk-shead">${art ? html`<span class="sk-ic sk-s72" aria-hidden="true"><img class="skimg" src="${art}" alt="" width="72" height="72" decoding="async"></span>` : html`<span class="sk-ic sk-s72 sk-ph" aria-hidden="true"></span>`}
+    <div class="sk-stxt"><h3 class="sk-sname">${skLabel(k)}</h3><p class="sk-ssub">${k == 'Other' ? 'Skills that sit in no tree: the ones the game keeps hidden, and ones the catalog does not know.' : groups.filter((g) => !g.keys && g.idx >= 0).map((g) => g.name).join(', ')}</p></div>
+    <div class="sk-stats"><span class="sk-stat"><b>${st.learned}<small class="mut"> / ${st.n}</small></b><span>Skills learned</span></span><span class="sk-stat"><b>${st.spent}</b><span>Points spent</span></span></div></div>`);
+}
+function skDrawFilter() {
+  const rows = skRows(skSchool), n = (m) => { const o = skMode; skMode = m; const c = rows.filter(skMatch).length; skMode = o; return c; };
+  const modes = [['all', 'All'], ['learned', 'Learned'], ['not', 'Not learned']];
+  setHTML($('#skfilter'), html`<div class="sk-filters" role="search"><div class="sk-find"><label class="sr" for="skQ">Filter skills by name or type</label>${SKI.find}<input id="skQ" type="search" placeholder="Filter skills" value="${skQ}" autocomplete="off" data-fk="skQ"></div>
+    <div class="sk-seg" role="group" aria-label="Show">${modes.map(([k, v]) => html`<button type="button" data-act="skMode" data-m="${k}" data-fk="mode-${k}" aria-pressed="${skMode == k ? 'true' : 'false'}">${v} <em>${n(k)}</em></button>`)}</div>
+    <div class="sk-seg" role="group" aria-label="Trees"><button type="button" data-act="skUnfoldAll" data-fk="unfold">Expand all</button><button type="button" data-act="skFoldAll" data-fk="fold">Collapse all</button></div>
+    <span class="sk-count" id="skcount" role="status"></span></div>
+    <p class="sk-hint mut" id="skhint">Rank: click a pip to set that rank, or 0 to clear the skill. With a skill focused, use the arrow keys, Home and End. ${skCharge ? 'Pay for changes is on: what a click costs is in the pip\'s name, and a pip you cannot afford is dimmed. ' : ''}</p>`);
+  skCount();
+}
+// typing in the box redraws the counts and the trees, never the box itself (it keeps its focus, its caret and an input method's composition)
+function skFilterCounts() {
+  const rows = skRows(skSchool);
+  document.querySelectorAll('#skfilter [data-m]').forEach((b) => { const o = skMode; skMode = b.dataset.m; const c = rows.filter(skMatch).length; skMode = o; const em = b.querySelector('em'); if (em) em.textContent = String(c); });
+  skCount();
+}
+function skCount() {
+  const el = $('#skcount'); if (!el) return;
+  const rows = skRows(skSchool), m = rows.filter(skMatch).length;
+  el.textContent = skFilterOn() ? `${m} of ${nn(rows.length, 'skill', 'skills')} shown` : nn(rows.length, 'skill', 'skills');
+}
+function skPic(m, big) {
+  const src = skIcon(m.id), px = big ? 44 : 32;
+  return src ? html`<span class="sk-ic ${big ? 'sk-s44' : 'sk-s32'}" aria-hidden="true"><img class="skimg" src="${src}" alt="" width="${px - 6}" height="${px - 6}" decoding="async"></span>` : html`<span class="sk-ic ${big ? 'sk-s44' : 'sk-s32'} sk-ph" aria-hidden="true"></span>`;
+}
+function skRowHtml(m, top) {
+  if (!m.known) return html`<li class="sk-row">${skPic(m)}<div class="sk-main"><div class="sk-nm">${m.name}</div><div class="sk-meta"><span class="sk-chip">Not in the catalog</span><span>${m.spent} points spent</span></div></div><span class="sk-unk sk-ctl">Rank unknown</span></li>`;
+  const radios = Array.from({ length: m.max + 1 }, (_, r) => {
+    const d = skDelta(m, r), cur = r == m.rank, dis = !cur && skCharge && d > SK.unspent;
+    let lab = r == 0 ? `${m.name}: clear to rank 0` : `${m.name}: rank ${r} of ${m.max}`;
+    if (!cur && skCharge) lab += d > 0 ? `, costs ${skPts(d)}` : d < 0 ? `, gives back ${skPts(-d)}` : '';
+    if (dis) lab += `, needs ${skPts(d - SK.unspent)} more`;
+    if (cur) lab += ', current rank';
+    return html`<button type="button" role="radio" class="sk-pip${r == 0 ? ' z' : ''}${r > 0 && r <= m.rank ? ' on' : ''}" data-act="skRank" data-id="${m.id}" data-r="${r}" data-fk="rk-${m.id}-${r}" aria-checked="${cur ? 'true' : 'false'}" tabindex="${cur ? 0 : -1}" ${dis ? html`aria-disabled="true"` : ''} aria-label="${lab}" title="${lab.slice(m.name.length + 2)}"></button>`;
+  });
+  const next = m.rank < m.max ? skDelta(m, m.rank + 1) : 0;
+  const tp = skType(m);
+  return html`<li class="sk-row${top ? ' sk-top' : ''}">${skPic(m)}<div class="sk-main"><div class="sk-nm">${m.name}</div><div class="sk-meta"><span class="sk-chip ${skTypeClass(tp)}">${tp}</span>${top ? html`<span class="sk-chip k-top">Top skill</span>` : ''}${skCharge ? html`<span class="sk-cst">${m.rank < m.max ? 'Next ' + skPts(next) : 'Highest rank'}</span>` : ''}</div></div>
+    <span class="sk-ctl"><span class="sk-pips" role="radiogroup" aria-label="Rank of ${m.name}" aria-describedby="skhint">${radios}</span><span class="sk-rk${m.rank == m.max ? ' full' : ''}" aria-hidden="true">${m.rank}/${m.max}</span></span></li>`;
+}
+function skDrawTrees() {
+  const k = skSchool, groups = skGroups(k), filt = skFilterOn();
+  const rows = skRows(k);
+  if (filt && !rows.some(skMatch)) {
+    setHTML($('#skout'), html`<div class="sk-nomatch" role="status"><p>No skills match${skQ.trim() ? html` “${skQ.trim()}”` : ' this view'}.</p><button type="button" class="b d-btn primary" data-act="skClear" data-fk="skClear">Clear filter</button></div>`);
+    return;
+  }
+  const cards = groups.map((g, gi) => {
+    const st = skStats(g.rows), shown = g.rows.filter(skMatch);
+    if (filt && !shown.length) return '';
+    const folded = skFolded(k, g) && !(filt && shown.length), acts = g.idx >= 0 && k != 'Other' && !folded, short = skShort(st.toMax);
+    const tl = 'sktl-' + gi, nm = g.name;
+    return html`<article class="sk-card"><div class="sk-chead"><div class="sk-ctt"><h4 class="sk-th"><button type="button" class="sk-tog" data-act="skTog" data-k="${skFoldKey(k, g)}" data-fk="tog-${skFoldKey(k, g)}" aria-expanded="${folded ? 'false' : 'true'}" aria-controls="${tl}">${SKI.chev}<span>${nm}</span></button></h4>
+      <span class="sk-sub">${st.learned} of ${st.n} learned · ${skPts(st.spent)} spent${k == 'Other' ? '' : ' · ' + skPts(st.toMax) + ' to max'}${filt ? ' · ' + shown.length + ' match' : ''}</span></div>
+      ${acts ? html`<div class="sk-tact"><button type="button" class="b sec d-btn sm" data-act="skTMax" data-t="${g.idx}" data-fk="tmax-${g.idx}" ${short ? html`aria-disabled="true"` : ''} aria-label="Max ${nm}${skCharge ? ', costs ' + skPts(st.toMax) : ''}${short ? ', needs ' + skPts(st.toMax - SK.unspent) + ' more' : ''}">Max</button><button type="button" class="b bad d-btn danger sm" data-act="skTReset" data-t="${g.idx}" data-fk="treset-${g.idx}" aria-label="Reset ${nm}">Reset</button></div>` : ''}</div>
+      ${g.keys ? html`<p class="sk-note mut">Keys the game uses to gate this school's skills and the top skill of each tree. Max all sets them too.</p>` : ''}
+      <progress class="sk-meter" max="100" value="${st.pct}" aria-label="${st.pct} percent of the ranks in ${nm}"></progress>
+      <ul class="sk-list" id="${tl}" ${folded ? 'hidden' : ''}>${shown.map((m) => skRowHtml(m, !g.keys && g.idx >= 0 && m.top))}</ul></article>`;
+  });
+  setHTML($('#skout'), html`<div class="sk-trees${groups.length == 1 ? ' one' : ''}">${cards}</div>`);
+}
+// Max, Reset and rank changes say what they did, and the points when Pay for changes is on
+async function skRankSet(id, r, target) {
+  const m = SK.modules.find((x) => x.id === id);
+  if (!m || !m.known || r < 0 || r > m.max || r === m.rank) return;
+  const d = skDelta(m, r);
+  if (skShort(d)) { toast(`${m.name}: rank ${r} needs ${skPts(d)} and ${nn(SK.unspent, 'point is', 'points are')} unspent. Nothing changed.`, true); return; }
+  if (target) target.focus({ preventScroll: true }); // the redraw gives the keyboard back to this rank's pip
+  const was = m.rank, before = SK.unspent;
+  await act(async () => {
+    const res = await api('/api/player/skills/module', { module: id, level: r, charge: skCharge });
+    skUndo = null;
+    toast(`${m.name}: rank ${was} → ${r}.` + (skCharge ? ` Unspent skill points ${before} → ${before - (res.pointsAfter - res.pointsBefore)}.` : '') + NOT_SAVED);
+  }, null);
+}
+// one Max or Reset of rows (a tree, a school, all): rows are what the request will change, label names the place; the ranks they held are kept for Undo
+async function skBulk({ path, args, rows, label, kind }) {
+  const prior = {}; rows.forEach((m) => { prior[m.id] = m.rank; });
+  const back = skBack(rows), need = skToMax(rows), before = SK.unspent, charge = skCharge;
+  await act(async () => {
+    let r;
+    try { r = await api(path, { ...args, charge }); } catch (e) { if (e.code === 'conflict') setTimeout(() => render('scroll'), 0); throw e; }
+    const n = r.changed || 0;
+    if (!n) { skUndo = null; toast(kind == 'max' ? `${label}: already at the highest rank.` : `${label}: nothing to reset.`, 'note'); return; }
+    const pay = kind == 'max' ? (charge ? `, ${skPts(r.charged == null ? need : r.charged)} taken from the unspent points (${before} → ${before - (r.charged == null ? need : r.charged)})` : '') : (charge && back ? `, ${skPts(back)} given back (${before} → ${before + back})` : '');
+    const base = `${label}: ${nn(n, 'skill', 'skills')} ${kind == 'max' ? 'raised to the highest rank' : 'reset to rank 0'}`;
+    const after = {}; rows.forEach((m) => { if (m.known) after[m.id] = kind == 'max' ? m.max : 0; });
+    skUndo = { label: base, text: base + '.', ranks: prior, after, charge };
+    skUndoFocus = true;
+    toast(base + pay + '.' + NOT_SAVED);
+  }, null);
+}
+const skRowsOf = (school, idx) => (school == 'all' ? skRowsAll() : idx == null ? skRows(school) : skGroups(school).filter((g) => g.idx === idx).flatMap((g) => g.rows));
+const skChangeable = (rows, kind) => rows.filter((m) => m.known && (kind == 'max' ? m.rank < m.max : m.spent > 0));
+function skShortMsg(label, need) { toast(`${label}: Max needs ${skPts(need)} and ${nn(SK.unspent, 'point is', 'points are')} unspent. Nothing changed.`, true); }
+// the radio group's keys: Left and Down lower, Right and Up raise, Home clears, End sets the top rank; a pip that cannot be afforded stays where it is and says why
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (!SK || !t || !t.getAttribute) return;
+  if (t.getAttribute('role') == 'radio' && t.dataset.id !== undefined && t.closest('.sk-pips')) {
+    const m = SK.modules.find((x) => x.id === t.dataset.id); if (!m || !m.known) return;
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    let r = null;
+    if (step) r = Math.max(0, Math.min(m.max, m.rank + step)); else if (e.key == 'Home') r = 0; else if (e.key == 'End') r = m.max;
+    if (r === null) return;
+    e.preventDefault();
+    const tgt = [...t.parentNode.querySelectorAll('[role="radio"]')].find((x) => x.dataset.r === String(r));
+    skRankSet(m.id, r, tgt && tgt.getAttribute('aria-disabled') != 'true' ? tgt : null);
+  } else if (t.getAttribute('role') == 'tab' && t.dataset.skgrp !== undefined) {
+    const tabs = [...t.parentNode.querySelectorAll('[role="tab"]')], i = tabs.indexOf(t);
+    const j = e.key == 'ArrowRight' ? (i + 1) % tabs.length : e.key == 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : e.key == 'Home' ? 0 : e.key == 'End' ? tabs.length - 1 : -1;
+    if (j < 0) return;
+    e.preventDefault();
+    skSchool = tabs[j].dataset.skgrp; skillsList();
+    const n = [...document.querySelectorAll('#skhead [role="tab"]')].find((x) => x.dataset.skgrp === skSchool); if (n) n.focus({ preventScroll: true });
+  }
+});
+document.addEventListener('input', (e) => {
+  if (e.target && e.target.id == 'skQ' && SK) { skQ = e.target.value; skFilterCounts(); skDrawTrees(); }
+});
+document.addEventListener('toggle', (e) => { if (e.target && e.target.id == 'skmore') skMore = e.target.open; }, true);
+// a skill picture that does not load leaves the plain tile
+document.addEventListener('error', (e) => {
+  const im = e.target;
+  if (im && im.classList && im.classList.contains('skimg')) { const slot = im.parentNode; im.remove(); if (slot) slot.classList.add('sk-ph'); }
+}, true);
 
-// The category icon rails (#1388) of Research, Crafting and Skills: one small picture per category, the game's own category icons as the Dune Docker console draws them. CATICONS is the table: category key (the lower-cased name, non-letters
+// The category icon rails (#1388) of Research and Crafting (the five school entries are unused since the Skills tab has its own pictures, #1418): one small picture per category, the game's own category icons as the Dune Docker console draws them. CATICONS is the table: category key (the lower-cased name, non-letters
 // turned into _) -> [the file when not selected, the file when selected] in /categories/ (listed in the art manifest, docs/art-notice.md). The file name comes from this table, never from the save or the request, so a name that is not in it
 // (the Skills "Other" group, a category the game adds) has no picture and shows its name as text instead. The name is always the tooltip and the accessible name, and the selected one is also written in a box after the last diamond (without the count).
 const CATICONS = {
@@ -3886,6 +4109,7 @@ const A = {
   confirmLocation: async () => (await ask({ title: 'Allow saving to this location?', body: 'The editor can only see the game on this computer, and this save is somewhere it cannot vouch for (a network share, a removable drive, or a folder other than the one the game itself uses). Saving while the game, on this or another computer, has the file open can corrupt it or lose your work. Continue only if the game is closed everywhere that can open this save.', ok: 'Allow saving', danger: true })) && act(() => api('/api/save/confirm-location', {}), 'Saving is allowed for this save until the editor closes'),
   reload: async () => (await ask({ title: 'Reload from disk?', body: 'The file is read again. Any changes still queued are put back onto it where they still apply; one that no longer applies is listed so you can make it again.', ok: 'Reload' })) && act(async () => {
     const r = await api('/api/save/rebase', {});
+    skUndoDrop();
     const x = r && r.restored;
     toast(x ? `Reloaded: ${x.applied} change${x.applied === 1 ? '' : 's'} kept` + ((x.conflicts || []).length ? `, ${x.conflicts.length} could not be put back` : '') : 'Reloaded from disk.');
   }, null),
@@ -4127,8 +4351,8 @@ const A = {
   tagDel: (d) => act(() => api('/api/player/tags', { tag: d.tag, add: false }), 'Tag removed'),
   invfilter: () => { invQ = val('invq'); return render('rows'); },
   invclear: () => { invQ = ''; render('rows'); },
-  skPoints: () => act(async () => { const r = await api('/api/player/skills/points', { points: +val('skPts') }); toast(`Unspent skill points ${r.before} → ${r.after}` + NOT_SAVED); }, null),
-  skStarter: () => act(async () => { const r = await api('/api/player/skills/starter', { school: skSchool }); toast(r.changed ? `Restored ${r.changed} starter skills` + NOT_SAVED : 'The starter skills are already learned.'); }, null),
+  skPoints: () => act(async () => { const r = await api('/api/player/skills/points', { points: +val('skPts') }); skUndo = null; toast(`Unspent skill points ${r.before} → ${r.after}` + NOT_SAVED); }, null),
+  skStarter: () => act(async () => { const r = await api('/api/player/skills/starter', { school: skSchool }); skUndo = null; toast(r.changed ? `Restored ${r.changed} starter skills` + NOT_SAVED : 'The starter skills are already learned.'); }, null),
   ctfilter: () => { ctQ = val('ctq'); catalogList(); },
   ctclear: () => { ctQ = ''; catalogList(); },
   ctGive: (d) => act(async () => { await api('/api/player/give-items', { items: [{ template_id: d.id, quantity: 1, quality: 0 }] }); toast('Item added to your backpack' + NOT_SAVED); }, null),
@@ -4165,15 +4389,49 @@ const A = {
       body: `Every bought research entry except the four a new character starts with goes back to not bought. The ${nn(rc, 'recipe', 'recipes')} those entries gave are taken out of your known recipes (unique schematics you found are among them, and you would have to find them again or unlock them in the tree) and the ${nn(bs, 'building set', 'building sets')} they gave out of your learned sets. Recipes you know from a schematic whose entry is not bought, recipes and sets the research tree does not list, your Intel, your items, the buildings you placed and your skills are not touched, and no Intel is given back. One edit.`,
       path: '/api/player/research/reset', done: (r) => `Research reset: ${nn(r.changed, 'entry', 'entries')} back to not bought, ${nn(r.recipes, 'recipe', 'recipes')} and ${nn(r.sets, 'building set', 'building sets')} taken out`, none: 'No research beyond the four entries a new character starts with is bought, so there was nothing to reset.' });
   },
-  skReset: () => {
+  // The Skills tab (#1418). Reset all asks once in the plain question (what changes, what the backup does), then offers Undo; a tree's Max and Reset apply at once and offer Undo; a school's Max and Max all ask first.
+  skReset: async () => {
     const n = (SK && SK.resetCount) || 0;
     if (!n) { toast('Every skill of the five schools is already at rank 0, so there is nothing to reset.'); return; }
-    const back = skCharge; // the box above the list: the same choice as for a single skill
-    return resetArea({ count: n, title: `Reset ${nn(n, 'skill', 'skills')} to rank 0?`, ok: 'Reset skills', typed: `reset ${n} ${n === 1 ? 'skill' : 'skills'}`,
-      body: `Every skill of the five schools that has points goes back to rank 0. ${back ? 'The points they cost are given back to your unspent skill points (the box above the list is ticked).' : 'Your unspent skill points do not change (the box above the list is not ticked).'} Your level and XP, the Hidden skills and the skills the catalog does not know are not touched. One edit.`,
-      path: '/api/player/skills/reset', extra: { charge: back }, done: (r) => `${nn(r.changed, 'skill', 'skills')} reset to rank 0`, none: 'Every skill of the five schools is already at rank 0.' });
+    const rows = skChangeable(skRowsAll(), 'reset'), back = skCharge; // Pay for changes: the same choice as for a single skill
+    if (!(await ask({ title: `Reset ${nn(n, 'skill', 'skills')} to rank 0?`, ok: 'Reset skills', danger: true, gap: true,
+      body: `Every skill of the five schools that has points goes back to rank 0. ${back ? `The points they cost (${skPts(skBack(rows))}) are given back to your unspent skill points (Pay for changes is on).` : 'Your unspent skill points do not change (Pay for changes is off).'} Your level and XP, the hidden skills and the skills the catalog does not know are not touched. One edit; Undo is offered afterwards. ${undoNote()}` }))) return;
+    return skBulk({ path: '/api/player/skills/reset', args: { expected: n }, rows, label: 'All schools', kind: 'reset' });
   },
-  skMax: async (d) => (await ask({ title: 'Max skills?', body: d.school == 'all' ? 'Every skill of the five schools is set to its highest rank. The unspent points are not changed. One edit.' : 'Every skill of this school is set to its highest rank. The unspent points are not changed.', ok: 'Max skills' })) && act(async () => { const r = await api('/api/player/skills/max', { school: d.school }); toast(r.changed ? `${r.changed} skills raised to their highest rank` + NOT_SAVED : 'Those skills are already at their highest rank.'); }, null),
+  skMax: async (d) => {
+    const all = d.school == 'all', rows = skRowsOf(d.school), need = skToMax(rows), label = all ? 'All schools' : skLabel(d.school);
+    if (skShort(need)) { skShortMsg(label, need); return; }
+    if (!(await ask({ title: 'Max skills?', ok: 'Max skills', body: `${all ? 'Every skill of the five schools is set to its highest rank.' : 'Every skill of this school is set to its highest rank.'} ${skCharge ? `${skPts(need)} are taken from your unspent skill points (Pay for changes is on, ${SK.unspent} unspent).` : 'The unspent points are not changed (Pay for changes is off).'} One edit; Undo is offered afterwards.` }))) return;
+    return skBulk({ path: '/api/player/skills/max', args: { school: d.school }, rows: skChangeable(rows, 'max'), label, kind: 'max' });
+  },
+  skTMax: (d) => {
+    const g = skGroups(skSchool).find((x) => x.idx === +d.t); if (!g || g.idx < 0) return;
+    const need = skToMax(g.rows);
+    if (skShort(need)) { skShortMsg(g.name, need); return; }
+    return skBulk({ path: '/api/player/skills/max', args: { school: skSchool, tree: g.idx }, rows: skChangeable(g.rows, 'max'), label: g.name, kind: 'max' });
+  },
+  skTReset: (d) => {
+    const g = skGroups(skSchool).find((x) => x.idx === +d.t); if (!g || g.idx < 0) return;
+    const rows = skChangeable(g.rows, 'reset');
+    if (!rows.length) { toast(`${g.name}: nothing to reset.`, 'note'); return; }
+    return skBulk({ path: '/api/player/skills/reset', args: { expected: rows.length, school: skSchool, tree: g.idx }, rows, label: g.name, kind: 'reset' });
+  },
+  skRank: (d) => skRankSet(d.id, +d.r, [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === d.id && x.dataset.r === d.r && x.getAttribute('aria-disabled') != 'true')),
+  skUndo: () => {
+    const u = skUndo; if (!u) return;
+    return act(async () => {
+      // read the skills again first: when the editor's copy is newer than this page (another window, a refresh in the background) the offer may belong to a state that is gone, and the old ranks must not be written over what is there now
+      SK = await api('/api/player/skills'); skUndoCheck();
+      if (skUndo !== u) { toast('The skills changed since this offer was made, so Undo is no longer offered. Nothing was changed.', 'note'); return; }
+      await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + NOT_SAVED);
+    }, null).then(() => { const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); });
+  },
+  skUndoX: () => { skUndo = null; skillsList(); const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); },
+  skMode: (d) => { skMode = d.m; skKeep(() => { skDrawFilter(); skDrawTrees(); }); },
+  skClear: () => { skQ = ''; skMode = 'all'; skDrawFilter(); skDrawTrees(); const q = $('#skQ'); if (q) q.focus({ preventScroll: true }); },
+  skTog: (d) => { const b = [...document.querySelectorAll('#skout .sk-tog')].find((x) => x.dataset.k === d.k); skFold[d.k] = !!b && b.getAttribute('aria-expanded') == 'true'; skKeep(skDrawTrees); },
+  skFoldAll: () => { skGroups(skSchool).forEach((g) => { skFold[skFoldKey(skSchool, g)] = true; }); skKeep(skDrawTrees); },
+  skUnfoldAll: () => { skGroups(skSchool).forEach((g) => { skFold[skFoldKey(skSchool, g)] = false; }); skKeep(skDrawTrees); },
   ctUnlockSet: async (d) => (await ask({ title: 'Unlock ' + d.name + '?', body: 'Every ordinary cosmetic of ' + d.name + ' that is not unlocked yet is added to your character\'s customization library, with no item in your backpack. One edit. Store and DLC cosmetics are skipped: they need an account entitlement, and the game removes the ones your account does not own.', ok: 'Unlock' })) && act(async () => { const r = await api('/api/player/customizations/unlock', { group: d.id }); const sk = r.skippedEntitlement ? ` (${r.skippedEntitlement} store or DLC cosmetics skipped: they need an account entitlement)` : ''; toast((r.added ? `Unlocked ${r.added} customizations` + NOT_SAVED : 'Nothing new to unlock in that set') + sk); }, null),
   // Unlock all listed (Not owned view): one request with the ids on the page, entitlement cosmetics included, after a question that says the game may remove the ones the account does not own (#1303).
   ctUnlockListed: async () => { const ids = ctListed.slice(), ent = ctListedEnt; if (!ids.length) return; return (await ask({ title: 'Unlock ' + nn(ids.length, 'cosmetic', 'cosmetics') + '?', body: 'Every cosmetic listed here is added to the customization library of your character, with no item in your backpack. One edit.' + (ent ? ' ' + nn(ent, 'of them needs', 'of them need') + ' an account entitlement (a store or DLC cosmetic): the game may remove the ones your account does not own the next time it loads the save.' : ''), ok: 'Unlock ' + ids.length.toLocaleString() })) && act(async () => { const r = await api('/api/player/customizations/unlock', { ids }); const e = Number(r.entitlement) || 0; if (!r.cosmetics) { toast('Nothing new to unlock in that list.'); return; } toast(`Unlocked ${nn(r.cosmetics, 'cosmetic', 'cosmetics')}` + NOT_SAVED + (e ? `. ${nn(e, 'of them needs', 'of them need')} an account entitlement: the game may remove the ones your account does not own the next time it loads the save.` : ''), e ? 'part' : false); }, null); },
@@ -4375,7 +4633,7 @@ const A = {
       }, null, true, true);
     } finally { backingUp = false; }
   },
-  restore: async (d) => (await ask({ title: 'Restore this backup over the save?', body: d.copy ? 'Replace this file with ' + d.n + '. This backup was made from a copy, not from the game\'s save. The current file is backed up first.' : 'Replace game.db with ' + d.n + '. The current file is backed up first. Leave the world to the game\'s main menu first (the game may stay open); it is restored once the checks pass.', ok: 'Restore', typed: 'restore', danger: true })) && act(() => api('/api/save/restore', { name: d.n }), 'Restored'),
+  restore: async (d) => (await ask({ title: 'Restore this backup over the save?', body: d.copy ? 'Replace this file with ' + d.n + '. This backup was made from a copy, not from the game\'s save. The current file is backed up first.' : 'Replace game.db with ' + d.n + '. The current file is backed up first. Leave the world to the game\'s main menu first (the game may stay open); it is restored once the checks pass.', ok: 'Restore', typed: 'restore', danger: true })) && act(async () => { const r = await api('/api/save/restore', { name: d.n }); skUndoDrop(); return r; }, 'Restored'),
 };
 document.addEventListener('click', (e) => {
   const cf0 = e.target.closest('[data-confirm]');
@@ -4410,7 +4668,7 @@ document.addEventListener('click', (e) => {
   const cc = e.target.closest('[data-crcat]');
   if (cc) { crCat = cc.dataset.crcat; craftingList(); railFocus('crcat', crCat); return; }
   const sg = e.target.closest('[data-skgrp]');
-  if (sg) { skSchool = sg.dataset.skgrp; skillsList(); railFocus('skgrp', skSchool); return; }
+  if (sg) { skSchool = sg.dataset.skgrp; skillsList(); railFocus('skgrp', skSchool); return; } // a school tab
   const jg = e.target.closest('[data-jgrp]');
   if (jg) { if (JGROUPS.some(([k]) => k == jg.dataset.jgrp)) { jgrp = jg.dataset.jgrp; journeyList(); } return; }
   const vo = e.target.closest('[data-vhopen], [data-vhtap]');
@@ -4447,7 +4705,7 @@ document.addEventListener('change', (e) => {
   if (t.id == 'baseFile') { baseImportPick(t); return; }
   if (t.id == 'vcClass' || t.id == 'vcTpl' || t.dataset.vcslot !== undefined) { vcChanged(t); return; }
   if (t.dataset.vcprev !== undefined) { vcPartPicked(t); return; }
-  if (t.id == 'skCharge') { skCharge = t.checked; return; }
+  if (t.id == 'skCharge') { skCharge = t.checked; skillsList(); return; }
   if (t.id == 'rcSolido') { recycleSolido = t.checked; return; }
   if (t.dataset.autojob) { // one job of the automatic pass switched on or off; the card is drawn again from what the server kept
     const key = t.dataset.autojob, on = t.checked, label = ((t.closest('label') || {}).textContent || key).trim();
@@ -4460,7 +4718,6 @@ document.addEventListener('change', (e) => {
   if (t.id == 'lcLvl' && LC) { LC.level = +t.value; claimEditorDraw(); return; }
   if (t.id == 'ctgrp') { ctGroup = t.value; catalogList(); return; }
   if (t.id == 'ctexp') { ctExp = t.checked; if (!ctExp && CT.rows.some((r) => r.experimental && r.group == ctGroup)) ctGroup = ''; catalogList(); return; }
-  if (t.dataset.skill) { const said = changedMsg(t, (t.dataset.name || 'Skill') + ': rank'); act(async () => { const r = await api('/api/player/skills/module', { module: t.dataset.skill, level: +t.value, charge: skCharge }); toast(`${said} Skill points ${r.pointsBefore} → ${r.pointsAfter}` + NOT_SAVED); }, null); return; }
   if (t.dataset.item) editInput(t, () => api('/api/items/update', { id: +t.dataset.item, [t.dataset.field]: +t.value }), changedMsg(t, (t.dataset.name || 'Item') + ': ' + (t.dataset.field == 'quality' ? 'grade' : 'stack')));
   else if (t.dataset.faction) editInput(t, () => api('/api/player/factions', { faction_id: +t.dataset.faction, amount: +t.value }), changedMsg(t, (t.dataset.name || 'Faction') + ': reputation'));
   else if (t.classList.contains('cfgv')) editInput(t, () => api('/api/config/set', { name: cfgFile, section: t.dataset.section, key: t.dataset.key, value: t.value, line: +t.dataset.line }), changedMsg(t, t.dataset.key + ' written to the config file now:'), true);

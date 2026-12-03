@@ -1,4 +1,4 @@
-// The category icon rails of Research, Crafting and Skills (#1388): the console's category icons, a plain file and a selected file per category, with the name as tooltip, caption and accessible name,
+// The category icon rails of Research and Crafting (#1388; the Skills page has its own school pictures since #1418, tested in skills-page.test.mjs): the console's category icons, a plain file and a selected file per category, with the name as tooltip, caption and accessible name,
 // aria-pressed, a name-only fallback for a category with no picture, and the focus kept on the pressed button when the rail is drawn again. Static pictures and page markup only: no request is made by a rail.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,11 +9,6 @@ test.afterEach(() => closeAll());
 const rr = (id, o) => ({ itemKey: id, name: 'X', category: 'Combat', productGroup: 'Iron Products', type: 'Recipe', state: 'NotPurchased', isNew: false, unlockKind: 'recipe', unlockId: 'X', purchased: false, materialized: false, unlocked: false, needsRepair: false, actionable: true, ...o });
 const research = { rows: [rr('RCP_Rifle', { name: 'Rifle' }), rr('RCP_Sand', { name: 'Sandbike', category: 'Vehicles' }), rr('RCP_Two', { name: 'Two', category: 'Vehicles' })] };
 const crafting = { rows: [{ recipeId: 'HealthPackRecipe', name: 'Health Pack', category: 'Essentials', source: 'SchematicPickup', known: true, limited: false, uses: 0 }, { recipeId: 'T4_Rifle_Recipe', name: 'Rifle', category: 'Combat', source: 'Research', known: false, limited: false, uses: 0 }] };
-const hostile = '<img src=x onerror=1>';
-const sk = { total: 10, unspent: 4, spent: 6, schools: [{ key: 'Trooper', label: 'Trooper' }, { key: 'BeneGesserit', label: 'Bene Gesserit' }, { key: 'Fremen', label: 'Fremen ' + hostile }], modules: [
-  { id: 'Skills.Ability.Sprint', name: 'Sprint', school: 'Trooper', kind: 'Ability', rank: 1, max: 3, spent: 1, ladder: [1, 3, 6], known: true },
-  { id: 'Skills.Ability.Odd', name: 'Odd', school: 'Other', kind: 'Ability', rank: 0, max: 0, spent: 0, ladder: [], known: false }] };
-
 async function open(sub, get) {
   const ui = await boot({ get });
   ui.click('[data-tab="player"]'); await ui.settle();
@@ -73,50 +68,26 @@ test('Crafting: the rail has All and the categories the page lists, with the sam
   assert.equal(ui.doc.activeElement.dataset.crcat, 'Combat');
 });
 
-test('Skills: the five schools have pictures; a group or school with none shows its name, and a hostile name stays text', async () => {
-  const ui = await open('skills', { '/api/player/skills': sk });
-  const bs = buttons(ui, 'skhead');
-  assert.deepEqual(bs.map((b) => b.dataset.skgrp), ['Trooper', 'BeneGesserit', 'Fremen', 'Other']);
-  assert.equal(srcOf(bs[0]), '/categories/trooper_icon_selected.png');
-  assert.equal(srcOf(bs[1]), '/categories/bene_gesserit_icon.png', 'the key comes from the school name: Bene Gesserit -> bene_gesserit');
-  assert.equal(cap(ui, 'skhead'), 'Trooper');
-  assert.equal(bs[0].getAttribute('aria-label'), 'Trooper (1 learned)');
-  // no picture for these two: the name as text, the same kind of button, still pressed-aware and named
-  for (const b of [bs[2], bs[3]]) {
-    assert.equal(b.querySelector('img'), null);
-    assert.ok(b.classList.contains('cattext'));
-    assert.equal(b.querySelector('span').textContent, b.dataset.catname, 'the tile shows the short name; the count is in the accessible name and the tooltip');
-    assert.ok(b.getAttribute('aria-label').startsWith(b.dataset.catname + ' ('));
-    assert.equal(b.getAttribute('aria-pressed'), 'false');
+test('hostile category names in the rows never make a file name or markup on the Research and Crafting rails: the rails list a fixed set, and every picture is a file of the fixed list', async () => {
+  const labels = ['Journey', '../../etc/passwd', '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'Water  Discipline!', 'combat', 'COMBAT', '<img src=x onerror=1>'];
+  const odd = { rows: [...labels.map((l, i) => rr('RCP_' + i, { name: 'Row ' + i, category: l })), rr('RCP_Ok', { name: 'Fine', category: 'Combat' })] };
+  const ui = await open('research', { '/api/player/research': odd });
+  const bs = buttons(ui, 'rshead');
+  const keyOf = (l) => l.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const known = new Set(['all_categories', 'essentials', 'water_discipline', 'combat', 'construction', 'exploration', 'vehicles', 'augmentations', 'uniques']);
+  for (const b of bs) {
+    const l = b.dataset.rscat === '' ? 'All Categories' : b.dataset.rscat;
+    const img = b.querySelector('img');
+    assert.equal(!!img, known.has(keyOf(l)), `${l}: a picture only for a name whose key is in the table`);
+    if (img) assert.match(img.getAttribute('src'), /^\/categories\/[a-z_]+_(icon|icon_selected|selected)\.png$/);
+    else assert.ok(b.classList.contains('cattext'), `${l}: the name as text`);
   }
-  assert.equal(bs[3].textContent, 'Other', 'the skills the catalog does not know');
-  assert.equal(bs[3].getAttribute('aria-label'), 'Other (0 learned)');
-  assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile school name is text');
-  assert.equal(bs[2].textContent, 'Fremen ' + hostile);
-  assert.equal(bs[2].getAttribute('aria-label'), 'Fremen ' + hostile + ' (0 learned)');
-  ui.click('[data-skgrp="Other"]'); await ui.settle();
-  const after = buttons(ui, 'skhead');
-  assert.equal(after[3].getAttribute('aria-pressed'), 'true');
-  assert.ok(after[3].classList.contains('on'));
-  assert.equal(cap(ui, 'skhead'), 'Other', 'the box names a text-only entry too');
-  assert.equal(srcOf(after[0]), '/categories/trooper_icon.png');
-  assert.equal(ui.doc.activeElement.dataset.skgrp, 'Other');
-});
-
-test('a name outside the table never makes a file name: it is text, whatever it says', async () => {
-  const labels = ['Journey', '../../etc/passwd', '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'Bene  Gesserit!', 'bene gesserit'];
-  const odd = { ...sk, schools: [{ key: 'Trooper', label: 'Trooper' }, ...labels.map((l) => ({ key: l, label: l })), { key: 'Mentat', label: 'MENTAT' }], modules: [] };
-  const ui = await open('skills', { '/api/player/skills': odd });
-  const bs = buttons(ui, 'skhead');
-  assert.equal(bs.length, labels.length + 3, 'Trooper, the labels, Mentat and Other');
-  for (const [n, l] of labels.entries()) {
-    const known = l.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') == 'bene_gesserit';
-    assert.equal(!!bs[n + 1].querySelector('img'), known, `${l}: a picture only for a name whose key is in the table`);
-    if (known) assert.match(srcOf(bs[n + 1]), /^\/categories\/bene_gesserit_icon\.png$/, 'the key is the name lower-cased with the non-letters turned into _');
-    else assert.equal(bs[n + 1].querySelector('span').textContent, l);
-  }
-  assert.equal(srcOf(bs[labels.length + 1]), '/categories/mentat_icon.png', 'the case of the name does not matter');
-  assert.ok([...ui.doc.querySelectorAll('#skhead img')].every((im) => /^\/categories\/[a-z_]+\.png$/.test(im.getAttribute('src'))), 'every picture is a file of the fixed list');
+  assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile name is text');
+  assert.ok([...ui.doc.querySelectorAll('#rshead img')].every((im) => /^\/categories\/[a-z_]+\.png$/.test(im.getAttribute('src'))), 'every picture is a file of the fixed list');
+  // the same for Crafting
+  const ui2 = await open('crafting', { '/api/player/crafting': { rows: labels.map((l, i) => ({ recipeId: 'R' + i, name: 'Row ' + i, category: l, source: 'Research', known: true, limited: false, uses: 0 })) } });
+  assert.ok([...ui2.doc.querySelectorAll('#crhead img')].every((im) => /^\/categories\/[a-z_]+\.png$/.test(im.getAttribute('src'))));
+  assert.equal(ui2.doc.querySelector('img[src="x"]'), null);
 });
 
 test('a picture that does not load gives way to the name, so a button is never an empty box', async () => {

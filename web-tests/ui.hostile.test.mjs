@@ -28,7 +28,7 @@ let fixtures = baseFixtures;
 const read = (n) => fs.readFileSync(path.join(static_, n), 'utf8');
 
 // Allowlists: anything else appearing in the rendered DOM is an injection.
-const TAGS = new Set('html head body meta title link script header nav main div aside span b a p h1 h2 h3 h4 ul li code small table thead tbody tr th td input select option datalist button details summary textarea br label canvas svg g rect text path defs clippath section i em dl dt dd dialog lineargradient stop radialgradient mask filter fegaussianblur circle image img caption ol strong'.split(' '));
+const TAGS = new Set('html head body meta title link script header nav main div aside span b a p h1 h2 h3 h4 ul li code small table thead tbody tr th td input select option datalist button details summary textarea br label canvas svg g rect text path defs clippath section i em dl dt dd dialog lineargradient stop radialgradient mask filter fegaussianblur circle image img caption ol strong article progress'.split(' '));
 const SCRIPTS = new Set(['/motion-boot.js', '/look-boot.js', '/theme-menu.js', '/html.js', '/livemap.js', '/help.js', '/lcc/lcc.js', '/lcc/lcc-model.js', '/lcc/lcc-board.js', '/lcc/lcc-spec.js', '/lcc/lcc-term.js', '/app.js']); // the only scripts the page may contain, all same-origin files (the Motion and Look scripts are in the head, the Theme menu's before the page's)
 const ATTRS = new Set('preserveaspectratio x1 y1 x2 y2 offset stop-color stop-opacity maskcontentunits mask cx cy r filter opacity stroke-opacity stddeviation alt decoding loading scope aria-checked aria-controls aria-orientation aria-selected aria-disabled autocomplete aria-valuemin aria-valuemax aria-valuenow aria-invalid stroke stroke-width stroke-linecap stroke-linejoin for aria-expanded aria-haspopup focusable fill lang charset name content rel href class id type value min max step placeholder size list selected disabled rows spellcheck colspan title src download role width height aria-modal aria-live aria-label aria-labelledby aria-describedby aria-sort aria-current aria-pressed inert tabindex label checked open viewbox x y rx transform d hidden aria-hidden clip-path'.split(' '));
 
@@ -1010,26 +1010,25 @@ test('Journey browser: groups, filter, indented names as text, and Complete / Re
   ui.dom.window.close();
 });
 
-test('Skills: schools, rank bars, set rank (with and without paying), starter skills and unspent points', async () => {
+test('Skills: schools, rank pips, set rank (with and without paying), starter skills and unspent points', async () => {
   const hostile = '<img src=x onerror=1>';
-  const m = (o) => ({ id: 'Skills.Ability.X', name: 'X', school: 'Trooper', kind: 'Ability', rank: 0, max: 3, spent: 0, ladder: [1, 3, 6], known: true, ...o });
-  const sk = { total: 106, unspent: 45, spent: 14, schools: [{ key: 'Trooper', label: 'Trooper' }, { key: 'Mentat', label: 'Mentat' }], modules: [
-    m({ id: 'Skills.Ability.Sprint', name: 'Sprint ' + hostile, rank: 2, spent: 3 }), m({ id: 'Skills.Perk.Aim', name: 'Aim', kind: 'Perk', max: 1, ladder: [2] }),
-    m({ id: 'Skills.Ability.Mind', name: 'Mind', school: 'Mentat' }), m({ id: 'Skills.Attribute.Odd', name: 'Odd', school: 'Other', known: false, rank: 1, spent: 9, max: 0, ladder: [] })] };
+  const m = (o) => ({ id: 'Skills.Ability.X', name: 'X', school: 'Trooper', kind: 'Ability', rank: 0, max: 3, spent: 0, ladder: [1, 3, 6], known: true, tree: 0, order: 0, top: false, ...o });
+  const sk = { total: 106, unspent: 45, spent: 14, schools: [{ key: 'Trooper', label: 'Trooper' }, { key: 'Mentat', label: 'Mentat' }], trees: { Trooper: ['Gunnery', 'School keys'], Mentat: ['Mental Calculus', 'School keys'] }, modules: [
+    m({ id: 'Skills.Ability.Sprint', name: 'Sprint ' + hostile, rank: 2, spent: 3, top: true }), m({ id: 'Skills.Perk.Aim', name: 'Aim', kind: 'Perk', max: 1, ladder: [2], order: 1 }),
+    m({ id: 'Skills.Ability.Mind', name: 'Mind', school: 'Mentat' }), m({ id: 'Skills.Attribute.Odd', name: 'Odd', school: 'Other', known: false, rank: 1, spent: 9, max: 0, ladder: [], tree: -1 })] };
   const ui = await boot({ get: { '/api/player/skills': sk }, post: { '/api/player/skills/module': { ok: true, pointsBefore: 3, pointsAfter: 6 }, '/api/player/skills/points': { ok: true, before: 45, after: 90 }, '/api/player/skills/starter': { ok: true, changed: 2 } } });
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:skills"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile skill name is text, not markup (the only pictures are the rail icons, from a fixed table)');
+  assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile skill name is text, not markup (the only pictures come from a fixed table)');
   assert.ok(ui.doc.querySelector('#main').textContent.includes('Earned in total') && ui.doc.querySelector('#main').textContent.includes('106'));
-  assert.equal(ui.doc.querySelector('[data-skgrp="Trooper"]').getAttribute('aria-label'), 'Trooper (1 learned)', 'the school button counts learned skills (in its name: the rail shows pictures)');
-  assert.equal(ui.doc.querySelectorAll('select[data-skill]').length, 2, 'only the chosen school skills are listed');
-  assert.equal(ui.doc.querySelector('.rankbar').textContent, '●●○', 'rank 2 of 3');
-  ui.doc.querySelector('select[data-skill="Skills.Ability.Sprint"]').value = '3';
-  ui.doc.querySelector('select[data-skill="Skills.Ability.Sprint"]').dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
+  assert.ok(ui.doc.querySelector('[data-skgrp="Trooper"]').textContent.includes('1 learned'), 'the school tab counts learned skills');
+  assert.equal(ui.doc.querySelectorAll('#skout [role="radiogroup"]').length, 2, 'only the chosen school skills are listed');
+  assert.equal(ui.doc.querySelector('#skout .sk-rk').textContent, '2/3', 'rank 2 of 3');
+  const pip = (id, r) => ui.doc.querySelector(`[data-act="skRank"][data-id="${id}"][data-r="${r}"]`);
+  pip('Skills.Ability.Sprint', 3).dispatchEvent(new ui.dom.window.MouseEvent('click', { bubbles: true, cancelable: true })); await ui.settle();
   ui.doc.querySelector('#skCharge').checked = true;
   ui.doc.querySelector('#skCharge').dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
-  const sel = ui.doc.querySelector('select[data-skill="Skills.Perk.Aim"]'); sel.value = '1';
-  sel.dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
+  pip('Skills.Perk.Aim', 1).dispatchEvent(new ui.dom.window.MouseEvent('click', { bubbles: true, cancelable: true })); await ui.settle();
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/module').map((p) => p.body), [
     { module: 'Skills.Ability.Sprint', level: 3, charge: false }, { module: 'Skills.Perk.Aim', level: 1, charge: true }]);
   ui.click('[data-act="skStarter"]'); await ui.settle();
@@ -1037,8 +1036,8 @@ test('Skills: schools, rank bars, set rank (with and without paying), starter sk
   ui.doc.querySelector('#skPts').value = '90'; ui.click('[data-act="skPoints"]'); await ui.settle();
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/points').map((p) => p.body), [{ points: 90 }]);
   ui.click('[data-skgrp="Other"]'); await ui.settle();
-  assert.equal(ui.doc.querySelectorAll('select[data-skill]').length, 0, 'a skill the catalog does not know cannot be given a rank');
-  assert.ok(ui.doc.querySelector('#skout').textContent.includes('catalog does not know its ranks'));
+  assert.equal(ui.doc.querySelectorAll('#skout [role="radio"]').length, 0, 'a skill the catalog does not know cannot be given a rank');
+  assert.ok(ui.doc.querySelector('#skout').textContent.includes('Rank unknown'));
   ui.dom.window.close();
 });
 
@@ -1721,7 +1720,7 @@ test('Unlock all: Crafting, Research and Skills each ask first and post one requ
   const sk = { total: 10, unspent: 5, spent: 0, schools: [{ key: 'Trooper', label: 'Trooper' }], modules: [m({})] };
   const ui = await boot({ get: { '/api/player/skills': sk }, post: { '/api/player/crafting/unlock-all': { ok: true, added: 3 }, '/api/player/research/unlock-all': { ok: true, bought: 2, repaired: 0, unlocksAdded: 2 }, '/api/player/skills/max': { ok: true, changed: 1 } } });
   ui.click('[data-tab="player"]'); await ui.settle();
-  for (const [sub, act, path, body] of [['player:crafting', 'crAll', '/api/player/crafting/unlock-all', {}], ['player:research', 'rsAll', '/api/player/research/unlock-all', {}], ['player:skills', 'skMax', '/api/player/skills/max', { school: 'Trooper' }]]) {
+  for (const [sub, act, path, body] of [['player:crafting', 'crAll', '/api/player/crafting/unlock-all', {}], ['player:research', 'rsAll', '/api/player/research/unlock-all', {}], ['player:skills', 'skMax', '/api/player/skills/max', { school: 'Trooper', charge: false }]]) {
     ui.click(`[data-sub="${sub}"]`); await ui.settle();
     ui.click(`[data-act="${act}"]`); await ui.settle();
     assert.equal(ui.posted.filter((p) => p.path === path).length, 0, 'nothing is sent before the question is answered');
@@ -1730,7 +1729,7 @@ test('Unlock all: Crafting, Research and Skills each ask first and post one requ
   }
   ui.click('[data-act="skMax"][data-school="all"]'); await ui.settle();
   ui.click('#aok'); await ui.settle();
-  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/max').map((p) => p.body).at(-1), { school: 'all' });
+  assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/max').map((p) => p.body).at(-1), { school: 'all', charge: false });
   ui.dom.window.close();
 });
 
@@ -1922,12 +1921,10 @@ test('Land Claim Editor: the clickable cells take clicks anywhere inside them, a
   assert.ok(/\.lc-a\{[^}]*fill:none/.test(read('app.css')), 'the available cells are unfilled, which is why the rule above is needed');
 });
 
-test('Tables sort by any clicked header: text, numbers as numbers, descending on the second click, original order on the third, kept after a redraw', async () => {
+test('Tables sort by any clicked header: text, descending on the second click, original order on the third, kept after a redraw', async () => {
   const row = (o) => ({ id: 'X', name: 'X', learned: false, inInventory: false, inCatalog: true, ...o });
   const sets = { rows: [row({ id: 'b', name: 'Beta' }), row({ id: 'a', name: 'alpha' }), row({ id: 'c', name: 'Charlie', learned: true })], newPieces: [] };
-  const m = (o) => ({ id: 'Skills.Ability.X', name: 'X', school: 'Trooper', kind: 'Ability', rank: 0, max: 3, spent: 0, ladder: [1, 3, 6], known: true, ...o });
-  const sk = { total: 100, unspent: 5, spent: 21, schools: [{ key: 'Trooper', label: 'Trooper' }], modules: [m({ id: 'Skills.Ability.A', name: 'A', spent: 9 }), m({ id: 'Skills.Ability.B', name: 'B', spent: 10 }), m({ id: 'Skills.Ability.C', name: 'C', spent: 2 })] };
-  const ui = await boot({ get: { '/api/player/building-sets': sets, '/api/player/skills': sk } });
+  const ui = await boot({ get: { '/api/player/building-sets': sets } });
   const names = () => [...ui.doc.querySelectorAll('#ctout tbody tr td:first-child')].map((td) => td.textContent.trim());
   const th = (label) => [...ui.doc.querySelectorAll('thead th')].find((x) => x.textContent.trim().startsWith(label));
   ui.click('[data-tab="player"]'); await ui.settle();
@@ -1944,11 +1941,21 @@ test('Tables sort by any clicked header: text, numbers as numbers, descending on
   assert.deepEqual(names(), ['Charlie', 'Beta', 'alpha']);
   ui.doc.querySelector('#ctq').value = ''; ui.click('[data-act="ctfilter"]'); await ui.settle(); // a redraw of the same table
   assert.deepEqual(names(), ['Charlie', 'Beta', 'alpha'], 'the sort survives a redraw');
+  ui.dom.window.close();
+});
+
+test('Tables sort numbers as numbers: the vehicles by durability, 2 before 9 before 10 (not the text order 10, 2, 9), descending on the second click', async () => {
+  const veh = (id, pct) => ({ id, name: 'BP_Buggy_CHOAM', type: 'Buggy', map: 'HaggaBasin', condition: pct, fuel: 10, x: 1, y: 2, components: [{ template_id: 'Engine_' + id, percent: pct, current: pct, max: 100 }], cargo: null });
+  const ui = await boot({ get: { '/api/vehicles': { vehicles: [veh(41, 9), veh(42, 10), veh(43, 2)], hidden: 0, recovered: [], backups: [], stored: [] }, '/api/vehicles/fuel': { total: 3, notFull: 0, unknown: 0, noFuelRecord: 0 } } });
   ui.click('[data-tab="player"]'); await ui.settle();
-  ui.click('[data-sub="player:skills"]'); await ui.settle();
-  const pts = () => [...ui.doc.querySelectorAll('#skout tbody tr')].map((tr) => tr.cells[3].textContent.trim());
-  th('Points').click(); await ui.settle();
-  assert.deepEqual(pts(), ['2', '9', '10'], 'numbers sort as numbers, not as text (10 after 9)');
+  ui.click('[data-sub="player:vehicles"]'); await ui.settle();
+  const ids = () => [...ui.doc.querySelector('#main .vlist > table').tBodies[0].rows].filter((r) => r.querySelector('[data-vhopen]')).map((r) => +r.querySelector('[data-vhopen]').dataset.vhopen);
+  const th = [...ui.doc.querySelectorAll('#main .vlist > table > thead th')].find((h) => h.textContent === 'Durability (weakest part)');
+  assert.deepEqual(ids(), [41, 42, 43], 'the order the server gave');
+  th.click(); await ui.settle();
+  assert.deepEqual(ids(), [43, 41, 42], 'ascending as numbers: 2, 9, 10');
+  [...ui.doc.querySelectorAll('#main .vlist > table > thead th')].find((h) => h.textContent === 'Durability (weakest part)').click(); await ui.settle();
+  assert.deepEqual(ids(), [42, 41, 43], 'descending: 10, 9, 2');
   ui.dom.window.close();
 });
 

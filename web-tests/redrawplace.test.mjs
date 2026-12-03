@@ -153,7 +153,7 @@ test('Skills: a reset refused because the count changed redraws and keeps the pa
   const reads = () => ui.fetched.filter((p) => p === '/api/player/skills').length;
   const before = reads();
   ui.click('[data-act="skReset"]'); await ui.settle();
-  ui.type('reset 3 skills'); ui.tick(GAP);
+  ui.tick(GAP);
   ui.click('#aok'); await ui.settle();
   await ui.wait(20); await ui.settle();
   assert.ok(reads() > before, 'the page is read again');
