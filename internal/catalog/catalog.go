@@ -65,7 +65,15 @@ type Entry struct {
 	Group            string `json:"group,omitempty"`
 	// AbilityRemoved is set for an emote whose ability is gone from the client (emote_no_ability.json): the item can be given, using it does nothing. It is not in items.json.
 	AbilityRemoved bool `json:"abilityRemoved,omitempty"`
+	// Hidden is set for an item the editor keeps out of every picker (hiddenIDs): it stays in the catalog, so its name, its stack size and the checks of the write paths are
+	// unchanged, but the page does not list it as a choice. It is not in items.json.
+	Hidden bool `json:"hidden,omitempty"`
 }
+
+// hiddenIDs are the catalog items no picker offers (#1392). HalloweenCoin is the item the game names Blood Marks: Blood Marks was removed from the editor by the operator's
+// decision (the Give Blood Marks row and request are gone), and the console hides it from its catalog on Blood and Ice builds; this item is the one left. Like AbilityRemoved
+// the mark is made here from ids only and travels as a flag of the entry. An item already in a save keeps its name in the lists, and the ids the write paths accept are unchanged.
+var hiddenIDs = map[string]bool{"HalloweenCoin": true}
 
 var (
 	entries   []Entry
@@ -117,6 +125,7 @@ func init() {
 	byID = make(map[string]Entry, len(entries))
 	for i := range entries {
 		entries[i].AbilityRemoved = noAbility[entries[i].ID]
+		entries[i].Hidden = hiddenIDs[entries[i].ID]
 	}
 	for _, e := range entries {
 		if _, dup := byID[e.ID]; !dup { // the first entry for an id wins
@@ -164,6 +173,9 @@ func Cold(id string) (ColdStats, bool) {
 
 // AbilityRemoved says whether the item is an emote whose ability the game's client no longer has (game 1.6.0.0): it can be given, but using it does nothing.
 func AbilityRemoved(id string) bool { return noAbility[id] }
+
+// Hidden says whether the item is one the pickers do not offer (#1392): it is in the catalog, by name and for the write paths, and is not listed as a choice.
+func Hidden(id string) bool { return hiddenIDs[id] }
 
 // Unlocks returns the customization ids a cosmetic item unlocks when it is used, or nil when the game's table has no entry for it. The slice must not be changed.
 func Unlocks(id string) []string { return unlocks[id] }

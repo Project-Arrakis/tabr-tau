@@ -70,8 +70,9 @@ test('#1390: the category drop-down has all categories first, then each category
 });
 
 test('#1390: the shipped catalog gives the 13 categories with counts that add up to the whole, and a card for each of the first 120', async () => {
-  const items = FIX['/api/catalog/items'].body;
-  const ui = await open(items);
+  const served = FIX['/api/catalog/items'].body;
+  const items = served.filter((it) => !it.hidden); // the page lists no hidden item (#1392: Blood Marks)
+  const ui = await open(served);
   const opts = all(ui, '#gt-cat option');
   assert.equal(opts.length, 14);
   assert.equal(opts[0].textContent, `All categories (${items.length})`);
@@ -129,8 +130,9 @@ test('#1390: grid first; the List button switches the view and keeps the cards; 
 });
 
 test('#1390: Show more adds 120 cards, keeps the list where it was, and a new filter or category starts at 120 again', async () => {
-  const items = FIX['/api/catalog/items'].body;
-  const ui = await open(items);
+  const served = FIX['/api/catalog/items'].body;
+  const items = served.filter((it) => !it.hidden); // the page lists no hidden item (#1392: Blood Marks)
+  const ui = await open(served);
   const first = ids(ui);
   await press(ui, q(ui, '[data-ibmore]'));
   assert.equal(cards(ui).length, 240);

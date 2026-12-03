@@ -246,7 +246,7 @@ async function editInput(t, fn, okMsg, immediate = false) {
 const val = (id) => $('#' + id).value;
 
 // ---------- item names: one catalog, one picker, used by every place that asks for or shows an item
-let CATALOG = null; // { list: [{ id, name, kind, label, category, source, requiredDlc, group }], cats: [{ key, label, n }] (the categories with the number of entries in each, by name), byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic), noAbility: Set(ids of emotes whose ability the game removed) }
+let CATALOG = null; // { list: [{ id, name, kind, label, category, source, requiredDlc, group }], cats: [{ key, label, n }] (the categories with the number of entries in each, by name), byLabel: Map(lower label -> id), byId: Map(id -> name), kindOf: Map(id -> 'item' | 'schematic'), both: Set(names with an item and a schematic), noAbility: Set(ids of emotes whose ability the game removed) }; list, cats and byLabel leave out the items the server marks hidden (#1392: Blood Marks), byId and kindOf keep them so a name still shows
 let EXTRA_IDS = new Set(); // ids in this save that the catalog lacks
 // An item and its schematic are two catalog entries with one name (the catalog files the schematic under the category "schematics"). The picker row of a
 // schematic says so, so that the two rows are never alike: "Item name" and "Item name (schematic)". Several of one kind with one name carry their template id too.
@@ -257,7 +257,8 @@ const itemCatKey = (c) => (typeof c === 'string' && c.trim() ? c.trim() : 'other
 const itemCatLabel = (k) => String(k).replace(/[_-]+/g, ' ').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
 async function loadCatalog(extraIds = []) {
   if (!CATALOG) {
-    const items = await api('/api/catalog/items');
+    const all = await api('/api/catalog/items');
+    const items = all.filter((it) => !it.hidden); // the pickers do not offer a hidden item (#1392); its name still shows (byId below)
     const count = new Map(), nameCount = new Map(), kinds = new Map();
     const idsLower = new Map(items.map((it) => [it.id.toLowerCase(), it.id]));
     for (const it of items) {
@@ -278,7 +279,7 @@ async function loadCatalog(extraIds = []) {
     const byLabel = new Map(list.map((e) => [e.label.toLowerCase(), e.id]));
     // a schematic whose name no other entry has is still found by the bare name, as before the rows said what they are
     for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(e.name.toLowerCase())) byLabel.set(e.name.toLowerCase(), e.id);
-    CATALOG = { list, cats, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
+    CATALOG = { list, cats, byLabel, byId: new Map(all.map((e) => [e.id, e.name])), kindOf: new Map(all.map((e) => [e.id, itemKind(e)])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(all.filter((it) => it.abilityRemoved).map((it) => it.id)) };
   }
   // ids that exist in this save but not in the catalog stay selectable by their id
   const extra = extraIds.filter((id) => id && !CATALOG.byId.has(id)).map((id) => ({ id, label: id, extra: true }));
