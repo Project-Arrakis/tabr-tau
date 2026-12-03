@@ -321,6 +321,165 @@ function needItem(inputId) {
   return t;
 }
 
+// ---------- the item browser (#1390): a way to choose an item from the whole catalog, drawn above the box that holds the choice
+// The box keeps its id (gt for Give item), so everything that reads it (pickedItemId, needItem, the change handler, showGiveAugments, restoreAugBlocks) is as it was. A click on a card writes
+// the item into that box and sends the same change event typing there does; nothing here writes to the save or asks the server for anything. Plain DOM, drawn again from IB after a redraw of the page.
+const IB_MAX = 120; // cards in the page at once; "Show more" adds this many
+const IB_SAVE = '@save'; // the category of the ids that are in this save and not in the catalog
+const IB = {}; // by the id of the box: { cat, q, view, shown, max, src, pic } (src: the catalog list, pic: a picture hook of its own or null)
+const ibState = (id) => IB[id] || (IB[id] = { cat: '', q: '', view: 'grid', shown: IB_MAX, max: IB_MAX, src: null, pic: null });
+// The picture of an item as a URL, or '' when it has none: the one place the pictures of #1389 come in. None is known yet, so every card shows the "No picture" tile.
+function pictureFor(id) { return ''; }
+const ibPicOf = (st, id) => String((st.pic || pictureFor)(id) || '');
+const ibCatOf = (e) => (e.extra ? IB_SAVE : catKey(e.category));
+const ibCatLabel = (e) => (e.extra ? 'In your save' : catLabel(catKey(e.category)));
+// What a filter looks at: the name, the template id, the category and the source (lower case, made once per entry).
+function ibHay(e) {
+  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source].filter(Boolean).join('\n').toLowerCase();
+  return e.hay;
+}
+function ibList(st) {
+  const q = st.q.trim().toLowerCase();
+  return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && (!q || ibHay(e).includes(q)));
+}
+const ibPic = (url) => (url ? html`<span class="ib-pic"><img class="ib-img" src="${url}" alt="" width="52" height="52" loading="lazy" decoding="async"></span>` : html`<span class="ib-pic ib-nopic" aria-hidden="true"></span>`);
+function ibCard(st, e) {
+  return html`<button type="button" class="ib-card" data-ibpick="${e.id}" aria-pressed="false" tabindex="-1" title="${e.label} - ${e.id}">${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span></span><span class="ib-src">${e.source}</span>${e.requiredDlc ? html`<span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></button>`;
+}
+// The cards and the line that counts them, from the state.
+function ibParts(id) {
+  const st = ibState(id), hits = ibList(st), shown = hits.slice(0, st.shown);
+  const left = hits.length - shown.length;
+  const count = !hits.length ? 'No item matches' : left > 0 ? `Showing ${shown.length} of ${hits.length}` : `${hits.length} item${hits.length === 1 ? '' : 's'}`;
+  const cards = html`<div class="ib-lh" aria-hidden="true"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></div>${shown.map((e) => ibCard(st, e))}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show more (${left} left)</button>` : ''}`;
+  return { cards, count };
+}
+function ibDraw(id) {
+  const st = ibState(id), g = $('#' + id + '-grid');
+  if (!g || !st.src) return;
+  const p = ibParts(id);
+  setHTML(g, p.cards);
+  g.scrollTop = 0;
+  const c = $('#' + id + '-count');
+  if (c) c.textContent = p.count;
+  ibMark(id);
+}
+// The summary of the chosen item, with its picture, below the grid.
+function ibSummary(st, sel) {
+  const e = sel && st.src ? st.src.list.find((x) => x.id === sel) : null;
+  if (!e) return html``;
+  return html`${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span>${e.requiredDlc ? html` <span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></span>`;
+}
+// Marks the card of the chosen item (aria-pressed) and the summary; one card is the one the Tab key reaches (the chosen one, else the first), the arrow keys move between the others.
+function ibMark(id) {
+  const box = document.querySelector('.ibrowser[data-ib="' + id + '"]');
+  if (!box) return;
+  const st = ibState(id), sel = $('#' + id) ? pickedItemId(id) : '';
+  const cards = [...box.querySelectorAll('[data-ibpick]')];
+  let on = null;
+  for (const c of cards) { const is = !!sel && c.dataset.ibpick === sel; c.setAttribute('aria-pressed', is ? 'true' : 'false'); if (is) on = c; }
+  const tab0 = on || cards[0];
+  for (const c of cards) c.tabIndex = c === tab0 ? 0 : -1;
+  const out = $('#' + id + '-sel');
+  if (out) setHTML(out, ibSummary(st, sel));
+}
+// A card was pressed (or Enter was pressed over a filter that names one item): the item goes into the box and the box says it changed, as when the name is typed there.
+function ibPick(id, itemId) {
+  const el = $('#' + id), st = ibState(id);
+  const e = el && st.src ? st.src.list.find((x) => x.id === itemId) : null;
+  if (!e) return;
+  el.value = e.label;
+  if (pickedItemId(id) !== e.id) el.value = e.id;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function itemBrowser(inputId, cat, opts = {}) {
+  const st = ibState(inputId);
+  st.src = cat; st.pic = opts.pictureFor || null; st.max = opts.max || IB_MAX;
+  const extras = cat.list.filter((e) => e.extra).length, total = cat.list.length;
+  if (st.cat && !(st.cat === IB_SAVE ? extras : (cat.cats || []).some((c) => c.key === st.cat))) st.cat = ''; // the category it held is not in this catalog
+  const p = ibParts(inputId);
+  return html`<div class="ibrowser" data-ib="${inputId}">
+    <div class="ib-bar"><label>Category <select id="${inputId}-cat" data-ibcat="${inputId}"><option value="">All categories (${total})</option>${(cat.cats || []).map((c) => html`<option value="${c.key}" ${st.cat === c.key ? 'selected' : ''}>${c.label} (${c.n})</option>`)}${extras ? html`<option value="${IB_SAVE}" ${st.cat === IB_SAVE ? 'selected' : ''}>In your save (${extras})</option>` : ''}</select></label>
+    <label class="ib-find">Filter <input id="${inputId}-q" data-ibq="${inputId}" type="search" value="${st.q}" placeholder="Name, id, category" autocomplete="off" spellcheck="false"></label>
+    <span class="ib-views" role="group" aria-label="View"><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="grid" aria-pressed="${st.view === 'grid' ? 'true' : 'false'}">Grid</button><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="list" aria-pressed="${st.view === 'list' ? 'true' : 'false'}">List</button></span>
+    <span class="ib-count mut" id="${inputId}-count" role="status">${p.count}</span></div>
+    <div class="ib-grid scroll ${st.view === 'list' ? 'ib-list' : 'ib-tiles'}" id="${inputId}-grid" role="group" aria-label="Items">${p.cards}</div>
+    <div class="ib-sel" id="${inputId}-sel" aria-live="polite"></div></div>`;
+}
+// After a redraw of the page: the page was drawn from IB, so the cards are the ones that were showing; the box got back what it held, so the chosen card is marked again. A page the browser reloaded (F5) gets
+// the filter and the category back from the controls (the view snapshot) and the cards are drawn for them.
+function ibSync() {
+  for (const box of document.querySelectorAll('#main .ibrowser')) {
+    const id = box.dataset.ib, st = ibState(id), c = $('#' + id + '-cat'), q = $('#' + id + '-q');
+    if (c && q && st.src && (c.value !== st.cat || q.value !== st.q)) { st.cat = c.value; st.q = q.value; st.shown = st.max; ibDraw(id); } else ibMark(id);
+  }
+}
+// A picture that does not load is a missing picture: the tile takes its place (a broken-image sign is never shown).
+document.addEventListener('error', (e) => {
+  const t = e.target;
+  if (t && t.classList && t.classList.contains('ib-img')) { const p = t.parentElement; t.remove(); if (p) p.classList.add('ib-nopic'); }
+}, true);
+document.addEventListener('input', (e) => {
+  const id = e.target && e.target.dataset && e.target.dataset.ibq;
+  if (!id) return;
+  const st = ibState(id);
+  st.q = e.target.value; st.shown = st.max;
+  ibDraw(id);
+});
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const q = t.dataset && t.dataset.ibq;
+  if (q) { // the filter box: Escape clears it; Enter picks the item that its text names exactly (an id or a name), or the one item left
+    const st = ibState(q);
+    if (e.key === 'Escape' && t.value) { e.preventDefault(); t.value = ''; st.q = ''; st.shown = st.max; ibDraw(q); return; }
+    if (e.key === 'Enter' && !e.isComposing && st.src) {
+      e.preventDefault();
+      const v = t.value.trim(), lower = v.toLowerCase();
+      const exact = st.src.list.find((x) => x.id === v) || st.src.list.find((x) => x.label.toLowerCase() === lower);
+      const hits = exact ? [exact] : ibList(st);
+      if (hits.length === 1) ibPick(q, hits[0].id);
+    }
+    return;
+  }
+  const c = t.closest('[data-ibpick]');
+  if (!c || !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  const all = [...c.parentElement.querySelectorAll('[data-ibpick]')], i = all.indexOf(c), last = all.length - 1;
+  let n = i;
+  if (e.key === 'ArrowRight') n = i + 1;
+  else if (e.key === 'ArrowLeft') n = i - 1;
+  else if (e.key === 'Home') n = 0;
+  else if (e.key === 'End') n = last;
+  else { // up and down: the card of the next row in the same column (a list has one column); where nothing is laid out, the next card
+    const dir = e.key === 'ArrowDown' ? 1 : -1, laid = all.some((x) => x.offsetTop);
+    n = laid ? i : i + dir;
+    for (let j = i + dir; laid && j >= 0 && j <= last; j += dir) if (all[j].offsetTop !== c.offsetTop && Math.abs(all[j].offsetLeft - c.offsetLeft) < 4) { n = j; break; }
+  }
+  n = Math.max(0, Math.min(last, n));
+  e.preventDefault();
+  if (n !== i) { c.tabIndex = -1; all[n].tabIndex = 0; all[n].focus(); }
+});
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const p = t.closest('[data-ibpick]'), v = t.closest('[data-ibview]'), m = t.closest('[data-ibmore]');
+  const box = (p || v || m) && (p || v || m).closest('.ibrowser');
+  if (!box) return;
+  const id = box.dataset.ib, st = ibState(id);
+  if (p) { if (p.getAttribute('aria-pressed') !== 'true') ibPick(id, p.dataset.ibpick); return; } // the chosen card pressed again changes nothing (the augment slots stay as they are)
+  if (v) {
+    st.view = v.dataset.ibview === 'list' ? 'list' : 'grid';
+    for (const b of box.querySelectorAll('[data-ibview]')) b.setAttribute('aria-pressed', b.dataset.ibview === st.view ? 'true' : 'false');
+    const g = $('#' + id + '-grid');
+    if (g) { g.classList.toggle('ib-list', st.view === 'list'); g.classList.toggle('ib-tiles', st.view !== 'list'); }
+    return;
+  }
+  const g = $('#' + id + '-grid'), before = g ? g.querySelectorAll('[data-ibpick]').length : 0, top = g ? g.scrollTop : 0;
+  st.shown += st.max;
+  ibDraw(id);
+  if (g) { g.scrollTop = top; const next = g.querySelectorAll('[data-ibpick]')[before]; if (next) next.focus({ preventScroll: true }); }
+});
+
 // Augments (#96). The slots are one drop-down each, with the augments that fit the item (from the console's compatibility data) and their
 // best-grade effects; "applied" are the ids already on the item.
 let augSeq = 0; // the newest request wins when the picker changes quickly
@@ -1100,7 +1259,7 @@ async function playerSection(s) {
       ${tip('augtip', 'Pick what to apply; an augment already on the item keeps its grade, new ones get the grade above. Choose (none) in every slot to remove them all.', html`<button class="b d-btn primary" data-act="augApply" data-id="${augItem.item_id}" aria-describedby="augtip">Apply</button>`)}<button class="b sec d-btn" data-act="augCancel">Cancel</button></div></div>` : '';
     h.push(augCard);
     h.push(html`<div class="card d-panel"><h3 class="d-head">Repair</h3><div class="row">${tip('repairtip', 'Everything you wear, everything in your loadout and everything in your backpack is made as good as new: full durability, with a maximum that repairs wore down restored. Chests and the items of other characters are not touched.', html`<button class="b d-btn primary" data-act="repair" aria-describedby="repairtip">Repair all worn items, loadouts and backpack</button>`)}</div></div>`);
-    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3><div class="row">${itemPicker("gt", cat, undefined, true)}
+    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${itemBrowser('gt', cat)}<div class="row">${itemPicker("gt", cat, 'Selected item (pick one above, or type a name or id)', true)}
     Qty<input id="gq" aria-label="Quantity to give" type="number" value="1" min="1">Grade<select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select><button class="b d-btn primary" data-act="give">Give</button><button class="b sec d-btn" data-act="queueAdd">Add to queue</button></div>
     <div class="row" id="gaug"></div>
     ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b>${giveQueue.map((q, i) => html`<span class="tag">${q.quantity} x ${itemKindName(q.template_id)}${q.quality ? ' (grade ' + q.quality + ')' : ''}${q.augments && q.augments.length ? ' + ' + q.augments.map((a) => augName(a)).join(', ') : ''} <button class="b sec sm d-btn sm" data-act="queueDel" data-id="${i}" title="Remove from the queue">x</button></span>`)}<button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
@@ -3573,6 +3732,7 @@ async function render(keepPlace, auto, from, reset) {
   }
   viewApply(place);
   restoreAugBlocks(place);
+  ibSync(); // the chosen card is marked again, and a browser that was reloaded gets its filter back (#1390)
   tmapSync();
   goSync();
   if (tab === 'player' && $('#tdout')) goPlaces(false);
@@ -4146,7 +4306,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   goKeep(t);
-  if (t.id == 'gt') { showGiveAugments(); return; }
+  if (t.dataset && t.dataset.ibcat) { const st = ibState(t.dataset.ibcat); st.cat = t.value; st.shown = st.max; ibDraw(t.dataset.ibcat); return; } // the category of the item browser (#1390)
+  if (t.id == 'gt') { showGiveAugments(); ibMark('gt'); return; }
   if (t.id == 'kitItem') { showGiveAugments('kitItem', 'kitAug', 'ka', 'kag'); return; }
   if (t.id == 'kitFile') { kitImport(t); return; }
   if (t.id == 'baseFile') { baseImportPick(t); return; }

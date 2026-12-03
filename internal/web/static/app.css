@@ -75,6 +75,44 @@ input.cfgv{width:100%;min-width:220px}
 input.pick-wide{width:72ch;max-width:100%}
 .augbox{flex:1 1 100%;min-width:0;margin:6px 0}.aug-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.aug-slots{display:grid;gap:6px;margin-top:6px;max-width:44rem}
 .augbox .aug-slots label{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px;align-items:center}.augbox .aug-slots select{width:100%;min-width:0}
+/* The item browser (#1390): a category drop-down, a filter, a grid or list of cards and the chosen item. The panel has one height whatever the list holds, and the chosen item has its own reserved row, so nothing
+   below it moves while the list changes. A card is a button; its picture is the 52 px slot (the tile when there is none). Every colour, radius and size is a token. */
+.ibrowser{margin:0 0 10px}
+.ib-bar{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.ib-bar label{display:flex;gap:6px;align-items:center}
+.ib-bar select{max-width:100%;min-width:0}
+.ib-bar .ib-find{flex:1 1 14rem;min-width:0}.ib-bar .ib-find input{flex:1 1 auto;width:100%;min-width:0}
+.ib-views{display:inline-flex;gap:4px}
+button.ib-v[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.ib-count{margin-left:auto;font-size:var(--t-sm);white-space:nowrap}
+.ib-grid{height:clamp(15rem,45vh,24rem);max-height:none;padding:8px;display:grid;gap:8px;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(19rem,100%),1fr));background:var(--panel)}
+.ib-grid.ib-list{grid-template-columns:minmax(0,1fr);gap:4px}
+.ib-card{display:flex;gap:10px;align-items:center;min-width:0;min-height:4rem;padding:6px 8px;text-align:left;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-2);font:inherit;cursor:pointer}
+.ib-card:hover{border-color:var(--acc)}
+.ib-card[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.ib-card:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ib-pic{flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;overflow:hidden;border-radius:var(--r-2)}
+.ib-pic img{display:block;width:52px;height:52px;object-fit:contain}
+.ib-nopic{background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:var(--t-xs);line-height:1.15;text-align:center}
+.ib-nopic::after{content:"No picture"}
+.ib-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ib-name{font-size:var(--t-md);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib-sub,.ib-src,.ib-dlc{font-size:var(--t-xs);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib-src,.ib-lh{display:none}
+.ib-more{grid-column:1/-1;justify-self:center}
+.ib-sel{display:flex;gap:10px;align-items:center;min-height:52px;margin:8px 0}
+.ib-sel .ib-dlc{margin-left:6px}
+@media (min-width:721px){
+  .ib-list .ib-lh{display:grid;grid-template-columns:52px minmax(0,2fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr);gap:10px;padding:0 8px;font-size:var(--t-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+  .ib-list .ib-lh span:first-child{grid-column:2}
+  .ib-list .ib-card{min-height:2.75rem}
+  .ib-list .ib-pic{width:36px;height:36px}.ib-list .ib-pic img{width:36px;height:36px}.ib-list .ib-nopic::after{content:""}
+  .ib-list .ib-txt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:center}
+  .ib-list .ib-sub{display:contents}.ib-list .ib-sep{display:none}
+  .ib-list .ib-id,.ib-list .ib-cat,.ib-list .ib-src{display:block;color:var(--mut);font-size:var(--t-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ib-list .ib-dlc{grid-column:1/-1}
+}
+@media (forced-colors:active){.ib-card[aria-pressed="true"]{border-color:Highlight;outline:2px solid Highlight}.ib-nopic{border-color:CanvasText}}
 .row.mt12{margin-top:12px}.mut.mb8{margin-bottom:8px}
 ul.tight{margin:6px 0}
 .locked{max-width:560px;margin:15vh auto;padding:0 16px}
