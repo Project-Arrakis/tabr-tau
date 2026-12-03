@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/Project-Arrakis/tabr-tau/internal/catalog"
 )
 
 // The datasets taken from the game's own item tables have a notice (audit GRC-6).
@@ -150,6 +152,24 @@ func TestItemCatalogNoticeNamesTheRefresh(t *testing.T) {
 	for _, must := range []string{"82548d72", "ecffc834", "v1.4.52", "MTX_IxianTotem_Patent", "1bde840c", "a9d50345", "739ecaef", "v1.4.54", "cc4fd0ed", "394b71bc", "3a6c8fc9", "7fef31c8", "v1.4.71"} {
 		if !strings.Contains(Text, must) {
 			t.Errorf("expected %q in the item catalog notice", must)
+		}
+	}
+}
+
+// The item catalog notice states the number of items the file holds and says that the corrections of #1367 are the project's own, not the console's, so the
+// count and the claim "taken from the console" cannot go stale when the catalog changes (audit TAU-D02-204, #1441).
+func TestItemCatalogNoticeCountMatchesTheCatalog(t *testing.T) {
+	n := len(catalog.All())
+	s := fmt.Sprintf("%d", n)
+	if n >= 1000 {
+		s = fmt.Sprintf("%d,%03d", n/1000, n%1000)
+	}
+	if want := s + " items in all"; !strings.Contains(Text, want) {
+		t.Errorf("the item catalog notice does not say %q: internal/catalog/items.json holds %d entries", want, n)
+	}
+	for _, must := range []string{"#1367", "by hand", "MTX_Neut_DesertMechanicSet_02_Patent", "PCContractLuvennesBody"} {
+		if !strings.Contains(Text, must) {
+			t.Errorf("the item catalog notice does not say %q about the entries that are not the console's", must)
 		}
 	}
 }
