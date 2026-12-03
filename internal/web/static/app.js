@@ -347,9 +347,9 @@ const IB_MAX = 120; // cards in the page at once; "Show more" adds this many
 const IB_SAVE = '@save'; // the category of the ids that are in this save and not in the catalog
 const IB = {}; // by the id of the box: { cat, q, view, shown, max, src, pic } (src: the catalog list, pic: a picture hook of its own or null)
 const ibState = (id) => IB[id] || (IB[id] = { cat: '', q: '', view: 'grid', shown: IB_MAX, max: IB_MAX, src: null, pic: null });
-// The picture of an item as a URL, or '' when it has none: the one place the pictures of #1389 come in. The table (/item-pictures/map.json: ids -> index, textures -> index) is asked for once, when the first
-// picture is wanted; until it has come, and for an item that is not in it (no picture), the answer is '' and the card shows the "No picture" tile. The file name is built only from a texture name of that table
-// (T_ and letters, digits, underscores), never from the item id, and an id is looked up as an own key only, so a hostile id finds nothing.
+// The picture of an item as a URL, or '' when it has none: the one place the pictures of #1389 come in. The table (/item-pictures/map.json: ids -> index, textures -> index: the textures are the picture file names without .png, a content hash) is asked for once, when the first
+// picture is wanted; until it has come, and for an item that is not in it (no picture), the answer is '' and the card shows the "No picture" tile. The file name is built only from a name of that table
+// (12 lowercase hex digits, the first 12 of the SHA-256 of the file, #1438), never from the item id, and an id is looked up as an own key only, so a hostile id finds nothing.
 let ITEMPICS = null, itemPicsAsked = false;
 function itemPicsLoad() {
   if (itemPicsAsked) return;
@@ -365,7 +365,7 @@ function pictureFor(id) {
   itemPicsLoad();
   if (!ITEMPICS || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return '';
   const t = ITEMPICS.names[ITEMPICS.ids[id]];
-  return typeof t === 'string' && /^T_[A-Za-z0-9_]+$/.test(t) ? '/item-pictures/' + t + '.png' : '';
+  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? '/item-pictures/' + t + '.png' : '';
 }
 const ibPicOf = (st, id) => String((st.pic || pictureFor)(id) || '');
 const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
@@ -1733,8 +1733,8 @@ document.addEventListener('error', (e) => {
 }, true);
 
 // Row pictures (#1393): the Research and Crafting rows show the game's picture of the research entry left of the name, one picture per row, the texture the Dune Docker console's row picture is (the game's rendered picture of the entry). ROWPICS is the table
-// (/row-pictures/map.json, asked for once, when the first row is drawn: textures = the file names, keys = research key -> index of its texture), listed in docs/art/row-pictures-manifest.json. A crafting recipe has the picture of its research key RCP_<recipe id>.
-// The file name comes only from a texture name of that table (T_ and letters, digits, underscores), never from the row, and a key is looked up as an own key only, so a hostile name or key finds no picture: its row shows the name alone, as does a row the table
+// (/row-pictures/map.json, asked for once, when the first row is drawn: textures = the file names without .png, a content hash; keys = research key -> index of its file), listed in docs/art/row-pictures-manifest.json. A crafting recipe has the picture of its research key RCP_<recipe id>.
+// The file name comes only from a name of that table (12 lowercase hex digits, the first 12 of the SHA-256 of the file, #1438), never from the row, and a key is looked up as an own key only, so a hostile name or key finds no picture: its row shows the name alone, as does a row the table
 // does not list. The name is always text beside the picture, and the picture is decoration (empty alt).
 let ROWPICS = null, rowPicsAsked = false;
 function rowPicsLoad() {
@@ -1746,7 +1746,7 @@ function rowPicsLoad() {
     if (CR && $('#crout')) craftingList();
   });
 }
-const rowPicFile = (names, i) => { const t = Number.isInteger(i) ? names[i] : null; return typeof t == 'string' && /^T_[A-Za-z0-9_]+$/.test(t) ? '/row-pictures/' + t + '.png' : ''; };
+const rowPicFile = (names, i) => { const t = Number.isInteger(i) ? names[i] : null; return typeof t == 'string' && /^[0-9a-f]{12}$/.test(t) ? '/row-pictures/' + t + '.png' : ''; };
 // the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate), or null when it has none
 function rowPic(key) {
   rowPicsLoad();
