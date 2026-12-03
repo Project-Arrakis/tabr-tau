@@ -127,10 +127,16 @@ test('a hand-typed colour that fails its check is flagged, and clearing it resto
   await wait(p.w);
   p.$('#c-custom').checked = true; p.change(p.$('#c-custom'));
   p.type(p.$('#c-background-hex'), '#10161c'); p.type(p.$('#c-panel-hex'), '#19212a');
+  p.type(p.$('#ss-name'), 'Harbour tweak');
   p.type(p.$('#o-text'), '#555555');
   assert.equal(p.$('#o-text').getAttribute('aria-invalid'), 'true');
+  assert.match(p.$('#o-text-err').textContent, /fails its check/, 'the failing colour says why, in words');
   assert.equal(p.$('#b-save').getAttribute('aria-disabled'), 'true');
+  assert.equal(p.$('#o-text').getAttribute('aria-describedby'), 'o-hint o-text-err');
+  p.type(p.$('#o-text'), 'red');
+  assert.match(p.$('#o-text-err').textContent, /six hex digits/);
   p.type(p.$('#o-text'), '');
+  assert.equal(p.$('#o-text-err').textContent, '');
   assert.notEqual(p.$('#b-save').getAttribute('aria-disabled'), 'true');
   p.type(p.$('#c-accent-hex'), 'red');
   assert.equal(p.$('#c-accent-hex').getAttribute('aria-invalid'), 'true');
@@ -314,4 +320,169 @@ test('no text is smaller than the floor: 11 px for small print, 12 px for names'
   assert.deepEqual(small, []);
   const tokens = Object.fromEntries([...css.matchAll(/--t-(xs|sm|md):(\d+)px/g)].map((m) => [m[1], +m[2]]));
   assert.ok(tokens.xs >= 11 && tokens.sm >= 12 && tokens.md >= 12, JSON.stringify(tokens));
+});
+
+test('Apply and Save say WHY they are off, in words beside the buttons, and point to the buttons with aria-describedby', async () => {
+  const p = page('?open=1&tab=type');
+  await wait(p.w);
+  assert.equal(p.$('#b-apply').getAttribute('aria-disabled'), 'true');
+  assert.match(p.$('#ss-applied').textContent, /Nothing to apply/);
+  assert.equal(p.$('#b-apply').getAttribute('aria-describedby'), 'ss-applied');
+  assert.ok(!p.$('#ss-savewhy').hidden, 'Save is off on the standard look and says why');
+  assert.match(p.$('#ss-savewhy').textContent, /built-in skin\. Change it and type your own name/);
+  assert.equal(p.$('#b-save').getAttribute('aria-describedby'), 'ss-savewhy');
+  p.type(p.$('#ss-name'), '');
+  assert.match(p.$('#ss-savewhy').textContent, /Give the skin a name/);
+  p.type(p.$('#ss-name'), 'Evening');
+  assert.ok(p.$('#ss-savewhy').hidden);
+  assert.notEqual(p.$('#b-save').getAttribute('aria-disabled'), 'true');
+  assert.equal(p.$('#b-save').hasAttribute('aria-describedby'), false);
+  // failing colours: one sentence next to the buttons, a live region, and a button to the checks while on another tab
+  p.$('#c-custom').checked = true; p.change(p.$('#c-custom'));
+  p.type(p.$('#c-background-hex'), '#808080'); p.type(p.$('#c-panel-hex'), '#8a8a8a');
+  assert.ok(!p.$('#ss-block').hidden);
+  assert.equal(p.$('#ss-block').getAttribute('aria-live'), 'polite');
+  assert.match(p.$('#ss-block-t').textContent, /contrast checks, so this skin cannot be applied or saved/);
+  assert.equal(p.$('#b-apply').getAttribute('aria-describedby'), 'ss-block');
+  assert.equal(p.$('#b-save').getAttribute('aria-describedby'), 'ss-block');
+  p.click(p.$('#tab-type'));
+  assert.ok(!p.$('#ss-goto').hidden, 'on another tab there is a way to the checks');
+  p.click(p.$('#ss-goto'));
+  assert.equal(p.$('#tab-colours').getAttribute('aria-selected'), 'true');
+  assert.equal(p.d.activeElement.id, 'tab-colours');
+  assert.ok(p.$('#ss-goto').hidden, 'on the Colours tab the checks are already in view');
+});
+
+test('cap of 12: Save is off and says the list is full; an empty list says what to do', async () => {
+  const p = page('?open=1');
+  await wait(p.w);
+  p.click(p.$('[data-del="p1"]')); p.click(p.$('[data-del-yes="p1"]'));
+  p.click(p.$('[data-del="p2"]')); p.click(p.$('[data-del-yes="p2"]'));
+  assert.equal(p.ss.state.saved.length, 0);
+  assert.ok(!p.$('#saved-empty').hidden);
+  assert.match(p.$('#saved-empty').textContent, /No saved profiles yet/);
+  assert.ok(p.$('#saved').hidden, 'no empty list is announced');
+  p.type(p.$('#ss-name'), 'One');
+  for (let i = 0; i < 12; i++) { p.type(p.$('#ss-name'), 'Skin ' + i); p.click(p.$('#b-dup')); p.type(p.$('#ss-name'), 'Skin ' + i); p.click(p.$('#b-save')); }
+  assert.equal(p.ss.state.saved.length, 12);
+  assert.match(p.$('#saved-count').textContent, /12 of 12, full/);
+  p.click(p.$('#b-dup'));
+  assert.equal(p.$('#b-save').getAttribute('aria-disabled'), 'true');
+  assert.match(p.$('#ss-savewhy').textContent, /list is full \(12 of 12\)/);
+  // a saved profile that is already in the list can still be saved over
+  p.click(p.$('[data-load="' + p.ss.state.saved[0].id + '"]'));
+  assert.ok(!p.$('#ss-ask').hidden, 'the unsaved copy would be thrown away, so it asks');
+  p.click(p.$('#ss-ask-go'));
+  assert.notEqual(p.$('#b-save').getAttribute('aria-disabled'), 'true');
+});
+
+test('closing with changes that are not applied asks first; Escape means Keep editing; Discard puts the draft back', async () => {
+  const p = page();
+  await wait(p.w);
+  p.click(p.$('#open-studio'));
+  p.type(p.$('#s-radius'), '9');
+  assert.match(p.$('#ss-applied').textContent, /changes that are not applied yet/);
+  p.click(p.$('#ss-close'));
+  assert.ok(p.$('#studio').hasAttribute('open'), 'still open');
+  assert.ok(!p.$('#ss-ask').hidden);
+  assert.match(p.$('#ss-ask-msg').textContent, /not applied or saved/);
+  assert.equal(p.$('#ss-ask-msg').getAttribute('role'), 'alert');
+  assert.equal(p.d.activeElement.id, 'ss-ask-keep', 'focus lands on the safe choice');
+  assert.equal(p.$('#ss-ask-go').textContent, 'Discard and close');
+  // Escape (the dialog's cancel event) answers Keep editing
+  const cancel = () => { const ev = new p.w.Event('cancel', { cancelable: true }); p.$('#studio').dispatchEvent(ev); return ev.defaultPrevented; };
+  assert.equal(cancel(), true);
+  assert.ok(p.$('#ss-ask').hidden);
+  assert.equal(p.d.activeElement.id, 'ss-close');
+  assert.ok(p.$('#studio').hasAttribute('open'));
+  assert.equal(cancel(), true, 'Escape with changes asks again instead of closing');
+  p.click(p.$('#ss-ask-go'));
+  assert.ok(!p.$('#studio').hasAttribute('open'));
+  assert.equal(p.d.activeElement.id, 'open-studio');
+  assert.equal(p.ss.state.draft.shape.radius, 4, 'the draft is back to what is on the page');
+  p.click(p.$('#open-studio'));
+  assert.equal(cancel(), false, 'a clean dialog closes at once');
+});
+
+test('Reset and a preset Apply ask before they throw away changes that are not applied', async () => {
+  const p = page('?open=1&tab=type');
+  await wait(p.w);
+  p.type(p.$('#s-radius'), '9');
+  p.click(p.$('[data-apply="dust-line"]'));
+  assert.ok(!p.$('#ss-ask').hidden);
+  assert.match(p.$('#ss-ask-msg').textContent, /Applying "Dust Line" throws them away/);
+  assert.equal(p.prop('--c-panel'), '', 'nothing changed yet');
+  p.click(p.$('#ss-ask-keep'));
+  assert.equal(p.d.activeElement.getAttribute('data-apply'), 'dust-line');
+  assert.equal(p.ss.state.draft.shape.radius, 9, 'the edit is still there');
+  p.click(p.$('#b-reset'));
+  assert.match(p.$('#ss-ask-msg').textContent, /Resetting throws them away/);
+  p.click(p.$('#ss-ask-go'));
+  assert.ok(p.$('#ss-ask').hidden);
+  assert.equal(p.ss.state.draft.shape.radius, 4);
+  await wait(p.w);
+  assert.match(p.$('#ss-msg').textContent, /standard look is back/);
+  p.click(p.$('[data-apply="dust-line"]'));
+  assert.ok(p.$('#ss-ask').hidden, 'no changes, no question');
+  assert.equal(p.prop('--c-panel'), '#28231d');
+});
+
+test('a changed built-in skin is an unsaved variant, not "Applied" on the card', async () => {
+  const p = page('?applied=night-watch&open=1&tab=type');
+  await wait(p.w);
+  p.type(p.$('#s-radius'), '7');
+  p.click(p.$('#b-apply'));
+  assert.equal(p.ss.state.applied.id, null);
+  assert.equal(p.$('.pcard[data-id="night-watch"]').getAttribute('data-applied'), 'false');
+  assert.match(p.$('#ss-applied').textContent, /Night Watch \(not saved\)\. Nothing to apply/);
+  assert.equal(p.prop('--r-3'), '7px');
+  p.click(p.$('#b-reset'));
+  assert.ok(!p.$('#ss-ask').hidden, 'resetting removes the unsaved variant, so it asks');
+  assert.match(p.$('#ss-ask-msg').textContent, /not saved as a profile/);
+});
+
+test('Export of colours that fail the checks warns that the file would be refused; a good Import points to the preview', async () => {
+  const p = page('?open=1&tab=colours');
+  await wait(p.w);
+  p.$('#c-custom').checked = true; p.change(p.$('#c-custom'));
+  p.type(p.$('#c-background-hex'), '#808080'); p.type(p.$('#c-panel-hex'), '#8a8a8a');
+  p.click(p.$('#b-export'));
+  assert.match(p.$('#jx-out').textContent, /would be refused when it is imported/);
+  p.click(p.$('#b-export'));
+  p.click(p.$('#b-import'));
+  assert.equal(p.$('#jx-out').textContent, '');
+  p.click(p.$('#jx-bad')); p.click(p.$('#jx-run'));
+  assert.equal(p.$('#jx-text').getAttribute('aria-invalid'), 'true');
+  p.click(p.$('#jx-good')); assert.equal(p.$('#jx-text').hasAttribute('aria-invalid'), false);
+  p.click(p.$('#jx-run'));
+  assert.match(p.$('#jx-out .okmsg').textContent, /look at it in the preview/);
+  p.click(p.$('#tab-presets'));
+  p.click(p.$('#jx-see'));
+  assert.equal(p.$('#tab-colours').getAttribute('aria-selected'), 'true');
+  assert.equal(p.$('#c-background-hex').value, '#10161c', 'the imported draft is what the preview shows');
+});
+
+test('later slices are pictures, not controls; nothing that looks like a button is a dead end', async () => {
+  const p = page('?open=1');
+  await wait(p.w);
+  for (const t of ['shell', 'nav', 'widgets']) assert.match(p.$('#pan-' + t + ' .later-box').textContent, /pictures?, not (buttons|controls|a control)|not buttons|not a control/);
+  assert.equal(p.$$('#pan-shell button, #pan-nav button, #pan-widgets button, #pan-shell a, #pan-nav a, #pan-widgets a, #pan-shell input, #pan-nav input, #pan-widgets input').length, 0);
+  assert.equal(p.$$('#app button').length, 2, 'only the Theme stub (marked off) and the studio button');
+  assert.equal(p.$('#theme-stub').getAttribute('aria-disabled'), 'true');
+  assert.equal(p.$$('#app a').length, 0, 'no dead link in the sample page');
+  for (const id of ['tab-colours', 'tab-type']) assert.doesNotMatch(p.$('#' + id).textContent, /token/i, 'plain tab names');
+});
+
+test('phone sheet: the whole dialog scrolls, the tab bar sticks, every control reaches 44 px, and no CSS width forces a sideways scroll', () => {
+  const css = SRC.slice(SRC.indexOf('<style>'), SRC.indexOf('</style>'));
+  const phone = css.slice(css.indexOf('@media (max-width:640px)'), css.indexOf('@media (prefers-reduced-motion'));
+  assert.match(phone, /dialog\.ss\{width:100vw[^}]*overflow-y:auto/);
+  assert.match(phone, /\.ss-tabs\{position:sticky;top:0/);
+  assert.match(phone, /\.ss-body\{overflow:visible/);
+  for (const sel of ['.ss-acts .d-btn', '.jx .d-btn', '.ss-ask .d-btn', '.ss-state .d-btn', '.saved .d-btn', '.pcard .d-btn', 'details.fine>summary', 'details.all>summary', 'input[type=range]', '.ctl .chk', '.ctl .rad', '.ss-tabs [role=tab]']) assert.ok(phone.includes(sel), sel + ' gets a 44 px target');
+  assert.match(phone, /input\[type=color\]\{width:44px;height:44px\}/);
+  assert.match(phone, /min-height:44px/);
+  // no fixed pixel width wider than a 400 px phone outside a media query that is for wide screens
+  const widths = [...css.matchAll(/(?<![-\w])(?:min-)?width:(\d+)px/g)].map((m) => +m[1]).filter((w) => w > 360);
+  assert.deepEqual(widths, []);
 });

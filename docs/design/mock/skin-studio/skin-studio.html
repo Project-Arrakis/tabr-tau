@@ -81,7 +81,7 @@ input[type=color]{width:var(--hit);height:var(--hit);padding:2px;background:var(
 table.sample{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
 table.sample td,table.sample th{padding:5px 6px;border-bottom:1px solid var(--c-hair);text-align:left}
 table.sample th{color:var(--c-dim);font-weight:600}
-a.lnk{color:var(--c-spice)}
+.lnk{color:var(--c-spice);text-decoration:underline}
 .applied-line{margin:var(--s-2) var(--s-3) 0;font-size:var(--t-sm);color:var(--c-dim)}
 
 /* ---- the studio dialog ---- */
@@ -95,10 +95,14 @@ dialog.ss::backdrop{background:var(--c-scrim)}
 .ss-meta .fld{display:flex;flex-direction:column;gap:2px;font-size:var(--t-sm);color:var(--c-dim);min-width:0;flex:1 1 180px}
 .ss-meta .fld .d-input{width:100%}
 .ss-acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--s-4) var(--s-2)}
-.ss-state{display:flex;flex-wrap:wrap;gap:4px var(--s-3);margin:0 var(--s-4) var(--s-2);padding:var(--s-2) var(--s-3);border:1px solid var(--c-hair);border-radius:var(--r-3);background:var(--c-raised);font-size:var(--t-sm)}
+.ss-state{display:flex;flex-direction:column;gap:4px;margin:0 var(--s-4) var(--s-2);padding:var(--s-2) var(--s-3);border:1px solid var(--c-hair);border-radius:var(--r-3);background:var(--c-raised);font-size:var(--t-sm)}
 .ss-state p{margin:0}
 .ss-state .why{color:var(--c-warn);font-weight:600}
 .ss-state .ok{color:var(--c-ok);font-weight:600}
+.ss-state .note{color:var(--c-dim)}
+.ss-ask{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);margin:0 var(--s-4) var(--s-2);padding:var(--s-2) var(--s-3);border:1px solid var(--c-warn);border-radius:var(--r-3);background:var(--c-raised);font-size:var(--t-sm)}
+.ss-ask p{margin:0;flex:1 1 240px;font-weight:600}
+.ss-ask .row{display:flex;flex-wrap:wrap;gap:6px}
 .ss-tabs{display:flex;gap:2px;padding:0 var(--s-3);border-bottom:1px solid var(--c-hair);overflow-x:auto;scrollbar-width:thin}
 .ss-tabs [role=tab]{display:inline-flex;align-items:center;gap:6px;min-height:var(--hit);padding:0 var(--s-3);background:none;border:0;border-bottom:2px solid transparent;color:var(--c-dim);font:600 var(--t-sm)/1 var(--t-body);cursor:pointer;white-space:nowrap}
 .ss-tabs [role=tab]:hover{color:var(--c-text)}
@@ -132,7 +136,7 @@ dialog.ss::backdrop{background:var(--c-scrim)}
 .empty{margin:0;font-size:var(--t-sm);color:var(--c-dim)}
 
 /* JSON box */
-.jx{margin:0 var(--s-4) var(--s-2);padding:var(--s-3);border:1px solid var(--c-rule);border-radius:var(--r-3);background:var(--c-raised)}
+.jx{margin:0 var(--s-4) var(--s-2);max-height:45dvh;overflow-y:auto;padding:var(--s-3);border:1px solid var(--c-rule);border-radius:var(--r-3);background:var(--c-raised)}
 .jx h3{margin:0 0 var(--s-1);font:700 var(--t-md)/1.2 var(--t-body);color:var(--c-text)}
 .jx p{margin:0 0 var(--s-2);font-size:var(--t-sm);color:var(--c-dim)}
 .jx .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s-2)}
@@ -150,7 +154,7 @@ dialog.ss::backdrop{background:var(--c-scrim)}
 .ctl legend{padding:0;margin:0 0 4px;font-size:var(--t-sm);font-weight:600}
 .ctl .f{display:flex;flex-direction:column;gap:3px;min-width:0}
 .ctl .f>label,.ctl .f>.lb{font-size:var(--t-sm);font-weight:600}
-.ctl .hint{font-size:var(--t-xs);color:var(--c-dim);margin:0}
+.ctl .hint{font-size:var(--t-sm);color:var(--c-dim);margin:0}
 .ctl .err{font-size:var(--t-sm);color:var(--c-bad);margin:0}
 .ctl .chk,.ctl .rad{display:inline-flex;align-items:center;gap:8px;min-height:var(--hit);font-size:var(--t-sm);cursor:pointer}
 .ctl .rads{display:flex;flex-wrap:wrap;gap:2px var(--s-4)}
@@ -163,6 +167,7 @@ details.fine{border:1px solid var(--c-hair);border-radius:var(--r-3);padding:0 v
 details.fine>summary{cursor:pointer;min-height:var(--hit);display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--c-spice)}
 details.fine[open]>summary{margin-bottom:var(--s-2)}
 details.fine .cgrid{padding-bottom:var(--s-3)}
+details.all>summary{cursor:pointer;min-height:var(--hit);display:flex;align-items:center;font-size:var(--t-sm);color:var(--c-dim)}
 .gate{margin-top:var(--s-4)}
 .gate h4{margin-top:0}
 .gate .sum{margin:0 0 var(--s-2);font-size:var(--t-sm);font-weight:600}
@@ -191,6 +196,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
 /* later slices */
 .later-box{margin:0 0 var(--s-3);padding:var(--s-2) var(--s-3);border:1px dashed var(--c-rule);border-radius:var(--r-3);font-size:var(--t-sm)}
 .later-box b{color:var(--c-text)}
+.dia,.navdia,.g12{cursor:default;user-select:none}
 .dia{display:flex;flex-wrap:wrap;gap:var(--s-3);margin:var(--s-3) 0}
 .dia figure{margin:0;display:flex;flex-direction:column;gap:4px;width:150px}
 .dia figcaption{font-size:var(--t-sm);color:var(--c-dim)}
@@ -212,13 +218,22 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
 .mockflag{font-weight:400;letter-spacing:0;text-transform:none;color:var(--c-dim)}
 @media (max-width:760px){.split{grid-template-columns:1fr}.split .pvcol{position:static;order:-1}}
 @media (max-width:640px){
-  dialog.ss{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border-width:0;margin:0}
+  /* on a phone the whole sheet scrolls (the head, the actions and the state box would leave almost no room for the panel), and the tab bar stays at the top */
+  dialog.ss{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border-width:0;margin:0;overflow-y:auto;overscroll-behavior:contain}
+  dialog.ss[open]{display:block}
+  .ss-head p{display:none}
+  .ss-meta .fld{flex-basis:140px}
+  .ss-tabs{position:sticky;top:0;z-index:2;background:var(--c-panel)}
+  .ss-body{overflow:visible}
+  [role=tabpanel]{scroll-margin-top:52px}
+  .jx{max-height:none}
   .ss-head{padding:max(var(--s-2),env(safe-area-inset-top)) var(--s-3) var(--s-2)}
   .ss-meta,.ss-acts{padding-left:var(--s-3);padding-right:var(--s-3)}
   .ss-state,.jx{margin-left:var(--s-3);margin-right:var(--s-3)}
   .ss-body{padding:var(--s-3) var(--s-3) max(var(--s-4),env(safe-area-inset-bottom))}
-  .ss-acts .d-btn,.pcard .d-btn,.saved .d-btn,.d-input,.ctl .chk,.ctl .rad,.d-btn.icon{min-height:44px}
+  .ss-acts .d-btn,.ss-ask .d-btn,.ss-state .d-btn,.jx .d-btn,.pcard .d-btn,.saved .d-btn,.d-input,details.fine>summary,details.all>summary,input[type=range],.mockbar label,.ctl .chk,.ctl .rad,.d-btn.icon{min-height:44px}
   .d-btn.icon{width:44px}
+  input[type=color]{width:44px;height:44px}
   .ss-tabs [role=tab]{min-height:44px}
   .grid{grid-template-columns:1fr}
 }
@@ -255,12 +270,12 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
       <p style="margin:0 0 6px">Unspent <b>12</b> &middot; spent <b>148</b></p>
       <div class="bar" role="img" aria-label="62 percent of the points spent"><i></i></div>
       <div class="chips"><span class="chip ok">Learned</span><span class="chip warn">Locked</span><span class="chip bad">Missing</span><span class="chip info">Info</span></div>
-      <button type="button" class="d-btn primary">Pay for changes</button> <button type="button" class="d-btn">Undo</button>
+      <span class="d-btn primary">Pay for changes</span> <span class="d-btn">Undo</span>
     </section>
     <section class="card"><h2 class="hd">Recent changes</h2>
       <table class="sample"><thead><tr><th scope="col">Skill</th><th scope="col">Rank</th></tr></thead>
         <tbody><tr><td>Gunnery</td><td>3 of 5</td></tr><tr><td>Suspensor Training</td><td>2 of 5</td></tr><tr><td>Tactical Tech</td><td>1 of 5</td></tr></tbody></table>
-      <p class="mut" style="margin:8px 0 0">See the <a class="lnk" href="#" onclick="return false">full list</a>. Quiet text, a link and a status chip are all drawn from the tokens.</p>
+      <p class="mut" style="margin:8px 0 0">See the <span class="lnk">full list</span>. Quiet text, a link and a status chip are all drawn from the tokens.</p>
     </section>
   </div>
 </div>
@@ -286,8 +301,13 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
   </div>
   <div class="ss-state" id="ss-state">
     <p id="ss-applied"></p>
-    <p id="ss-block" class="why" hidden></p>
+    <p id="ss-block" class="why" hidden aria-live="polite"><span id="ss-block-t"></span> <button type="button" class="d-btn sm quiet" id="ss-goto">Show the checks</button></p>
+    <p id="ss-savewhy" class="note" hidden></p>
     <p id="ss-msg" class="ok" role="status" aria-live="polite"></p>
+  </div>
+  <div class="ss-ask" id="ss-ask" role="group" aria-labelledby="ss-ask-msg" hidden>
+    <p id="ss-ask-msg" role="alert"></p>
+    <div class="row"><button type="button" class="d-btn primary" id="ss-ask-go">Discard</button><button type="button" class="d-btn" id="ss-ask-keep">Keep editing</button></div>
   </div>
 
   <section class="jx" id="jx" aria-labelledby="jx-h" hidden>
@@ -298,8 +318,8 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
     <div class="row">
       <button type="button" class="d-btn primary" id="jx-run">Check and import</button>
       <button type="button" class="d-btn" id="jx-copy">Copy</button>
-      <button type="button" class="d-btn quiet" id="jx-good">Fill with a good sample</button>
-      <button type="button" class="d-btn quiet" id="jx-bad">Fill with a bad sample</button>
+      <button type="button" class="d-btn quiet" id="jx-good">Mock: fill with a good sample</button>
+      <button type="button" class="d-btn quiet" id="jx-bad">Mock: fill with a bad sample</button>
       <button type="button" class="d-btn quiet" id="jx-close">Close</button>
     </div>
     <div id="jx-out" role="alert"></div>
@@ -307,8 +327,8 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
 
   <div class="ss-tabs" role="tablist" aria-label="Skin studio sections" id="ss-tabs">
     <button type="button" role="tab" id="tab-presets" aria-controls="pan-presets" aria-selected="true">Skin presets</button>
-    <button type="button" role="tab" id="tab-colours" aria-controls="pan-colours" aria-selected="false" tabindex="-1">Colours &amp; tokens</button>
-    <button type="button" role="tab" id="tab-type" aria-controls="pan-type" aria-selected="false" tabindex="-1">Typography &amp; shapes</button>
+    <button type="button" role="tab" id="tab-colours" aria-controls="pan-colours" aria-selected="false" tabindex="-1">Colours</button>
+    <button type="button" role="tab" id="tab-type" aria-controls="pan-type" aria-selected="false" tabindex="-1">Type and shapes</button>
     <button type="button" role="tab" id="tab-shell" aria-controls="pan-shell" aria-selected="false" tabindex="-1">Shell structure <span class="later">Later slice</span></button>
     <button type="button" role="tab" id="tab-nav" aria-controls="pan-nav" aria-selected="false" tabindex="-1">Navigation builder <span class="later">Later slice</span></button>
     <button type="button" role="tab" id="tab-widgets" aria-controls="pan-widgets" aria-selected="false" tabindex="-1">Widget layout <span class="later">Later slice</span></button>
@@ -318,7 +338,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
 
     <section role="tabpanel" id="pan-presets" aria-labelledby="tab-presets" tabindex="-1">
       <h3 class="hd">Skin presets</h3>
-      <p class="lead">Each preset bundles colours, type and shape. Apply puts it on the page; you can then change anything and save the result as your own profile.</p>
+      <p class="lead">Each preset bundles colours, type and shape. Apply puts it on the page at once. To make it your own, change it on the Colours or Type and shapes tab (the preview is there), then give it a name and press Save profile.</p>
       <ul class="grid" id="presets" aria-label="Skin presets"></ul>
       <h4 id="saved-h" tabindex="-1">Your saved profiles <span class="mockflag" id="saved-count"></span></h4>
       <ul class="saved" id="saved" aria-labelledby="saved-h"></ul>
@@ -327,8 +347,8 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
     </section>
 
     <section role="tabpanel" id="pan-colours" aria-labelledby="tab-colours" tabindex="-1" hidden>
-      <h3 class="hd">Colours &amp; tokens</h3>
-      <p class="lead">Four colours and a light or dark appearance; the studio works out the other colours and checks that every text is readable. Nothing that fails the checks can be applied or saved.</p>
+      <h3 class="hd">Colours</h3>
+      <p class="lead">Four colours and a light or dark appearance; the studio works out the other colours and checks that every text is readable. Nothing that fails the checks can be applied or saved, and the reason is shown next to the buttons at the top.</p>
       <div class="split">
         <div class="ctl">
           <label class="chk"><input type="checkbox" id="c-custom"> Use custom colours <span class="mut">(off: the look's own colours or the palette you chose)</span></label>
@@ -342,12 +362,12 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
         <div class="pvcol"><p class="pvh" id="pv1-h">Preview</p><div class="pv" id="pv-c" aria-hidden="true" inert></div></div>
       </div>
       <div class="gate" id="gate"><h4 id="gate-h">Contrast checks</h4><p class="sum" id="gate-sum" role="status" aria-live="polite"></p>
-        <details><summary class="mut" style="cursor:pointer;min-height:var(--hit);display:flex;align-items:center;font-size:var(--t-sm)">Show every check</summary><table><thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Needs</th><th scope="col">Status</th></tr></thead><tbody id="gate-rows"></tbody></table></details>
+        <details class="all"><summary>Show every check</summary><table><thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Needs</th><th scope="col">Status</th></tr></thead><tbody id="gate-rows"></tbody></table></details>
         <ul id="gate-notes"></ul></div>
     </section>
 
     <section role="tabpanel" id="pan-type" aria-labelledby="tab-type" tabindex="-1" hidden>
-      <h3 class="hd">Typography &amp; shapes</h3>
+      <h3 class="hd">Type and shapes</h3>
       <p class="lead">Text, corners, row height and shadow. Text never goes below the editor's own size: 12 px for names and 11 px for small print.</p>
       <div class="split">
         <div class="ctl">
@@ -370,7 +390,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
 
     <section role="tabpanel" id="pan-shell" aria-labelledby="tab-shell" tabindex="-1" hidden>
       <h3 class="hd">Shell structure</h3>
-      <div class="later-box"><b>Later slice.</b> Nothing here works yet. It changes how every page is laid out, so it comes after colours and shapes and is built and tested on its own.</div>
+      <div class="later-box"><b>Later slice.</b> Nothing here works yet, and the pictures below are not buttons. It changes how every page is laid out, so it comes after colours and shapes and is built and tested on its own.</div>
       <p class="lead">Where the tab bar sits and how wide the page is. Today the editor has one shell: a header with the tab bar under it.</p>
       <div class="dia" aria-hidden="true">
         <figure><div class="wf"><i class="main" style="left:0;right:0;top:0;height:14px"></i><i class="act" style="left:4px;right:4px;top:16px;height:8px"></i><i class="main" style="left:4px;right:4px;top:28px;bottom:4px"></i></div><figcaption><b>Top tabs</b>Today's shell</figcaption></figure>
@@ -383,7 +403,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
 
     <section role="tabpanel" id="pan-nav" aria-labelledby="tab-nav" tabindex="-1" hidden>
       <h3 class="hd">Navigation builder</h3>
-      <div class="later-box"><b>Later slice.</b> Nothing here works yet.</div>
+      <div class="later-box"><b>Later slice.</b> Nothing here works yet, and the lists below are pictures, not controls.</div>
       <p class="lead">Reorder, hide and rename the six top tabs (and later the sub-tabs of Player). Help always stays, so there is a way back.</p>
       <div class="navdia" aria-hidden="true">
         <div><p class="cap">Today</p><ol><li>Player</li><li>Saved map</li><li>Landsraad</li><li>Config</li><li>Database</li><li>Help</li></ol></div>
@@ -395,7 +415,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
 
     <section role="tabpanel" id="pan-widgets" aria-labelledby="tab-widgets" tabindex="-1" hidden>
       <h3 class="hd">Widget layout</h3>
-      <div class="later-box"><b>Later slice.</b> Nothing here works yet. It needs every card on a page to have a fixed name first.</div>
+      <div class="later-box"><b>Later slice.</b> Nothing here works yet, and the grid below is a picture, not a control. It needs every card on a page to have a fixed name first.</div>
       <p class="lead">Choose which cards a page shows and in what order, on the pages that are a stack of cards. A move would be made with up and down buttons, so it works from the keyboard; dragging is a later extra.</p>
       <div class="g12" aria-hidden="true"><div style="grid-column:span 6">Card A, half width</div><div style="grid-column:span 6">Card B, half width</div><div style="grid-column:span 12">Card C, full width</div><div class="fixed" style="grid-column:span 12">The Command Center board stays as it is</div></div>
       <p class="ss-note">The Command Center board, the maps and the tables keep their own layout. A skin can change the size of the cards around them, not the board itself.</p>
@@ -710,7 +730,8 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
   function renderSaved(focusSel) {
     const ul = $('#saved'); ul.textContent = '';
     $('#saved-count').textContent = '(' + S.saved.length + ' of ' + MAX_PROFILES + ')';
-    $('#saved-empty').hidden = S.saved.length > 0;
+    $('#saved-empty').hidden = S.saved.length > 0; ul.hidden = S.saved.length === 0;
+    $('#saved-count').textContent = '(' + S.saved.length + ' of ' + MAX_PROFILES + (S.saved.length >= MAX_PROFILES ? ', full' : '') + ')';
     S.saved.forEach((p) => {
       const on = S.applied.id === p.id;
       const li = h('li', { 'data-applied': on ? 'true' : 'false', 'data-id': p.id }, [
@@ -722,7 +743,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
       ].filter(Boolean));
       if (S.confirmId === p.id) {
         li.appendChild(h('div', { class: 'confirm', role: 'group', 'aria-label': 'Delete ' + p.name + '?' }, [h('span', { text: 'Delete "' + p.name + '"? This cannot be undone.' }),
-          h('button', { type: 'button', class: 'd-btn sm', 'data-del-yes': p.id, text: 'Delete' }), h('button', { type: 'button', class: 'd-btn sm quiet', 'data-del-no': p.id, text: 'Keep' })]));
+          h('button', { type: 'button', class: 'd-btn sm', 'data-del-yes': p.id, text: 'Yes, delete' }), h('button', { type: 'button', class: 'd-btn sm quiet', 'data-del-no': p.id, text: 'Keep' })]));
       }
       ul.appendChild(li);
     });
@@ -736,7 +757,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
     $('#c-custom').checked = c.custom;
     $$('input[name=c-app]').forEach((r) => { r.checked = r.value === c.appearance; r.disabled = !c.custom; });
     ['background', 'panel', 'accent', 'secondary'].forEach((k) => { const f = $('#c-' + k + '-hex'); if (document.activeElement !== f) { f.value = c[k]; f.removeAttribute('aria-invalid'); $('#c-' + k + '-err').textContent = ''; } $('#c-' + k + '-pick').value = c[k]; f.disabled = !c.custom; $('#c-' + k + '-pick').disabled = !c.custom; });
-    OVR.forEach((x) => { const f = $('#o-' + x[0]); if (document.activeElement !== f) { f.value = c.overrides[x[0]] || ''; f.removeAttribute('aria-invalid'); } f.disabled = !c.custom; });
+    OVR.forEach((x) => { const f = $('#o-' + x[0]); if (document.activeElement !== f) { f.value = c.overrides[x[0]] || ''; f.removeAttribute('aria-invalid'); $('#o-' + x[0] + '-err').textContent = ''; } f.disabled = !c.custom; });
   }
   function syncType() {
     const t = S.draft.type, s = S.draft.shape;
@@ -776,21 +797,51 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
       sum.textContent = bad.length ? bad.length + ' of ' + d.checks.length + ' checks fail. Fix them to apply or save: ' + bad.map((k) => k.label).join('; ') + '.' : 'All ' + d.checks.length + ' checks pass.' + (d.notes.length ? ' ' + d.notes.length + (d.notes.length === 1 ? ' colour was' : ' colours were') + ' adjusted to get there.' : '');
       d.checks.forEach((k) => rows.appendChild(h('tr', {}, [h('td', { text: k.label }), h('td', { text: k.value == null ? '' : k.value + ':1' }), h('td', { text: k.need == null ? '' : k.need + ':1' }), h('td', { text: k.pass ? 'Pass' : 'Fail' })])));
       d.notes.forEach((n) => notes.appendChild(h('li', { text: n })));
-      OVR.forEach((x) => { const f = $('#o-' + x[0]); const v = sk.colours.overrides[x[0]]; const fails = v && bad.some((k) => k.id === x[0]); if (fails) f.setAttribute('aria-invalid', 'true'); });
+      OVR.forEach((x) => {
+        const f = $('#o-' + x[0]), er = $('#o-' + x[0] + '-err'), v = sk.colours.overrides[x[0]], chk = bad.find((k) => k.id === x[0]);
+        if (v && chk) { f.setAttribute('aria-invalid', 'true'); er.textContent = 'This colour fails its check (' + chk.value + ':1, needs ' + chk.need + ':1). Pick another or clear the box for Auto.'; }
+        else if (v && hexIn(f.value) === v) { f.removeAttribute('aria-invalid'); er.textContent = ''; }
+      });
     }
   }
-  function updateButtons() {
-    const dirty = !same(S.draft, S.applied) || S.draftId !== S.applied.id;
-    const blocked = !gateState.ok;
-    $('#b-apply').setAttribute('aria-disabled', (!dirty || blocked) ? 'true' : 'false');
-    $('#b-save').setAttribute('aria-disabled', blocked ? 'true' : 'false');
-    const why = $('#ss-block');
-    why.hidden = !blocked; why.textContent = blocked ? 'These colours fail the contrast checks, so the skin cannot be applied or saved yet. See the Colours tab.' : '';
-    $('#ss-applied').textContent = 'On the page: ' + S.applied.name + (dirty && !blocked ? '. You have changes that are not applied yet.' : dirty ? '.' : '. Nothing to apply.');
+  const isDirty = () => !same(S.draft, S.applied) || S.draftId !== S.applied.id;
+  const builtinName = (n) => { n = n.trim().toLowerCase(); return n === 'tau standard' || PRESETS.some((p) => p.name.toLowerCase() === n); };
+  // why Save is off for a reason other than the colour checks (shown in words under the buttons)
+  function saveReason() {
+    const name = S.draft.name.trim();
+    if (!name) return 'Give the skin a name to save it.';
+    if (builtinName(name)) return '"' + name + '" is a built-in skin. Change it and type your own name to save your version.';
+    if (!S.saved.some((p) => p.id === S.draftId) && S.saved.length >= MAX_PROFILES) return 'Your list is full (' + MAX_PROFILES + ' of ' + MAX_PROFILES + '). Delete a profile on the Skin presets tab, or open one of them and save over it.';
+    return '';
   }
+  function updateButtons() {
+    const dirty = isDirty(), blocked = !gateState.ok, sr = blocked ? '' : saveReason(), ap = $('#b-apply'), sv = $('#b-save');
+    ap.setAttribute('aria-disabled', (!dirty || blocked) ? 'true' : 'false');
+    sv.setAttribute('aria-disabled', (blocked || sr) ? 'true' : 'false');
+    const why = $('#ss-block');
+    why.hidden = !blocked; $('#ss-block-t').textContent = blocked ? 'These colours fail the contrast checks, so this skin cannot be applied or saved yet.' : ''; $('#ss-goto').hidden = S.tab === 'colours';
+    const sw = $('#ss-savewhy'); sw.hidden = !sr; sw.textContent = sr;
+    const link = (b, id) => { if (id) b.setAttribute('aria-describedby', id); else b.removeAttribute('aria-describedby'); };
+    link(ap, blocked ? 'ss-block' : !dirty ? 'ss-applied' : ''); link(sv, blocked ? 'ss-block' : sr ? 'ss-savewhy' : '');
+    $('#ss-applied').textContent = 'On the page: ' + S.applied.name + (S.applied.id == null && !isStd(S.applied) ? ' (not saved)' : '') + (dirty && !blocked ? '. You have changes that are not applied yet.' : dirty ? '.' : '. Nothing to apply.');
+  }
+  // a question inside the dialog before something throws changes away (focus goes to Keep editing; Escape means Keep editing)
+  let pending = null;
+  function ask(msg, goLabel, go, back) {
+    pending = { go: go, back: back };
+    $('#ss-ask').hidden = false; $('#ss-ask-msg').textContent = msg; $('#ss-ask-go').textContent = goLabel; $('#ss-ask-keep').focus();
+  }
+  function endAsk(refocus) {
+    const b = pending && pending.back; pending = null; $('#ss-ask').hidden = true;
+    if (refocus && b) { const el = $(b); if (el) el.focus(); }
+  }
+  const guardDirty = (msg, label, fn, back) => { if (isDirty()) ask(msg, label, fn, back); else fn(); };
   function refresh() { updatePreview(); updateGate(); updateButtons(); }
   function loadDraft(skin, id) { S.draft = cloneSkin(skin); S.draftId = id; syncMeta(); syncColours(); syncType(); refresh(); }
   function applyDraft() {
+    // a built-in skin that has been changed is no longer that skin: it is an unsaved variant, not "Applied" on the card
+    const base = S.draftId === 'std' ? std() : PRESETS.find((p) => p.id === S.draftId);
+    if (base && !same(S.draft, base)) S.draftId = null;
     S.applied = Object.assign(cloneSkin(S.draft), { id: S.draftId });
     applyToPage(); updateCards(); renderSaved(); updateButtons();
   }
@@ -798,7 +849,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
   /* ---- actions ---- */
   const aria = (b) => b.getAttribute('aria-disabled') === 'true';
   function doApply(source) {
-    if (source) { loadDraft(source, source.id); applyDraft(); say(source.name + ' is on the page.'); return; }
+    if (source) { loadDraft(source, source.id); applyDraft(); say(source.name + ' is on the page. To change it, use the Colours or Type and shapes tab, then Save profile under your own name.'); return; }
     if (aria($('#b-apply'))) { say(gateState.ok ? 'There is nothing new to apply.' : 'Fix the failed contrast checks first.'); return; }
     applyDraft(); say(S.draft.name + ' is on the page.');
   }
@@ -812,7 +863,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
     if (own >= 0) { rec.id = S.draftId; S.saved[own] = rec; say('Saved "' + name + '".'); }
     else {
       if (S.saved.length >= MAX_PROFILES) { say('Not saved: the list is full (' + MAX_PROFILES + '). Delete a profile first.'); return; }
-      rec.id = 'p' + (S.nextId++); S.saved.push(rec); S.draftId = rec.id; say('Saved "' + name + '" as a new profile.');
+      rec.id = 'p' + (S.nextId++); S.saved.push(rec); S.draftId = rec.id; say('Saved "' + name + '" as a new profile. It is listed on the Skin presets tab.');
     }
     if (S.applied.id === rec.id) S.applied = cloneSkin(rec);
     renderSaved(); updateButtons(); applyToPage(); updateCards();
@@ -820,6 +871,11 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
   function doDuplicate() {
     S.draft = cloneSkin(S.draft); S.draft.name = (S.draft.name + ' (copy)').slice(0, 40); S.draftId = null; syncMeta(); refresh();
     say('Duplicated as a new draft. Name it, then Save profile.'); $('#ss-name').focus(); $('#ss-name').select();
+  }
+  function doResetAsk() {
+    if (isDirty()) ask('You have changes that are not applied or saved. Resetting throws them away.', 'Reset anyway', doReset, '#b-reset');
+    else if (S.applied.id == null && !isStd(S.applied)) ask('The skin on the page is not saved as a profile. Resetting removes it.', 'Reset anyway', doReset, '#b-reset');
+    else doReset();
   }
   function doReset() {
     S.applied = std(); loadDraft(S.applied, 'std'); applyToPage(); updateCards(); renderSaved(); say('The standard look is back. Your saved profiles are kept.');
@@ -835,6 +891,8 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
       ? 'This is the skin file. Copy it into a file named like my-skin.skin.json to keep it or share it. (In the editor this is a Download button.)'
       : 'Paste a skin file here. It is checked first: known keys only, values in range, readable colours, up to 16 KB. A good file is read as a draft; nothing is applied or saved until you say so. (In the editor a file picker sits beside this box.)';
     $('#jx-text').value = mode === 'export' ? exportText(S.draft) : '';
+    $('#jx-text').removeAttribute('aria-invalid');
+    if (mode === 'export' && !gateState.ok) $('#jx-out').appendChild(h('div', { class: 'errs' }, [h('b', { text: 'Check before you share this.' }), ' These colours fail the contrast checks, so this file would be refused when it is imported. Fix the checks on the Colours tab first.']));
     $('#jx-text').readOnly = mode === 'export';
     $('#jx-text').focus();
   }
@@ -846,16 +904,17 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
   const GOOD = JSON.stringify({ format: 'tau-skin', version: 1, name: 'Harbour Dusk', author: 'A friend', description: 'Slate blue with a pale gold accent.', colours: { custom: true, appearance: 'dark', background: '#10161c', panel: '#19212a', accent: '#d2a84c', secondary: '#c9d3dd', overrides: {} }, type: { bodyFont: 'system', headingFont: 'body', textScale: 1.05, headingTracking: 0.03, headingUppercase: false }, shape: { radius: 5, density: 'standard', shadow: 'standard' } }, null, 2);
   const BAD = JSON.stringify({ format: 'tau-skin', version: 1, name: 'Bright <b>Idea</b>', author: 'A friend', colours: { custom: true, appearance: 'dark', background: 'red', panel: '#19212a', accent: '#d2a84c', secondary: '#c9d3dd', overrides: { text: '#555555' }, glow: '#ff0000' }, type: { bodyFont: 'comic', textScale: 0.8, headingTracking: 0.5, headingUppercase: 'yes' }, shape: { radius: 40, density: 'standard', shadow: 'standard', backgroundImage: 'https://example.invalid/x.png' }, shell: { position: 'sidebar-left' } }, null, 2);
   function runImport() {
-    const out = $('#jx-out'); out.textContent = '';
+    const out = $('#jx-out'); out.textContent = ''; $('#jx-text').removeAttribute('aria-invalid');
     const r = validate($('#jx-text').value);
     if (!r.ok) {
+      $('#jx-text').setAttribute('aria-invalid', 'true'); $('#jx-text').setAttribute('aria-describedby', 'jx-help jx-out');
       const shown = r.errors.slice(0, 8), box = h('div', { class: 'errs' }, [h('b', { text: 'Not imported. ' + r.errors.length + (r.errors.length === 1 ? ' problem' : ' problems') + ' found:' })]);
       const ul = h('ul'); shown.forEach((e) => ul.appendChild(h('li', {}, [h('code', { text: e.path }), ' ' + e.msg])));
       if (r.errors.length > shown.length) ul.appendChild(h('li', { text: 'and ' + (r.errors.length - shown.length) + ' more.' }));
       box.appendChild(ul); out.appendChild(box); return;
     }
     S.draft = r.skin; S.draftId = null; syncMeta(); syncColours(); syncType(); refresh();
-    out.appendChild(h('p', { class: 'okmsg', text: '"' + r.skin.name + '" was read without problems. It is a draft now: Apply to the page or Save profile when you are ready.' }));
+    out.appendChild(h('div', { class: 'okmsg' }, [h('span', { text: '"' + r.skin.name + '" was read without problems and is a draft now. Nothing is applied or saved yet: look at it in the preview, then Apply to the page or Save profile.' }), ' ', h('button', { type: 'button', class: 'd-btn sm', id: 'jx-see', text: 'See it in the preview' })]));
   }
 
   /* ---- tabs ---- */
@@ -865,6 +924,8 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
     TABS.forEach((t) => { const tab = $('#tab-' + t), on = t === name; tab.setAttribute('aria-selected', on ? 'true' : 'false'); tab.tabIndex = on ? 0 : -1; $('#pan-' + t).hidden = !on; });
     if (focus) $('#tab-' + name).focus();
     $('#ss-body').scrollTop = 0;
+    if (dlg.scrollTop > 0) { const pan = $('#pan-' + name); if (pan.scrollIntoView) pan.scrollIntoView({ block: 'start' }); } // phone: the whole sheet scrolls
+    updateButtons();
   }
 
   /* ---- build the controls of the two editor panels ---- */
@@ -875,7 +936,7 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
       h('p', { class: 'err', id: 'c-' + x[0] + '-err' })]));
   });
   const of = $('#o-fields');
-  OVR.forEach((x) => of.appendChild(h('div', { class: 'f' }, [h('label', { for: 'o-' + x[0], text: x[1] }), h('input', { class: 'd-input', id: 'o-' + x[0], maxlength: '7', placeholder: 'Auto', spellcheck: 'false', autocomplete: 'off', 'aria-describedby': 'o-hint' })])));
+  OVR.forEach((x) => of.appendChild(h('div', { class: 'f' }, [h('label', { for: 'o-' + x[0], text: x[1] }), h('input', { class: 'd-input', id: 'o-' + x[0], maxlength: '7', placeholder: 'Auto', spellcheck: 'false', autocomplete: 'off', 'aria-describedby': 'o-hint o-' + x[0] + '-err' }), h('p', { class: 'err', id: 'o-' + x[0] + '-err' })])));
   of.appendChild(h('p', { class: 'hint', id: 'o-hint', text: 'Empty means Auto. A colour you type must pass its contrast check, or the skin cannot be applied.' }));
   const opt = (sel, map) => Object.keys(map).forEach((k) => sel.appendChild(h('option', { value: k, text: map[k][0] })));
   opt($('#t-body'), FONTS.body); opt($('#t-head'), FONTS.head); opt($('#s-shadow'), SHADOW);
@@ -885,8 +946,12 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
   const hexIn = (v) => { v = v.trim(); if (v && v[0] !== '#') v = '#' + v; return HEX.test(v) ? v.toLowerCase() : null; };
   dlg.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.apply) { if (aria(t)) return; doApply(t.dataset.apply === 'std' ? Object.assign(cloneSkin(ST[S.theme]), { id: 'std' }) : find(t.dataset.apply)); const nb = $('[data-apply="' + t.dataset.apply + '"]'); if (nb) nb.focus(); return; }
-    if (t.dataset.load) { if (aria(t)) return; doApply(find(t.dataset.load)); $('[data-load="' + t.dataset.load + '"]').focus(); return; }
+    if (t.dataset.apply || t.dataset.load) {
+      if (aria(t)) return;
+      const id = t.dataset.apply || t.dataset.load, src = id === 'std' ? Object.assign(cloneSkin(ST[S.theme]), { id: 'std' }) : find(id), sel = (t.dataset.apply ? '[data-apply="' : '[data-load="') + id + '"]';
+      guardDirty('You have changes that are not applied. Applying "' + src.name + '" throws them away.', 'Apply ' + src.name + ' anyway', () => { doApply(src); const nb = $(sel); if (nb) nb.focus(); }, sel);
+      return;
+    }
     if (t.dataset.del) { S.confirmId = t.dataset.del; renderSaved('[data-del-no="' + t.dataset.del + '"]'); return; }
     if (t.dataset.delNo) { S.confirmId = null; renderSaved('[data-del="' + t.dataset.delNo + '"]'); return; }
     if (t.dataset.delYes) {
@@ -901,13 +966,16 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
       case 'b-dup': doDuplicate(); break;
       case 'b-export': if (S.json === 'export') closeJson(); else openJson('export', t); break;
       case 'b-import': if (S.json === 'import') closeJson(); else openJson('import', t); break;
-      case 'b-reset': doReset(); break;
+      case 'b-reset': doResetAsk(); break;
+      case 'ss-ask-go': { const g = pending && pending.go; endAsk(false); if (g) g(); break; }
+      case 'ss-ask-keep': endAsk(true); break;
+      case 'ss-goto': case 'jx-see': showTab('colours', true); break;
       case 'jx-run': runImport(); break;
-      case 'jx-good': $('#jx-text').value = GOOD; $('#jx-out').textContent = ''; break;
-      case 'jx-bad': $('#jx-text').value = BAD; $('#jx-out').textContent = ''; break;
+      case 'jx-good': $('#jx-text').value = GOOD; $('#jx-out').textContent = ''; $('#jx-text').removeAttribute('aria-invalid'); break;
+      case 'jx-bad': $('#jx-text').value = BAD; $('#jx-out').textContent = ''; $('#jx-text').removeAttribute('aria-invalid'); break;
       case 'jx-close': closeJson(); break;
       case 'jx-copy': { const ta = $('#jx-text'); ta.select(); let ok = false; try { ok = !!(navigator.clipboard && navigator.clipboard.writeText); if (ok) navigator.clipboard.writeText(ta.value); } catch (er) { ok = false; } say(ok ? 'Copied.' : 'Select the text and copy it (Ctrl+C).'); break; }
-      case 'ss-close': dlg.close ? dlg.close() : closeStudio(); break;
+      case 'ss-close': requestClose(); break;
       default: if (t.getAttribute('role') === 'tab') showTab(t.id.slice(4), false);
     }
   });
@@ -925,16 +993,17 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
     f.addEventListener('input', () => {
       const v = hexIn(f.value);
       if (v) { f.removeAttribute('aria-invalid'); er.textContent = ''; S.draft.colours[k] = v; p.value = v; refresh(); }
-      else { f.setAttribute('aria-invalid', 'true'); er.textContent = 'Use six hex digits, like #c68b4a.'; }
+      else { f.setAttribute('aria-invalid', 'true'); er.textContent = 'Not a colour yet: use six hex digits, like #c68b4a. The last good colour is still in use.'; }
     });
     f.addEventListener('blur', () => { if (hexIn(f.value)) f.value = S.draft.colours[k]; });
     p.addEventListener('input', () => { S.draft.colours[k] = p.value; f.value = p.value; f.removeAttribute('aria-invalid'); er.textContent = ''; refresh(); });
   });
   OVR.forEach((x) => { const f = $('#o-' + x[0]); f.addEventListener('input', () => {
     const raw = f.value.trim();
-    if (!raw) { delete S.draft.colours.overrides[x[0]]; f.removeAttribute('aria-invalid'); refresh(); return; }
+    if (!raw) { delete S.draft.colours.overrides[x[0]]; f.removeAttribute('aria-invalid'); $('#o-' + x[0] + '-err').textContent = ''; refresh(); return; }
     const v = hexIn(raw);
-    if (v) { S.draft.colours.overrides[x[0]] = v; f.removeAttribute('aria-invalid'); refresh(); } else f.setAttribute('aria-invalid', 'true');
+    const er = $('#o-' + x[0] + '-err');
+    if (v) { S.draft.colours.overrides[x[0]] = v; f.removeAttribute('aria-invalid'); er.textContent = ''; refresh(); } else { f.setAttribute('aria-invalid', 'true'); er.textContent = 'Not a colour: use six hex digits, like #c68b4a, or clear the box for Auto.'; }
   }); });
   $('#t-body').addEventListener('change', (e) => { S.draft.type.bodyFont = e.target.value; refresh(); });
   $('#t-head').addEventListener('change', (e) => { S.draft.type.headingFont = e.target.value; refresh(); });
@@ -955,11 +1024,18 @@ details.fine .cgrid{padding-bottom:var(--s-3)}
     $('#ss-name').focus();
   }
   function closeStudio() { dlg.removeAttribute('open'); if (opener) opener.focus(); }
-  dlg.addEventListener('close', () => { if (opener) opener.focus(); });
-  dlg.addEventListener('cancel', (e) => { if (S.json) { e.preventDefault(); closeJson(); } });
-  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && typeof dlg.showModal !== 'function') { if (S.json) closeJson(); else closeStudio(); } });
+  const closeNow = () => { if (dlg.close) dlg.close(); else closeStudio(); };
+  // closing with changes that are not applied asks first; Discard puts the draft back to what is on the page
+  function requestClose() {
+    guardDirty('You have changes that are not applied or saved. Closing the studio throws them away.', 'Discard and close', () => { loadDraft(S.applied, S.applied.id); closeNow(); }, '#ss-close');
+  }
+  // Escape, one layer at a time: the open question, then the JSON box, then the dialog
+  function escape(e) { if (pending) { e.preventDefault(); endAsk(true); return true; } if (S.json) { e.preventDefault(); closeJson(); return true; } if (isDirty()) { e.preventDefault(); requestClose(); return true; } return false; }
+  dlg.addEventListener('close', () => { endAsk(false); if (opener) opener.focus(); });
+  dlg.addEventListener('cancel', (e) => { escape(e); });
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && typeof dlg.showModal !== 'function' && !escape(e)) closeStudio(); });
   dlg.addEventListener('mousedown', (e) => { dlg.__down = e.target === dlg; });
-  dlg.addEventListener('click', (e) => { if (e.target === dlg && dlg.__down && dlg.close) dlg.close(); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg && dlg.__down) requestClose(); });
   $('#open-studio').addEventListener('click', (e) => openStudio(e.currentTarget));
   $('#theme-stub').addEventListener('click', (e) => e.preventDefault());
 
