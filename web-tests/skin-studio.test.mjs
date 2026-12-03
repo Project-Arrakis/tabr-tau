@@ -64,13 +64,14 @@ const MANY = (n) => JSON.stringify({ v: 1, profiles: Array.from({ length: n }, (
 test('the head and the body load the skin files in the right order, on the editor page; the locked page loads the boot script only', () => {
   const idx = read('index.html');
   const head = idx.slice(0, idx.indexOf('</head>'));
-  const at = (s) => idx.indexOf(s);
-  assert.ok(head.indexOf('<script src="/skin-boot.js"></script>') > head.indexOf('<script src="/look-boot.js"></script>'), 'the skin script comes after the look script (it reads the theme)');
+  const at = (f) => idx.indexOf('src="/' + f + '"');
+  const inHead = (f) => head.indexOf('src="/' + f + '"');
+  assert.ok(inHead('skin-boot.js') > inHead('look-boot.js') && inHead('look-boot.js') > -1, 'the skin script comes after the look script (it reads the theme)');
   assert.ok(head.indexOf('<link rel="stylesheet" href="/skin-studio.css">') > head.indexOf('<link rel="stylesheet" href="/app.css">'));
-  assert.ok(at('<script src="/skin-studio.js"></script>') > idx.indexOf('</head>') && at('<script src="/skin-studio.js"></script>') < at('<script src="/theme-menu.js"></script>'), 'the studio is there before the menu looks for it');
-  assert.ok(at('<script src="/theme-menu.js"></script>') < at('<script src="/app.js"></script>'));
+  assert.ok(at('skin-studio.js') > idx.indexOf('</head>') && at('skin-studio.js') < at('theme-menu.js'), 'the studio is there before the menu looks for it');
+  assert.ok(at('theme-menu.js') < at('app.js'));
   const locked = read('locked.html');
-  assert.ok(locked.includes('<script src="/skin-boot.js"></script>'));
+  assert.ok(locked.includes('src="/skin-boot.js"'));
   assert.ok(!locked.includes('skin-studio'));
   for (const f of [idx, locked]) assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(f), 'no inline script');
 });

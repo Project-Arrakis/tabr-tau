@@ -48,7 +48,9 @@ const good = () => ({
   shape: { radius: 5, density: 'standard', shadow: 'standard' },
 });
 const text = (o) => JSON.stringify(o);
-const withPath = (o, p, v) => { const c = JSON.parse(JSON.stringify(o)); const k = p.split('.'); let t = c; k.slice(0, -1).forEach((x) => { t = t[x]; }); t[k[k.length - 1]] = v; return c; };
+// a copy of o with the value at the dotted path replaced (built with Maps, so no computed assignment)
+const setIn = (o, parts, v) => { const m = new Map(Object.entries(o)); m.set(parts[0], parts.length > 1 ? setIn(m.get(parts[0]), parts.slice(1), v) : v); return Object.fromEntries(m); };
+const withPath = (o, p, v) => setIn(JSON.parse(JSON.stringify(o)), p.split('.'), v);
 const KNOWN_PATHS = ['format', 'version', 'name', 'author', 'description', 'colours', 'type', 'shape', 'colours.custom', 'colours.appearance', 'colours.background', 'colours.panel', 'colours.accent', 'colours.secondary', 'colours.overrides',
   'type.bodyFont', 'type.headingFont', 'type.textScale', 'type.headingTracking', 'type.headingUppercase', 'shape.radius', 'shape.density', 'shape.shadow'];
 const ALLOWED_PROPS = (T) => new Set(plain(Object.keys(T.ALLOWED)));
@@ -247,7 +249,7 @@ test('a link, markup or code in any text field is refused, whatever it is wrappe
   const payloads = [
     'url(http://example.invalid/x.png)', 'URL (x)', 'a url ( b', 'javascript:alert(1)', 'JaVaScRiPt:1', 'java' + 'script', 'expression(alert(1))', 'EXPRESSION (1)', "@import 'x'", '@import url(x)',
     TAG + 'x', LT + '/style' + GT, LT + 'img src=x onerror=1' + GT, 'a' + GT, LT + 'b', QUOTE + GT, "'; drop", 'a;b', 'a{b}', 'a:b', 'a/b', 'a\\b', 'a=b', 'a#b', 'a%b', 'a*b', 'a@b', 'a[b]', 'a|b', 'a`b', 'a$b', 'a^b', 'a~b',
-    '‮' + 'abc', 'a​b', 'a\u0000b', 'a\nb', 'a\tb', 'a b', '😀', 'https://example.invalid', '//example.invalid', 'data:text/html,x',
+    '\u202e' + 'abc', 'a\u200bb', 'a\u0000b', 'a\nb', 'a\tb', 'a\u2028b', '😀', 'https://example.invalid', '//example.invalid', 'data:text/html,x',
   ];
   for (const f of ['name', 'author', 'description']) for (const v of payloads) {
     const r = p.T.validate(text(withPath(good(), f, v)));
@@ -295,7 +297,7 @@ test('wrong types are refused, one by one', () => {
 
 test('numbers must be finite, in range and on their step; NaN and Infinity are refused, even from 1e999', () => {
   const p = page();
-  const set = (path, raw) => text(good()).replace(new RegExp('"' + path + '":[^,}]+'), '"' + path + '":' + raw);
+  const set = (path, raw) => { const s = text(good()); const key = '"' + path + '":'; const at = s.indexOf(key) + key.length; const rest = s.slice(at); return s.slice(0, at) + raw + rest.slice(/^[^,}]+/.exec(rest)[0].length); };
   for (const [k, ok, no] of [['textScale', [1, 1.05, 1.25, 1.1, 1.15, 1.2], [0.99, 0.95, 1.26, 1.3, 2, 100, -1, 1.07, 1.001, 1.249]], ['headingTracking', [0, 0.01, 0.2, 0.07, 0.15], [-0.01, 0.21, 0.015, 1, -0, 0.5, 0.205]], ['radius', [0, 1, 6, 12], [-1, 13, 4.5, 0.1, 100, 12.0001]]]) {
     for (const v of ok.filter((x) => !Object.is(x, -0))) assert.equal(p.T.validate(set(k, String(v))).ok, true, k + ' = ' + v);
     for (const v of no.filter((x) => !Object.is(x, -0))) assert.equal(p.T.validate(set(k, String(v))).ok, false, k + ' = ' + v);
@@ -315,7 +317,7 @@ test('numbers must be finite, in range and on their step; NaN and Infinity are r
   assert.equal(p.T.validateValue(withPathLoose(good(), 'type.headingTracking', Infinity)).ok, false);
 });
 // like withPath, but keeps values JSON cannot hold
-function withPathLoose(o, p, v) { const c = JSON.parse(JSON.stringify(o)); const k = p.split('.'); let t = c; k.slice(0, -1).forEach((x) => { t = t[x]; }); t[k[k.length - 1]] = v; return c; }
+const withPathLoose = withPath;
 
 test('colours that fail the contrast checks are refused on import, with the failed checks named; colours that are off are not judged', () => {
   const p = page();
@@ -359,15 +361,15 @@ test('a fuzz of mutated skins never throws, and what is accepted is clean and re
   const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const junk = [0, 1, -1, 1.1, 0.2, 12, 13, NaN, Infinity, '', 'dark', 'light', '#aabbcc', '#000', 'url(x)', null, true, false, [], {}, { a: 1 }, 'constructor', '__proto__', 'x'.repeat(200), 'Tidy Name', 'compact', 'serif', 'flat', 1.25, 0.05];
+  // set or delete one key, going down through objects while the path allows (Maps, no computed assignment)
+  const mutate = (o, parts, v, del) => { const m = new Map(Object.entries(o)); const next = m.get(parts[0]); if (parts.length > 1 && next && typeof next === 'object' && !Array.isArray(next)) m.set(parts[0], mutate(next, parts.slice(1), v, del)); else if (del) m.delete(parts[parts.length - 1]); else m.set(parts[parts.length - 1], v); return Object.fromEntries(m); };
   let accepted = 0;
   for (let i = 0; i < 1500; i++) {
-    const o = good();
+    let o = good();
     for (let m = 0, n = 1 + Math.floor(rnd() * 3); m < n; m++) {
       const f = pick(KNOWN_PATHS.concat(['x', 'colours.x', 'shell', '__proto__']));
-      const k = f.split('.'); let t = o;
-      for (const part of k.slice(0, -1)) { if (t[part] && typeof t[part] === 'object') t = t[part]; else break; }
       const v = pick(junk);
-      if (rnd() < 0.15) delete t[k[k.length - 1]]; else t[k[k.length - 1]] = v;
+      o = mutate(o, f.split('.'), v, rnd() < 0.15);
     }
     let r;
     assert.doesNotThrow(() => { r = p.T.validateValue(o); });
