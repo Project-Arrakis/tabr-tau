@@ -1,5 +1,5 @@
 {
-  "source": "the lowest grade (MinQualityLevel of the data asset) of the 45 augments new in game 1.6.0.0 whose minimum is above 1, from the game's DA_AUGMENT assets, as the release review of 2026-12-02 read them (reports/augment-slots-2026-12-02, #1399). This file lists the NEW augments only: 91 older augments also have a minimum above 1 in the game's data and are not listed here, so a missing entry does not mean the game's minimum is 1 (it means Tau applies no floor to it)",
+  "source": "the lowest grade (MinQualityLevel of the data asset) of the 45 augments new in game 1.6.0.0 whose minimum is above 1, from the game's DA_AUGMENT assets, as read from those assets of Steam build 26983797 (#1399). This file lists the NEW augments only: 91 older augments also have a minimum above 1 in the game's data and are not listed here, so a missing entry does not mean the game's minimum is 1 (it means Tau applies no floor to it)",
   "minGrade": {
     "T6_Augment_Ch5_Armor3": 4,
     "T6_Augment_Ch5_Armor6": 4,

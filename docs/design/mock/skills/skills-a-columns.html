@@ -278,7 +278,7 @@ const ICON = {
 const P = new URLSearchParams(location.search);
 
 // ---------- sample data. Trooper: the real skills of the game (name, kind, ranks, icon and the neighbours that unlock each skill) as read from the installed
-// game for #1487 (mapping file in that report); point costs come from the catalog the editor already carries (internal/skills/admin-skill-modules.json).
+// game's skill tree assets (#1418); point costs come from the catalog the editor already carries (internal/skills/admin-skill-modules.json).
 // The first skill of a tree is its top skill (the one the game puts at the top). A skill counts as locked while none of its unlocking neighbours is learned
 // (inferred from the game's prerequisites; the real page reads the lock from the game). Every other school uses placeholder names, on purpose.
 function mk(id, name, kind, max, lad, rank, locked, top) { return { id, name, kind, max, lad, rank, locked: !!locked, top: !!top }; }

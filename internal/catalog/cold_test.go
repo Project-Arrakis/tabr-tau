@@ -20,7 +20,7 @@ func TestColdFileIsTheOneTheToolWrote(t *testing.T) {
 	}
 }
 
-// Values the game's own tables give, taken from the cold research of 2026-12-02 (reports/cold-mechanic-research-2026-12-02/REPORT.md, section 2).
+// Values the game's own tables give, read from the game's own clothing and armor tables of game 1.6.0.0 (Steam build 26983797); see the paragraph on cold.json in internal/catalog/PROVENANCE.md.
 func TestColdStatsOfNamedGear(t *testing.T) {
 	for _, c := range []struct {
 		id         string
