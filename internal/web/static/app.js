@@ -372,8 +372,8 @@ function ibList(st) {
   return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && (!q || ibHay(e).includes(q)));
 }
 const ibPic = (url) => (url ? html`<span class="ib-pic"><img class="ib-img" src="${url}" alt="" width="52" height="52" loading="lazy" decoding="async"></span>` : html`<span class="ib-pic ib-nopic" aria-hidden="true"></span>`);
-function ibCard(st, e) {
-  return html`<button type="button" class="ib-card" data-ibpick="${e.id}" aria-pressed="false" tabindex="-1" title="${e.label} - ${e.id}">${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span></span><span class="ib-src">${e.source}</span>${e.requiredDlc ? html`<span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></button>`;
+function ibCard(st, e, id) {
+  return html`<button type="button" class="ib-card" data-ibof="${id}" data-ibpick="${e.id}" aria-pressed="false" tabindex="-1" title="${e.label} - ${e.id}">${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span></span><span class="ib-src">${e.source}</span>${e.requiredDlc ? html`<span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></button>`;
 }
 // The cards and the line that counts them, from the state.
 function ibParts(id) {
@@ -382,8 +382,8 @@ function ibParts(id) {
   const count = !hits.length ? 'No item matches' : left > 0 ? `Showing ${shown.length} of ${hits.length}` : `${hits.length} item${hits.length === 1 ? '' : 's'}`;
   // Nothing found: one line inside the panel says what was looked for, where, and how to get items back.
   const q = st.q.trim(), where = st.cat ? (st.cat === IB_SAVE ? 'In your save' : itemCatLabel(st.cat)) : '';
-  const none = html`<p class="ib-empty" role="note">${q ? `No item matches "${q}"${where ? ` in ${where}` : ''}.` : `No item in ${where || 'the catalog'}.`} ${q && where ? 'Clear the filter or choose All categories.' : q ? 'Clear the filter.' : 'Choose All categories.'}</p>`;
-  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${hits.length ? shown.map((e) => ibCard(st, e)) : none}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show ${Math.min(st.max, left)} more (${left} left)</button>` : ''}`;
+  const none = html`<p class="ib-empty" role="note">${q ? `No item matches "${q}"${where ? ` in ${where}` : ''}.` : `No item in ${where || 'the catalog'}.`} ${q && where ? 'Clear the filter or choose All categories.' : q ? 'Clear the filter.' : where ? 'Choose All categories.' : ''}</p>`;
+  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${hits.length ? shown.map((e) => ibCard(st, e, id)) : none}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibof="${id}" data-ibmore>Show ${Math.min(st.max, left)} more (${left} left)</button>` : ''}`;
   return { cards, count };
 }
 function ibDraw(id) {
@@ -428,22 +428,26 @@ function ibPick(id, itemId) {
 function itemBrowser(inputId, cat, opts = {}) {
   const st = ibState(inputId);
   st.src = cat; st.pic = opts.pictureFor || null; st.max = opts.max || IB_MAX;
+  if (st.target !== (opts.target || inputId)) { st.target = opts.target || inputId; st.cat = ''; st.q = ''; st.shown = st.max; } // the picker serves another container (or vehicle): its category, filter and count start again
   const extras = cat.list.filter((e) => e.extra).length, total = cat.list.length;
   if (st.cat && !(st.cat === IB_SAVE ? extras : (cat.cats || []).some((c) => c.key === st.cat))) st.cat = ''; // the category it held is not in this catalog
   const p = ibParts(inputId);
   return html`<div class="ibrowser" data-ib="${inputId}">
     <div class="ib-bar"><label>Category <select id="${inputId}-cat" data-ibcat="${inputId}"><option value="">All categories (${total})</option>${(cat.cats || []).map((c) => html`<option value="${c.key}" ${st.cat === c.key ? 'selected' : ''}>${c.label} (${c.n})</option>`)}${extras ? html`<option value="${IB_SAVE}" ${st.cat === IB_SAVE ? 'selected' : ''}>In your save (${extras})</option>` : ''}</select></label>
     <label class="ib-find">Filter <input id="${inputId}-q" data-ibq="${inputId}" type="search" value="${st.q}" placeholder="Name, id, category" autocomplete="off" spellcheck="false"></label>
-    <span class="ib-views" role="group" aria-label="View"><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="grid" aria-pressed="${st.view === 'grid' ? 'true' : 'false'}">Grid</button><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="list" aria-pressed="${st.view === 'list' ? 'true' : 'false'}">List</button></span>
+    <span class="ib-views" role="group" aria-label="View"><button type="button" class="b sec sm d-btn sm ib-v" data-ibof="${inputId}" data-ibview="grid" aria-pressed="${st.view === 'grid' ? 'true' : 'false'}">Grid</button><button type="button" class="b sec sm d-btn sm ib-v" data-ibof="${inputId}" data-ibview="list" aria-pressed="${st.view === 'list' ? 'true' : 'false'}">List</button></span>
     <span class="ib-count mut" id="${inputId}-count" role="status">${p.count}</span></div>
     <div class="ib-grid scroll ${st.view === 'list' ? 'ib-list' : 'ib-tiles'}" id="${inputId}-grid" role="group" aria-label="Items">${p.cards}</div>
     <div class="ib-sel" id="${inputId}-sel" aria-live="polite"></div></div>`;
 }
-// The one picker of an item that is to be added somewhere (#1390): Give item (gt), the care package's Add an item (kitItem), a base container and a vehicle's cargo hold (bt), the cargo hold of a vehicle being made (vcItem).
+// The one picker of an item that is to be added somewhere (#1390): Give item (gt), the care package's Add item (kitItem), a base container and a vehicle's cargo hold (bt), the cargo hold of a vehicle being made (vcItem).
 // The browser is above a row with the Selected item box (a name or a template id, typed or filled by a card; its drop-down lists the in-game names, and each option carries its id as its label) and the caller's own controls.
 // controls: the fields and the button of the caller (quantity, grade, the button that adds), drawn in the same row. What they send is the caller's; the picker only holds the item (pickedItemId, needItem).
-function givePicker(inputId, cat, controls, opts = {}) {
-  return html`${itemBrowser(inputId, cat, opts)}<div class="row ib-give" data-gpick="${inputId}"><label class="ib-u ib-u-sel">Selected item <input id="${inputId}" list="${inputId}-dl" aria-label="Selected item" placeholder="Pick one above, or type a name or id" size="34" class="pick-wide"><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist></label>${controls}</div>`;
+// o.label: the name of the group (two pickers can be on one page, so each has its own); o.heading: the visible heading above it (it repeats the group name, so it is hidden from a reader);
+// o.target: what the picker adds to (a container, a vehicle, a kit): when it changes, the category, the filter and the count of the browser start again instead of carrying over (itemBrowser).
+function givePicker(inputId, cat, controls, o = {}) {
+  const target = o.target || inputId;
+  return html`<div class="gpick" role="group" aria-label="${o.label || 'Add item'}" data-gpick="${inputId}">${o.heading ? html`<div class="row"><b aria-hidden="true">${o.heading}</b></div>` : ''}${itemBrowser(inputId, cat, { target })}<div class="row ib-give"><label class="ib-u ib-u-sel">Selected item <input id="${inputId}" list="${inputId}-dl" aria-label="Selected item" placeholder="Pick one above, or type a name or id" size="34" class="pick-wide"><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist></label>${controls}</div></div>`;
 }
 // After a redraw of the page: the page was drawn from IB, so the cards are the ones that were showing; the box got back what it held, so the chosen card is marked again. A page the browser reloaded (F5) gets
 // the filter and the category back from the controls (the view snapshot) and the cards are drawn for them.
@@ -459,6 +463,8 @@ document.addEventListener('error', (e) => {
   if (t && t.classList && t.classList.contains('ib-img')) { const p = t.parentElement; t.remove(); if (p) p.classList.add('ib-nopic'); }
 }, true);
 document.addEventListener('input', (e) => {
+  const gp = e.target && e.target.closest && e.target.closest('[data-gpick]');
+  if (gp && e.target.id === gp.dataset.gpick) ibMark(e.target.id); // typing in the Selected item box: the card of the item it names is marked as it is typed (#1390)
   const id = e.target && e.target.dataset && e.target.dataset.ibq;
   if (!id) return;
   const st = ibState(id);
@@ -1235,10 +1241,10 @@ function kitsCard() {
 }
 function kitEditor(cat) {
   const d = kitDraft, lim = KITS.limits;
-  return html`<div class="card d-panel"><h3>${d.was ? 'Edit kit: ' + d.was : 'New kit'}</h3>
+  return html`<div class="card d-panel kiteditor"><h3>${d.was ? 'Edit kit: ' + d.was : 'New kit'}</h3>
     <div class="row">${tip('kitnametip', html`Up to ${lim.name} letters, digits, spaces and - _ . , ' ( ) + &amp; # !`, html`<label>Name <input id="kitName" value="${d.name}" size="32" aria-describedby="kitnametip"></label>`)}</div>
-    <div class="row"><b>Add an item</b></div>
-    ${givePicker('kitItem', cat, html`<label class="ib-u">Qty <input id="kitQty" type="number" value="1" min="1" max="${lim.quantity}"></label><label class="ib-u">Grade <select id="kitGrade">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="kitAddLine" ${d.items.length >= lim.items ? 'disabled' : ''}>Add to kit</button>`)}
+    ${givePicker('kitItem', cat, html`<label class="ib-u">Quantity <input id="kitQty" type="number" value="1" min="1" max="${lim.quantity}" class="w90"></label><label class="ib-u">Grade <select id="kitGrade">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="kitAddLine" ${d.items.length >= lim.items ? html`disabled title="This kit holds the most items (${lim.items})" aria-describedby="kititemsfull"` : ''}>Add to kit</button>`, { label: 'Add item to kit', heading: 'Add item', target: 'kit:' + (d.was || '') })}
+    ${d.items.length >= lim.items ? html`<p class="mut" id="kititemsfull">This kit holds the most items (${lim.items}).</p>` : ''}
     <div class="row" id="kitAug"></div>
     ${tbl([{ k: 'item', label: 'Item', f: (l) => itemCell(l.item) },
       { k: 'quantity', label: 'Quantity', f: (l) => html`<input type="number" min="1" max="${lim.quantity}" value="${l.quantity}" data-kitqty="${d.items.indexOf(l)}" class="w90" aria-label="Quantity of ${itemName(l.item)}">` },
@@ -1317,7 +1323,7 @@ async function playerSection(s) {
       ${tip('augtip', 'Pick what to apply; an augment already on the item keeps its grade, new ones get the grade above. Choose (none) in every slot to remove them all.', html`<button class="b d-btn primary" data-act="augApply" data-id="${augItem.item_id}" aria-describedby="augtip">Apply</button>`)}<button class="b sec d-btn" data-act="augCancel">Cancel</button></div></div>` : '';
     h.push(augCard);
     h.push(html`<div class="card d-panel"><h3 class="d-head">Repair</h3><div class="row">${tip('repairtip', 'Everything you wear, everything in your loadout and everything in your backpack is made as good as new: full durability, with a maximum that repairs wore down restored. Chests and the items of other characters are not touched.', html`<button class="b d-btn primary" data-act="repair" aria-describedby="repairtip">Repair all worn items, loadouts and backpack</button>`)}</div></div>`);
-    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${givePicker('gt', cat, html`<label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give Item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add Item</button>`)}
+    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${givePicker('gt', cat, html`<label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1" class="w90"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add item</button>`, { label: 'Give item', target: 'give' })}
     <div class="row" id="gaug"></div>
     ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b></div>${giveQueueTable()}<div class="row"><button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
     ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name: choose a card above, or type it in the Selected item box. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
@@ -2583,8 +2589,7 @@ function vehicleCreateCard(cat) {
   const mods = vcDraft.mods;
   const hold = c.slots.reduce((a, s) => { const m = (s.modules || []).find((x) => x.id === mods[s.slot]); return a + (m ? m.cargoSlots || 0 : 0); }, 0);
   const p = vcPreview;
-  const picker = hold ? html`<div class="row"><b>Items for the cargo hold</b></div>
-    ${givePicker('vcItem', cat, html`<label class="ib-u">Qty <input id="vcQty" type="number" value="1" min="1" class="w90"></label><button class="b sec d-btn" data-act="vcAddItem">Add</button>`)}
+  const picker = hold ? html`${givePicker('vcItem', cat, html`<label class="ib-u">Quantity <input id="vcQty" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="vcAddItem">Add to cargo</button>`, { label: 'Items for the new vehicle', heading: 'Add item', target: 'new-vehicle' })}
     ${vcDraft.items.length ? tbl([{ k: 'item', label: 'Item', f: (l) => itemCell(l.item) }, { k: 'quantity', label: 'Quantity', f: (l) => html`<input type="number" min="1" value="${l.quantity}" data-vcqty="${vcDraft.items.indexOf(l)}" class="w90" aria-label="Quantity of ${itemName(l.item)}">` }], vcDraft.items,
       { actions: (l) => html`<button class="b bad sm d-btn danger sm" data-act="vcDelItem" data-id="${vcDraft.items.indexOf(l)}" aria-label="Remove ${itemName(l.item)}">Remove</button>` }) : ''}` : html`<p class="mut" id="vcnohold">These parts give no cargo hold; pick a storage part under Change parts${p ? ' or in the preview table' : ''} to put items in.</p>`;
   return html`<div class="card d-panel"><h3 class="d-head">Create a vehicle</h3>${result}
@@ -2648,7 +2653,7 @@ function vehicleDetail(open, cat) {
     <div class="vpane"><h4>Cargo hold</h4>${cargo ? html`<p class="vcargo" id="cargoroom">${cargoRoom(cargo)}</p>${n ? tbl([{ k: 'position_index', label: 'Slot' },
       { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Quantity', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Quantity of ${itemName(r.template_id)}">` },
       { k: 'quality_level', label: 'Grade' }], cargo.items, { actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}">Delete</button>` }) : noHold ? '' : html`<p class="mut">The cargo hold is empty.</p>`}
-      ${noHold ? '' : givePicker('bt', cat, html`<label class="ib-u">Qty <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"></label><button class="b d-btn primary" data-act="giveCargo" data-id="${cargo.inventory_id}">Add item</button>`)}${noHold && !n ? '' : clearRow(cargo.inventory_id, hold, cargo.items)}${!noHold && Number(cargo.volume) > 0 && cargo.volumeUnknown > 0 ? about('vehicles.cargo', 'Cargo hold', html`<p class="mut">"At least": the editor has no volume for some items here, so they count as none.</p>`) : ''}` : html`<p class="mut">This vehicle has no cargo hold.</p>`}</div>`;
+      ${noHold ? '' : givePicker('bt', cat, html`<label class="ib-u">Quantity <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="giveCargo" data-id="${cargo.inventory_id}">Add item</button>`, { label: 'Add item to cargo hold', target: 'cargo:' + cargo.inventory_id })}${noHold && !n ? '' : clearRow(cargo.inventory_id, hold, cargo.items)}${!noHold && Number(cargo.volume) > 0 && cargo.volumeUnknown > 0 ? about('vehicles.cargo', 'Cargo hold', html`<p class="mut">"At least": the editor has no volume for some items here, so they count as none.</p>`) : ''}` : html`<p class="mut">This vehicle has no cargo hold.</p>`}</div>`;
 }
 // One list of the character's vehicles, a stored one too (#1230). Each row has its details row under it, filled only for the open one.
 function vehicleList(list, open, cat) {
@@ -4111,7 +4116,7 @@ async function baseInvCard(d) {
   const it = await api('/api/bases/storage/items?inventory=' + encodeURIComponent(d.id));
   const cat = await loadCatalog(it.map((r) => r.template_id));
   return html`<div class="card d-panel"><h3 title="Inventory number ${d.id}">${d.name ? 'Inventory: ' + d.name : 'Inventory'}</h3>${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Stack', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Stack of ${itemName(r.template_id)}">` }, { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) }], it, { empty: 'This container is empty.', actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}" aria-label="Delete ${itemName(r.template_id)}">Delete</button>` })}
-    ${givePicker('bt', cat, html`<label class="ib-u">Qty <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"></label><button class="b d-btn primary" data-act="giveInv" data-id="${d.id}" data-name="${d.name || ''}">Add item</button>`)}${clearRow(d.id, d.name || 'this container', it)}</div>`;
+    ${givePicker('bt', cat, html`<label class="ib-u">Quantity <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="giveInv" data-id="${d.id}" data-name="${d.name || ''}">Add item</button>`, { label: 'Add item to container', target: 'container:' + d.id })}${clearRow(d.id, d.name || 'this container', it)}</div>`;
 }
 
 // the one request of Add XP; the handler spAddCC checks the number first (#1032). Not a handler of the table: a button reaches it only through spAddCC.
@@ -4190,7 +4195,7 @@ const A = {
     const ids = augPicked('ka', 12);
     if (ids.length) { line.augments = ids; line.augmentGrade = +val('kag'); }
     kitDraft.items.push(line);
-    render('scroll');
+    render('scroll').then(() => { const b = $('#kitItem'); if (b) b.focus({ preventScroll: true }); }); // the focus goes back to the box for the next item (#1390)
   },
   kitDelLine: (d) => { kitSync(); kitDraft.items.splice(+d.id, 1); render('scroll'); },
   kitSave: () => {
@@ -4561,7 +4566,7 @@ const A = {
     try { item = needItem('vcItem'); } catch (e) { return toast(e.message, 'err'); }
     vcDraft.items.push({ item, quantity: Math.max(1, Math.floor(+val('vcQty')) || 1) });
     vcDrop();
-    render('scroll');
+    render('scroll').then(() => { const b = $('#vcItem'); if (b) b.focus({ preventScroll: true }); }); // the focus goes back to the box for the next item (#1390)
   },
   vcDelItem: (d) => { vcSync(); vcDraft.items.splice(+d.id, 1); vcDrop(); render('scroll'); },
   vcPreview: async () => {
