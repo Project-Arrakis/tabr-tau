@@ -252,6 +252,10 @@ let EXTRA_IDS = new Set(); // ids in this save that the catalog lacks
 // schematic says so, so that the two rows are never alike: "Item name" and "Item name (schematic)". Several of one kind with one name carry their template id too.
 const itemKind = (it) => (it.category === 'schematics' ? 'schematic' : 'item');
 const pickerLabel = (name, kind, id, ambiguous) => (kind === 'schematic' ? (ambiguous ? `${name} (schematic, ${id})` : `${name} (schematic)`) : (ambiguous ? `${name} (${id})` : name));
+// Name matching (#1412): the game spells many names with a typographic apostrophe (U+2019) and a keyboard types a straight one. foldName makes a name or a typed query comparable: lower case,
+// and the apostrophe look-alikes (U+2018, U+2019, U+201B, U+02BC, U+2032, the acute accent and the grave accent) as the straight one. It is applied to BOTH sides of a match and only to compare:
+// shown names, ids and what is sent are never changed.
+function foldName(s) { return String(s == null ? '' : s).replace(/[\u2018\u2019\u201B\u02BC\u2032\u00B4\u0060]/g, "'").toLowerCase(); }
 // A category is filed under its name in lower case; an entry with none is filed under 'other'. Its label is the name in words with a capital for each word (Customizations, Building sets).
 const itemCatKey = (c) => (typeof c === 'string' && c.trim() ? c.trim() : 'other');
 const itemCatLabel = (k) => String(k).replace(/[_-]+/g, ' ').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
@@ -275,9 +279,9 @@ async function loadCatalog(extraIds = []) {
     const perCat = new Map();
     for (const e of list) perCat.set(itemCatKey(e.category), (perCat.get(itemCatKey(e.category)) || 0) + 1);
     const cats = [...perCat].map(([key, n]) => ({ key, label: itemCatLabel(key), n })).sort((a, b) => a.label.localeCompare(b.label));
-    const byLabel = new Map(list.map((e) => [e.label.toLowerCase(), e.id]));
+    const byLabel = new Map(list.map((e) => [foldName(e.label), e.id]));
     // a schematic whose name no other entry has is still found by the bare name, as before the rows said what they are
-    for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(e.name.toLowerCase())) byLabel.set(e.name.toLowerCase(), e.id);
+    for (const e of list) if (e.kind === 'schematic' && nameCount.get(e.name) === 1 && !byLabel.has(foldName(e.name))) byLabel.set(foldName(e.name), e.id);
     CATALOG = { list, cats, byLabel, byId: new Map(list.map((e) => [e.id, e.name])), kindOf: new Map(list.map((e) => [e.id, e.kind])), both: new Set([...kinds].filter(([, v]) => v.size > 1).map(([n]) => n)), noAbility: new Set(items.filter((it) => it.abilityRemoved).map((it) => it.id)) };
   }
   // ids that exist in this save but not in the catalog stay selectable by their id
@@ -312,7 +316,7 @@ function pickedItemId(inputId) {
   const v = val(inputId).trim();
   if (!CATALOG) return '';
   if (CATALOG.byId.has(v) || EXTRA_IDS.has(v)) return v;
-  return CATALOG.byLabel.get(v.toLowerCase()) || '';
+  return CATALOG.byLabel.get(foldName(v)) || '';
 }
 // Like pickedItemId, but says what to do when the box does not hold an item.
 function needItem(inputId) {
@@ -358,11 +362,11 @@ const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
 const ibCatLabel = (e) => (e.extra ? 'In your save' : itemCatLabel(itemCatKey(e.category)));
 // What a filter looks at: the name, the template id, the category and the source (lower case, made once per entry).
 function ibHay(e) {
-  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).join('\n').toLowerCase();
+  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).map(foldName).join('\n');
   return e.hay;
 }
 function ibList(st) {
-  const q = st.q.trim().toLowerCase();
+  const q = foldName(st.q.trim());
   return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && (!q || ibHay(e).includes(q)));
 }
 const ibPic = (url) => (url ? html`<span class="ib-pic"><img class="ib-img" src="${url}" alt="" width="52" height="52" loading="lazy" decoding="async"></span>` : html`<span class="ib-pic ib-nopic" aria-hidden="true"></span>`);
@@ -461,8 +465,8 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && t.value) { e.preventDefault(); t.value = ''; st.q = ''; st.shown = st.max; ibDraw(q); return; }
     if (e.key === 'Enter' && !e.isComposing && st.src) {
       e.preventDefault();
-      const v = t.value.trim(), lower = v.toLowerCase();
-      const exact = st.src.list.find((x) => x.id === v) || st.src.list.find((x) => x.label.toLowerCase() === lower);
+      const v = t.value.trim(), lower = foldName(v);
+      const exact = st.src.list.find((x) => x.id === v) || st.src.list.find((x) => foldName(x.label) === lower);
       const hits = exact ? [exact] : ibList(st);
       if (hits.length === 1) ibPick(q, hits[0].id);
       else if (hits.length > 1) { const first = document.querySelector('.ibrowser[data-ib="' + q + '"] [data-ibpick]'); if (first) first.focus(); } // several items left: the keys move on to the cards
@@ -1274,8 +1278,8 @@ async function playerSection(s) {
     const groupOf = (r) => (r.inventory_type == 1 ? 'character' : r.inventory_type == 15 ? 'loadout' : r.inventory_type == 30 ? 'schematics' : 'backpack');
     const counts = Object.fromEntries(G.map(([k]) => [k, d.items.filter((r) => groupOf(r) == k).length]));
     const grp = invG || (G.find(([k]) => counts[k]) || G[0])[0];
-    const terms = invQ.toLowerCase().split(' ').filter(Boolean);
-    const rows = d.items.filter((r) => groupOf(r) == grp && terms.every((t) => `${itemName(r.template_id)} ${r.template_id} ${r.id} ${r.position_index}`.toLowerCase().includes(t)));
+    const terms = foldName(invQ).split(' ').filter(Boolean);
+    const rows = d.items.filter((r) => groupOf(r) == grp && terms.every((t) => foldName(`${itemName(r.template_id)} ${r.template_id} ${r.id} ${r.position_index}`).includes(t)));
     const cap = (d.inventories || []).find((i) => groupOf(i) == grp);
     const slots = cap && cap.max_item_count > 0 ? `, ${counts[grp]} of ${cap.max_item_count} slots used` : '';
     const invCard = html`<div class="card d-panel"><h3>Inventory: ${nn(d.items.length, 'item', 'items')} carried</h3>
@@ -1396,9 +1400,9 @@ const JGROUPS = [['story', 'Story'], ['contract', 'Contract'], ['codex', 'Codex'
 const JMAX = 400;
 function journeyList() {
   if (!JB || !$('#jout')) return;
-  const q = journeyQ.trim().toLowerCase();
+  const q = foldName(journeyQ.trim());
   const all = JB[jgrp] || [];
-  const rows = q ? all.filter((r) => r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)) : all;
+  const rows = q ? all.filter((r) => foldName(r.name).includes(q) || r.id.toLowerCase().includes(q)) : all;
   const jn = JB.resetNodes || 0, jt = JB.resetTutorials || 0;
   setHTML($('#jhead'), html`<div class="sub">${JGROUPS.map(([k, v]) => html`<button data-jgrp="${k}" class="${jgrp == k ? 'on' : ''}">${v} (${(JB[k] || []).length})</button>`)}</div>
     <div class="row">${(() => {
@@ -1660,7 +1664,7 @@ function rsTabSections(cards, words, q) {
   };
   const secs = cats.map((cat, i) => {
     const all = cards.filter((c) => c.category == cat);
-    const shown = all.filter((c) => words.every((w) => c.words.join(' ').toLowerCase().includes(w))).sort((a, b) => a.name.localeCompare(b.name));
+    const shown = all.filter((c) => words.every((w) => foldName(c.words.join(' ')).includes(w))).sort((a, b) => a.name.localeCompare(b.name));
     if (!all.length || (words.length && !shown.length)) return '';
     const learned = all.filter((c) => c.learned).length;
     return html`<section class="rssec" aria-labelledby="rssec${i}"><h4 class="rssech" id="rssec${i}"><span class="rssecn">${cat}</span><span class="rssecc" title="${learned} of ${all.length} learned">${learned} / ${all.length}</span></h4><ul class="rsgrid" role="list">${shown.map(card)}</ul></section>`;
@@ -1672,10 +1676,10 @@ function researchList() {
   const tabView = rsCat == RSTAB;
   const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat));
   const groups = [...new Set(inCat.map((r) => r.productGroup))].sort();
-  const words = rsQ.toLowerCase().split(/\s+/).filter(Boolean);
-  const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => [r.name, r.itemKey, r.type, r.productGroup].join(' ').toLowerCase().includes(w)));
+  const words = foldName(rsQ).split(/\s+/).filter(Boolean);
+  const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => foldName([r.name, r.itemKey, r.type, r.productGroup].join(' ')).includes(w)));
   const cards = tabView ? rsCards() : [];
-  const cardsShown = tabView ? cards.filter((c) => words.every((w) => c.words.join(' ').toLowerCase().includes(w))) : [];
+  const cardsShown = tabView ? cards.filter((c) => words.every((w) => foldName(c.words.join(' ')).includes(w))) : [];
   const hiddenSections = tabView && words.length ? [...new Set(cards.map((c) => c.category))].filter((g) => !cardsShown.some((c) => c.category == g)).length : 0;
   const done = RS.filter((r) => r.unlocked).length;
   const rsFiltered = !!(rsQ.trim() || (!tabView && rsGroup));
@@ -1700,8 +1704,8 @@ function researchList() {
 function craftingList() {
   if (!CR || !$('#crout')) return;
   const inCat = CR.filter((r) => !crCat || r.category == crCat);
-  const words = crQ.toLowerCase().split(/\s+/).filter(Boolean);
-  const rows = inCat.filter((r) => words.every((w) => [r.name, r.recipeId, r.category, r.source].join(' ').toLowerCase().includes(w)));
+  const words = foldName(crQ).split(/\s+/).filter(Boolean);
+  const rows = inCat.filter((r) => words.every((w) => foldName([r.name, r.recipeId, r.category, r.source].join(' ')).includes(w)));
   const known = CR.filter((r) => r.known).length;
   setHTML($('#crhead'), html`${catRail('data-crcat', [{ value: '', key: 'All Categories', label: `All categories (${nn(CR.length, 'recipe', 'recipes')})` }, ...RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => ({ value: c, key: c, label: `${c} (${nn(CR.filter((r) => r.category == c).length, 'recipe', 'recipes')})` }))], crCat)}
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
@@ -1724,7 +1728,7 @@ function catalogList() {
   const visible = CT.rows.filter((r) => bs ? (ctExp || !r.experimental) : true);
   const groupNames = bs ? [...new Set(visible.map((r) => r.group))].sort() : [];
   const rows = visible.filter((r) => (ctFilter == 'all' || (ctFilter == 'have' ? have(r) : !have(r))) && (!ctGroup || (bs ? r.group == ctGroup : r.groupId == ctGroup))
-    && ctQ.split(/\s+/).filter(Boolean).every((w) => (r.name + ' ' + r.id + ' ' + r.group).toLowerCase().includes(w.toLowerCase())));
+    && foldName(ctQ).split(/\s+/).filter(Boolean).every((w) => foldName(r.name + ' ' + r.id + ' ' + r.group).includes(w)));
   const nHave = visible.filter(have).length;
   const listable = !bs && CT.libraryAvailable && ctFilter == 'missing' ? rows.slice(0, LISTMAX).filter((r) => r.unlockable && !r.unlocked) : [];
   ctListed = listable.map((r) => r.id); ctListedEnt = listable.filter((r) => r.entitlement).length;
