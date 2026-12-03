@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/config"
@@ -100,5 +101,58 @@ func TestClearHeatColdIsBehindTheRequestGuard(t *testing.T) {
 	}
 	if s.Save.Dirty() || heatColdOf(t, s.Save.Path)["cold"] != 17.5 {
 		t.Fatal("a refused request changed the save")
+	}
+}
+
+// a second press finds everything clear: the answer says so, there is no outcome (nothing was queued or written), no second backup and no second line in the write log (#1383)
+func TestClearHeatColdSecondPressChangesNothing(t *testing.T) {
+	s := New(testsave.PlayerWithSQL(t, heatColdWorld), config.Dir{Path: t.TempDir()})
+	dir := t.TempDir()
+	s.KeepPendingEdits(dir)
+	if w := postEdit(t, s, "/api/player/clear-heat-cold", `{}`); w.Code != 200 || decodeBody(t, w)["outcome"] != "written" {
+		t.Fatalf("first press: %d %s", w.Code, w.Body.String())
+	}
+	backups := len(s.Save.Backups())
+	log := func() int {
+		b, err := os.ReadFile(filepath.Join(dir, "write-log.jsonl"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Count(string(b), "\n")
+	}
+	lines := log()
+	w := postEdit(t, s, "/api/player/clear-heat-cold", `{}`)
+	m := decodeBody(t, w)
+	if w.Code != 200 || m["ok"] != true || m["outcome"] != nil || len(m["cleared"].([]any)) != 0 || len(m["alreadyClear"].([]any)) != 6 {
+		t.Fatalf("second press: %d %s", w.Code, w.Body.String())
+	}
+	if len(s.Save.Backups()) != backups || log() != lines || s.Save.Dirty() {
+		t.Fatal("the second press made a backup, a log line or an edit")
+	}
+}
+
+// an edit queued while the game holds the file is written, with its backup and its line in the write log, once the file is free (#1383)
+func TestClearHeatColdQueuedIsWrittenOnceTheFileIsFree(t *testing.T) {
+	s := New(testsave.PlayerWithSQL(t, heatColdWorld), config.Dir{Path: t.TempDir()})
+	dir := t.TempDir()
+	s.KeepPendingEdits(dir)
+	restore := save.ActiveSessionForTests()
+	w := postEdit(t, s, "/api/player/clear-heat-cold", `{}`)
+	if m := decodeBody(t, w); w.Code != 200 || m["outcome"] != "queued" {
+		restore()
+		t.Fatalf("%d %s", w.Code, w.Body.String())
+	}
+	restore() // the game lets go of the file
+	if f := s.Save.Flush(); !f.Saved || len(s.Save.Pending()) != 0 {
+		t.Fatalf("written once the file is free: %+v", f)
+	}
+	if got := heatColdOf(t, s.Save.Path); got["cold"] != 0.0 || got["stacks"] != int64(0) || got["heat"] != 0.0 || got["flag"] != int64(0) {
+		t.Fatalf("the file holds %v", got)
+	}
+	if len(s.Save.Backups()) == 0 {
+		t.Fatal("a backup was made before the write")
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "write-log.jsonl")); err != nil || len(b) == 0 {
+		t.Fatalf("the write is recorded: %v", err)
 	}
 }

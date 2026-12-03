@@ -86,3 +86,9 @@ test('a refusal is red with the editor\'s words, and nothing says it was cleared
   assert.equal(t.getAttribute('role'), 'alert');
   ui.dom.window.close();
 });
+
+test('a bar with only one of its two values not clear is cleared, and not also "already clear" (#1383)', async () => {
+  const ui = await press({ ok: true, outcome: 'written', cleared: [ALL[3]], alreadyClear: [entry('heatExhaustionCurrent', 'heat exhaustion'), entry('coldBase', 'cold level (base)'), entry('coldCurrent', 'cold level')], missing: [] });
+  assert.equal(toastOf(ui).textContent.trim(), 'Cleared: heat exhaustion. Already clear: cold level.');
+  ui.dom.window.close();
+});
