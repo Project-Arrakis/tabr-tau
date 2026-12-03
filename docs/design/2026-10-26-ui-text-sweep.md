@@ -106,7 +106,7 @@ Toasts and the questions that ask first (`ask()`, the two-press buttons) are res
 | O1 | 672 | Map, account, platform and the database ids are in the summary above. | explanation | delete (the summary is directly above and has the `Account and database ids` disclosure) |
 | O2 | 673 | Money: A negative number removes. These are the Solari stacks in your backpack. | explanation | tooltip on Add or remove (the label already says `Solari in backpack`) |
 | O3 | 674 | A wallet balance, kept apart from the Solari stacks in your backpack. | explanation | tooltip on Give (the choice already names the wallet) |
-| O4 | 675 | The currency of the Scourge event (item HalloweenCoin). It is added to the stack in your backpack, and to a new stack when it does not fit; as much as fits is given. | explanation, limit | tooltip on Give Blood Marks (the label already has this as a title) |
+| O4 | 675 | The currency of the Scourge event (item HalloweenCoin). It is added to the stack in your backpack, and to a new stack when it does not fit; as much as fits is given. | explanation, limit | tooltip on Give Blood Marks (the label already has this as a title). Removed 2026-12-02 (#1392): the Blood Marks row no longer exists. |
 | O5 | 676 | Give XP: Raises the level as the XP grows and adds one skill point per level gained; stops at level 200. | explanation, limit | tooltip on Give |
 | O6 | 676 | Give Intel: Adds Intel for the research tree, never past 2,779. All of these apply when the game next loads the save. | limit, background | tooltip on Give (cap); the second sentence is true of every edit and is in the banner and the result lines: delete |
 | O7 | 590 | Fill hydration: `Hydration is N of 100.` | state | delete (the summary tile above shows the same number) |

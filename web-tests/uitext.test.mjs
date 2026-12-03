@@ -109,7 +109,7 @@ test('Overview: the explanations moved to tooltips and the Fill card\'s About th
   const shown = visibleText(ui.doc.querySelector('#main'));
   const moved = movedText(ui.doc.querySelector('#main'));
   const gone = [
-    'A negative number removes', 'kept apart from the Solari stacks', 'The currency of the Scourge event', 'Raises the level as the XP grows', 'never past 2,779',
+    'A negative number removes', 'kept apart from the Solari stacks', 'Ice is not a wallet', 'Raises the level as the XP grows', 'never past 2,779',
     'Fills the character\'s own water to the maximum', 'Fills the sacks you carry to the capacity of their kind', 'Fills the Literjons, stillsuits and other water containers you carry to their capacity',
     'Fills your Literjons, stillsuits and other water containers, your blood sacks and', 'The fill has not been checked in the game yet',
     'The XP goes back to 0 and the level with it',
@@ -122,7 +122,7 @@ test('Overview: the explanations moved to tooltips and the Fill card\'s About th
   assert.ok(!movedText(ui.doc).includes('Map, account, platform and the database ids are in the summary above'));
   assert.ok(!shown.includes('All of these apply when the game next loads the save'));
   // what stays
-  for (const s of ['Solari in backpack', 'Blood Marks in backpack', 'Give XP', 'Give Intel', 'Fill hydration', 'Fill blood sacks', 'Refill Literjons', 'Fill all liquids', 'Also refuel my vehicles',
+  for (const s of ['Solari in backpack', 'Give currency', 'Give XP', 'Give Intel', 'Fill hydration', 'Fill blood sacks', 'Refill Literjons', 'Fill all liquids', 'Also refuel my vehicles',
     '3 of 4 blood sacks are not full', '2 blood sacks of an unknown kind will be left alone', 'Not full: 2 water containers, 1 blood sack, 3 vehicles.', 'Reset level and XP (100 XP)']) {
     assert.ok(shown.includes(s), 'missing from the default view: ' + s);
   }

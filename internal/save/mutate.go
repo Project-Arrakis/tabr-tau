@@ -227,6 +227,15 @@ func (m *Mut) queryHashed(q string, args ...any) ([]Row, string, error) {
 	return rows, h, nil
 }
 
+// QueryVolatile is Query for a value the game rewrites all the time (water, heat, cold) that the edit only reports and then overwrites with a fixed amount, whatever it read. What it
+// reads is not kept with the edit, so putting the edit back onto a newer file does not compare it: the game saving other water or heat meanwhile is not a conflict, and the edit
+// writes the same absolute value as before. Use it only for a value the edit does not compute anything from that it writes; whatever decides what the edit writes (a row, a type, a slot)
+// still goes through Query, and is compared as always.
+func (m *Mut) QueryVolatile(q string, args ...any) ([]Row, error) {
+	rows, _, err := txQueryDigest(m.tx, q, args...)
+	return rows, err
+}
+
 // One returns the first row, or nil.
 func (m *Mut) One(q string, args ...any) (Row, error) {
 	rows, err := m.Query(q, args...)

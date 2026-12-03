@@ -23,6 +23,9 @@ func (o *Ops) FillHydration() (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.Pawn == 0 { // no body to fill: say so, as the teleport does, instead of reporting a record that is missing
+		return nil, errors.New("this save has no character body to fill the water of")
+	}
 	var w hydrationWrite
 	_, err = o.S.Mutate("fill hydration", func(m *save.Mut) error {
 		var err error
@@ -66,7 +69,7 @@ func (w hydrationWrite) describe() string {
 // hydrationKind names the type of a stored JSON value, "" for anything that is neither a number nor text.
 func hydrationKind(jsonType any) string {
 	switch jsonType {
-	case "integer", "real":
+	case "integer", "real", "number": // "number": fillHydrationTx's query groups the two so that a whole number turning real is not a change
 		return hydrationNumber
 	case "text":
 		return hydrationText
@@ -78,12 +81,15 @@ func hydrationKind(jsonType any) string {
 // the type it was kept as. With onlyBelowMax a character that is already full is not written (the button writes the same value again,
 // harmlessly; the automatic pass must not leave an edit behind). It sets no description.
 func fillHydrationTx(m *save.Mut, pawn int64, onlyBelowMax bool) (hydrationWrite, error) {
-	rows, err := m.Query(`select json_extract(gas_attributes, ?) cur, json_type(gas_attributes, ?) curtype, json_type(gas_attributes, ?) basetype
-		from actors where id=? and json_valid(gas_attributes, 8)`, hydrationCurrent, hydrationCurrent, hydrationBase, pawn)
+	// What the write depends on (the kind of the two values: it writes each back as the kind it has) is read the ordinary way, so a queued fill is put back only onto a file that
+	// still holds the same kinds. The water itself is read as volatile: the fill sets it to the maximum whatever it was, and the game saves other water all the time (#1383).
+	rows, err := m.Query(`select case json_type(gas_attributes, ?) when 'integer' then 'number' when 'real' then 'number' else json_type(gas_attributes, ?) end curtype,
+		case json_type(gas_attributes, ?) when 'integer' then 'number' when 'real' then 'number' else json_type(gas_attributes, ?) end basetype
+		from actors where id=? and json_valid(gas_attributes, 8)`, hydrationCurrent, hydrationCurrent, hydrationBase, hydrationBase, pawn)
 	if err != nil {
 		return hydrationWrite{}, err
 	}
-	if len(rows) == 0 || rows[0]["cur"] == nil {
+	if len(rows) == 0 || rows[0]["curtype"] == nil || rows[0]["curtype"] == "null" {
 		return hydrationWrite{}, errNoHydration
 	}
 	notNumber := errors.New("the character's hydration is not a number")
@@ -91,7 +97,14 @@ func fillHydrationTx(m *save.Mut, pawn int64, onlyBelowMax bool) (hydrationWrite
 	if w.Type == "" {
 		return hydrationWrite{}, notNumber // a boolean, an object or an array
 	}
-	switch v := rows[0]["cur"].(type) {
+	cur, err := m.QueryVolatile(`select json_extract(gas_attributes, ?) cur from actors where id=? and json_valid(gas_attributes, 8)`, hydrationCurrent, pawn)
+	if err != nil {
+		return hydrationWrite{}, err
+	}
+	if len(cur) == 0 {
+		return hydrationWrite{}, errNoHydration
+	}
+	switch v := cur[0]["cur"].(type) {
 	case float64:
 		w.Before = v
 	case int64:

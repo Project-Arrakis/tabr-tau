@@ -503,7 +503,7 @@ Keys that programs use (the game's identifiers; no value of a save):
 | Column | Path | What |
 |---|---|---|
 | `actors.gas_attributes` | `$.DuneHydrationAttributeSet.CurrentHydration.BaseValue`, `.CurrentValue` | The character's hydration (the spice-addiction set is beside it) |
-| `actors.gas_attributes` | `$.DuneHydrationAttributeSet.HeatExhaustion.BaseValue`, `.CurrentValue` | The sunstroke bar (0 to 100); Clear heat and cold sets both to 0 (#1376) |
+| `actors.gas_attributes` | `$.DuneHydrationAttributeSet.HeatExhaustion.BaseValue`, `.CurrentValue` | The sunstroke bar (0 to 100); Clear heat and cold sets both to 0 (#1376); like the hydration and the cold level, the game rewrites it all the time, so a queued write does not compare it when it is put back onto a newer file (#1383) |
 | `actors.gas_attributes` | `$.DuneColdnessAttributeSet.ColdLevelCurrent.BaseValue`, `.CurrentValue` | The cold level (game 1.6.0.0; no maximum and no protection value are saved); Clear heat and cold sets both to 0 (#1376) |
 | `actors.properties` | `$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount` | The frostbite stacks (game 1.6.0.0); Clear heat and cold sets it to 0 |
 | `actors.properties` | `$.BP_DunePlayerCharacter_C.m_bHeatstroke` | The sunstroke flag (a JSON boolean); Clear heat and cold sets it to false |
