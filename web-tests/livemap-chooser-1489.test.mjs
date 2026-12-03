@@ -7,8 +7,10 @@ import { boot, closeAll } from './boot.mjs';
 afterEach(closeAll);
 
 const HAGGA = { key: 'HaggaBasin', label: 'Hagga Basin', image: '/maps/hagga-basin.png', width: 4096, height: 4096, minX: -456752.21, maxX: 354547.46, minY: -450630.14, maxY: 353821.95 };
-// the server's frame for a map with no picture: a square around what the save holds there (internal/ops/livemap.go, frameOfPoints)
-const NOPIC = { key: 'PolarCap_1', label: 'Polar Cap', image: '', width: 4096, height: 4096, minX: -400000, maxX: 400000, minY: -400000, maxY: 400000 };
+// the map of the far north: its own picture and the game's fixed frame (internal/ops/livemap.go, displayMaps)
+const FAR = { key: 'PolarCap_1', label: 'Polar Cap', image: '/maps/sink-basin.png', width: 4096, height: 4096, minX: -203200, maxX: 203200, minY: -203200, maxY: 203200 };
+// a map a later change adds with no picture: the server gives it a square frame around what the save holds there (frameOfPoints), and the page draws a plain grid
+const NOPIC = { key: 'NoPicture_1', label: 'No Picture', image: '', width: 4096, height: 4096, minX: -400000, maxX: 400000, minY: -400000, maxY: 400000 };
 const MAPS = [{ key: 'HarkoVillage', label: 'Harko Village' }, { key: 'Arrakeen', label: 'Arrakeen' }, { key: 'DeepDesert', label: 'Deep Desert' }, { key: 'HaggaBasin', label: 'Hagga Basin' }, { key: 'PolarCap_1', label: 'Polar Cap' }];
 const MAP = (config, extra) => ({ config, maps: MAPS, character: null, vehicles: [], bases: [], storage: [], resourceFields: [], markers: [], ...extra });
 const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
@@ -26,7 +28,7 @@ test('the drop-down lists exactly the maps of the list, in order, with a label',
 });
 
 test('opened afresh the page asks to follow the character, and shows the map the server answers with', async () => {
-  const ui = await open(MAP(NOPIC, { here: { map: 'PolarCap_1', label: 'Polar Cap', listed: true }, character: { name: 'Me', x: 120000, y: -340000, z: 0 } }));
+  const ui = await open(MAP(FAR, { here: { map: 'PolarCap_1', label: 'Polar Cap', listed: true }, character: { name: 'Me', x: 120000, y: -140000, z: 0 } }));
   assert.ok(ui.fetchedUrls.includes('/api/livemap?map=HaggaBasin&follow=1'), ui.fetchedUrls.join(' '));
   const sel = ui.doc.querySelector('#lmmapsel');
   assert.equal(sel.value, 'PolarCap_1');
@@ -35,9 +37,19 @@ test('opened afresh the page asks to follow the character, and shows the map the
   assert.equal(ui.doc.querySelector('#lmc').getAttribute('aria-label').startsWith('Saved map of Polar Cap.'), true);
 });
 
+test('the far north has its picture: nothing is said about a missing one, and the game frame places a pin', async () => {
+  const ui = await open(MAP(FAR, { markers: [{ t: 'AzuritePickup', x: 100000, y: -100000, d: 3 }] }));
+  assert.equal(ui.doc.querySelector('#lmnopic'), null, 'a map with a picture says nothing about one');
+  assert.equal(FAR.image.toLowerCase().includes('polar'), false, 'the file name carries no name of the map');
+  const p = ui.w.liveMapPixel(FAR, 100000, -100000);
+  assert.deepEqual([Math.round(p.px), Math.round(p.py)], [3056, 1040]);
+  const centre = ui.w.liveMapPixel(FAR, 0, 0);
+  assert.deepEqual([Math.round(centre.px), Math.round(centre.py)], [2048, 2048]);
+});
+
 test('a map with no picture says so and draws its markers on a plain grid', async () => {
   const ui = await open(MAP(NOPIC, { markers: [{ t: 'AzuritePickup', x: 100000, y: -300000, d: 3 }] }));
-  assert.equal(text(ui.doc.querySelector('#lmnopic')), 'The editor has no picture of Polar Cap yet, so its markers are drawn on a plain grid (squares of 1 km).');
+  assert.equal(text(ui.doc.querySelector('#lmnopic')), 'The editor has no picture of No Picture yet, so its markers are drawn on a plain grid (squares of 1 km).');
   // the page reads the markers against the server's frame as for any map
   const p = ui.w.liveMapPixel(NOPIC, 100000, -300000);
   assert.deepEqual([Math.round(p.px), Math.round(p.py)], [2560, 512]);

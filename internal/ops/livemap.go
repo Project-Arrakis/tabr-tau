@@ -46,17 +46,26 @@ var hubMaps = []mapConfig{
 		MinX: -24900, MaxX: 34800, MinY: -22360, MaxY: 37340},
 }
 
-// unpicturedMaps are the maps the Saved map shows with no picture (#1489): the save's markers are drawn on a plain grid, as the trainer does. The map has no fixed frame either, so the
-// frame is worked out from what the save holds on it (frameOfPoints) each time. The label is the one the chooser shows.
-var unpicturedMaps = []mapConfig{
-	{Key: "PolarCap_1", Label: "Polar Cap", Width: 4096, Height: 4096},
+// displayMaps are the maps with a picture that the Saved map can show and the editor never moves the character to, so travel (teleport.go) keeps reading liveMaps and its two maps only (#1489). The
+// map of the far north (PolarCap_1) has the game's own frame, -203200 to 203200 centimetres on both axes, row 0 at the lowest y, not turned, no flip: the same formula as the other maps. Its picture
+// is this project's own render of the game's landscape, heightmaps and structure meshes (docs/art-notice.md says so; the art manifest lists it with its size and hash), 1792 x 1792 pixels, scaled by
+// the page to the map space of Width x Height. The file name carries no name of the map.
+var displayMaps = []mapConfig{
+	{Key: "PolarCap_1", Label: "Polar Cap", Image: "/maps/sink-basin.png", Width: 4096, Height: 4096,
+		MinX: -203200, MaxX: 203200, MinY: -203200, MaxY: 203200},
 }
 
-// savedMaps are the maps the Saved map can show: the two of liveMaps, the hubs, then the maps with no picture.
+// unpicturedMaps are the maps the Saved map shows with no picture (#1489): the save's markers are drawn on a plain grid, as the trainer does. Such a map has no fixed frame either, so the frame is
+// worked out from what the save holds on it (frameOfPoints) each time. None is listed now: every map of the chooser has a picture. A map added without one goes here, with the label the chooser shows, and in the
+// manifest's withoutPicture list.
+var unpicturedMaps = []mapConfig{}
+
+// savedMaps are the maps the Saved map can show: the two of liveMaps, the hubs, the other maps with a picture, then the maps with no picture.
 func savedMaps() []mapConfig {
-	all := make([]mapConfig, 0, len(liveMaps)+len(hubMaps)+len(unpicturedMaps))
+	all := make([]mapConfig, 0, len(liveMaps)+len(hubMaps)+len(displayMaps)+len(unpicturedMaps))
 	all = append(all, liveMaps...)
 	all = append(all, hubMaps...)
+	all = append(all, displayMaps...)
 	return append(all, unpicturedMaps...)
 }
 
