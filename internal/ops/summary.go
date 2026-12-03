@@ -12,6 +12,10 @@ const maxIntel = 2779
 // maximum is shown as "at least this" and never as a value read from the game (the console also marks it estimated).
 const baseMaxHealth = 150
 
+// maxHeatExhaustion is the end of the sunstroke bar (HeatstrokeMax and HeatstrokeThreshold of the game's hydration table, #1409). The save holds the bar's value but not its
+// maximum, so the page says the 100 is the game's table value and not a number read from the save.
+const maxHeatExhaustion = 100
+
 // Summary is the Player Summary header of the console's player view, read from the save: identity, level, XP, skill points,
 // Intel, vitals, faction alignment, database ids and the currency balances. Read-only.
 func (o *Ops) Summary() (any, error) {
@@ -69,6 +73,9 @@ func (o *Ops) Summary() (any, error) {
 		json_extract(gas_attributes,'$.DuneSpiceAddictionAttributeSet.SpiceAddictionLevel.CurrentValue') addiction,
 		json_extract(gas_attributes,'$.DuneColdnessAttributeSet.ColdLevelCurrent.CurrentValue') cold,
 		json_type(gas_attributes,'$.DuneColdnessAttributeSet.ColdLevelCurrent.CurrentValue') coldtype,
+		json_extract(gas_attributes,'$.DuneHydrationAttributeSet.HeatExhaustion.CurrentValue') heat,
+		json_type(gas_attributes,'$.DuneHydrationAttributeSet.HeatExhaustion.CurrentValue') heattype,
+		case when json_valid(properties, 8) then json_type(properties,'$.BP_DunePlayerCharacter_C.m_bHeatstroke') end sunstroketype,
 		case when json_valid(properties, 8) then json_extract(properties,'$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount') end frostbite,
 		case when json_valid(properties, 8) then json_type(properties,'$.ColdnessLevelActorComponent.m_PersistedFrostbiteStackCount') end frosttype from actors where id=?`, p.Pawn)
 	out["vitals"] = map[string]any{
@@ -78,6 +85,8 @@ func (o *Ops) Summary() (any, error) {
 		// The cold the character has built up (game 1.6.0.0), read as it is saved; nil for a save with no cold record (made before 1.6.0.0). The save holds no maximum
 		// and no protection value, so none is shown.
 		"cold": coldNumber(gas["cold"], gas["coldtype"]), "frostbiteStacks": coldNumber(gas["frostbite"], gas["frosttype"]),
+		// Sunstroke (#1409), read as the save holds it: the HeatExhaustion bar (a number) and the sunstroke flag (a JSON boolean). nil for no record or the wrong type: the page shows a dash, never a 0.
+		"heatExhaustion": coldNumber(gas["heat"], gas["heattype"]), "maxHeatExhaustion": maxHeatExhaustion, "sunstroke": savedBool(gas["sunstroketype"]),
 	}
 	// An estimate of the stage the level is in (see coldStage); nil for no record and for a level under the first threshold.
 	out["vitals"].(map[string]any)["coldStage"] = coldStage(out["vitals"].(map[string]any)["cold"])
@@ -110,6 +119,18 @@ func (o *Ops) Summary() (any, error) {
 	tiles = append(tiles, map[string]any{"label": "Processed Ice carried", "balance": o.processedIce(p)})
 	out["currency"] = tiles
 	return out, nil
+}
+
+// savedBool reads a saved JSON boolean from the type SQLite found ("true" or "false"). Anything else (no record, a number, text such as "true", an object) is nil, so a
+// flag the save does not hold is never shown as false.
+func savedBool(kind any) any {
+	switch kind {
+	case "true":
+		return true
+	case "false":
+		return false
+	}
+	return nil
 }
 
 // coldNumber reads a saved number the way the hydration record is read: a JSON number, or the text an older save holds ("17.468349"); kind is the JSON type
