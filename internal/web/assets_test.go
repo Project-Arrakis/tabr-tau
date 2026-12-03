@@ -14,7 +14,7 @@ import (
 func TestEveryEmbeddedAssetIsServedWithItsOwnBytes(t *testing.T) {
 	s := newTestServer(t)
 	hdr := map[string]string{"Host": "127.0.0.1:8090"}
-	wantType := map[string]string{".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml"}
+	wantType := map[string]string{".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".json": "application/json"}
 	pages := map[string]bool{"static/index.html": true, "static/locked.html": true}
 	served := 0
 	err := fs.WalkDir(static, "static", func(p string, d fs.DirEntry, err error) error {
