@@ -18,32 +18,30 @@ import (
 	"testing"
 )
 
-// The row pictures of the Research and Crafting lists (#1393): per research key the game's icon texture (shown when the row is not selected) and rendered texture (shown when it is), one PNG per texture in static/row-pictures/,
-// a map from key to the two files (map.json) and a manifest with the provenance of every file and the picture, or the reason for none, of every key (docs/art/row-pictures-manifest.json). These tests need no game: they
+// The row pictures of the Research and Crafting lists (#1393): per research key one game texture (the node's rendered picture, the one the Dune Docker console's row picture is), one PNG per texture in static/row-pictures/,
+// a map from key to its file (map.json) and a manifest with the provenance of every file and the picture, or the reason for none, of every key (docs/art/row-pictures-manifest.json). These tests need no game: they
 // re-hash every embedded picture (file bytes and decoded pixels) and compare it with the manifest, require that every texture a key names is a listed, existing, embedded file, that a key with no picture has a reason, that the map
 // is exactly what the manifest says, and that the notices and the page agree. The private refresh step re-reads the game's textures and checks game_pixel_sha256; it is not a test.
 
 const rowPicturesManifestPath = "../../docs/art/row-pictures-manifest.json"
 
 type rowPictureFile struct {
-	File            string   `json:"file"`
-	Role            []string `json:"role"`
-	GameAsset       string   `json:"game_asset"`
-	Source          string   `json:"source"`
-	PixelSHA256     string   `json:"pixel_sha256"`
-	FileSHA256      string   `json:"file_sha256"`
-	GamePixelSHA256 string   `json:"game_pixel_sha256"`
-	Size            []int    `json:"size"`
-	ResizedFrom     []int    `json:"resized_from"`
-	Bytes           int      `json:"bytes"`
+	File            string `json:"file"`
+	GameAsset       string `json:"game_asset"`
+	Source          string `json:"source"`
+	PixelSHA256     string `json:"pixel_sha256"`
+	FileSHA256      string `json:"file_sha256"`
+	GamePixelSHA256 string `json:"game_pixel_sha256"`
+	Size            []int  `json:"size"`
+	ResizedFrom     []int  `json:"resized_from"`
+	Bytes           int    `json:"bytes"`
 }
 
 type rowPictureKey struct {
-	Icon     *string `json:"icon"`
-	Rendered *string `json:"rendered"`
-	Reason   string  `json:"reason"`
-	Node     string  `json:"node"`
-	Kind     string  `json:"kind"`
+	Texture *string `json:"texture"`
+	Reason  string  `json:"reason"`
+	Node    string  `json:"node"`
+	Kind    string  `json:"kind"`
 }
 
 type rowPictureManifest struct {
@@ -53,13 +51,12 @@ type rowPictureManifest struct {
 	MapFile       string `json:"mapFile"`
 	SourceLicence string `json:"sourceLicence"`
 	Summary       struct {
-		Keys     int `json:"keys"`
-		WithBoth int `json:"with_both"`
-		WithOne  int `json:"with_one"`
-		WithNone int `json:"with_none"`
-		Textures int `json:"textures"`
-		Bytes    int `json:"bytes"`
-		MaxSide  int `json:"max_side"`
+		Keys        int `json:"keys"`
+		WithPicture int `json:"with_picture"`
+		WithNone    int `json:"with_none"`
+		Textures    int `json:"textures"`
+		Bytes       int `json:"bytes"`
+		MaxSide     int `json:"max_side"`
 	} `json:"summary"`
 	Textures map[string]rowPictureFile `json:"textures"`
 	Keys     map[string]rowPictureKey  `json:"keys"`
@@ -115,9 +112,9 @@ var (
 )
 
 const (
-	rowPicMaxSide  = 48
+	rowPicMaxSide  = 40
 	rowPicMaxFile  = 16 << 10
-	rowPicMaxTotal = 4 << 20
+	rowPicMaxTotal = 2 << 20
 )
 
 // Every texture is a listed, embedded, unchanged file with its hashes, a game source and a small size; no embedded file is unlisted.
@@ -149,14 +146,6 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 		for _, h := range []string{f.PixelSHA256, f.FileSHA256, f.GamePixelSHA256} {
 			if !rowSha256Hex.MatchString(h) {
 				t.Errorf("%s: %q is not a SHA-256", name, h)
-			}
-		}
-		if len(f.Role) == 0 {
-			t.Errorf("%s: no role (icon or rendered)", name)
-		}
-		for _, r := range f.Role {
-			if r != "icon" && r != "rendered" {
-				t.Errorf("%s: role %q", name, r)
 			}
 		}
 		b, err := static.ReadFile("static/row-pictures/" + f.File)
@@ -209,80 +198,59 @@ func TestRowPicturesMatchTheManifest(t *testing.T) {
 	}
 }
 
-// Every key names only listed textures (so the file exists), uses each texture in the role the manifest gives, a key with no picture has a reason, no texture is unused, and the shared water cistern texture is never a picture.
+// Every key names at most one texture and it is a listed file, a key with no picture has a reason, no texture is unused, and the shared water cistern texture is never a picture.
 func TestRowPictureKeysReferenceExistingTextures(t *testing.T) {
 	m := readRowPictureManifest(t)
-	used := map[string]map[string]bool{}
-	use := func(tex *string, role, key string) {
-		if tex == nil {
-			return
-		}
-		f, ok := m.Textures[*tex]
-		if !ok {
-			t.Errorf("%s: the %s texture %s is not a listed file", key, role, *tex)
-			return
-		}
-		has := false
-		for _, r := range f.Role {
-			has = has || r == role
-		}
-		if !has {
-			t.Errorf("%s: %s is used as the %s texture but the manifest gives it the roles %v", key, *tex, role, f.Role)
-		}
-		if used[*tex] == nil {
-			used[*tex] = map[string]bool{}
-		}
-		used[*tex][role] = true
-		if *tex == "T_UI_IconPlacChoamWatercisternSmall01I_D" {
-			t.Errorf("%s: the shared water cistern texture is never a picture", key)
-		}
-	}
-	both, one, none := 0, 0, 0
+	used := map[string]bool{}
+	with, none := 0, 0
 	for key, e := range m.Keys {
 		if key == "" || e.Node == "" || e.Kind == "" {
 			t.Errorf("key %q: needs its game node and kind: %+v", key, e)
 		}
-		use(e.Icon, "icon", key)
-		use(e.Rendered, "rendered", key)
-		switch {
-		case e.Icon != nil && e.Rendered != nil:
-			both++
-		case e.Icon != nil || e.Rendered != nil:
-			one++
-		default:
+		if e.Texture == nil {
 			none++
-		}
-		if (e.Icon == nil || e.Rendered == nil) && e.Reason == "" {
-			t.Errorf("key %s has no picture (or one) and no reason", key)
-		}
-	}
-	for name, f := range m.Textures {
-		for _, r := range f.Role {
-			if !used[name][r] {
-				t.Errorf("%s is listed with the role %s but no key uses it that way", name, r)
+			if e.Reason == "" {
+				t.Errorf("key %s has no picture and no reason", key)
 			}
+			continue
+		}
+		with++
+		if _, ok := m.Textures[*e.Texture]; !ok {
+			t.Errorf("%s: the texture %s is not a listed file", key, *e.Texture)
+		}
+		used[*e.Texture] = true
+		if *e.Texture == "T_UI_IconPlacChoamWatercisternSmall01I_D" {
+			t.Errorf("%s: the shared water cistern texture is never a picture", key)
 		}
 	}
-	if m.Summary.Keys != len(m.Keys) || m.Summary.WithBoth != both || m.Summary.WithOne != one || m.Summary.WithNone != none {
-		t.Errorf("summary %+v, counted %d keys: %d with both, %d with one, %d with none", m.Summary, len(m.Keys), both, one, none)
+	for name := range m.Textures {
+		if !used[name] {
+			t.Errorf("%s is listed but no key uses it", name)
+		}
 	}
-	if both < 1100 {
-		t.Errorf("only %d keys have both pictures: the table has been emptied", both)
+	if m.Summary.Keys != len(m.Keys) || m.Summary.WithPicture != with || m.Summary.WithNone != none {
+		t.Errorf("summary %+v, counted %d keys: %d with a picture, %d with none", m.Summary, len(m.Keys), with, none)
 	}
-	// a few keys the page relies on (a recipe, a building patent and a group), and the crafting rule (a recipe id is the key without RCP_)
+	if with < 1100 {
+		t.Errorf("only %d keys have a picture: the table has been emptied", with)
+	}
+	// a few keys the page relies on (a recipe, a building patent and a group)
 	for _, k := range []string{"RCP_HarkAr5_Recipe", "BLD_AmmoContainer_Patent", "DA_GRP_ChromiumBuggy"} {
-		if e, ok := m.Keys[k]; !ok || e.Icon == nil || e.Rendered == nil {
-			t.Errorf("%s must have both pictures: %+v", k, e)
+		if e, ok := m.Keys[k]; !ok || e.Texture == nil {
+			t.Errorf("%s must have a picture: %+v", k, e)
 		}
+	}
+	if e := m.Keys["RCP_HarkAr5_Recipe"]; e.Texture == nil || *e.Texture != "T_UI_IconWpn2HHarkRifle01_T4R_D" {
+		t.Errorf("RCP_HarkAr5_Recipe: the console's picture for it is the rendered texture T4R, got %+v", e.Texture)
 	}
 }
 
 type rowPictureMap struct {
-	Textures []string          `json:"textures"`
-	Keys     map[string][]*int `json:"keys"`
+	Textures []string       `json:"textures"`
+	Keys     map[string]int `json:"keys"`
 }
 
-// map.json is exactly what the manifest says: the textures in order, and for each key with a picture the index of its icon and of its rendered texture (null for none); a key with no picture is not in it.
+// map.json is exactly what the manifest says: the textures in order, and for each key with a picture the index of its texture; a key with no picture is not in it.
 func TestRowPictureMapIsWhatTheManifestSays(t *testing.T) {
 	m := readRowPictureManifest(t)
 	b, err := static.ReadFile("static/row-pictures/map.json")
@@ -306,34 +274,18 @@ func TestRowPictureMapIsWhatTheManifestSays(t *testing.T) {
 			t.Errorf("texture name %q is not one the page will accept", n)
 		}
 	}
-	pick := func(i *int) *string {
-		if i == nil {
-			return nil
-		}
-		if *i < 0 || *i >= len(mp.Textures) {
-			t.Errorf("index %d is out of the texture list", *i)
-			return nil
-		}
-		s := mp.Textures[*i]
-		return &s
-	}
-	same := func(a, b *string) bool { return (a == nil && b == nil) || (a != nil && b != nil && *a == *b) }
 	withPicture := 0
 	for key, e := range m.Keys {
-		pair, ok := mp.Keys[key]
-		if e.Icon == nil && e.Rendered == nil {
+		i, ok := mp.Keys[key]
+		if e.Texture == nil {
 			if ok {
 				t.Errorf("%s has no picture in the manifest but is in the map", key)
 			}
 			continue
 		}
 		withPicture++
-		if !ok || len(pair) != 2 {
-			t.Errorf("%s is missing from the map or has %d entries", key, len(pair))
-			continue
-		}
-		if !same(pick(pair[0]), e.Icon) || !same(pick(pair[1]), e.Rendered) {
-			t.Errorf("%s: the map and the manifest name different textures", key)
+		if !ok || i < 0 || i >= len(mp.Textures) || mp.Textures[i] != *e.Texture {
+			t.Errorf("%s: the map and the manifest name different textures (index %d, ok %v)", key, i, ok)
 		}
 	}
 	if len(mp.Keys) != withPicture {

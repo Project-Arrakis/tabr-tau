@@ -342,19 +342,14 @@ button.rscard:not(.rs-fix):not(.rs-ok):hover{border-color:var(--acc);background:
 .catbtn.cattext{width:auto;min-width:56px;padding:0 12px;background:var(--panel);border-color:var(--line-strong);font-size:var(--t-md);font-weight:500}
 .catbtn.cattext.on{border-color:var(--acc)}
 .catrail-cap{min-height:1.5em;font-size:var(--t-md);font-weight:600;color:var(--fg)}
-/* The row pictures of the Research and Crafting lists (#1393): left of the name, the game's grey icon of the entry tinted like the Water Discipline cards' (same --rs-tint, on the same dark plate) when the row is not selected, and its rendered picture on a light plate when it is
-   (the renders are dark, the plate behind them is lit); the name stays beside it as text inside the same button. A row with no picture keeps the slot empty (hidden), so the names stay in line and no broken tile shows. */
-.rowsel{--rs-origin:#4accff;--rs-plate:color-mix(in srgb,var(--c-blue,#2a5cab) 26%,#000);--rs-tint:brightness(.55) sepia(1) hue-rotate(152deg) saturate(2.9) brightness(1.4);display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:0;padding:2px 8px 2px 2px;font:inherit;color:inherit;text-align:left;background:transparent;border:1px solid transparent;border-radius:var(--r-2);cursor:pointer}
-.rowsel:hover{border-color:var(--acc)}
-.rowsel.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) calc(12% * var(--k-boost,1)),var(--panel2))}
-.rowsel:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.rowpic{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--rs-origin) 55%,transparent);border-radius:var(--r-2);background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rs-origin) 16%,var(--rs-plate)),var(--rs-plate) 75%)}
-.rowpic img{display:block;width:44px;height:44px;object-fit:contain}
-.rowsel:not(.on) .rowpic img{filter:var(--rs-tint)}
-.rowsel.on .rowpic{border-color:var(--acc);background:radial-gradient(circle at 50% 38%,#f6f2e6,#c8c2ae 80%)}
+/* The row pictures of the Research and Crafting lists (#1393): one picture of the game's own render of the entry, left of the name, on a light plate (the renders are dark and the pages are dark in the default look), 40 px in a 44 px plate. A row with no picture keeps the
+   slot empty (hidden), so the names stay in line and no broken tile shows. */
+.rowcell{display:inline-flex;align-items:center;gap:10px;max-width:100%}
+.rowpic{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--r-2);background:radial-gradient(circle at 50% 38%,#f6f2e6,#c8c2ae 80%)}
+.rowpic img{display:block;width:40px;height:40px;object-fit:contain}
 .rowpic.rowpic-none{visibility:hidden}
 .rowname{min-width:0;overflow-wrap:break-word}
-@media (forced-colors:active){.rowpic,.rowsel.on .rowpic{background:Canvas;border-color:CanvasText}.rowsel:not(.on) .rowpic img{filter:none}.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
+@media (forced-colors:active){.rowpic{background:Canvas;border-color:CanvasText}.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
 th{cursor:pointer;user-select:none}
 th.sa::after{content:" \25B2";font-size:9px}
 th.sd::after{content:" \25BC";font-size:9px}
