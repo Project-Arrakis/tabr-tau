@@ -3203,5 +3203,24 @@
         "source": "console/web/public/assets/dune/planetologist_icon_selected.png"
       }
     ]
+  },
+  "categoryGlyphs": {
+    "note": "The glyph of the Water Discipline tab button on the Research rail (#1416): the game's own interface texture T_UI_CatIconPolar_D (the cube), white on transparent, exactly as the game stores it. The page draws the diamond in CSS in the game's colours and shows this glyph as a mask in the outline colour, because the console has no picture for this button. Dune: Awakening game artwork that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded file byte for byte (internal/web/category_glyphs_test.go).",
+    "runtimeRoot": "internal/web/static/category-glyphs/",
+    "format": "PNG with alpha, 80 x 80, white on transparent, unchanged: the texture as exported from the installed game's files (PakRead icons, reports/research-rail-2026-12-02/game-textures/T_UI_CatIconPolar_D.png, BC7 decoded to RGBA, no scaling or other processing)",
+    "files": [
+      {
+        "file": "T_UI_CatIconPolar_D.png",
+        "key": "tab_water_discipline",
+        "bytes": 2040,
+        "sha256": "4683459eb12deaab324dac685bdb0e40a25bc701866b077cb5d4781da14bc58f",
+        "pixelSha256": "27f2077320a93045686ba85c98bf96e55d9681148e98bec94e400d9e024cb07e",
+        "width": 80,
+        "height": 80,
+        "gameTexture": "T_UI_CatIconPolar_D",
+        "gameFolder": "Content/Dune/GUI/Textures/Icons/Gameplay/Categories",
+        "source": "the game's own interface texture T_UI_CatIconPolar_D (80 x 80, white with alpha, the cube of the Water Discipline tab in the Research screen), read from the installed game's files (Steam build 26983797, game 1.6.0.0); pixelSha256 is the hash of the decoded RGBA bytes"
+      }
+    ]
   }
 }
