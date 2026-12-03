@@ -14,7 +14,7 @@ import (
 func TestTheThemeScriptsAreServedLikeTheOtherScripts(t *testing.T) {
 	s := newTestServer(t)
 	hdr := map[string]string{"Host": "127.0.0.1:8090"}
-	for _, p := range []string{"/look-boot.js", "/theme-menu.js"} {
+	for _, p := range []string{"/look-boot.js", "/theme-menu.js", "/skin-boot.js", "/skin-studio.js"} {
 		w := do(t, s, "GET", "http://127.0.0.1"+p, loop, hdr, nil)
 		if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/javascript") || w.Header().Get("X-Content-Type-Options") != "nosniff" {
 			t.Errorf("%s: code %d, type %q", p, w.Code, w.Header().Get("Content-Type"))
@@ -116,7 +116,7 @@ func TestTheHeadReadsTheChoicesInTheRightOrder(t *testing.T) {
 // The scripts keep to the rules of a script under this policy: no code from a string, no markup from a string, no network, every storage touch in a try, the choices read only against fixed lists,
 // and each file's keys are its own.
 func TestTheThemeScriptsKeepToTheRules(t *testing.T) {
-	for _, f := range []string{"static/look-boot.js", "static/theme-menu.js"} {
+	for _, f := range []string{"static/look-boot.js", "static/theme-menu.js", "static/skin-boot.js", "static/skin-studio.js"} {
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
