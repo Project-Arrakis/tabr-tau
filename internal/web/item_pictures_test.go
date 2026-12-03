@@ -390,6 +390,15 @@ func TestItemPicturesAreNamedInTheNotices(t *testing.T) {
 			t.Errorf("THIRD-PARTY-NOTICES.md does not say %q about the item pictures", must)
 		}
 	}
+	// the generator is not in the repository, and the notice and the manifest say so instead of pointing at a private run (#1443)
+	if !strings.Contains(string(notice), "The tool that exported and scaled the item textures is not in this repository") {
+		t.Error("docs/art-notice.md does not say that the tool that made the item pictures is not in this repository")
+	}
+	if m, err := os.ReadFile("../../docs/art/item-pictures-manifest.json"); err != nil {
+		t.Fatal(err)
+	} else if strings.Contains(string(m), "verify-game") || !strings.Contains(string(m), "is not in this repository") {
+		t.Error("item-pictures-manifest.json must say the tool is not in this repository and not point at a private run")
+	}
 	// the README licence paragraph is the front-door statement: it must list this folder among the game art too (#1440)
 	readme, err := os.ReadFile("../../README.md")
 	if err != nil {
