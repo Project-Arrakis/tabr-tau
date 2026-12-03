@@ -59,7 +59,7 @@ func gamesOwnSave(path string) bool {
 		}
 	}
 	local := os.Getenv("LOCALAPPDATA")
-	if strings.TrimSpace(local) == "" {
+	if strings.TrimSpace(local) == "" || !filepath.IsAbs(local) { // a relative value builds a tree relative to the working directory (#1330, #1332)
 		return true
 	}
 	tree := gamefolder.ClientStorageDir(gamefolder.SavedDir(local))
