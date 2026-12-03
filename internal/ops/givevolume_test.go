@@ -189,4 +189,3 @@ func TestAQueuedGiveSeesTheVolumeTheEarlierLinesTook(t *testing.T) {
 		t.Fatalf("%v", lines)
 	}
 }
-
