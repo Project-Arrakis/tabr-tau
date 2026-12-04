@@ -99,7 +99,7 @@ test('#1025: the page starts at the top after a move to another page by the tab 
   assert.ok(!log.some((e) => e[0] === 'into' && e[1] === 'lmcard'), 'and the map card is not scrolled to');
   // the choice of another map is a redraw of the same page: the offset is not sent to the top
   log.length = 0;
-  click(ui, '[data-lmmap="DeepDesert"]'); await ui.settle();
+  { const sel = ui.doc.querySelector('#lmmapsel'); sel.value = 'DeepDesert'; sel.dispatchEvent(new ui.w.Event('change', { bubbles: true })); } await ui.settle();
   assert.deepEqual(log.filter((e) => e[0] === 'window' && e[2] === 0), [], 'no jump to the top for another map of the same page: ' + JSON.stringify(log));
 });
 

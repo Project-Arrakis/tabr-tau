@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 )
@@ -45,9 +46,87 @@ var hubMaps = []mapConfig{
 		MinX: -24900, MaxX: 34800, MinY: -22360, MaxY: 37340},
 }
 
-// savedMaps are the maps the Saved map offers, in order: the two of liveMaps, then the hubs.
+// unpicturedMaps are the maps the Saved map shows with no picture (#1489): the save's markers are drawn on a plain grid, as the trainer does. The map has no fixed frame either, so the
+// frame is worked out from what the save holds on it (frameOfPoints) each time. The label is the one the chooser shows.
+var unpicturedMaps = []mapConfig{
+	{Key: "PolarCap_1", Label: "Polar Cap", Width: 4096, Height: 4096},
+}
+
+// savedMaps are the maps the Saved map can show: the two of liveMaps, the hubs, then the maps with no picture.
 func savedMaps() []mapConfig {
-	return append(append(make([]mapConfig, 0, len(liveMaps)+len(hubMaps)), liveMaps...), hubMaps...)
+	all := make([]mapConfig, 0, len(liveMaps)+len(hubMaps)+len(unpicturedMaps))
+	all = append(all, liveMaps...)
+	all = append(all, hubMaps...)
+	return append(all, unpicturedMaps...)
+}
+
+// chooserOrder is the order of the Saved map's drop-down (#1489), as map keys: each entry's label is the label of its map configuration, so the drop-down, the page's headings and the canvas
+// say the same name (a test ties every key to a configuration). The Overmap is not in it: the save keeps no markers or places for it that the page could draw, so the chooser lists only what works.
+var chooserOrder = []string{"HarkoVillage", "Arrakeen", "DeepDesert", "HaggaBasin", "PolarCap_1"}
+
+// chooserLabel is the label of a map in the chooser (its configuration's), and whether the chooser lists it.
+func chooserLabel(key string) (string, bool) {
+	for _, k := range chooserOrder {
+		if k == key {
+			if m, ok := mapByKey(key); ok {
+				return m.Label, true
+			}
+		}
+	}
+	return "", false
+}
+
+// hereLabel names the map the character is on for the line that says the Saved map cannot show it: the chooser's label, the overmap by its plain name, else the save's own name for the map.
+func hereLabel(key string) string {
+	if l, ok := chooserLabel(key); ok {
+		return l
+	}
+	if key == "Overland" {
+		return "the overmap"
+	}
+	return key
+}
+
+// frameOfPoints gives a map with no fixed frame its frame from what the save holds on it: a square around the points (x, y pairs), a margin wide, snapped outward to whole kilometres (a
+// centimetre is the unit) so the frame does not shift with every marker. With no point it is a 2 km square around the origin.
+func frameOfPoints(cfg mapConfig, pts [][2]float64) mapConfig {
+	const km = 100000.0
+	lox, hix, loy, hiy := math.Inf(1), math.Inf(-1), math.Inf(1), math.Inf(-1)
+	for _, q := range pts {
+		lox, hix = math.Min(lox, q[0]), math.Max(hix, q[0])
+		loy, hiy = math.Min(loy, q[1]), math.Max(hiy, q[1])
+	}
+	cx, cy, half := 0.0, 0.0, km
+	if len(pts) > 0 {
+		// the centre is snapped first and the reach is measured from the snapped centre, so the snap (up to 250 m) cannot push a point out of the frame
+		cx, cy = math.Round((lox+hix)/2/(km/2))*(km/2), math.Round((loy+hiy)/2/(km/2))*(km/2)
+		reach := math.Max(math.Max(hix-cx, cx-lox), math.Max(hiy-cy, cy-loy))
+		half = math.Ceil(math.Max(km, reach*1.1)/km) * km
+	}
+	cfg.MinX, cfg.MaxX, cfg.MinY, cfg.MaxY = cx-half, cx+half, cy-half, cy+half
+	return cfg
+}
+
+// pointOf reads an x, y pair from a row of the save (the numbers come back as int64 or float64).
+func pointOf(m map[string]any) ([2]float64, bool) {
+	x, ok1 := numberOf(m["x"])
+	y, ok2 := numberOf(m["y"])
+	if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) { // a number that is not a position cannot size a frame (and cannot be written as JSON)
+		return [2]float64{}, false
+	}
+	return [2]float64{x, y}, ok1 && ok2
+}
+
+func numberOf(v any) (float64, bool) {
+	switch n := v.(type) {
+	case int64:
+		return float64(n), true
+	case float64:
+		return n, true
+	case int:
+		return float64(n), true
+	}
+	return 0, false
 }
 
 // isHubMap says whether key names one of hubMaps.
@@ -102,41 +181,65 @@ func containerGroupTypes(id string) map[string]string {
 
 // findMap is the map of the Saved map named key (a hub too); an unknown key gives the Hagga Basin.
 func findMap(key string) mapConfig {
-	for _, m := range savedMaps() {
-		if m.Key == key {
-			return m
-		}
+	if m, ok := mapByKey(key); ok {
+		return m
 	}
 	return liveMaps[0]
+}
+
+// mapByKey is the map of the Saved map with exactly this key, and whether there is one (findMap's fallback is for a request, not for the chooser's own list).
+func mapByKey(key string) (mapConfig, bool) {
+	for _, m := range savedMaps() {
+		if m.Key == key {
+			return m, true
+		}
+	}
+	return mapConfig{}, false
 }
 
 // LiveMap is the save's view of one map: the character, the player's own vehicles, bases, storage containers and the game's
 // map markers (resources and points of interest, with whether the player has discovered them). It is the save as of its last
 // write, not the running game.
-func (o *Ops) LiveMap(key string) (any, error) {
-	cfg := findMap(key)
+func (o *Ops) LiveMap(key string) (any, error) { return o.LiveMapFollowing(key, false) }
+
+// LiveMapFollowing is LiveMap that, when follow is set, opens on the map the character is on (the controller's, as every place action reads it, #699) if the chooser lists it, and else on
+// key (the last choice; the Hagga Basin when that is none). "here" says where the character is, so the page can say so when the Saved map has no map for it (#1489).
+func (o *Ops) LiveMapFollowing(key string, follow bool) (any, error) {
 	p, err := o.player()
 	if err != nil {
 		return nil, err
 	}
-	maps := make([]map[string]any, 0, len(liveMaps)+len(hubMaps))
-	for _, m := range savedMaps() {
-		maps = append(maps, map[string]any{"key": m.Key, "label": m.Label})
+	// the character is drawn on the map the player is on (the controller's), at the body's position when the three actors agree and the controller's when they do not (#699)
+	here, herr := readCharacterPlace(o.S.One, p, true)
+	var hereAns map[string]any
+	hereOK := false
+	if herr == nil {
+		hereAns, hereOK = here.answer()
+	}
+	cfg := findMap(key)
+	if _, listed := chooserLabel(here.Map); follow && hereOK && listed {
+		cfg = findMap(here.Map)
+	}
+	maps := make([]map[string]any, 0, len(chooserOrder))
+	for _, k := range chooserOrder {
+		l, _ := chooserLabel(k)
+		maps = append(maps, map[string]any{"key": k, "label": l})
 	}
 	out := map[string]any{"config": cfg, "maps": maps}
+	if hereOK {
+		_, listed := chooserLabel(here.Map)
+		out["here"] = map[string]any{"map": here.Map, "label": hereLabel(here.Map), "listed": listed}
+	}
 
 	out["character"] = nil // the character is only on the map it is on
-	// the character is drawn on the map the player is on (the controller's), at the body's position when the three actors agree and the controller's when they do not (#699)
 	placed := false
-	if here, err := readCharacterPlace(o.S.One, p, true); err == nil {
-		if a, ok := here.answer(); ok {
-			placed = true
-			if here.Parked != nil {
-				out["parked"] = a["parked"]
-			}
-			if here.Map == cfg.Key {
-				out["character"] = map[string]any{"name": p.Name, "x": a["x"], "y": a["y"], "z": a["z"]}
-			}
+	if hereOK {
+		placed = true
+		if here.Parked != nil {
+			out["parked"] = hereAns["parked"]
+		}
+		if here.Map == cfg.Key {
+			out["character"] = map[string]any{"name": p.Name, "x": hereAns["x"], "y": hereAns["y"], "z": hereAns["z"]}
 		}
 	}
 	// when the save does not say where the character is (the read failed, there is no controller row, or the controller has no map), the body's own row on the map shown is what there is, as in the summary
@@ -210,6 +313,24 @@ func (o *Ops) LiveMap(key string) (any, error) {
 		left join `+o.S.PlayerMarkersTable()+` pm on pm.marker_hash_id=m.marker_hash_id and pm.dimension_index=m.dimension_index and pm.map_name=m.map_name and pm.player_id=?
 		where m.map_name=? and m.x is not null and m.y is not null order by m.marker_type, m.marker_hash_id`, p.Controller, cfg.Key)
 	out["markers"] = withFixedRepresentatives(markers, cfg) // a hub also shows the representatives its table of fixed places puts there (#758)
+	if cfg.MaxX <= cfg.MinX {                               // a map with no fixed frame (no picture): the frame is the square around what the save holds on it
+		var pts [][2]float64
+		if ch, ok := out["character"].(map[string]any); ok {
+			if q, ok := pointOf(ch); ok {
+				pts = append(pts, q)
+			}
+		}
+		bases, _ := out["bases"].([]map[string]any)
+		for _, list := range [][]map[string]any{vehicles, bases, storage, markers} {
+			for _, r := range list {
+				if q, ok := pointOf(r); ok {
+					pts = append(pts, q)
+				}
+			}
+		}
+		cfg = frameOfPoints(cfg, pts)
+		out["config"] = cfg
+	}
 	out["resourceFields"] = o.resourceFields(cfg)
 	return out, nil
 }
