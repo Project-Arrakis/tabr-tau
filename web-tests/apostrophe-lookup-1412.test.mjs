@@ -40,8 +40,8 @@ test('#1412: the item browser filter finds a curly-apostrophe name typed with a 
   assert.deepEqual(ids(ui), ['Knife_Straight'], 'a straight-apostrophe name is found by the curly spelling too');
   setFilter(ui, "fremen's");
   assert.deepEqual(ids(ui), ['Knife_Straight']);
-  setFilter(ui, 'smugglers'); // no apostrophe at all is not the same name: nothing is guessed
-  assert.deepEqual(ids(ui), []);
+  setFilter(ui, 'smugglers'); // no apostrophe at all finds it too since #1486 (the filter drops apostrophes from both sides; the exact-name lookup below still does not guess)
+  assert.deepEqual(ids(ui), ['Boots_Smug']);
 });
 
 test('#1412: the shown name, the id and what Give sends are unchanged; the typed straight spelling resolves to the item', async () => {

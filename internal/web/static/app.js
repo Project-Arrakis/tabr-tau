@@ -256,6 +256,10 @@ const pickerLabel = (name, kind, id, ambiguous) => (kind === 'schematic' ? (ambi
 // and the apostrophe look-alikes (U+2018, U+2019, U+201B, U+02BC, U+2032, the acute accent and the grave accent) as the straight one. It is applied to BOTH sides of a match and only to compare:
 // shown names, ids and what is sent are never changed.
 function foldName(s) { return String(s == null ? '' : s).replace(/[\u2018\u2019\u201B\u02BC\u2032\u00B4\u0060]/g, "'").toLowerCase(); }
+// Search matching (#1486): the ONE normaliser behind every box that filters item or recipe names (Give item browser, inventory, Crafting, Research, Skills, Customizations, Journey). searchKey is foldName and then every character that is not a letter, a digit or a space dropped (apostrophes of any kind, hyphens, dots, underscores), spaces collapsed; applied to BOTH the query and the text, so menols, menol's and menol’s all find Menol's and dartgrooved, dart grooved and Dart-grooved all find Dart-grooved. Compare only: a shown name, an id and what is sent are never changed. searchWords splits a query into terms; searchHit says whether an already-keyed text holds them all (or, when a name keeps a space the player left out, the terms run together).
+function searchKey(s) { return foldName(s).replace(/[^\p{L}\p{N}\s]+/gu, '').replace(/\s+/g, ' ').trim(); }
+function searchWords(q) { return searchKey(q).split(' ').filter(Boolean); }
+function searchHit(key, words) { return words.every((w) => key.includes(w)) || key.replace(/ /g, '').includes(words.join('').replace(/ /g, '')); }
 // A Map whose keys are compared folded (#1412): has, get and set fold the key, so the label map of the catalog finds a name typed with a straight apostrophe whichever way the game spells it.
 class FoldedMap extends Map {
   constructor(entries) { super(); for (const [k, v] of entries || []) this.set(k, v); }
@@ -312,13 +316,6 @@ const coldTip = (c) => (c && typeof c.protection === 'number' ? ` - Cold Protect
 const sunstrokeTip = 'The save holds the bar value and the sunstroke flag. It does not hold the end of the bar: the 100 is the value in the game’s table, and sunstroke starts when the bar reaches it.';
 const coldStageTip = 'Estimate: the stage is guessed from the saved level (Cold from 33, Deep Cold from 70, Frostbite from 100). The save does not hold the maximum of the cold bar, so this may differ from the game.';
 const itemCell = (id, cold) => html`<span title="${id}${coldTip(cold)}">${itemName(id)}</span>`;
-// The picker: a text box with a drop-down of in-game names. Each option also carries its template id as its label, so
-// typing either the name or the id finds it; a name, a label or a raw template id are all accepted.
-// wide: the browser's drop-down is as wide as its box, so the box that is to show whole names (and the kind of the row) is made wide; it never exceeds the screen.
-// label: the name the box has when it is not its placeholder (Give item calls it "Selected item" and shows that word beside it).
-function itemPicker(inputId, cat, placeholder = 'Item name, e.g. Spice Melange', wide = false, label = '') {
-  return html`<input id="${inputId}" list="${inputId}-dl" aria-label="${label || placeholder}" placeholder="${placeholder}" size="34"${wide ? html` class="pick-wide"` : ''}><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist>`;
-}
 // What the picker holds -> the template id to send. An exact template id always wins; otherwise a shown label.
 // The id of the item typed or picked in an item box, or '' when the text is not an item: a catalog name, a catalog id or an id already in
 // this save. Free text is never sent on as an id (typing "Spice" is not an item; the item is Spice Melange).
@@ -333,9 +330,8 @@ function needItem(inputId) {
   const t = pickedItemId(inputId);
   if (!t) {
     const v = val(inputId).trim();
-    // Give item has the browser above its box (#1390): its wording says so; the other item boxes only have the list.
-    const browser = inputId === 'gt';
-    throw new Error(v ? `"${v}" is not an item. ${browser ? 'Choose an item above, or type part of its name and choose it from the list.' : 'Type part of its name and choose it from the list.'}` : browser ? 'Pick an item first: choose one above, or type part of its name.' : 'Pick an item first: type part of its name and choose it from the list.');
+    // every item box has the browser above it (#1390), so the wording says so
+    throw new Error(v ? `"${v}" is not an item. Choose an item above, or type part of its name and choose it from the list.` : 'Pick an item first: choose one above, or type part of its name.');
   }
   return t;
 }
@@ -374,16 +370,16 @@ const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
 const ibCatLabel = (e) => (e.extra ? 'In your save' : itemCatLabel(itemCatKey(e.category)));
 // What a filter looks at: the name, the template id, the category and the source (lower case, made once per entry).
 function ibHay(e) {
-  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).map(foldName).join('\n');
+  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).map(searchKey).join('\n');
   return e.hay;
 }
 function ibList(st) {
-  const q = foldName(st.q.trim());
-  return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && (!q || ibHay(e).includes(q)));
+  const q = searchKey(st.q), words = q ? [q] : []; // the browser keeps its phrase match: the whole typed phrase, in order
+  return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && searchHit(ibHay(e), words));
 }
 const ibPic = (url) => (url ? html`<span class="ib-pic"><img class="ib-img" src="${url}" alt="" width="52" height="52" loading="lazy" decoding="async"></span>` : html`<span class="ib-pic ib-nopic" aria-hidden="true"></span>`);
-function ibCard(st, e) {
-  return html`<button type="button" class="ib-card" data-ibpick="${e.id}" aria-pressed="false" tabindex="-1" title="${e.label} - ${e.id}">${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span></span><span class="ib-src">${e.source}</span>${e.requiredDlc ? html`<span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></button>`;
+function ibCard(st, e, id) {
+  return html`<button type="button" class="ib-card" data-ibof="${id}" data-ibpick="${e.id}" aria-pressed="false" tabindex="-1" title="${e.label} - ${e.id}">${ibPic(ibPicOf(st, e.id))}<span class="ib-txt"><b class="ib-name">${e.label}</b><span class="ib-sub"><span class="ib-id">${e.id}</span><span class="ib-sep"> - </span><span class="ib-cat">${ibCatLabel(e)}</span></span><span class="ib-src">${e.source}</span>${e.requiredDlc ? html`<span class="ib-dlc">Requires ${e.requiredDlc}</span>` : ''}</span></button>`;
 }
 // The cards and the line that counts them, from the state.
 function ibParts(id) {
@@ -392,8 +388,8 @@ function ibParts(id) {
   const count = !hits.length ? 'No item matches' : left > 0 ? `Showing ${shown.length} of ${hits.length}` : `${hits.length} item${hits.length === 1 ? '' : 's'}`;
   // Nothing found: one line inside the panel says what was looked for, where, and how to get items back.
   const q = st.q.trim(), where = st.cat ? (st.cat === IB_SAVE ? 'In your save' : itemCatLabel(st.cat)) : '';
-  const none = html`<p class="ib-empty" role="note">${q ? `No item matches "${q}"${where ? ` in ${where}` : ''}.` : `No item in ${where || 'the catalog'}.`} ${q && where ? 'Clear the filter or choose All categories.' : q ? 'Clear the filter.' : 'Choose All categories.'}</p>`;
-  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${hits.length ? shown.map((e) => ibCard(st, e)) : none}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibmore>Show ${Math.min(st.max, left)} more (${left} left)</button>` : ''}`;
+  const none = html`<p class="ib-empty" role="note">${q ? `No item matches "${q}"${where ? ` in ${where}` : ''}.` : `No item in ${where || 'the catalog'}.`} ${q && where ? 'Clear the filter or choose All categories.' : q ? 'Clear the filter.' : where ? 'Choose All categories.' : ''}</p>`;
+  const cards = html`<div class="ib-lh" aria-hidden="true"><span class="ib-lp"></span><span class="ib-lt"><span>Item</span><span>Item ID</span><span>Category</span><span>Source</span></span></div>${hits.length ? shown.map((e) => ibCard(st, e, id)) : none}${left > 0 ? html`<button type="button" class="b sec d-btn ib-more" data-ibof="${id}" data-ibmore>Show ${Math.min(st.max, left)} more (${left} left)</button>` : ''}`;
   return { cards, count };
 }
 function ibDraw(id) {
@@ -438,16 +434,26 @@ function ibPick(id, itemId) {
 function itemBrowser(inputId, cat, opts = {}) {
   const st = ibState(inputId);
   st.src = cat; st.pic = opts.pictureFor || null; st.max = opts.max || IB_MAX;
+  if (st.target !== (opts.target || inputId)) { st.target = opts.target || inputId; st.cat = ''; st.q = ''; st.shown = st.max; } // the picker serves another container (or vehicle): its category, filter and count start again
   const extras = cat.list.filter((e) => e.extra).length, total = cat.list.length;
   if (st.cat && !(st.cat === IB_SAVE ? extras : (cat.cats || []).some((c) => c.key === st.cat))) st.cat = ''; // the category it held is not in this catalog
   const p = ibParts(inputId);
   return html`<div class="ibrowser" data-ib="${inputId}">
     <div class="ib-bar"><label>Category <select id="${inputId}-cat" data-ibcat="${inputId}"><option value="">All categories (${total})</option>${(cat.cats || []).map((c) => html`<option value="${c.key}" ${st.cat === c.key ? 'selected' : ''}>${c.label} (${c.n})</option>`)}${extras ? html`<option value="${IB_SAVE}" ${st.cat === IB_SAVE ? 'selected' : ''}>In your save (${extras})</option>` : ''}</select></label>
     <label class="ib-find">Filter <input id="${inputId}-q" data-ibq="${inputId}" type="search" value="${st.q}" placeholder="Name, id, category" autocomplete="off" spellcheck="false"></label>
-    <span class="ib-views" role="group" aria-label="View"><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="grid" aria-pressed="${st.view === 'grid' ? 'true' : 'false'}">Grid</button><button type="button" class="b sec sm d-btn sm ib-v" data-ibview="list" aria-pressed="${st.view === 'list' ? 'true' : 'false'}">List</button></span>
+    <span class="ib-views" role="group" aria-label="View"><button type="button" class="b sec sm d-btn sm ib-v" data-ibof="${inputId}" data-ibview="grid" aria-pressed="${st.view === 'grid' ? 'true' : 'false'}">Grid</button><button type="button" class="b sec sm d-btn sm ib-v" data-ibof="${inputId}" data-ibview="list" aria-pressed="${st.view === 'list' ? 'true' : 'false'}">List</button></span>
     <span class="ib-count mut" id="${inputId}-count" role="status">${p.count}</span></div>
     <div class="ib-grid scroll ${st.view === 'list' ? 'ib-list' : 'ib-tiles'}" id="${inputId}-grid" role="group" aria-label="Items">${p.cards}</div>
     <div class="ib-sel" id="${inputId}-sel" aria-live="polite"></div></div>`;
+}
+// The one picker of an item that is to be added somewhere (#1390): Give item (gt), the care package's Add item (kitItem), a base container and a vehicle's cargo hold (bt), the cargo hold of a vehicle being made (vcItem).
+// The browser is above a row with the Selected item box (a name or a template id, typed or filled by a card; its drop-down lists the in-game names, and each option carries its id as its label) and the caller's own controls.
+// controls: the fields and the button of the caller (quantity, grade, the button that adds), drawn in the same row. What they send is the caller's; the picker only holds the item (pickedItemId, needItem).
+// o.label: the name of the group (two pickers can be on one page, so each has its own); o.heading: the visible heading above it (it repeats the group name, so it is hidden from a reader);
+// o.target: what the picker adds to (a container, a vehicle, a kit): when it changes, the category, the filter and the count of the browser start again instead of carrying over (itemBrowser).
+function givePicker(inputId, cat, controls, o = {}) {
+  const target = o.target || inputId;
+  return html`<div class="gpick" role="group" aria-label="${o.label || 'Add item'}" data-gpick="${inputId}">${o.heading ? html`<div class="row"><b aria-hidden="true">${o.heading}</b></div>` : ''}${itemBrowser(inputId, cat, { target })}<div class="row ib-give"><label class="ib-u ib-u-sel">Selected item <input id="${inputId}" list="${inputId}-dl" aria-label="Selected item" placeholder="Pick one above, or type a name or id" size="34" class="pick-wide"><datalist id="${inputId}-dl">${cat.list.map((e) => html`<option value="${e.label}" label="${e.id}"></option>`)}</datalist></label>${controls}</div></div>`;
 }
 // After a redraw of the page: the page was drawn from IB, so the cards are the ones that were showing; the box got back what it held, so the chosen card is marked again. A page the browser reloaded (F5) gets
 // the filter and the category back from the controls (the view snapshot) and the cards are drawn for them.
@@ -463,6 +469,8 @@ document.addEventListener('error', (e) => {
   if (t && t.classList && t.classList.contains('ib-img')) { const p = t.parentElement; t.remove(); if (p) p.classList.add('ib-nopic'); }
 }, true);
 document.addEventListener('input', (e) => {
+  const gp = e.target && e.target.closest && e.target.closest('[data-gpick]');
+  if (gp && e.target.id === gp.dataset.gpick) ibMark(e.target.id); // typing in the Selected item box: the card of the item it names is marked as it is typed (#1390)
   const id = e.target && e.target.dataset && e.target.dataset.ibq;
   if (!id) return;
   const st = ibState(id);
@@ -1239,9 +1247,10 @@ function kitsCard() {
 }
 function kitEditor(cat) {
   const d = kitDraft, lim = KITS.limits;
-  return html`<div class="card d-panel"><h3>${d.was ? 'Edit kit: ' + d.was : 'New kit'}</h3>
+  return html`<div class="card d-panel kiteditor"><h3>${d.was ? 'Edit kit: ' + d.was : 'New kit'}</h3>
     <div class="row">${tip('kitnametip', html`Up to ${lim.name} letters, digits, spaces and - _ . , ' ( ) + &amp; # !`, html`<label>Name <input id="kitName" value="${d.name}" size="32" aria-describedby="kitnametip"></label>`)}</div>
-    <div class="row"><b>Add an item</b>${itemPicker('kitItem', cat)}<label>Qty <input id="kitQty" type="number" value="1" min="1" max="${lim.quantity}"></label><label>Grade <select id="kitGrade">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="kitAddLine" ${d.items.length >= lim.items ? 'disabled' : ''}>Add to kit</button></div>
+    ${givePicker('kitItem', cat, html`<label class="ib-u">Quantity <input id="kitQty" type="number" value="1" min="1" max="${lim.quantity}" class="w90"></label><label class="ib-u">Grade <select id="kitGrade">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="kitAddLine" ${d.items.length >= lim.items ? html`disabled title="This kit holds the most items (${lim.items})" aria-describedby="kititemsfull"` : ''}>Add to kit</button>`, { label: 'Add item to kit', heading: 'Add item', target: 'kit:' + (d.was || '') })}
+    ${d.items.length >= lim.items ? html`<p class="mut" id="kititemsfull">This kit holds the most items (${lim.items}).</p>` : ''}
     <div class="row" id="kitAug"></div>
     ${tbl([{ k: 'item', label: 'Item', f: (l) => itemCell(l.item) },
       { k: 'quantity', label: 'Quantity', f: (l) => html`<input type="number" min="1" max="${lim.quantity}" value="${l.quantity}" data-kitqty="${d.items.indexOf(l)}" class="w90" aria-label="Quantity of ${itemName(l.item)}">` },
@@ -1297,8 +1306,8 @@ async function playerSection(s) {
     const groupOf = (r) => (r.inventory_type == 1 ? 'character' : r.inventory_type == 15 ? 'loadout' : r.inventory_type == 30 ? 'schematics' : 'backpack');
     const counts = Object.fromEntries(G.map(([k]) => [k, d.items.filter((r) => groupOf(r) == k).length]));
     const grp = invG || (G.find(([k]) => counts[k]) || G[0])[0];
-    const terms = foldName(invQ).split(' ').filter(Boolean);
-    const rows = d.items.filter((r) => groupOf(r) == grp && terms.every((t) => foldName(`${itemName(r.template_id)} ${r.template_id} ${r.id} ${r.position_index}`).includes(t)));
+    const terms = searchWords(invQ);
+    const rows = d.items.filter((r) => groupOf(r) == grp && searchHit(searchKey(`${itemName(r.template_id)} ${r.template_id} ${r.id} ${r.position_index}`), terms));
     const cap = (d.inventories || []).find((i) => groupOf(i) == grp);
     const slots = cap && cap.max_item_count > 0 ? `, ${counts[grp]} of ${cap.max_item_count} slots used` : '';
     const invCard = html`<div class="card d-panel"><h3>Inventory: ${nn(d.items.length, 'item', 'items')} carried</h3>
@@ -1320,8 +1329,7 @@ async function playerSection(s) {
       ${tip('augtip', 'Pick what to apply; an augment already on the item keeps its grade, new ones get the grade above. Choose (none) in every slot to remove them all.', html`<button class="b d-btn primary" data-act="augApply" data-id="${augItem.item_id}" aria-describedby="augtip">Apply</button>`)}<button class="b sec d-btn" data-act="augCancel">Cancel</button></div></div>` : '';
     h.push(augCard);
     h.push(html`<div class="card d-panel"><h3 class="d-head">Repair</h3><div class="row">${tip('repairtip', 'Everything you wear, everything in your loadout and everything in your backpack is made as good as new: full durability, with a maximum that repairs wore down restored. Chests and the items of other characters are not touched.', html`<button class="b d-btn primary" data-act="repair" aria-describedby="repairtip">Repair all worn items, loadouts and backpack</button>`)}</div></div>`);
-    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${itemBrowser('gt', cat)}<div class="row ib-give"><label class="ib-u ib-u-sel">Selected item ${itemPicker("gt", cat, 'Pick one above, or type a name or id', true, 'Selected item')}</label>
-    <label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give Item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add Item</button></div>
+    h.push(html`<div class="card d-panel"><h3 class="d-head">Give item</h3>${givePicker('gt', cat, html`<label class="ib-u">Quantity <input id="gq" aria-label="Quantity to give" type="number" value="1" min="1" class="w90"></label><label class="ib-u">Grade <select id="gg" aria-label="Grade of the item to give">${[0, 1, 2, 3, 4, 5].map((n) => html`<option>${n}</option>`)}</select></label><button class="b d-btn primary" data-act="give" title="Give the item now">Give item</button><button class="b sec d-btn" data-act="queueAdd" title="Add the item to the queue below; Give queued items gives them all">Add item</button>`, { label: 'Give item', target: 'give' })}
     <div class="row" id="gaug"></div>
     ${giveQueue.length ? html`<div class="row"><b>Queue (${giveQueue.length})</b></div>${giveQueueTable()}<div class="row"><button class="b d-btn primary" data-act="queueGive">Give queued items</button><button class="b sec d-btn" data-act="queueClear">Clear</button></div>` : ''}
     ${about('inventory.give', 'Give item', html`<p class="mut">Pick an item by its in-game name: choose a card above, or type it in the Selected item box. Items already in your save that the catalog does not know are listed by their template id; any valid template id can also be typed.</p>`)}</div>
@@ -1418,9 +1426,9 @@ const JGROUPS = [['story', 'Story'], ['contract', 'Contract'], ['codex', 'Codex'
 const JMAX = 400;
 function journeyList() {
   if (!JB || !$('#jout')) return;
-  const q = foldName(journeyQ.trim());
+  const q = searchWords(journeyQ);
   const all = JB[jgrp] || [];
-  const rows = q ? all.filter((r) => foldName(r.name).includes(q) || r.id.toLowerCase().includes(q)) : all;
+  const rows = q.length ? all.filter((r) => searchHit(searchKey(r.name + ' ' + r.id), q)) : all;
   const jn = JB.resetNodes || 0, jt = JB.resetTutorials || 0;
   setHTML($('#jhead'), html`<div class="sub">${JGROUPS.map(([k, v]) => html`<button data-jgrp="${k}" class="${jgrp == k ? 'on' : ''}">${v} (${(JB[k] || []).length})</button>`)}</div>
     <div class="row">${(() => {
@@ -1428,7 +1436,7 @@ function journeyList() {
         return JB.resetCount ? tip('jresetnote', 'Every finished Story and Codex step goes back to not finished and every started or finished tutorial back to not started, in one edit, after you type a confirmation. Waiting rewards, tags and contracts are not touched, and the 95 steps and 4 tutorials a new character already has finished are left alone.', b(false)) : html`${b(true)}<span class="mut" id="jresetnote">Nothing to reset: no Story or Codex step is finished and no tutorial is started.</span>`;
       })()}</div>
     <div class="row"><input id="jq" aria-label="Filter the journey" placeholder="Filter by name or node id" size="34" value="${journeyQ}"><button class="b sec d-btn" data-act="jfilter">Filter</button><button class="b sec d-btn" data-act="jclear">Clear</button>
-    <span class="mut">${countText(rows.length, all.length, 'node', 'nodes', !!q)}${rows.length > JMAX ? `, the first ${JMAX} shown: narrow the filter to see others` : ''}.${jgrp == 'contract' ? ' Contracts are shown read-only; a contract is complete when all its tags are on the character.' : ''}</span></div>`);
+    <span class="mut">${countText(rows.length, all.length, 'node', 'nodes', q.length > 0)}${rows.length > JMAX ? `, the first ${JMAX} shown: narrow the filter to see others` : ''}.${jgrp == 'contract' ? ' Contracts are shown read-only; a contract is complete when all its tags are on the character.' : ''}</span></div>`);
   const stat = (r) => (r.status == 'Complete' ? html`<span class="ok">Complete</span>` : r.status == 'Revealed' || r.status == 'Started' ? html`<span class="warn">${r.status}</span>` : html`<span class="mut">${r.status}</span>`);
   const act = (r) => {
     if (!r.actionable) return '';
@@ -1436,7 +1444,7 @@ function journeyList() {
     return r.complete ? html`<button class="b sec sm d-btn sm" data-act="${kind}" data-id="${r.id}" data-c="0">Reset</button>` : html`<button class="b sm d-btn primary sm" data-act="${kind}" data-id="${r.id}" data-c="1">Complete</button>`;
   };
   setHTML($('#jout'), tbl([{ k: 'name', label: 'Name', f: (r) => html`<span class="ind${Math.min(r.depth || 0, 8)}" title="${r.id}">${r.name}</span>${r.pendingReward ? html` <span class="tag">reward pending</span>` : ''}` },
-    { k: 'status', label: 'Status', f: stat }, { k: 'tags', label: 'Tags', f: (r) => (r.tags ? r.tags : '') }], rows.slice(0, JMAX), { actions: act, empty: q ? 'No node matches the filter.' : 'This list is empty.' }));
+    { k: 'status', label: 'Status', f: stat }, { k: 'tags', label: 'Tags', f: (r) => (r.tags ? r.tags : '') }], rows.slice(0, JMAX), { actions: act, empty: q.length ? 'No node matches the filter.' : 'This list is empty.' }));
 }
 
 // ---------- The Skills tab (#1418)
@@ -1511,8 +1519,8 @@ const skStats = (rows) => {
   return { n: rows.length, learned: rows.filter(skLearned).length, spent: rows.reduce((a, m) => a + m.spent, 0), pct: top ? Math.round(100 * rs.reduce((a, m) => a + m.rank, 0) / top) : 0, toMax: skToMax(rows), back: skBack(rows) };
 };
 const skMatch = (m) => {
-  const q = skQ.trim().toLowerCase();
-  if (q && !(String(m.name).toLowerCase().includes(q) || skType(m).toLowerCase().includes(q))) return false;
+  const q = searchWords(skQ);
+  if (q.length && !searchHit(searchKey(String(m.name) + ' ' + skType(m)), q)) return false;
   return skMode == 'learned' ? skLearned(m) : skMode == 'not' ? !skLearned(m) : true;
 };
 const skFilterOn = () => !!(skQ.trim() || skMode != 'all');
@@ -1940,7 +1948,7 @@ function rsTabSections(cards, words, q) {
   };
   const secs = cats.map((cat, i) => {
     const all = cards.filter((c) => c.category == cat);
-    const shown = all.filter((c) => words.every((w) => foldName(c.words.join(' ')).includes(w))).sort((a, b) => a.name.localeCompare(b.name));
+    const shown = all.filter((c) => searchHit(searchKey(c.words.join(' ')), words)).sort((a, b) => a.name.localeCompare(b.name));
     if (!all.length || (words.length && !shown.length)) return '';
     const learned = all.filter((c) => c.learned).length;
     return html`<section class="rssec" aria-labelledby="rssec${i}"><h4 class="rssech" id="rssec${i}"><span class="rssecn">${cat}</span><span class="rssecc" title="${learned} of ${all.length} learned">${learned} / ${all.length}</span></h4><ul class="rsgrid" role="list">${shown.map(card)}</ul></section>`;
@@ -1952,10 +1960,10 @@ function researchList() {
   const tabView = rsCat == RSTAB;
   const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat));
   const groups = [...new Set(inCat.map((r) => r.productGroup))].sort();
-  const words = foldName(rsQ).split(/\s+/).filter(Boolean);
-  const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => foldName([r.name, r.itemKey, r.type, r.productGroup].join(' ')).includes(w)));
+  const words = searchWords(rsQ);
+  const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && searchHit(searchKey([r.name, r.itemKey, r.type, r.productGroup].join(' ')), words));
   const cards = tabView ? rsCards() : [];
-  const cardsShown = tabView ? cards.filter((c) => words.every((w) => foldName(c.words.join(' ')).includes(w))) : [];
+  const cardsShown = tabView ? cards.filter((c) => searchHit(searchKey(c.words.join(' ')), words)) : [];
   const hiddenSections = tabView && words.length ? [...new Set(cards.map((c) => c.category))].filter((g) => !cardsShown.some((c) => c.category == g)).length : 0;
   const done = RS.filter((r) => r.unlocked).length;
   const rsFiltered = !!(rsQ.trim() || (!tabView && rsGroup));
@@ -1980,8 +1988,8 @@ function researchList() {
 function craftingList() {
   if (!CR || !$('#crout')) return;
   const inCat = CR.filter((r) => !crCat || r.category == crCat);
-  const words = foldName(crQ).split(/\s+/).filter(Boolean);
-  const rows = inCat.filter((r) => words.every((w) => foldName([r.name, r.recipeId, r.category, r.source].join(' ')).includes(w)));
+  const words = searchWords(crQ);
+  const rows = inCat.filter((r) => searchHit(searchKey([r.name, r.recipeId, r.category, r.source].join(' ')), words));
   const known = CR.filter((r) => r.known).length;
   setHTML($('#crhead'), html`${catRail('data-crcat', [{ value: '', key: 'All Categories', label: `All categories (${nn(CR.length, 'recipe', 'recipes')})` }, ...RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => ({ value: c, key: c, label: `${c} (${nn(CR.filter((r) => r.category == c).length, 'recipe', 'recipes')})` }))], crCat)}
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
@@ -2004,7 +2012,7 @@ function catalogList() {
   const visible = CT.rows.filter((r) => bs ? (ctExp || !r.experimental) : true);
   const groupNames = bs ? [...new Set(visible.map((r) => r.group))].sort() : [];
   const rows = visible.filter((r) => (ctFilter == 'all' || (ctFilter == 'have' ? have(r) : !have(r))) && (!ctGroup || (bs ? r.group == ctGroup : r.groupId == ctGroup))
-    && foldName(ctQ).split(/\s+/).filter(Boolean).every((w) => foldName(r.name + ' ' + r.id + ' ' + r.group).includes(w)));
+    && searchHit(searchKey(r.name + ' ' + r.id + ' ' + r.group), searchWords(ctQ)));
   const nHave = visible.filter(have).length;
   const listable = !bs && CT.libraryAvailable && ctFilter == 'missing' ? rows.slice(0, LISTMAX).filter((r) => r.unlockable && !r.unlocked) : [];
   ctListed = listable.map((r) => r.id); ctListedEnt = listable.filter((r) => r.entitlement).length;
@@ -2488,6 +2496,7 @@ function vcTypedPut(typed) {
     const e = $('#main') && $('#main').querySelector(t.key);
     if (!e) continue; // the box is gone (the new part has no cargo hold): nothing to put back
     if (t.value !== null && e.value !== t.value) e.value = t.value;
+    if (e.id === 'vcItem') ibMark('vcItem'); // the card of the item the box holds again is marked (#1390)
     if (!t.focus || e !== document.activeElement) continue;
     if (t.start !== null) { try { e.setSelectionRange(t.start, t.end); } catch (err) { /* a box with no caret */ } }
     else if (e.type === 'number' && e.value !== '') { const v = e.value; e.value = ''; e.value = v; } // a number box has no caret to set; typing goes on at its end, where the person was typing
@@ -2615,7 +2624,7 @@ function vehicleCreateCard(cat) {
   const mods = vcDraft.mods;
   const hold = c.slots.reduce((a, s) => { const m = (s.modules || []).find((x) => x.id === mods[s.slot]); return a + (m ? m.cargoSlots || 0 : 0); }, 0);
   const p = vcPreview;
-  const picker = hold ? html`<div class="row"><b>Items for the cargo hold</b>${itemPicker('vcItem', cat)}<label>Qty <input id="vcQty" type="number" value="1" min="1" class="w90"></label><button class="b sec d-btn" data-act="vcAddItem">Add</button></div>
+  const picker = hold ? html`${givePicker('vcItem', cat, html`<label class="ib-u">Quantity <input id="vcQty" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="vcAddItem">Add to cargo</button>`, { label: 'Items for the new vehicle', heading: 'Add item', target: 'new-vehicle' })}
     ${vcDraft.items.length ? tbl([{ k: 'item', label: 'Item', f: (l) => itemCell(l.item) }, { k: 'quantity', label: 'Quantity', f: (l) => html`<input type="number" min="1" value="${l.quantity}" data-vcqty="${vcDraft.items.indexOf(l)}" class="w90" aria-label="Quantity of ${itemName(l.item)}">` }], vcDraft.items,
       { actions: (l) => html`<button class="b bad sm d-btn danger sm" data-act="vcDelItem" data-id="${vcDraft.items.indexOf(l)}" aria-label="Remove ${itemName(l.item)}">Remove</button>` }) : ''}` : html`<p class="mut" id="vcnohold">These parts give no cargo hold; pick a storage part under Change parts${p ? ' or in the preview table' : ''} to put items in.</p>`;
   return html`<div class="card d-panel"><h3 class="d-head">Create a vehicle</h3>${result}
@@ -2679,7 +2688,7 @@ function vehicleDetail(open, cat) {
     <div class="vpane"><h4>Cargo hold</h4>${cargo ? html`<p class="vcargo" id="cargoroom">${cargoRoom(cargo)}</p>${n ? tbl([{ k: 'position_index', label: 'Slot' },
       { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Quantity', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Quantity of ${itemName(r.template_id)}">` },
       { k: 'quality_level', label: 'Grade' }], cargo.items, { actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}">Delete</button>` }) : noHold ? '' : html`<p class="mut">The cargo hold is empty.</p>`}
-      ${noHold ? '' : html`<div class="row">${itemPicker('bt', cat)}Qty<input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"><button class="b d-btn primary" data-act="giveCargo" data-id="${cargo.inventory_id}">Add item</button></div>`}${noHold && !n ? '' : clearRow(cargo.inventory_id, hold, cargo.items)}${!noHold && Number(cargo.volume) > 0 && cargo.volumeUnknown > 0 ? about('vehicles.cargo', 'Cargo hold', html`<p class="mut">"At least": the editor has no volume for some items here, so they count as none.</p>`) : ''}` : html`<p class="mut">This vehicle has no cargo hold.</p>`}</div>`;
+      ${noHold ? '' : givePicker('bt', cat, html`<label class="ib-u">Quantity <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="giveCargo" data-id="${cargo.inventory_id}">Add item</button>`, { label: 'Add item to cargo hold', target: 'cargo:' + cargo.inventory_id })}${noHold && !n ? '' : clearRow(cargo.inventory_id, hold, cargo.items)}${!noHold && Number(cargo.volume) > 0 && cargo.volumeUnknown > 0 ? about('vehicles.cargo', 'Cargo hold', html`<p class="mut">"At least": the editor has no volume for some items here, so they count as none.</p>`) : ''}` : html`<p class="mut">This vehicle has no cargo hold.</p>`}</div>`;
 }
 // One list of the character's vehicles, a stored one too (#1230). Each row has its details row under it, filled only for the open one.
 function vehicleList(list, open, cat) {
@@ -3847,13 +3856,17 @@ async function landsraadView() {
 
 // ---------- CONFIG (.ini)
 let cfgFile = null;
+// A name drawn with a place to break after a dot or slash (a section path) or before a capital that follows a small letter or a digit (a key), so a narrow column breaks between its words (issue 1493). The pieces are escaped text; only the <wbr> is markup.
+const wbrJoin = (parts) => parts.map((p, i) => (i ? [raw('<wbr>'), p] : p));
+const secBreak = (s) => wbrJoin(String(s).split(/(?<=[./])/));
+const keyBreak = (s) => wbrJoin(String(s).split(/(?<=[a-z0-9])(?=[A-Z])/));
 // The Default and Reset cells of one setting (a file with a table of defaults). A setting with no verified default says so and has no working Reset.
 function defaultCells(e, d) {
-  if (!d || !d.known) return html`<td class="mut" id="cfgdef${e.line}">default unknown</td><td><button class="b sec sm d-btn sm" disabled aria-describedby="cfgdef${e.line}" title="No verified default for ${e.key}: it is never reset" aria-label="Reset ${e.key} (default unknown)">Reset</button></td>`;
+  if (!d || !d.known) return html`<td class="mut c-def" id="cfgdef${e.line}">default unknown</td><td class="c-rst"><button class="b sec sm d-btn sm cfg-rst" disabled aria-describedby="cfgdef${e.line}" title="No verified default for ${e.key}: it is never reset" aria-label="Reset ${e.key} (default unknown)">Reset</button></td>`;
   const range = d.options ? 'one of ' + d.options.join(', ') : d.min != null || d.max != null ? `range ${d.min == null ? '' : d.min} to ${d.max == null ? 'no upper limit' : d.max}` : '';
-  return html`<td class="mono" title="${range}">${d.default}${range ? html` <span class="mut">(${range})</span>` : ''}</td><td>${d.atDefault
-    ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="cfgat${e.line}" title="Already the default" aria-label="Reset ${e.key} (already the default)">Reset</button> <span class="mut" id="cfgat${e.line}">Already the default.</span>`
-    : html`<button class="b sec sm d-btn sm" data-act="cfgReset" data-confirm="Yes, reset" data-line="${e.line}" data-key="${e.key}" data-was="${e.value}" data-to="${d.default}" aria-label="Reset ${e.key} to ${d.default}">Reset</button>`}</td>`;
+  return html`<td class="mono c-def" title="${range}">${d.default}${range ? html` <span class="mut">(${range})</span>` : ''}${d.atDefault ? html` <span class="mut" aria-hidden="true">· current</span>` : ''}</td><td class="c-rst">${d.atDefault
+    ? html`<button class="b sec sm d-btn sm cfg-rst" disabled title="Already the default" aria-label="Reset ${e.key} (already the default)">Reset</button>`
+    : html`<button class="b sec sm d-btn sm cfg-rst" data-act="cfgReset" data-confirm="Yes, reset" data-line="${e.line}" data-key="${e.key}" data-was="${e.value}" data-to="${d.default}" aria-label="Reset ${e.key} to ${d.default}">Reset</button>`}</td>`;
 }
 // The row above the table: Reset all, with what it changes and what it leaves alone.
 function resetAllRow(rc) {
@@ -3911,9 +3924,9 @@ async function configView() {
     const entryRows = c.entries.map((e) => {
       const sec = e.section !== last ? e.section : '';
       last = e.section;
-      return html`<tr><td class="mut mono">${sec}</td><td class="mono">${e.key}</td><td><input class="cfgv" aria-label="Value of ${e.key}" value="${e.value}" data-line="${e.line}" data-key="${e.key}" data-section="${e.section}"></td>${c.defaults ? defaultCells(e, dmap[e.line]) : ''}<td><a href="#" data-act="cfgdel" data-line="${e.line}" data-key="${e.key}" class="bad">delete</a></td></tr>`;
+      return html`<tr><td class="mut mono c-sec" title="${e.section}">${secBreak(sec)}</td><td class="mono c-key">${keyBreak(e.key)}</td><td class="c-val"><input class="cfgv" aria-label="Value of ${e.key}" value="${e.value}" data-line="${e.line}" data-key="${e.key}" data-section="${e.section}"></td>${c.defaults ? defaultCells(e, dmap[e.line]) : ''}<td class="c-del"><a href="#" data-act="cfgdel" data-line="${e.line}" data-key="${e.key}" class="bad">delete</a></td></tr>`;
     });
-    h.push(html`<div class="card d-panel"><h3>${cfgFile}</h3>${c.defaults ? resetAllRow(rc) : ''}${c.entries.length ? html`<div class="scroll"><table><thead><tr><th>Section</th><th>Key</th><th>Value</th>${c.defaults ? html`<th>Default</th><th>Reset</th>` : ''}<th></th></tr></thead><tbody>${entryRows}</tbody></table></div>` : html`<p class="mut">This file is empty.</p>`}
+    h.push(html`<div class="card d-panel"><h3>${cfgFile}</h3>${c.defaults ? resetAllRow(rc) : ''}${c.entries.length ? html`<div class="cfgtbl"><table class="cfgt"><thead><tr><th class="c-sec">Section</th><th class="c-key">Key</th><th class="c-val">Value</th>${c.defaults ? html`<th class="c-def">Default</th><th class="c-rst">Reset</th>` : ''}<th class="c-del"><span class="sr">Delete</span></th></tr></thead><tbody>${entryRows}</tbody></table></div>` : html`<p class="mut">This file is empty.</p>`}
     <div class="row mt12"><b>Add key</b><input id="cs" aria-label="Section of the new key" placeholder="[Section]" list="secs"><datalist id="secs">${[...new Set(c.entries.map((e) => e.section))].map((s) => html`<option value="${s}">`)}</datalist><input id="ck" aria-label="Name of the new key" placeholder="Key"><input id="cv" aria-label="Value of the new key" placeholder="Value"><button class="b d-btn primary" data-act="cfgadd">Add</button></div>${c.defaults ? about('config.defaults', cfgFile, html`<p class="mut">The defaults are the Dune Docker console's table for the game's settings (MIT, RedBlink); a setting without a verified default is never reset.</p>`) : ''}</div>
     <div class="card d-panel"><details><summary>Edit raw text</summary><textarea id="raw" aria-label="Raw text of the config file" rows="18" spellcheck="false">${c.text}</textarea><div class="row"><button class="b d-btn primary" data-act="cfgraw">Save raw text</button></div></details></div>
     <div class="card d-panel"><details><summary>Backups (${bk.length})</summary>${tbl([{ k: 'name', label: 'Backup' }, { k: 'size', label: 'Size', f: (r) => fmtBytes(r.size) }], bk, { empty: 'No backups of this file yet. One is made before a change is written.', actions: (r) => html`<button class="b sec sm d-btn sm" data-act="cfgrestore" data-b="${r.name}">Restore</button>` })}</details></div>`);
@@ -4142,7 +4155,7 @@ async function baseInvCard(d) {
   const it = await api('/api/bases/storage/items?inventory=' + encodeURIComponent(d.id));
   const cat = await loadCatalog(it.map((r) => r.template_id));
   return html`<div class="card d-panel"><h3 title="Inventory number ${d.id}">${d.name ? 'Inventory: ' + d.name : 'Inventory'}</h3>${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Stack', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Stack of ${itemName(r.template_id)}">` }, { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) }], it, { empty: 'This container is empty.', actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}" aria-label="Delete ${itemName(r.template_id)}">Delete</button>` })}
-    <div class="row">${itemPicker("bt", cat)}Qty<input id="bq" aria-label="Quantity to add" type="number" value="1" min="1"><button class="b d-btn primary" data-act="giveInv" data-id="${d.id}" data-name="${d.name || ''}">Add item</button></div>${clearRow(d.id, d.name || 'this container', it)}</div>`;
+    ${givePicker('bt', cat, html`<label class="ib-u">Quantity <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="giveInv" data-id="${d.id}" data-name="${d.name || ''}">Add item</button>`, { label: 'Add item to container', target: 'container:' + d.id })}${clearRow(d.id, d.name || 'this container', it)}</div>`;
 }
 
 // the one request of Add XP; the handler spAddCC checks the number first (#1032). Not a handler of the table: a button reaches it only through spAddCC.
@@ -4234,7 +4247,7 @@ const A = {
     const ids = augPicked('ka', 12);
     if (ids.length) { line.augments = ids; line.augmentGrade = +val('kag'); }
     kitDraft.items.push(line);
-    render('scroll');
+    render('scroll').then(() => { const b = $('#kitItem'); if (b) b.focus({ preventScroll: true }); }); // the focus goes back to the box for the next item (#1390)
   },
   kitDelLine: (d) => { kitSync(); kitDraft.items.splice(+d.id, 1); render('scroll'); },
   kitSave: () => {
@@ -4583,6 +4596,7 @@ const A = {
     const card = await baseInvCard(d);
     bsInvOpen = { id: d.id, name: d.name || '' };
     setHTML($('#inv'), card);
+    ibSync(); // the page is not drawn again for this card: its browser gets its marks here (#1390)
   },
   giveCargo: (d) => act(async () => { const tid = needItem('bt'); const r = await api('/api/bases/give', { inventory_id: +d.id, template_id: tid, quantity: +val('bq') }); giveToast(r, itemName(tid), 'Item added'); }, null),
   giveInv: (d) => act(async () => { const tid = needItem('bt'); const r = await api('/api/bases/give', { inventory_id: +d.id, template_id: tid, quantity: +val('bq') }); giveToast(r, itemName(tid), 'Item added'); await A.openInv(d); }, null, false),
@@ -4604,7 +4618,7 @@ const A = {
     try { item = needItem('vcItem'); } catch (e) { return toast(e.message, 'err'); }
     vcDraft.items.push({ item, quantity: Math.max(1, Math.floor(+val('vcQty')) || 1) });
     vcDrop();
-    render('scroll');
+    render('scroll').then(() => { const b = $('#vcItem'); if (b) b.focus({ preventScroll: true }); }); // the focus goes back to the box for the next item (#1390)
   },
   vcDelItem: (d) => { vcSync(); vcDraft.items.splice(+d.id, 1); vcDrop(); render('scroll'); },
   vcPreview: async () => {
@@ -4757,7 +4771,9 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   goKeep(t);
   if (t.dataset && t.dataset.ibcat) { const st = ibState(t.dataset.ibcat); st.cat = t.value; st.shown = st.max; ibDraw(t.dataset.ibcat); return; } // the category of the item browser (#1390)
-  if (t.id == 'gt') { showGiveAugments(); ibMark('gt'); return; }
+  const gp = t.closest && t.closest('[data-gpick]');
+  if (gp && t.id === gp.dataset.gpick) ibMark(t.id); // every caller of the shared picker (#1390): the card of the item the box now holds is marked
+  if (t.id == 'gt') { showGiveAugments(); return; }
   if (t.id == 'kitItem') { showGiveAugments('kitItem', 'kitAug', 'ka', 'kag'); return; }
   if (t.id == 'kitFile') { kitImport(t); return; }
   if (t.id == 'baseFile') { baseImportPick(t); return; }

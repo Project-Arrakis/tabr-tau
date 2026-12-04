@@ -40,7 +40,9 @@ export function assertClean(doc, label) {
   const bad = [];
   for (const el of doc.querySelectorAll('*')) {
     const tag = el.tagName.toLowerCase();
-    if (!TAGS.has(tag)) bad.push(`unexpected <${tag}>`);
+    // <wbr> is a break point the Config table puts in a Section or Key name (issue 1493); it is allowed only there, as a direct child of such a cell, and its attributes are checked below like any other
+    const cfgBreak = tag === 'wbr' && !!el.parentElement && el.parentElement.matches('table.cfgt td.c-sec, table.cfgt td.c-key');
+    if (!TAGS.has(tag) && !cfgBreak) bad.push(`unexpected <${tag}>`);
     if (tag === 'script' && !SCRIPTS.has(el.getAttribute('src'))) bad.push(`<script> that is not one of the two bundled files: ${el.getAttribute('src') ?? 'inline'}`);
     for (const a of el.attributes) {
       const n = a.name.toLowerCase();
@@ -277,7 +279,7 @@ test('Vehicles: the cargo hold of the open vehicle can be changed like a base co
   ui.click('[data-tab="player"]'); await ui.settle();
   ui.click('[data-sub="player:vehicles"]'); await ui.settle();
   ui.click('[data-vhopen="152"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('#main img'), null, 'a hostile template id is text');
+  assert.equal(ui.doc.querySelector('#main img:not(.ib-img)'), null, 'a hostile template id is text (the only pictures are the item pictures of the browser)');
   assert.ok(ui.doc.querySelector('#main').textContent.includes('90.5 of 100 (91%)'), 'the fuel says how big the tank is where that is known');
   const qty = ui.doc.querySelector('input[data-item="1"][data-field="stack_size"]');
   assert.ok(qty && qty.value === '40', 'the quantity of a stack is an input');
@@ -3343,4 +3345,38 @@ test('Research tab Water Discipline: the style rules of the pictures are in plac
   assert.ok(/forced-colors:active[)][{][^@]*[.]rscard [.]rsic-lock::after,[.]rscard [.]rsic-solo::before[{][^}]*background:CanvasText/.test(css) && /forced-colors:active[)][{][^@]*[.]rsic-lock:not[(][.]rsic-solo[)]::before[{][^}]*background:Canvas[}]/.test(css), 'the padlock is drawn in the text colour on a plain disc when the system forces colours');
   assert.ok(/grid-template-columns:repeat[(]auto-fill,minmax[(]min[(]100%,230px[)],1fr[)][)]/.test(css), 'the grid never asks for more than the page is wide');
   assert.ok(!/[.]rsgrid[{][^}]*minmax[(]1[0-9]0px/.test(css), 'the old narrow grid minimum is gone');
+});
+
+// Issue 1493: the Config table puts <wbr> break points into Section and Key names. The detector allows that element only there; anywhere else it is still an injection, and a '<wbr>' typed into the data stays text.
+test('the detector allows <wbr> only inside a Config name cell', () => {
+  const dom = new JSDOM('<main id="m"><table class="cfgt"><tbody><tr><td class="c-key">Player<wbr>Health</td><td class="c-sec">/Script/<wbr>X</td></tr></tbody></table></main>', { url: 'http://127.0.0.1/' });
+  assertClean(dom.window.document, 'a Config name cell');
+  dom.window.document.querySelector('#m').innerHTML = '<div>a<wbr>b</div>';
+  assert.throws(() => assertClean(dom.window.document, 'wbr in a div'), /unexpected <wbr>/);
+  dom.window.document.querySelector('#m').innerHTML = '<table class="cfgt"><tbody><tr><td class="c-val">a<wbr>b</td></tr></tbody></table>';
+  assert.throws(() => assertClean(dom.window.document, 'wbr in a value cell'), /unexpected <wbr>/);
+  dom.window.document.querySelector('#m').innerHTML = '<table class="cfgt"><tbody><tr><td class="c-key">a<span><wbr></span>b</td></tr></tbody></table>';
+  assert.throws(() => assertClean(dom.window.document, 'wbr nested in a name cell'), /unexpected <wbr>/);
+  dom.window.document.querySelector('#m').innerHTML = '<table class="cfgt"><tbody><tr><td class="c-key">a<wbr onclick="1">b</td></tr></tbody></table>';
+  assert.throws(() => assertClean(dom.window.document, 'wbr with a handler'), /event handler attribute onclick/);
+  dom.window.close();
+});
+
+test('a literal <wbr> or <img> in a Config section or key stays text, and only the page makes the break points', async () => {
+  const S = '/Script/Du<wbr>neSandbox.<img src=x onerror=window.__pwned=1>';
+  const file = { name: 'ServerCustomSettings.ini', text: '', gameRunning: false, entries: [{ line: 1, section: S, key: 'Ab<wbr>Cd<img src=x onerror=window.__pwned=1>', value: '1' }, { line: 2, section: S, key: 'PlayerHealthRegen', value: '2' }],
+    defaults: [{ line: 1, key: 'a', known: false, atDefault: false }, { line: 2, key: 'b', known: false, atDefault: false }], resetCounts: { change: 0, atDefault: 0, noDefault: 2, otherParts: 0 } };
+  const ui = await boot({ get: { '/api/config/files': [{ name: file.name, empty: false }], '/api/config/file': file, '/api/config/backups': [] } });
+  ui.click('[data-tab="config"]'); await ui.settle();
+  assertClean(ui.doc, 'config with literal tags in names');
+  const rows = [...ui.doc.querySelectorAll('table.cfgt tbody tr')];
+  const k0 = rows[0].querySelector('td.c-key'), s0 = rows[0].querySelector('td.c-sec');
+  assert.equal(k0.textContent, file.entries[0].key, 'the typed text is shown as typed');
+  assert.equal(s0.textContent, S);
+  assert.equal(k0.querySelector('img'), null); assert.equal(s0.querySelector('img'), null);
+  // the typed '<wbr>' is text; the only elements are the page's own breaks (after the dots and slashes of the section, none inside Ab<wbr>Cd, which has no lower-to-capital step the page would break at)
+  assert.equal(k0.querySelectorAll('wbr').length, 0);
+  assert.ok(s0.querySelectorAll('wbr').length > 0 && [...s0.querySelectorAll('wbr')].every((n) => n.parentElement === s0));
+  assert.equal(rows[1].querySelector('td.c-key').querySelectorAll('wbr').length, 2, 'Player|Health|Regen');
+  ui.dom.window.close();
 });

@@ -58,7 +58,19 @@ input[type=checkbox],input[type=radio]{accent-color:var(--c-switch)}
 /* #1468: an augment of an item that takes augments opens that item's Augments card; it is a button that looks like the tag */
 button.tag.aug-tag{font-family:inherit;line-height:inherit;color:inherit;cursor:pointer}button.tag.aug-tag:hover{border-color:var(--c-sky)}
 /* #1469: the labels of the Config Reset buttons stay on one line; the row they sit in wraps instead (the buttons never shrink below their label, and are never wider than the row) */
-button[data-act="cfgReset"],button[data-act="cfgResetAll"],td button[aria-describedby^="cfgdef"],td button[aria-describedby^="cfgat"]{white-space:nowrap;flex:none;max-width:100%}
+button[data-act="cfgReset"],button[data-act="cfgResetAll"],button.cfg-rst{white-space:nowrap;flex:none;max-width:100%}
+/* issue 1493: the Config table lays out at its natural height inside the card, so the page scrolls and the card does not (no overflow on the wrapper). The columns are fixed widths that fit a 1280 px window with no sideways scroll;
+   the Section is shown once per group, narrow, and breaks inside a long path; Value, Default, Reset and Delete keep to one line each, except that the Default text may wrap between words in a column wide enough for several of them. */
+.cfgtbl{border:1px solid var(--line);border-radius:var(--r-2)}
+.cfgt{table-layout:fixed;min-width:1000px;border-collapse:separate;border-spacing:0}
+.cfgt th{top:var(--hdr-h,56px);z-index:1;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+html:has(#gamewarn.warn,#launchpass.info) .cfgt th{top:calc(var(--hdr-h,56px) + var(--warn-h,76px))}
+.cfgt .c-sec{width:12.5rem}.cfgt .c-key{width:18rem}.cfgt .c-val{width:13rem}.cfgt .c-rst{width:5.5rem}.cfgt .c-del{width:4.5rem}
+.cfgt .c-sec,.cfgt .c-key{overflow-wrap:break-word}
+.cfgt .c-def{overflow-wrap:break-word}
+.cfgt .c-rst,.cfgt .c-del,.cfgt .c-val{white-space:nowrap}
+.cfgt .c-del a{white-space:nowrap}
+.cfgt input.cfgv{min-width:0;width:100%}
 /* #1479: the five buttons of a kit row in the Care package list (Apply, Edit, Duplicate, Export, Delete) stay on one line: the cell they sit in is as wide as the row of buttons, and a narrow screen scrolls the list sideways (its .scroll box) instead of leaving Delete alone on a second line */
 td:has(> button[data-act="kitApply"]){white-space:nowrap}
 .hide{display:none}
@@ -121,6 +133,8 @@ button.ib-v[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 -2px
 /* The row under the browser: each label stays with its box when the row wraps. */
 .ib-give{gap:8px 14px}.ib-give .ib-u{white-space:nowrap}
 .ib-give .ib-u-sel{flex:1 1 22rem;min-width:0}.ib-give .pick-wide{flex:1 1 auto;min-width:0;max-width:100%}
+.ib-give .d-btn{white-space:nowrap}
+.vpane .ib-grid,.kiteditor .ib-grid{height:clamp(11rem,32vh,16rem)} /* the picker in a narrow pane or the kit editor is shorter than the one of Give item (issue 1390) */
 /* The queue: a table on a wide page; on a phone each line is a small block (the name and Remove first, then the quantity, grade and augments), so nothing is pushed off the screen and the page scrolls, not the table. */
 .ib-queue{max-height:none;margin:4px 0 8px}.ib-queue td{vertical-align:middle}.ib-qi{display:flex;gap:10px;align-items:center}.ib-queue .ib-pic,.ib-queue .ib-pic img{width:36px;height:36px}
 .ib-queue td.ib-qx{width:1%;white-space:nowrap}.ib-queue td.ib-qx button{min-width:36px}
@@ -456,12 +470,22 @@ header .path:empty{display:none}
   input[type=number]{width:96px}
   input[size],input.cfgv,select{max-width:100%}
   input.cfgv{min-width:140px}
+  .cfgt{table-layout:auto;min-width:640px}.cfgt .c-sec,.cfgt .c-key{overflow-wrap:break-word;min-width:9rem}.cfgt .c-sec,.cfgt .c-key,.cfgt .c-val,.cfgt .c-rst,.cfgt .c-del{width:auto}.cfgt input.cfgv{min-width:140px} /* issue 1493: on a phone the columns share the width, a long name breaks only between its words, and the card scrolls sideways when it must */
   canvas.lm{height:60vh}
   .lc-side{flex-basis:100%}
   .mbox.small{margin-top:4vh}
   #toast{left:12px;right:12px}
   #toast .d-toast{max-width:none}
   #toast button.x{min-width:44px;min-height:44px}
+}
+/* issue 1493: from 1100 px down the Config table card scrolls sideways on its own (its height is natural, so it never scrolls up and down) and the header row is not sticky; from 721 to 1100 px the table keeps a 770 px minimum with narrower name and Value columns so the Default column keeps room. These blocks follow the small-screen block above on purpose: it holds the phone rules, and the second one stops at 721 px so it never overrides them */
+@media (max-width:1100px){
+  .cfgtbl{overflow-x:auto}
+  .cfgt th,html:has(#gamewarn.warn,#launchpass.info) .cfgt th{top:0}
+}
+@media (min-width:721px) and (max-width:1100px){
+  .cfgt{min-width:770px}
+  .cfgt .c-sec{width:8rem}.cfgt .c-key{width:12.5rem}.cfgt .c-val{width:9.5rem}
 }
 /* Text that is not shown all the time (#426): a tooltip on one control (hover and keyboard focus; Escape puts it away), and an "About this" disclosure for a card */
 .tip{position:relative;display:inline-block}
@@ -891,6 +915,7 @@ button.d-btn .x-btnfx.all{color:var(--c-ok)}
   .vpane .scroll th{letter-spacing:.02em}
   .vpane .scroll .d-btn{white-space:nowrap;padding:0 6px}
   .vpane input[type=number]{width:70px;padding:6px}
+  .vpane .scroll .ib-more{padding:0 12px} /* Show more is a button inside a scrolling box too; it keeps its own padding (issue 1390) */
 }
 
 /* ==== Command Center board view: width, layout and the floor for the text of the tab (display only) ====

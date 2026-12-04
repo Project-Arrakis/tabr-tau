@@ -32,7 +32,8 @@ test('#1469: every Config Reset button is reached by the one-line rule', async (
   assert.equal(off.length, 2, 'the Reset of a setting at its default and of one with no default');
   const { sel } = rule();
   assert.ok(sel.includes('button[data-act="cfgReset"]') && sel.includes('button[data-act="cfgResetAll"]'));
-  for (const b of off) assert.ok(sel.includes('td button[aria-describedby^="' + b.getAttribute('aria-describedby').replace(/\d+$/, '') + '"]'), 'the disabled form ' + b.getAttribute('aria-describedby'));
+  assert.ok(sel.includes('button.cfg-rst'), 'the class every Reset button of a setting carries (issue 1493 took the describedby note away)');
+  for (const x of [live, ...off]) assert.ok(x.classList.contains('cfg-rst'), 'the Reset of ' + (x.dataset.key || x.getAttribute('aria-label')));
 });
 
 test('#1469: the rule keeps the label on one line and never makes the button wider than its row', () => {
