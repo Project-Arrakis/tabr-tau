@@ -759,6 +759,13 @@ func (s *Save) replayOp(o opRec) string {
 				}
 				continue
 			}
+			if st.Rd && st.Q == tableSetQuery {
+				// the tables of the save the edit was made on: they must be what they were (layoutguard.go)
+				if err := m.replayTableSet(st.H); err != nil {
+					return err
+				}
+				continue
+			}
 			if st.Rd {
 				// what the edit looked at must be what the newer file shows now, or the values it worked out from it (a total plus 250, the next free slot, the next id) are stale
 				if !readable(st.Q) {

@@ -79,6 +79,9 @@ func splitSQL(script string) ([]sqlStatement, error) {
 				depth--
 			}
 			i++
+		case c == 0xEF && i+2 < n && script[i+1] == 0xBB && script[i+2] == 0xBF:
+			// a UTF-8 byte order mark at the start of a token is white space to SQLite (inside a word it stays part of the word, below)
+			i += 3
 		case isWordByte(c):
 			j := i
 			for j < n && isWordByte(script[j]) {
