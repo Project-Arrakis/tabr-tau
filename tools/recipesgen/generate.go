@@ -16,7 +16,8 @@ import (
 //	{"build": "...", "read": "...", "categories": ["Essentials", ...],
 //	 "recipes": {"<recipe id>": {"outcome": ["<item id>"], "stations": ["<production type>"], "tags": ["<gameplay tag>"], "categories": ["<category id>"], "tree": true}}}
 //
-//	outcome     the item ids the recipe makes (the row's Outcome map), in the table's order; none for a recipe the table gives no outcome
+//	outcome     the item ids the recipe makes (the row's Outcome map), in the table's order; none for a recipe the table gives no outcome. The item is found in the item tables
+//	            without regard to case (the recipe table writes two ids in another case than the item table's row) and the id is written as the item table spells it
 //	stations    the production types the recipe can be made at (the row's stations: Personal, Fabricator, MediumOreRefinery, ...)
 //	tags        the gameplay tags of the first outcome item (StaticData.ItemTags of its base item row); none when the row has none or no base item table lists the item
 //	categories  the crafting categories of the game's personal crafting menu (DA_PersonalCraftingCategoryTree) whose item filter the first outcome item's tags satisfy, in the
@@ -63,7 +64,7 @@ type asset struct {
 	Properties json.RawMessage            `json:"Properties"`
 }
 
-func readDump(path string) (*asset, error) {
+func readDumps(path string) ([]asset, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -74,6 +75,14 @@ func readDump(path string) (*asset, error) {
 	}
 	if len(d) == 0 {
 		return nil, fmt.Errorf("%s: no object in the dump", path)
+	}
+	return d, nil
+}
+
+func readDump(path string) (*asset, error) {
+	d, err := readDumps(path)
+	if err != nil {
+		return nil, err
 	}
 	// the dump of one asset or table is the first object (the asset dumps of a package may list more after it)
 	return &d[0], nil
@@ -113,7 +122,7 @@ func readRecipes(path string) (*recipeFile, error) {
 		if r.Row == "" {
 			return nil, fmt.Errorf("%s: a record has no row name", path)
 		}
-		// the game compares names without regard to case (a save writes "Stillsuit_Unique_04_recipe" for the row "..._Recipe"), so two rows that differ only in case would be one
+		// the game compares names without regard to case, so two rows that differ only in case would be one
 		if o, dup := seen[strings.ToLower(r.Row)]; dup {
 			return nil, fmt.Errorf("%s: rows %q and %q differ only in case", path, o, r.Row)
 		}
@@ -126,11 +135,18 @@ func readRecipes(path string) (*recipeFile, error) {
 
 var tableObj = regexp.MustCompile(`'(DT_BaseItems_[A-Za-z0-9_]+)'`)
 
+// itemTable is what the item tables say about the ids: the ItemTags and the spelling of the id, both by the id in lower case (the game compares item ids without regard to case, and the
+// recipe table spells two outcome items in another case than the item table's row).
+type itemTable struct {
+	Tags map[string][]string // lower-case id to ItemTags
+	Name map[string]string   // lower-case id to the spelling of the item table's own row
+}
+
 // readItemTags returns the ItemTags of every id in the item tables. An id two tables list takes the later table's row in the order of CDT_BaseItems.ParentTables.
-func readItemTags(dir string) (tags map[string][]string, conflicts []string, err error) {
+func readItemTags(dir string) (items *itemTable, conflicts []string, err error) {
 	cdt, err := filepath.Glob(filepath.Join(dir, "*CDT_BaseItems.json"))
 	if err != nil || len(cdt) != 1 {
-		return nil, nil, fmt.Errorf("%s: expected one CDT_BaseItems.json, found %d (%v)", dir, len(cdt), err)
+		return nil, nil, fmt.Errorf("%s: expected one CDT_BaseItems.json, found %d%s", dir, len(cdt), errText(err))
 	}
 	d, err := readDump(cdt[0])
 	if err != nil {
@@ -142,7 +158,7 @@ func readItemTags(dir string) (tags map[string][]string, conflicts []string, err
 		} `json:"ParentTables"`
 	}
 	if err := json.Unmarshal(d.Properties, &props); err != nil || len(props.Parents) == 0 {
-		return nil, nil, fmt.Errorf("%s: no ParentTables (%v)", cdt[0], err)
+		return nil, nil, fmt.Errorf("%s: no ParentTables%s", cdt[0], errText(err))
 	}
 	files, err := filepath.Glob(filepath.Join(dir, "*DT_BaseItems_*.json"))
 	if err != nil {
@@ -152,9 +168,12 @@ func readItemTags(dir string) (tags map[string][]string, conflicts []string, err
 	for _, f := range files {
 		name := strings.TrimSuffix(filepath.Base(f), ".json")
 		name = name[strings.LastIndex(name, "DT_BaseItems_"):]
+		if old, dup := byTable[name]; dup {
+			return nil, nil, fmt.Errorf("%s: two dumps of %s (%s and %s)", dir, name, old, f)
+		}
 		byTable[name] = f
 	}
-	tags = map[string][]string{}
+	items = &itemTable{Tags: map[string][]string{}, Name: map[string]string{}}
 	listed := map[string]bool{}
 	for _, p := range props.Parents {
 		m := tableObj.FindStringSubmatch(p.ObjectName)
@@ -173,7 +192,17 @@ func readItemTags(dir string) (tags map[string][]string, conflicts []string, err
 		if t.Rows == nil {
 			return nil, nil, fmt.Errorf("%s: no Rows", file)
 		}
+		inTable := map[string]string{}
 		for id, raw := range t.Rows {
+			low := strings.ToLower(id)
+			if o, dup := inTable[low]; dup {
+				first, second := o, id
+				if second < first {
+					first, second = second, first
+				}
+				return nil, nil, fmt.Errorf("%s: rows %q and %q differ only in case", file, first, second)
+			}
+			inTable[low] = id
 			var r struct {
 				Static struct {
 					ItemTags []string `json:"ItemTags"`
@@ -182,10 +211,11 @@ func readItemTags(dir string) (tags map[string][]string, conflicts []string, err
 			if err := json.Unmarshal(raw, &r); err != nil {
 				return nil, nil, fmt.Errorf("%s: row %s: %w", file, id, err)
 			}
-			if old, dup := tags[id]; dup && strings.Join(old, "\x00") != strings.Join(r.Static.ItemTags, "\x00") {
+			if old, dup := items.Tags[low]; dup && strings.Join(old, "\x00") != strings.Join(r.Static.ItemTags, "\x00") {
 				conflicts = append(conflicts, id)
 			}
-			tags[id] = r.Static.ItemTags
+			items.Tags[low] = r.Static.ItemTags
+			items.Name[low] = id
 		}
 	}
 	for name := range byTable {
@@ -194,7 +224,15 @@ func readItemTags(dir string) (tags map[string][]string, conflicts []string, err
 		}
 	}
 	sort.Strings(conflicts)
-	return tags, conflicts, nil
+	return items, conflicts, nil
+}
+
+// errText is ": <err>" for an error and nothing for none, so a message about a wrong value does not end in "<nil>".
+func errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return ": " + err.Error()
 }
 
 // ---------- the categories
@@ -233,11 +271,11 @@ func parseQuery(f filter) (*expr, error) {
 	}
 	ver, err := next()
 	if err != nil || ver != 0 {
-		return nil, fmt.Errorf("token stream version %d is not the one this reads (0): %v", ver, err)
+		return nil, fmt.Errorf("token stream version %d is not the one this reads (0)%s", ver, errText(err))
 	}
 	root, err := next()
 	if err != nil || (root != 0 && root != 1) {
-		return nil, fmt.Errorf("bad root flag %d: %v", root, err)
+		return nil, fmt.Errorf("bad root flag %d%s", root, errText(err))
 	}
 	if root == 0 {
 		if i != len(st) {
@@ -256,7 +294,7 @@ func parseQuery(f filter) (*expr, error) {
 		}
 		n, err := next()
 		if err != nil || n < 0 {
-			return nil, fmt.Errorf("bad count after expression type %d: %v", kind, err)
+			return nil, fmt.Errorf("bad count after expression type %d%s", kind, errText(err))
 		}
 		e := &expr{Kind: kind}
 		switch kind {
@@ -264,7 +302,7 @@ func parseQuery(f filter) (*expr, error) {
 			for k := 0; k < n; k++ {
 				idx, err := next()
 				if err != nil || idx < 0 || idx >= len(f.TagDictionary) {
-					return nil, fmt.Errorf("tag index %d is outside the dictionary of %d: %v", idx, len(f.TagDictionary), err)
+					return nil, fmt.Errorf("tag index %d is outside the dictionary of %d%s", idx, len(f.TagDictionary), errText(err))
 				}
 				e.Tags = append(e.Tags, f.TagDictionary[idx].TagName)
 			}
@@ -291,10 +329,11 @@ func parseQuery(f filter) (*expr, error) {
 	return e, nil
 }
 
-// hasTag is the engine's HasTag on a container of explicit tags: the container satisfies a tag when it holds that tag or a child of it.
+// hasTag is the engine's HasTag on a container of explicit tags: the container satisfies a tag when it holds that tag or a child of it. Tag names are compared without regard to case,
+// as the engine's names are.
 func hasTag(set []string, tag string) bool {
 	for _, t := range set {
-		if t == tag || strings.HasPrefix(t, tag+".") {
+		if strings.EqualFold(t, tag) || (len(t) > len(tag) && t[len(tag)] == '.' && strings.EqualFold(t[:len(tag)], tag)) {
 			return true
 		}
 	}
@@ -388,7 +427,7 @@ func readCategories(dir string) ([]category, error) {
 		} `json:"SubCategories"`
 	}
 	if err := json.Unmarshal(td.Properties, &tree); err != nil || len(tree.Sub) == 0 {
-		return nil, fmt.Errorf("%s: no SubCategories (%v)", tf, err)
+		return nil, fmt.Errorf("%s: no SubCategories%s", tf, errText(err))
 	}
 	var out []category
 	seen := map[string]bool{}
@@ -416,7 +455,7 @@ func readCategories(dir string) ([]category, error) {
 			Filter *filter `json:"ItemFilter"`
 		}
 		if err := json.Unmarshal(cd.Properties, &props); err != nil || props.Filter == nil {
-			return nil, fmt.Errorf("%s: no ItemFilter (%v)", cf, err)
+			return nil, fmt.Errorf("%s: no ItemFilter%s", cf, errText(err))
 		}
 		e, err := parseQuery(*props.Filter)
 		if err != nil {
@@ -429,7 +468,8 @@ func readCategories(dir string) ([]category, error) {
 
 // ---------- the research tree
 
-// readTree returns the recipe ids that a node of the research tree unlocks, lower case. A node of another kind (a building set) is skipped.
+// readTree returns the recipe ids that a node of the research tree unlocks, lower case. A node of the two other kinds the tree has (a group, a building set) is skipped; a node of
+// any other type is refused, so a renamed node type in a later game build does not empty the flag unseen. A recipe node must be the only object of its dump.
 func readTree(dir string) (map[string]bool, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*TechTreeNodes__*.json"))
 	if err != nil {
@@ -437,12 +477,22 @@ func readTree(dir string) (map[string]bool, error) {
 	}
 	out := map[string]bool{}
 	for _, f := range files {
-		d, err := readDump(f)
+		all, err := readDumps(f)
 		if err != nil {
 			return nil, err
 		}
-		if d.Type != "TechTreeNodeDataRecipe" {
+		d := all[0]
+		switch d.Type {
+		case "TechTreeNodeDataRecipe":
+			for _, more := range all[1:] {
+				if more.Type == "TechTreeNodeDataRecipe" {
+					return nil, fmt.Errorf("%s: a second recipe node (%s) in one dump", f, more.Name)
+				}
+			}
+		case "TechTreeNodeDataGroup", "TechTreeNodeDataBuildable":
 			continue
+		default:
+			return nil, fmt.Errorf("%s: a research tree node of type %q, which this does not read", f, d.Type)
 		}
 		var p struct {
 			ID struct {
@@ -450,7 +500,7 @@ func readTree(dir string) (map[string]bool, error) {
 			} `json:"m_RecipeID"`
 		}
 		if err := json.Unmarshal(d.Properties, &p); err != nil || p.ID.Name == "" {
-			return nil, fmt.Errorf("%s: a recipe node with no recipe id (%v)", f, err)
+			return nil, fmt.Errorf("%s: a recipe node with no recipe id%s", f, errText(err))
 		}
 		out[strings.ToLower(p.ID.Name)] = true
 	}
@@ -474,7 +524,7 @@ func Generate(o Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	tags, conflicts, err := readItemTags(o.Items)
+	items, conflicts, err := readItemTags(o.Items)
 	if err != nil {
 		return nil, err
 	}
@@ -495,12 +545,17 @@ func Generate(o Options) (*Result, error) {
 		rec := Recipe{Stations: r.Stations}
 		for _, o := range r.Outcome {
 			if o.Item != "" && o.Item != "None" {
-				rec.Outcome = append(rec.Outcome, o.Item)
+				// the item is found without regard to case and written in the item table's own spelling, so a later lookup by exact id finds it
+				if own, ok := items.Name[strings.ToLower(o.Item)]; ok {
+					rec.Outcome = append(rec.Outcome, own)
+				} else {
+					rec.Outcome = append(rec.Outcome, o.Item)
+				}
 			}
 		}
 		if len(rec.Outcome) == 0 {
 			res.NoOutcome++
-		} else if t, ok := tags[rec.Outcome[0]]; !ok {
+		} else if t, ok := items.Tags[strings.ToLower(rec.Outcome[0])]; !ok {
 			res.OutcomeNotInTables++
 		} else {
 			rec.Tags = t

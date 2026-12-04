@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // recipes.json holds every crafting recipe of the game's recipe table (DT_ItemsCraftingRecipes, 1,543 rows in game 1.6.0.1), by recipe id, with what the game's own files say about
@@ -32,8 +33,8 @@ var recipeFile struct {
 	Recipes    map[string]Recipe `json:"recipes"`
 }
 
-// recipeByLower is the table by lower case id: the game compares names without regard to case, and a save writes some recipe ids in another case than the table's row
-// ("Stillsuit_Unique_04_recipe"). The generator refuses two rows that differ only in case, so the key is unique.
+// recipeByLower is the table by lower case id: the game compares names without regard to case, so a save may write a recipe id in another case than the table's row. The generator
+// refuses two rows that differ only in case, so the key is unique.
 var recipeByLower map[string]Recipe
 
 func init() {
@@ -102,11 +103,36 @@ func RecipeName(id string) (string, bool) {
 		return "", false
 	}
 	for _, item := range r.Outcome {
-		if n, ok := Name(item); ok && !placeholderName(n) {
+		n, ok := Name(item)
+		if !ok {
+			// the game compares item ids without regard to case, so an id the file spells in another case than the catalog still finds its item
+			n, ok = nameFold(item)
+		}
+		if ok && !placeholderName(n) {
 			return strings.TrimSpace(n), true
 		}
 	}
 	return "", false
+}
+
+var (
+	foldOnce  sync.Once
+	nameLower map[string]string // lower-case catalog id to the item's name; the first entry of the catalog wins
+)
+
+// nameFold is Name without regard to the case of the id. The index is made on first use, after the catalog has loaded.
+func nameFold(id string) (string, bool) {
+	foldOnce.Do(func() {
+		nameLower = make(map[string]string, len(entries))
+		for _, e := range entries {
+			k := strings.ToLower(e.ID)
+			if _, dup := nameLower[k]; !dup {
+				nameLower[k] = e.Name
+			}
+		}
+	})
+	n, ok := nameLower[strings.ToLower(id)]
+	return n, ok
 }
 
 // RecipeIDs returns the id of every recipe of the file, sorted.

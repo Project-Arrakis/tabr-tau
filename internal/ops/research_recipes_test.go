@@ -40,7 +40,7 @@ func craftingBy(t *testing.T, o *Ops) map[string]CraftingRow {
 
 // A Crafting row is named for the item the recipe makes, not for its id, and is in the game's category (#1481, #1482).
 func TestCraftingNamesAndCategoriesAreTheGames(t *testing.T) {
-	o := recipesOps(t, []string{"B1C4_Unique_Consumable_Recipe", "b1c4_unique_consumable_t2_recipe", "AssaultRifleRecipe", "StilltentRecipe", "AmmoRecipe", "HealthPackRecipe",
+	o := recipesOps(t, []string{"B1C4_Unique_Consumable_Recipe", "b1c4_unique_consumable_t2_recipe", "AssaultRifleRecipe", "StilltentRecipe", "AmmoRecipe", "HealthPackRecipe", "DewReaper1Recipe",
 		"B1C6_Unique_Kindjal1_Recipe", "T4_Rifle_Recipe", "Not_In_The_Table_Recipe"})
 	by := craftingBy(t, o)
 	for _, c := range []struct{ id, name, category, outcome string }{
@@ -52,8 +52,10 @@ func TestCraftingNamesAndCategoriesAreTheGames(t *testing.T) {
 		// the game puts the stilltent in two categories; the first that is not Essentials
 		{"StilltentRecipe", "Stilltent", "Water Discipline", "Stilltent"},
 		{"AmmoRecipe", "Light Darts", "Combat", "Ammo"},
-		// the table has these, and their item has no name to show
-		{"HealthPackRecipe", unnamedRecipe, "Essentials", "healthpack_channeled"},
+		// the recipe table writes these items in another case than the item table's row; the row is found and its spelling is the outcome
+		{"HealthPackRecipe", "Healkit", "Combat", "HealthPack_Channeled"},
+		{"DewReaper1Recipe", "Dew Reaper Mk2", "Water Discipline", "DewReaper_Prototype"},
+		// the table has this one, and its item has no name to show
 		{"B1C6_Unique_Kindjal1_Recipe", unnamedRecipe, "", "B1C6_Unique_Kindjal1"},
 	} {
 		x, ok := by[c.id]
@@ -165,7 +167,7 @@ func TestCraftingEveryRecipeOfTheTable(t *testing.T) {
 	if listed != 1068 {
 		t.Errorf("%d recipes are listed by default, the research tree has 1,068", listed)
 	}
-	if unnamed < 200 || unnamed > 500 {
-		t.Errorf("%d recipes are unnamed; the item catalog names about 1,200 of the table's 1,543 recipes", unnamed)
+	if unnamed != 341 {
+		t.Errorf("%d recipes are unnamed; the item catalog names 1,202 of the table's 1,543 recipes, so 341 are not", unnamed)
 	}
 }

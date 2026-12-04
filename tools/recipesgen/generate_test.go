@@ -87,6 +87,7 @@ func build(t *testing.T, mutate func(w *world)) world {
 	node("DA_REC_Rifle", "TechTreeNodeDataRecipe", m{"m_RecipeID": m{"Name": "riflerecipe"}}) // the case differs from the table's row
 	node("DA_REC_Gone", "TechTreeNodeDataRecipe", m{"m_RecipeID": m{"Name": "GoneRecipe"}})   // no such row in the table
 	node("DA_BLD_Thing", "TechTreeNodeDataBuildable", m{"m_BuildableSet": "Thing_Patent"})
+	node("DA_GRP_Thing", "TechTreeNodeDataGroup", m{})
 	if mutate != nil {
 		mutate(&w)
 	}
@@ -265,9 +266,84 @@ func TestGenerateRefusesWhatItCannotTrust(t *testing.T) {
 		"a recipe node with no recipe": func(w *world) {
 			writeJSON(t, filepath.Join(w.tree, "Dune__Systems__TechKnowledge__Data__TechTreeNodes__X__DA_REC_Bad.json"), []m{{"Type": "TechTreeNodeDataRecipe", "Properties": m{}}})
 		},
+		"a research node of a type this does not know": func(w *world) {
+			writeJSON(t, filepath.Join(w.tree, "Dune__Systems__TechKnowledge__Data__TechTreeNodes__X__DA_REC_Renamed.json"),
+				[]m{{"Type": "TechTreeNodeDataRecipeV2", "Name": "DA_REC_Renamed", "Properties": m{"m_RecipeID": m{"Name": "RifleRecipe"}}}})
+		},
+		"a second recipe node in one dump": func(w *world) {
+			writeJSON(t, filepath.Join(w.tree, "Dune__Systems__TechKnowledge__Data__TechTreeNodes__X__DA_REC_Two.json"), []m{
+				{"Type": "TechTreeNodeDataRecipe", "Name": "DA_REC_Two", "Properties": m{"m_RecipeID": m{"Name": "Pistol_Recipe"}}},
+				{"Type": "TechTreeNodeDataRecipe", "Name": "DA_REC_Three", "Properties": m{"m_RecipeID": m{"Name": "BarRecipe"}}}})
+		},
+		"two rows of one item table differing only in case": func(w *world) {
+			writeJSON(t, filepath.Join(w.items, "Dune__Systems__Items__BaseItems__DT_BaseItems_Weapons.json"), []m{{"Name": "DT_BaseItems_Weapons", "Rows": m{
+				"Rifle": m{"StaticData": m{"ItemTags": []string{"A"}}}, "rifle": m{"StaticData": m{"ItemTags": []string{"B"}}}}}})
+		},
+		"two dumps of one item table": func(w *world) {
+			writeJSON(t, filepath.Join(w.items, "Copy__DT_BaseItems_Weapons.json"), []m{{"Name": "DT_BaseItems_Weapons", "Rows": m{}}})
+		},
 	} {
 		if _, err := gen(build(t, mutate)); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+// The game finds an item by its id without regard to case, and the recipe table writes two of its outcome ids in another case than the item table's row: the item's tags and
+// categories are found all the same, and the file keeps the item table's spelling.
+func TestGenerateFindsAnItemWithoutRegardToCase(t *testing.T) {
+	w := build(t, func(w *world) {
+		writeJSON(t, w.recipes, m{"rows": 2, "readerWarnings": 0, "records": []m{
+			{"row": "RifleRecipe", "stations": []string{"WeaponsFabricator"}, "outcome": []m{{"item": "rifle", "amount": 1}}},
+			{"row": "Both_Recipe", "stations": []string{"Fabricator"}, "outcome": []m{{"item": "PISTOL", "amount": 1}, {"item": "bar", "amount": 1}}},
+		}})
+	})
+	r, err := gen(w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`"RifleRecipe":{"outcome":["Rifle"],"stations":["WeaponsFabricator"],"tags":["Items.Holsters.RangedWeapons.Light.Rifle","LootTier.1"],"categories":["Combat"],"tree":true}`,
+		`"Both_Recipe":{"outcome":["Pistol","Bar"],"stations":["Fabricator"],"tags":["Items.Holsters.RangedWeapons.Light.Pistol","Items.Ammo.Light"],"categories":["Essentials","Combat"]}`,
+	} {
+		if !strings.Contains(string(r.JSON), want) {
+			t.Errorf("the file lacks %s:\n%s", want, r.JSON)
+		}
+	}
+	if r.OutcomeNotInTables != 0 {
+		t.Errorf("%d outcomes not found in the item tables", r.OutcomeNotInTables)
+	}
+}
+
+// A tag name is compared without regard to case, as the engine's names are.
+func TestHasTagIgnoresCase(t *testing.T) {
+	for _, c := range []struct {
+		set  []string
+		tag  string
+		want bool
+	}{
+		{[]string{"items.ammo.light"}, "Items.Ammo", true},
+		{[]string{"Items.Ammo"}, "ITEMS.AMMO", true},
+		{[]string{"Items.AmmoBox"}, "Items.Ammo", false},
+		{[]string{"Items"}, "Items.Ammo", false},
+		{nil, "Items", false},
+	} {
+		if got := hasTag(c.set, c.tag); got != c.want {
+			t.Errorf("hasTag(%v, %q) = %v, want %v", c.set, c.tag, got, c.want)
+		}
+	}
+}
+
+// A message about a wrong value does not end in "<nil>" when there is no error behind it.
+func TestRefusalsDoNotPrintNil(t *testing.T) {
+	_, err := gen(build(t, func(w *world) {
+		writeJSON(t, filepath.Join(w.tree, "Dune__Systems__TechKnowledge__Data__TechTreeNodes__X__DA_REC_Bad.json"), []m{{"Type": "TechTreeNodeDataRecipe", "Properties": m{}}})
+	}))
+	if err == nil || strings.Contains(err.Error(), "nil") {
+		t.Errorf("error = %v", err)
+	}
+	_, err = parseQuery(filter{QueryTokenStream: []int{1, 1}})
+	if err == nil || strings.Contains(err.Error(), "nil") {
+		t.Errorf("error = %v", err)
 	}
 }
