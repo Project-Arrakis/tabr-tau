@@ -459,8 +459,8 @@ test('with Pay for changes on, Max then Undo and Reset then Undo send the charge
 
 test('points between two steps of the ladder: the questions say Undo will not be offered, a tree Max asks first, and the answer is a warning that stays', async () => {
   // a ladder of 1, 3, 6 and 4 points held: rank 2 by the server's rounding down, and Undo would put back 3 points, not 4
-  const off = m({ id: 'Skills.Perk.Odd', name: 'Odd Skill', kind: 'Perk', type: 'Technique', rank: 2, spent: 4, ladder: [1, 3, 6], tree: 0, order: 3 });
-  const open2 = () => open({ modules: [...rows(), off] }, { sim: true });
+  const odd = () => m({ id: 'Skills.Perk.Odd', name: 'Odd Skill', kind: 'Perk', type: 'Technique', rank: 2, spent: 4, ladder: [1, 3, 6], tree: 0, order: 3 }); // a new object for each page: the simulator changes the ranks of what it is given
+  const open2 = () => open({ modules: [...rows(), odd()] }, { sim: true });
   let ui = await open2();
   click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle();
   assert.equal(ui.posted.filter((p) => p.path === '/api/player/skills/max').length, 0, 'a tree Max asks first when Undo could not put the skills back');
