@@ -169,7 +169,7 @@
 
   // Helper points the game itself does not draw on its map (NoIcon, SurveyPoint, #1313) are off until the person turns their layer on; their rows and counts stay in the table.
   const lm = { map: 'HaggaBasin', data: null, points: [], hidden: new Set(['helper']), showUndiscovered: true, scale: 1, ox: 0, oy: 0, img: null, hover: null,
-    w: 900, h: 560, dpr: 1, fitScale: 1, view: null }; // w and h: the canvas in screen pixels; dpr: device pixels per screen pixel; view: where the person looked (kept across redraws)
+    w: 900, h: 560, dpr: 1, fitScale: 1, view: null, follow: true }; // w and h: the canvas in screen pixels; dpr: device pixels per screen pixel; view: where the person looked (kept across redraws)
 
   // A marker type as words: "HouseRepresentativeArgosaz" is "House Representative Argosaz", "Hazard_Radiation" is "Hazard Radiation". The raw id stays in the tooltip.
   // A few types are named by what they are, not by splitting the id (#1307, #1313); the raw id stays in the tooltip.
@@ -301,7 +301,8 @@
     if (!(span > 0)) return 0;
     return [100000, 250000, 500000, 1000000, 2500000, 5000000].find((s) => span / s <= 16) || 5000000;
   }
-  function lmGridText(cfg) { const g = lmGridStep(cfg); return g ? ` (squares of ${g >= 100000 ? g / 100000 + ' km' : g / 100 + ' m'})` : ''; }
+  // The squares are named only when the frame is wider than one square (the server never builds a frame under 2 km, so this is for a frame a later change might give): a frame no wider than the smallest step gets no inner line, and the page then says nothing of squares.
+  function lmGridText(cfg) { const g = lmGridStep(cfg); return g && cfg.maxX - cfg.minX > g ? ` (squares of ${g / 100000} km)` : ''; }
 
   function lmDraw() {
     const c = lmCanvas();
@@ -449,8 +450,10 @@
   async function liveMapView() {
     // Opened afresh (the tab was not showing, and the Landsraad board is not the way in): it opens on the map the character is on when the list has it, else on the last choice (#1489). A redraw
     // of the open tab (the person chose a map, a layer, a refresh) keeps the map shown.
-    const follow = !document.querySelector('#lmcard') && !(lm.focus && lm.focus.fresh);
+    // lm.follow is set at the start and whenever the person leaves the tab (liveMapLeft) and cleared by the first answer, so a failed read and its Try again, and every redraw of the open tab, ask the same question and keep the map chosen.
+    const follow = lm.follow && !(lm.focus && lm.focus.fresh);
     const d = await api('/api/livemap?map=' + encodeURIComponent(lm.map) + (follow ? '&follow=1' : ''));
+    lm.follow = false;
     if (d.config && d.config.key && d.config.key !== lm.map) { lm.map = d.config.key; lm.view = null; }
     lm.data = d;
     const fromBoard = !!(lm.focus && lm.focus.fresh), boardHouse = lm.focus ? lm.focus.label : '';
@@ -505,6 +508,7 @@
   });
 
   window.liveMapView = liveMapView;
+  window.liveMapLeft = () => { lm.follow = true; }; // app.js calls it when another tab is drawn after this one: the next visit opens on the map the character is on (#1489)
   window.liveMapShow = (key, fx, fy, label, id) => { lm.map = key; lm.view = null; lm.focus = { key, fx, fy, label, id: Number.isInteger(id) ? id : null, fresh: true }; }; // the Landsraad board opens the Saved map at a house
   window.liveMapPixel = (cfg, x, y) => lmToPixel(cfg, x, y); // read-only, for the tests: where a world position is on a map's picture
   window.liveMapState = () => ({ scale: lm.scale, ox: lm.ox, oy: lm.oy, w: lm.w, h: lm.h, dpr: lm.dpr, map: lm.map, view: lm.view && { ...lm.view }, focus: lm.focus && { key: lm.focus.key, fx: lm.focus.fx, fy: lm.focus.fy, label: lm.focus.label } }); // read-only, for the tests

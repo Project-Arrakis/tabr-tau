@@ -104,7 +104,7 @@ func TestMapPicturesMatchTheArtManifestAndTheNotice(t *testing.T) {
 	if len(without) != 0 {
 		t.Errorf("withoutPicture is %v: every map of the Saved map has a picture", without)
 	}
-	// the far-north picture is this project's own render of game data, not the companion's, and the notice says so; its file name carries no name of the map (the hygiene rule for public text)
+	// the far-north picture is this project's own render of game data, not the companion's, and the notice says so; no picture file is named after this map (its file is sink-basin.png, as the manifest and the notice say), which the loop below keeps true
 	if f, ok := want["sink-basin.png"]; !ok || f.Map != "PolarCap_1" || !strings.Contains(f.Source, "own render") || !strings.Contains(f.Source, "not from the gaming.tools companion app") {
 		t.Errorf("sink-basin.png: the manifest entry must say it is this project's own render, got %+v", f)
 	}

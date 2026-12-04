@@ -69,21 +69,17 @@ func savedMaps() []mapConfig {
 	return append(all, unpicturedMaps...)
 }
 
-// chooserOrder is the order of the Saved map's drop-down (#1489), with the label each entry has there. The Overmap is not in it: the save keeps no markers or places for it that the page could
-// draw, so the chooser lists only what works.
-var chooserOrder = []struct{ Key, Label string }{
-	{"HarkoVillage", "Harko Village"},
-	{"Arrakeen", "Arrakeen"},
-	{"DeepDesert", "Deep Desert"},
-	{"HaggaBasin", "Hagga Basin"},
-	{"PolarCap_1", "Polar Cap"},
-}
+// chooserOrder is the order of the Saved map's drop-down (#1489), as map keys: each entry's label is the label of its map configuration, so the drop-down, the page's headings and the canvas
+// say the same name (a test ties every key to a configuration). The Overmap is not in it: the save keeps no markers or places for it that the page could draw, so the chooser lists only what works.
+var chooserOrder = []string{"HarkoVillage", "Arrakeen", "DeepDesert", "HaggaBasin", "PolarCap_1"}
 
-// chooserLabel is the label of a map in the chooser, and whether the chooser lists it.
+// chooserLabel is the label of a map in the chooser (its configuration's), and whether the chooser lists it.
 func chooserLabel(key string) (string, bool) {
-	for _, c := range chooserOrder {
-		if c.Key == key {
-			return c.Label, true
+	for _, k := range chooserOrder {
+		if k == key {
+			if m, ok := mapByKey(key); ok {
+				return m.Label, true
+			}
 		}
 	}
 	return "", false
@@ -111,11 +107,11 @@ func frameOfPoints(cfg mapConfig, pts [][2]float64) mapConfig {
 	}
 	cx, cy, half := 0.0, 0.0, km
 	if len(pts) > 0 {
-		cx, cy = (lox+hix)/2, (loy+hiy)/2
-		half = math.Max(km, math.Max(hix-lox, hiy-loy)/2*1.1)
+		// the centre is snapped first and the reach is measured from the snapped centre, so the snap (up to 250 m) cannot push a point out of the frame
+		cx, cy = math.Round((lox+hix)/2/(km/2))*(km/2), math.Round((loy+hiy)/2/(km/2))*(km/2)
+		reach := math.Max(math.Max(hix-cx, cx-lox), math.Max(hiy-cy, cy-loy))
+		half = math.Ceil(math.Max(km, reach*1.1)/km) * km
 	}
-	half = math.Ceil(half/km) * km
-	cx, cy = math.Round(cx/(km/2))*(km/2), math.Round(cy/(km/2))*(km/2)
 	cfg.MinX, cfg.MaxX, cfg.MinY, cfg.MaxY = cx-half, cx+half, cy-half, cy+half
 	return cfg
 }
@@ -124,6 +120,9 @@ func frameOfPoints(cfg mapConfig, pts [][2]float64) mapConfig {
 func pointOf(m map[string]any) ([2]float64, bool) {
 	x, ok1 := numberOf(m["x"])
 	y, ok2 := numberOf(m["y"])
+	if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) { // a number that is not a position cannot size a frame (and cannot be written as JSON)
+		return [2]float64{}, false
+	}
 	return [2]float64{x, y}, ok1 && ok2
 }
 
@@ -191,12 +190,20 @@ func containerGroupTypes(id string) map[string]string {
 
 // findMap is the map of the Saved map named key (a hub too); an unknown key gives the Hagga Basin.
 func findMap(key string) mapConfig {
-	for _, m := range savedMaps() {
-		if m.Key == key {
-			return m
-		}
+	if m, ok := mapByKey(key); ok {
+		return m
 	}
 	return liveMaps[0]
+}
+
+// mapByKey is the map of the Saved map with exactly this key, and whether there is one (findMap's fallback is for a request, not for the chooser's own list).
+func mapByKey(key string) (mapConfig, bool) {
+	for _, m := range savedMaps() {
+		if m.Key == key {
+			return m, true
+		}
+	}
+	return mapConfig{}, false
 }
 
 // LiveMap is the save's view of one map: the character, the player's own vehicles, bases, storage containers and the game's
@@ -223,8 +230,9 @@ func (o *Ops) LiveMapFollowing(key string, follow bool) (any, error) {
 		cfg = findMap(here.Map)
 	}
 	maps := make([]map[string]any, 0, len(chooserOrder))
-	for _, c := range chooserOrder {
-		maps = append(maps, map[string]any{"key": c.Key, "label": c.Label})
+	for _, k := range chooserOrder {
+		l, _ := chooserLabel(k)
+		maps = append(maps, map[string]any{"key": k, "label": l})
 	}
 	out := map[string]any{"config": cfg, "maps": maps}
 	if hereOK {

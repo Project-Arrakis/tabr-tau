@@ -10,7 +10,7 @@ const HAGGA = { key: 'HaggaBasin', label: 'Hagga Basin', image: '/maps/hagga-bas
 // the hubs' configurations as the server gives them (internal/ops/livemap.go, hubMaps): each with its picture
 const ARRAKEEN = { key: 'Arrakeen', label: 'Arrakeen', image: '/maps/arrakeen.png', width: 4096, height: 2342, minX: -27190, maxX: 17043.26, minY: -12790, maxY: 12501.58 };
 const HARKO = { key: 'HarkoVillage', label: 'Harko Village', image: '/maps/harko-village.png', width: 4096, height: 4096, minX: -24900, maxX: 34800, minY: -22360, maxY: 37340 };
-const MAPS = [{ key: 'HarkoVillage', label: 'Harko Village' }, { key: 'Arrakeen', label: 'Arrakeen' }, { key: 'DeepDesert', label: 'Deep Desert' }, { key: 'HaggaBasin', label: 'Hagga Basin' }, { key: 'PolarCap_1', label: 'Polar Cap' }];
+const MAPS = [{ key: 'HarkoVillage', label: 'Harko Village' }, { key: 'Arrakeen', label: 'Arrakeen' }, { key: 'DeepDesert', label: 'The Deep Desert' }, { key: 'HaggaBasin', label: 'Hagga Basin' }, { key: 'PolarCap_1', label: 'Polar Cap' }];
 const MAP = (config, extra) => ({ config, maps: MAPS, character: null, vehicles: [], bases: [], storage: [], resourceFields: [], markers: [], ...extra });
 const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
 
@@ -25,7 +25,7 @@ test('the map chooser is one drop-down in the order of the list, and the open ma
   assert.equal(ui.doc.querySelectorAll('#main [data-lmmap]').length, 0, 'no row of buttons any more');
   const sel = ui.doc.querySelector('#main select#lmmapsel');
   assert.deepEqual([...sel.options].map((o) => [o.value, text(o), o.selected]),
-    [['HarkoVillage', 'Harko Village', false], ['Arrakeen', 'Arrakeen', true], ['DeepDesert', 'Deep Desert', false], ['HaggaBasin', 'Hagga Basin', false], ['PolarCap_1', 'Polar Cap', false]]);
+    [['HarkoVillage', 'Harko Village', false], ['Arrakeen', 'Arrakeen', true], ['DeepDesert', 'The Deep Desert', false], ['HaggaBasin', 'Hagga Basin', false], ['PolarCap_1', 'Polar Cap', false]]);
   assert.equal(sel.closest('label') && text(sel.closest('label')).startsWith('Map'), true, 'it has a visible label');
   assert.ok(ui.doc.querySelector('#lmc').getAttribute('aria-label').startsWith('Saved map of Arrakeen.'));
 });
@@ -45,7 +45,7 @@ test('a hub has its picture and says nothing; a map with no picture says so and 
   }
   // the page code still copes with a map the editor holds no picture of (a map added later without one)
   const bare = await openMap(MAP({ ...HARKO, image: '' }));
-  assert.equal(text(bare.doc.querySelector('#lmnopic')), 'The editor has no picture of Harko Village yet, so its markers are drawn on a plain grid (squares of 1 km).');
+  assert.equal(text(bare.doc.querySelector('#lmnopic')), 'The editor has no picture of Harko Village yet, so its markers are drawn on a plain grid.');
 });
 
 // The five House representatives of the hubs, the table's positions (internal/ops/landsraad_fixed_places.go) and the pixel of the map space each is at (printed by internal/ops
