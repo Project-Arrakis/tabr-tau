@@ -1461,6 +1461,29 @@ const SK_HIDE_KEYS_AND_OTHER = true;
 // The Undo offer belongs to the state its action produced: it is dropped when the character's skills are read again and no longer hold the ranks the action set (the queue was discarded, the file was reloaded or restored,
 // the game saved something else), and by every action that replaces the state. Undo would otherwise write old ranks over what is there now.
 function skUndoDrop() { skUndo = null; skUndoFocus = false; }
+// One skill write at a time (#1514): a second press (a double click, a held key, Max twice) while a request is being answered is ignored, because the page still holds the ranks from before it and would build the same request again.
+let skBusy = false;
+async function skRun(fn) {
+  if (skBusy) return;
+  skBusy = true;
+  try { return await fn(); } finally { skBusy = false; }
+}
+// The arrow keys, Home and End of a rank group move the focus at once and write once, after the key has been at rest for SK_KEY_SETTLE_MS (#1514): several presses in a row are one change to the rank they end on, a rank the keys went back to is no write at all, and a held key (auto-repeat) is ignored.
+const SK_KEY_SETTLE_MS = 400;
+let skKeyPend = null; // { id, r, timer }: the rank the keys have moved to and not yet written
+function skKeyDrop() { if (skKeyPend) { clearTimeout(skKeyPend.timer); skKeyPend = null; } }
+function skKeyArm(id, r) {
+  skKeyDrop();
+  const p = { id, r, timer: 0 };
+  const fire = () => {
+    if (skKeyPend !== p) return;
+    if (skBusy) { p.timer = setTimeout(fire, 100); return; } // another write is being answered: wait for it
+    skKeyPend = null;
+    skRankSet(id, r, null);
+  };
+  p.timer = setTimeout(fire, SK_KEY_SETTLE_MS);
+  skKeyPend = p;
+}
 function skUndoCheck() {
   if (!skUndo) return;
   const now = {}; (SK && SK.modules || []).forEach((m) => { now[m.id] = m.rank; });
@@ -1582,7 +1605,7 @@ function skDrawFilter() {
     <div class="sk-seg" role="group" aria-label="Show">${modes.map(([k, v]) => html`<button type="button" data-act="skMode" data-m="${k}" data-fk="mode-${k}" aria-pressed="${skMode == k ? 'true' : 'false'}">${v} <em>${n(k)}</em></button>`)}</div>
     <div class="sk-seg" role="group" aria-label="Trees"><button type="button" data-act="skUnfoldAll" data-fk="unfold">Expand all</button><button type="button" data-act="skFoldAll" data-fk="fold">Collapse all</button></div>
     <span class="sk-count" id="skcount" role="status"></span></div>
-    <p class="sk-hint mut" id="skhint">Rank: click a pip to set that rank, or 0 to clear the skill. With a skill focused, use the arrow keys, Home and End. ${skCharge ? 'Pay for changes is on: what a click costs is in the pip\'s name, and a pip you cannot afford is dimmed. ' : ''}</p>`);
+    <p class="sk-hint mut" id="skhint">Rank: click a pip to set that rank, or 0 to clear the skill. With a skill focused, use the arrow keys, Home and End: the focus moves at once and the rank is written once the key has rested for a moment. ${skCharge ? 'Pay for changes is on: what a click costs is in the pip\'s name, and a pip you cannot afford is dimmed. ' : ''}</p>`);
   skCount();
 }
 // typing in the box redraws the counts and the trees, never the box itself (it keeps its focus, its caret and an input method's composition)
@@ -1633,7 +1656,7 @@ function skDrawTrees() {
     const tl = 'sktl-' + gi, nm = g.name;
     return html`<article class="sk-card"><div class="sk-chead"><div class="sk-ctt"><h4 class="sk-th"><button type="button" class="sk-tog" data-act="skTog" data-k="${skFoldKey(k, g)}" data-fk="tog-${skFoldKey(k, g)}" aria-expanded="${folded ? 'false' : 'true'}" aria-controls="${tl}">${SKI.chev}<span>${nm}</span></button></h4>
       <span class="sk-sub">${st.learned} of ${st.n} learned · ${skPts(st.spent)} spent${k == 'Other' ? '' : ' · ' + skPts(st.toMax) + ' to max'}${filt ? ' · ' + shown.length + ' match' : ''}</span></div>
-      ${acts ? html`<div class="sk-tact"><button type="button" class="b sec d-btn sm" data-act="skTMax" data-t="${g.idx}" data-fk="tmax-${g.idx}" ${short ? html`aria-disabled="true"` : ''} aria-label="Max ${nm}${skCharge ? ', costs ' + skPts(st.toMax) : ''}${short ? ', needs ' + skPts(st.toMax - SK.unspent) + ' more' : ''}">Max</button><button type="button" class="b bad d-btn danger sm" data-act="skTReset" data-t="${g.idx}" data-fk="treset-${g.idx}" aria-label="Reset ${nm}">Reset</button></div>` : ''}</div>
+      ${acts ? html`<div class="sk-tact"><button type="button" class="b sec d-btn sm" data-act="skTMax" data-t="${g.idx}" data-fk="tmax-${g.idx}" ${short ? html`aria-disabled="true"` : ''} aria-label="Max ${nm}${skCharge ? ', costs ' + skPts(st.toMax) : ''}${short ? ', needs ' + skPts(st.toMax - SK.unspent) + ' more' : ''}">Max</button><button type="button" class="b bad d-btn danger sm" data-act="skTReset" data-confirm="Yes, reset ${nm}" data-t="${g.idx}" data-fk="treset-${g.idx}" aria-label="Reset ${nm}">Reset</button></div>` : ''}</div>
       ${g.keys ? html`<p class="sk-note mut">Keys the game uses to gate this school's skills and the top skill of each tree. Max all sets them too.</p>` : ''}
       <progress class="sk-meter" max="100" value="${st.pct}" aria-label="${st.pct} percent of the ranks in ${nm}"></progress>
       <ul class="sk-list" id="${tl}" ${folded ? 'hidden' : ''}>${shown.map((m) => skRowHtml(m, !g.keys && g.idx >= 0 && m.top))}</ul></article>`;
@@ -1641,7 +1664,8 @@ function skDrawTrees() {
   setHTML($('#skout'), html`<div class="sk-trees${groups.length == 1 ? ' one' : ''}">${cards}</div>`);
 }
 // Max, Reset and rank changes say what they did, and the points when Pay for changes is on
-async function skRankSet(id, r, target) {
+function skRankSet(id, r, target) { return skRun(() => skRankSetNow(id, r, target)); }
+async function skRankSetNow(id, r, target) {
   const m = SK.modules.find((x) => x.id === id);
   if (!m || !m.known || r < 0 || r > m.max || r === m.rank) return;
   const d = skDelta(m, r);
@@ -1655,17 +1679,21 @@ async function skRankSet(id, r, target) {
   }, null);
 }
 // one Max or Reset of rows (a tree, a school, all): rows are what the request will change, label names the place; the ranks they held are kept for Undo
-async function skBulk({ path, args, rows, label, kind }) {
+function skBulk(o) { skKeyDrop(); return skRun(() => skBulkNow(o)); }
+async function skBulkNow({ path, args, rows, label, kind }) {
   const prior = {}; rows.forEach((m) => { prior[m.id] = m.rank; });
+  // Undo can put back ranks only, and a rank is the points of one step of the ladder: a skill that holds points between two steps would come back at the step below (and Undo would charge or refund the difference), so no Undo is offered for it (#1514)
+  const offLadder = rows.filter((m) => m.known && skCost(m, m.rank) !== m.spent).length;
   const back = skBack(rows), need = skToMax(rows), before = SK.unspent, charge = skCharge;
   await act(async () => {
     let r;
     try { r = await api(path, { ...args, charge }); } catch (e) { if (e.code === 'conflict') setTimeout(() => render('scroll'), 0); throw e; }
     const n = r.changed || 0;
-    if (!n) { skUndo = null; toast(kind == 'max' ? `${label}: already at the highest rank.` : `${label}: nothing to reset.`, 'note'); return; }
+    if (!n) { toast(kind == 'max' ? `${label}: already at the highest rank.` : `${label}: nothing to reset.`, 'note'); return; }
     const pay = kind == 'max' ? (charge ? `, ${skPts(r.charged == null ? need : r.charged)} taken from the unspent points (${before} → ${before - (r.charged == null ? need : r.charged)})` : '') : (charge && back ? `, ${skPts(back)} given back (${before} → ${before + back})` : '');
     const base = `${label}: ${nn(n, 'skill', 'skills')} ${kind == 'max' ? 'raised to the highest rank' : 'reset to rank 0'}`;
     const after = {}; rows.forEach((m) => { if (m.known) after[m.id] = kind == 'max' ? m.max : 0; });
+    if (offLadder) { skUndoDrop(); toast(base + pay + '.' + NOT_SAVED + ` Undo is not offered: ${nn(offLadder, 'skill holds', 'skills hold')} points between two ranks, and Undo could not put those back exactly.`); return; }
     skUndo = { label: base, text: base + '.', ranks: prior, after, charge };
     skUndoFocus = true;
     toast(base + pay + '.' + NOT_SAVED);
@@ -1681,12 +1709,17 @@ document.addEventListener('keydown', (e) => {
   if (t.getAttribute('role') == 'radio' && t.dataset.id !== undefined && t.closest('.sk-pips')) {
     const m = SK.modules.find((x) => x.id === t.dataset.id); if (!m || !m.known) return;
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    const base = skKeyPend && skKeyPend.id === m.id ? skKeyPend.r : m.rank; // a second press goes on from where the first one moved to
     let r = null;
-    if (step) r = Math.max(0, Math.min(m.max, m.rank + step)); else if (e.key == 'Home') r = 0; else if (e.key == 'End') r = m.max;
+    if (step) r = Math.max(0, Math.min(m.max, base + step)); else if (e.key == 'Home') r = 0; else if (e.key == 'End') r = m.max;
     if (r === null) return;
     e.preventDefault();
+    if (e.repeat || skBusy) return; // a held key is one press, and while a write is answered the ranks on the page are the old ones
     const tgt = [...t.parentNode.querySelectorAll('[role="radio"]')].find((x) => x.dataset.r === String(r));
-    skRankSet(m.id, r, tgt && tgt.getAttribute('aria-disabled') != 'true' ? tgt : null);
+    if (tgt) tgt.focus({ preventScroll: true });
+    const prev = skKeyPend; skKeyDrop();
+    if (prev && prev.id !== m.id) skRankSet(prev.id, prev.r, null); // the keys moved on to another skill: the first one is written now
+    if (r !== m.rank) skKeyArm(m.id, r);
   } else if (t.getAttribute('role') == 'tab' && t.dataset.skgrp !== undefined) {
     const tabs = [...t.parentNode.querySelectorAll('[role="tab"]')], i = tabs.indexOf(t);
     const j = e.key == 'ArrowRight' ? (i + 1) % tabs.length : e.key == 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : e.key == 'Home' ? 0 : e.key == 'End' ? tabs.length - 1 : -1;
@@ -4487,15 +4520,16 @@ const A = {
     if (!rows.length) { toast(`${g.name}: nothing to reset.`, 'note'); return; }
     return skBulk({ path: '/api/player/skills/reset', args: { expected: rows.length, school: skSchool, tree: g.idx }, rows, label: g.name, kind: 'reset' });
   },
-  skRank: (d) => skRankSet(d.id, +d.r, [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === d.id && x.dataset.r === d.r && x.getAttribute('aria-disabled') != 'true')),
+  skRank: (d) => { skKeyDrop(); return skRankSet(d.id, +d.r, [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === d.id && x.dataset.r === d.r && x.getAttribute('aria-disabled') != 'true')); },
   skUndo: () => {
     const u = skUndo; if (!u) return;
-    return act(async () => {
+    skKeyDrop();
+    return skRun(() => act(async () => {
       // read the skills again first: when the editor's copy is newer than this page (another window, a refresh in the background) the offer may belong to a state that is gone, and the old ranks must not be written over what is there now
       SK = await api('/api/player/skills'); skUndoCheck();
       if (skUndo !== u) { toast('The skills changed since this offer was made, so Undo is no longer offered. Nothing was changed.', 'note'); return; }
       await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + NOT_SAVED);
-    }, null).then(() => { const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); });
+    }, null)).then(() => { const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); });
   },
   skUndoX: () => { skUndo = null; skillsList(); const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); },
   skMode: (d) => { skMode = d.m; skKeep(() => { skDrawFilter(); skDrawTrees(); }); },

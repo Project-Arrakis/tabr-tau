@@ -109,26 +109,71 @@ test('rank pips: one radio group per skill with a clear-to-0 target, one tab sto
   assert.equal(modulePosts(ui).length, 1);
 });
 
+// A key press moves the focus at once and the write follows when the key has been at rest (#1514, SK_KEY_SETTLE_MS in app.js); keyRest waits that long and for the answer.
+const keyRest = async (ui) => { await ui.wait(450); await ui.settle(); };
 test('rank pips: arrow keys move one rank, Home clears, End sets the top rank, the ends do not wrap', async () => {
   const ui = await open();
   const id = 'Skills.Perk.BodyShots';
-  key(ui, pip(ui, id, 1), 'ArrowRight'); await ui.settle();
+  key(ui, pip(ui, id, 1), 'ArrowRight'); await keyRest(ui);
   assert.deepEqual(modulePosts(ui).at(-1), { module: id, level: 2, charge: false });
-  key(ui, pip(ui, id, 1), 'ArrowUp'); await ui.settle();
+  key(ui, pip(ui, id, 1), 'ArrowUp'); await keyRest(ui);
   assert.equal(modulePosts(ui).at(-1).level, 2, 'Up raises too');
-  key(ui, pip(ui, id, 1), 'ArrowLeft'); await ui.settle();
+  key(ui, pip(ui, id, 1), 'ArrowLeft'); await keyRest(ui);
   assert.equal(modulePosts(ui).at(-1).level, 0, 'Left lowers: rank 0 is the clear target');
-  key(ui, pip(ui, id, 1), 'ArrowDown'); await ui.settle();
+  key(ui, pip(ui, id, 1), 'ArrowDown'); await keyRest(ui);
   assert.equal(modulePosts(ui).at(-1).level, 0, 'Down lowers too');
-  key(ui, pip(ui, id, 1), 'Home'); await ui.settle();
+  key(ui, pip(ui, id, 1), 'Home'); await keyRest(ui);
   assert.equal(modulePosts(ui).at(-1).level, 0, 'Home clears the skill');
-  key(ui, pip(ui, id, 1), 'End'); await ui.settle();
+  key(ui, pip(ui, id, 1), 'End'); await keyRest(ui);
   assert.equal(modulePosts(ui).at(-1).level, 3, 'End sets the top rank');
   const n = modulePosts(ui).length;
-  key(ui, pip(ui, 'Skills.Perk.Dash', 3), 'ArrowRight'); await ui.settle(); // already at the top: no wrap, no request
-  key(ui, pip(ui, 'Skills.Ability.EnergyCapsule', 0), 'ArrowLeft'); await ui.settle();
-  key(ui, pip(ui, 'Skills.Ability.EnergyCapsule', 0), 'x'); await ui.settle();
+  key(ui, pip(ui, 'Skills.Perk.Dash', 3), 'ArrowRight'); await keyRest(ui); // already at the top: no wrap, no request
+  key(ui, pip(ui, 'Skills.Ability.EnergyCapsule', 0), 'ArrowLeft'); await keyRest(ui);
+  key(ui, pip(ui, 'Skills.Ability.EnergyCapsule', 0), 'x'); await keyRest(ui);
   assert.equal(modulePosts(ui).length, n, 'a key that changes nothing sends nothing');
+});
+
+// The key that is held, and keys pressed one after the other, are one write (#1514)
+const keyDown = (ui, el, k, repeat = false) => { el.focus(); const e = new ui.w.KeyboardEvent('keydown', { key: k, repeat, bubbles: true, cancelable: true }); el.dispatchEvent(e); return e; };
+test('a held arrow key writes once: the auto-repeats are ignored and the one write goes out when the key rests', async () => {
+  const ui = await open();
+  const id = 'Skills.Perk.BodyShots';
+  keyDown(ui, pip(ui, id, 1), 'ArrowRight');
+  for (let i = 0; i < 30; i++) keyDown(ui, ui.doc.activeElement, 'ArrowRight', true); // the key repeat of a held key
+  await ui.settle();
+  assert.equal(modulePosts(ui).length, 0, 'nothing is written while the key is down');
+  assert.equal(ui.doc.activeElement.dataset.r, '2', 'the focus moved one rank, at once');
+  await keyRest(ui);
+  assert.deepEqual(modulePosts(ui), [{ module: id, level: 2, charge: false }], 'one write, to the rank the key moved to');
+});
+
+test('arrow keys pressed in a row are one write to the rank they end on; keys that go back to where they began write nothing', async () => {
+  const ui = await open();
+  const id = 'Skills.Perk.BodyShots';
+  keyDown(ui, pip(ui, id, 1), 'ArrowRight');
+  keyDown(ui, ui.doc.activeElement, 'ArrowRight');
+  await ui.wait(100);
+  assert.equal(modulePosts(ui).length, 0);
+  assert.equal(ui.doc.activeElement.dataset.r, '3', 'the second press goes on from where the first one moved to');
+  await keyRest(ui);
+  assert.deepEqual(modulePosts(ui), [{ module: id, level: 3, charge: false }]);
+  keyDown(ui, pip(ui, id, 1), 'ArrowRight');
+  keyDown(ui, ui.doc.activeElement, 'ArrowLeft');
+  await keyRest(ui);
+  assert.equal(modulePosts(ui).length, 1, 'up and back down: the skill is where it was, nothing is written');
+});
+
+test('a click on a rank writes at once and ends a key move that was waiting; a key press while a request is answered is ignored', async () => {
+  const ui = await open();
+  const id = 'Skills.Perk.BodyShots';
+  keyDown(ui, pip(ui, id, 1), 'ArrowRight');
+  click(ui, pip(ui, id, 3)); await ui.settle();
+  assert.deepEqual(modulePosts(ui), [{ module: id, level: 3, charge: false }], 'the click wins, at once');
+  await keyRest(ui);
+  assert.equal(modulePosts(ui).length, 1, 'the key move that was waiting is gone');
+  // two clicks before the first answer: the second is not a second request
+  click(ui, pip(ui, 'Skills.Perk.BodyShots', 0)); click(ui, pip(ui, 'Skills.Perk.BodyShots', 0)); await ui.settle();
+  assert.equal(modulePosts(ui).length, 2);
 });
 
 test('school tabs: arrow keys, Home and End move between schools and the panel follows', async () => {
@@ -227,13 +272,85 @@ test('Max and Reset of a tree: one request with the school and the tree, applied
   assert.equal(ui.doc.activeElement.id, 'skCharge', 'the keyboard goes to the Pay switch when the Undo button is gone');
 });
 
+// The tree's Reset asks twice, as every one-button reset of the page does (data-confirm, #1514): the first press writes nothing and the button says what the second one does
+const resetsOf = (ui) => ui.posted.filter((p) => p.path === '/api/player/skills/reset');
+const pressReset = async (ui, name) => { click(ui, card(ui, name).querySelector('[data-act="skTReset"]')); await ui.settle(); };
+test('Reset of a tree: the first press only asks and writes nothing, the second one resets, and anything else cancels', async () => {
+  const ui = await open({}, { sim: true });
+  await pressReset(ui, 'Gunnery');
+  assert.equal(resetsOf(ui).length, 0, 'the first press sends nothing');
+  const btn = () => card(ui, 'Gunnery').querySelector('[data-act="skTReset"]');
+  assert.equal(btn().textContent, 'Yes, reset Gunnery');
+  assert.equal(btn().dataset.armed, '1');
+  assert.equal(q(ui, '[data-act="skUndo"]'), null, 'no Undo offered before anything was written');
+  click(ui, q(ui, '#skschool h3')); await ui.settle(); // pressing anything else cancels the question
+  assert.equal(btn().textContent, 'Reset', 'the label is back');
+  assert.equal(resetsOf(ui).length, 0);
+  await pressReset(ui, 'Gunnery'); // asks again
+  assert.equal(resetsOf(ui).length, 0);
+  ui.tick(450); // a second press after the gap is a decision
+  await pressReset(ui, 'Gunnery');
+  assert.deepEqual(resetsOf(ui).map((p) => p.body), [{ expected: 2, school: 'Trooper', tree: 0, charge: false }]);
+  assert.ok(q(ui, '[data-act="skUndo"]'), 'Undo is offered after the second press');
+});
+
+test('Reset of a tree: a second press at once (a double click) is still the question, and Escape cancels it', async () => {
+  const ui = await open({}, { sim: true });
+  await pressReset(ui, 'Gunnery');
+  await pressReset(ui, 'Gunnery');
+  assert.equal(resetsOf(ui).length, 0, 'two presses too close together are one movement of the hand');
+  ui.doc.dispatchEvent(new ui.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(card(ui, 'Gunnery').querySelector('[data-act="skTReset"]').textContent, 'Reset', 'Escape puts the label back');
+  assert.equal(resetsOf(ui).length, 0);
+});
+
 test('Reset of a tree names the count that was shown; a tree with nothing to reset sends nothing', async () => {
   const ui = await open({}, { sim: true });
-  click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTReset"]')); await ui.settle();
+  await pressReset(ui, 'Gunnery'); ui.tick(450); await pressReset(ui, 'Gunnery');
   assert.deepEqual(ui.posted.filter((p) => p.path === '/api/player/skills/reset').map((p) => p.body), [{ expected: 2, school: 'Trooper', tree: 0, charge: false }], 'Ranged Damage and Center of Mass have points');
   assert.ok(q(ui, '[data-act="skUndo"]'));
   click(ui, card(ui, 'School keys').querySelector('[data-act="skTReset"]')); await ui.settle();
   assert.equal(ui.posted.filter((p) => p.path === '/api/player/skills/reset').length, 1, 'nothing to reset: no request');
+});
+
+// Undo is the exact inverse, or it is not offered (#1514): ranks are put back, and a skill holding points between two steps of its ladder would come back at the step below
+const snapshot = (data) => JSON.stringify(data.modules.map((x) => [x.id, x.rank, x.spent]));
+test('Undo puts every skill back exactly as it was, in ranks and in points, after Max and after Reset', async () => {
+  const data = sk({ unspent: 30 });
+  const ui = await boot({ get: { '/api/player/skills': data, '/skill-pictures/map.json': PICS }, post: { '/api/player/skills/module': { ok: true }, '/api/player/skills/max': { ok: true, changed: 2 }, '/api/player/skills/reset': { ok: true, changed: 2 } } });
+  ui.freeze(); simulateSkills(ui, data);
+  ui.click('[data-tab="player"]'); await ui.settle(); ui.click('[data-sub="player:skills"]'); await ui.settle(); await ui.settle();
+  const before = snapshot(data);
+  click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle();
+  assert.notEqual(snapshot(data), before, 'Max changed the skills');
+  click(ui, q(ui, '[data-act="skUndo"]')); await ui.settle();
+  assert.equal(snapshot(data), before, 'Undo after Max: every rank and every point as before');
+  await pressReset(ui, 'Gunnery'); ui.tick(450); await pressReset(ui, 'Gunnery');
+  assert.notEqual(snapshot(data), before, 'Reset changed the skills');
+  click(ui, q(ui, '[data-act="skUndo"]')); await ui.settle();
+  assert.equal(snapshot(data), before, 'Undo after Reset: every rank and every point as before');
+});
+
+test('points between two steps of the ladder: Max and Reset still work, but no Undo is offered and the answer says so', async () => {
+  // a ladder of 1, 3, 6 and 4 points held: rank 2 by the server's rounding down, and Undo would put back 3 points, not 4
+  const off = m({ id: 'Skills.Perk.Odd', name: 'Odd Skill', kind: 'Perk', type: 'Technique', rank: 2, spent: 4, ladder: [1, 3, 6], tree: 0, order: 3 });
+  const ui = await open({ modules: [...rows(), off] }, { sim: true });
+  click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle();
+  assert.equal(ui.posted.filter((p) => p.path === '/api/player/skills/max').length, 1, 'Max was written');
+  assert.equal(q(ui, '[data-act="skUndo"]'), null, 'no Undo for a state it could not put back');
+  const t = q(ui, '#toast').textContent;
+  assert.ok(t.includes('Undo is not offered') && t.includes('1 skill holds points between two ranks'), t);
+  assert.equal(modulePosts(ui).length, 0, 'and nothing else was written');
+});
+
+test('a Max that changes nothing keeps the Undo offer of the action before it (#1506)', async () => {
+  const ui = await open({}, { sim: true });
+  click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle();
+  assert.ok(q(ui, '[data-act="skUndo"]'));
+  ui.w.fetch = ((orig) => async (p, opt = {}) => (opt.method === 'POST' && /\/skills\/max$/.test(p) ? { ok: true, status: 200, json: async () => ({ ok: true, changed: 0 }) } : orig(p, opt)))(ui.w.fetch);
+  click(ui, card(ui, 'Gunnery').querySelector('[data-act="skTMax"]')); await ui.settle();
+  assert.ok(q(ui, '#toast').textContent.includes('already at the highest rank'), q(ui, '#toast').textContent);
+  assert.ok(q(ui, '[data-act="skUndo"]'), 'nothing was written, so the offer is still true');
 });
 
 test('Pay for changes: Max of a tree is refused with the numbers when the points are short, and charged when they are enough', async () => {
