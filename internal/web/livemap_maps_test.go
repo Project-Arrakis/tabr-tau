@@ -103,15 +103,15 @@ func TestMapPicturesMatchTheArtManifestAndTheNotice(t *testing.T) {
 	if len(without) > 0 {
 		t.Errorf("withoutPicture is %v: every map has a picture; a map added without one is listed there and drawn as an outline", without)
 	}
-	// the notice says where the two hub pictures come from, plainly: the companion app's tiles, not Funcom's render, shipped on the owner's decision, not affiliated, removable on request
-	for _, must := range []string{"map tiles of the gaming.tools companion app", "not** from the same source", "shipped on the decision of the project owner", "not affiliated with gaming.tools", "open an issue on this repository and they will be taken out"} {
+	// the notice says where the two hub pictures come from, plainly: this project's own render of game data, nothing of the companion app, Funcom's artwork, not affiliated, removable on request
+	for _, must := range []string{"this project's own render of Dune: Awakening game data", "No data or picture of the gaming.tools companion app", "not** from the same source", "not affiliated with or endorsed by Funcom", "open an issue on this repository and they will be taken out"} {
 		if !strings.Contains(string(notice), must) {
 			t.Errorf("docs/art-notice.md does not say %q about the hub pictures", must)
 		}
 	}
 	for _, f := range []string{"arrakeen.png", "harko-village.png"} {
-		if !strings.Contains(want[f].Source, "gaming.tools companion") || strings.Contains(want[f].Source, "Dune Docker console map picture") {
-			t.Errorf("%s: the manifest source must name the gaming.tools companion tiles, got %q", f, want[f].Source)
+		if !strings.Contains(want[f].Source, "this project's own render of Dune: Awakening game data") || !strings.Contains(want[f].Source, "not from the gaming.tools companion app") || strings.Contains(want[f].Source, "Dune Docker console map picture") {
+			t.Errorf("%s: the manifest source must say it is this project's own render and not the companion app's, got %q", f, want[f].Source)
 		}
 	}
 }

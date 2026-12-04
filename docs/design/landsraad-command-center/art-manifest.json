@@ -2005,7 +2005,7 @@
     ]
   },
   "mapArt": {
-    "note": "The map pictures of the Saved map (internal/web/static/maps/, served from this program's own address, listed in docs/art-notice.md). Every picture there is listed here with its size and hash, and the tests compare this list with the embedded files byte for byte (internal/web/livemap_maps_test.go). A map that has no picture (Image empty in internal/ops/livemap.go) is listed under withoutPicture: the Saved map draws its frame as a plain outline; every map has one now, so the list is empty. The two console pictures are Dune: Awakening game artwork; the two hub pictures are map tiles of the gaming.tools companion app (docs/art-notice.md says which is which). A picture is added only with its source, size and hash here and its terms in the notice.",
+    "note": "The map pictures of the Saved map (internal/web/static/maps/, served from this program's own address, listed in docs/art-notice.md). Every picture there is listed here with its size and hash, and the tests compare this list with the embedded files byte for byte (internal/web/livemap_maps_test.go). A map that has no picture (Image empty in internal/ops/livemap.go) is listed under withoutPicture: the Saved map draws its frame as a plain outline; every map has one now, so the list is empty. The two console pictures are Dune: Awakening game artwork; the two hub pictures are this project's own renders of the game's hub geometry (docs/art-notice.md says which is which); none is from the gaming.tools companion app. A picture is added only with its source, size and hash here and its terms in the notice.",
     "runtimeRoot": "internal/web/static/maps/",
     "files": [
       {
@@ -2032,21 +2032,21 @@
         "role": "map",
         "map": "Arrakeen",
         "file": "arrakeen.png",
-        "bytes": 1996045,
-        "sha256": "2e2373758ba04c687da9c51b35ff3b10931e092072a77d33b5651ede0a8d3ed6",
-        "width": 1920,
-        "height": 1097,
-        "source": "the map tiles of the gaming.tools companion app (not Funcom's own render and not the Dune Docker console), assembled by the project owner from the 4096 x 4096 tile pack and cropped to the 2,342 rows the pack fills (4096 x 2342), then scaled down 2.13 times to this file; shipped on the project owner's decision, unofficial and not affiliated with gaming.tools or Funcom (docs/art-notice.md); shown in the map space of 4096 x 2342 of the frame x -27190 to 17043.26, y -12790 to 12501.58, not turned"
+        "bytes": 737158,
+        "sha256": "82e6718416780fb97c85277c8a737d6b2d37f5753b07aacaa991c53a7a8650bb",
+        "width": 3072,
+        "height": 1756,
+        "source": "this project's own render of Dune: Awakening game data (not from the gaming.tools companion app and not from the Dune Docker console): a top-down picture of the hub drawn from the game's own 3D map mesh of the hub (the cartography map-layer mesh with its material tints, ambient-occlusion texture and light-glow mesh), lit and shadowed from above and rendered in the exact frame at 13.89 pixels to the metre (6143 x 3511), scaled down to this file and reduced to a 256-colour palette without dithering; Funcom game artwork (docs/art-notice.md); shown in the map space of 4096 x 2342 of the game's own frame x -27190 to 17043.26, y -12790 to 12501.58 (row 0 at the lowest y), not turned, no flip"
       },
       {
         "role": "map",
         "map": "HarkoVillage",
         "file": "harko-village.png",
-        "bytes": 1396204,
-        "sha256": "3b0c25bfe58c5a387d4accd2cded0314803140591d11b4e425e39a9b8f019820",
+        "bytes": 953428,
+        "sha256": "346e5e4260a0876975ac90000b51749ea9b434329f44f76ef0cb48954514e208",
         "width": 2048,
         "height": 2048,
-        "source": "the map tiles of the gaming.tools companion app (not Funcom's own render and not the Dune Docker console), assembled by the project owner from the 4096 x 4096 tile pack (zoom 4), then scaled down 2 times to this file; shipped on the project owner's decision, unofficial and not affiliated with gaming.tools or Funcom (docs/art-notice.md); shown in the map space of 4096 x 4096 of the frame x -24900 to 34800, y -22360 to 37340, not turned (the frame was fitted by eye on the lit rooms)"
+        "source": "this project's own render of Dune: Awakening game data (not from the gaming.tools companion app and not from the Dune Docker console): a top-down picture of the hub drawn from the game's own 3D map mesh of the hub (the cartography map-layer mesh with its material tints, ambient-occlusion texture and light-glow mesh), lit and shadowed from above and rendered in the exact frame at 6.86 pixels to the metre (4095 x 4095), scaled down to this file and reduced to a 256-colour palette without dithering; Funcom game artwork (docs/art-notice.md); shown in the map space of 4096 x 4096 of the game's own frame x -24900 to 34800, y -22360 to 37340 (row 0 at the lowest y), not turned, no flip"
       }
     ],
     "withoutPicture": []
