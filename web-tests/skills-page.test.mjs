@@ -280,7 +280,7 @@ test('Reset of a tree: the first press only asks and writes nothing, the second 
   await pressReset(ui, 'Gunnery');
   assert.equal(resetsOf(ui).length, 0, 'the first press sends nothing');
   const btn = () => card(ui, 'Gunnery').querySelector('[data-act="skTReset"]');
-  assert.equal(btn().textContent, 'Yes, reset Gunnery');
+  assert.equal(btn().textContent, 'Yes, reset');
   assert.equal(btn().dataset.armed, '1');
   assert.equal(q(ui, '[data-act="skUndo"]'), null, 'no Undo offered before anything was written');
   click(ui, q(ui, '#skschool h3')); await ui.settle(); // pressing anything else cancels the question

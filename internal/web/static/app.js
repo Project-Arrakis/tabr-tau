@@ -1605,7 +1605,7 @@ function skDrawFilter() {
     <div class="sk-seg" role="group" aria-label="Show">${modes.map(([k, v]) => html`<button type="button" data-act="skMode" data-m="${k}" data-fk="mode-${k}" aria-pressed="${skMode == k ? 'true' : 'false'}">${v} <em>${n(k)}</em></button>`)}</div>
     <div class="sk-seg" role="group" aria-label="Trees"><button type="button" data-act="skUnfoldAll" data-fk="unfold">Expand all</button><button type="button" data-act="skFoldAll" data-fk="fold">Collapse all</button></div>
     <span class="sk-count" id="skcount" role="status"></span></div>
-    <p class="sk-hint mut" id="skhint">Rank: click a pip to set that rank, or 0 to clear the skill. With a skill focused, use the arrow keys, Home and End: the focus moves at once and the rank is written once the key has rested for a moment. ${skCharge ? 'Pay for changes is on: what a click costs is in the pip\'s name, and a pip you cannot afford is dimmed. ' : ''}</p>`);
+    <p class="sk-hint mut" id="skhint">Rank: click a pip to set that rank, or 0 to clear the skill. With a skill focused, use the arrow keys, Home and End: the focus moves at once and the rank is written when you stop pressing. ${skCharge ? 'Pay for changes is on: what a click costs is in the pip\'s name, and a pip you cannot afford is dimmed. ' : ''}</p>`);
   skCount();
 }
 // typing in the box redraws the counts and the trees, never the box itself (it keeps its focus, its caret and an input method's composition)
@@ -1656,7 +1656,7 @@ function skDrawTrees() {
     const tl = 'sktl-' + gi, nm = g.name;
     return html`<article class="sk-card"><div class="sk-chead"><div class="sk-ctt"><h4 class="sk-th"><button type="button" class="sk-tog" data-act="skTog" data-k="${skFoldKey(k, g)}" data-fk="tog-${skFoldKey(k, g)}" aria-expanded="${folded ? 'false' : 'true'}" aria-controls="${tl}">${SKI.chev}<span>${nm}</span></button></h4>
       <span class="sk-sub">${st.learned} of ${st.n} learned · ${skPts(st.spent)} spent${k == 'Other' ? '' : ' · ' + skPts(st.toMax) + ' to max'}${filt ? ' · ' + shown.length + ' match' : ''}</span></div>
-      ${acts ? html`<div class="sk-tact"><button type="button" class="b sec d-btn sm" data-act="skTMax" data-t="${g.idx}" data-fk="tmax-${g.idx}" ${short ? html`aria-disabled="true"` : ''} aria-label="Max ${nm}${skCharge ? ', costs ' + skPts(st.toMax) : ''}${short ? ', needs ' + skPts(st.toMax - SK.unspent) + ' more' : ''}">Max</button><button type="button" class="b bad d-btn danger sm" data-act="skTReset" data-confirm="Yes, reset ${nm}" data-t="${g.idx}" data-fk="treset-${g.idx}" aria-label="Reset ${nm}">Reset</button></div>` : ''}</div>
+      ${acts ? html`<div class="sk-tact"><button type="button" class="b sec d-btn sm" data-act="skTMax" data-t="${g.idx}" data-fk="tmax-${g.idx}" ${short ? html`aria-disabled="true"` : ''} aria-label="Max ${nm}${skCharge ? ', costs ' + skPts(st.toMax) : ''}${short ? ', needs ' + skPts(st.toMax - SK.unspent) + ' more' : ''}">Max</button><button type="button" class="b bad d-btn danger sm" data-act="skTReset" data-confirm="Yes, reset" data-t="${g.idx}" data-fk="treset-${g.idx}" aria-label="Reset ${nm}">Reset</button></div>` : ''}</div>
       ${g.keys ? html`<p class="sk-note mut">Keys the game uses to gate this school's skills and the top skill of each tree. Max all sets them too.</p>` : ''}
       <progress class="sk-meter" max="100" value="${st.pct}" aria-label="${st.pct} percent of the ranks in ${nm}"></progress>
       <ul class="sk-list" id="${tl}" ${folded ? 'hidden' : ''}>${shown.map((m) => skRowHtml(m, !g.keys && g.idx >= 0 && m.top))}</ul></article>`;
@@ -1693,7 +1693,7 @@ async function skBulkNow({ path, args, rows, label, kind }) {
     const pay = kind == 'max' ? (charge ? `, ${skPts(r.charged == null ? need : r.charged)} taken from the unspent points (${before} → ${before - (r.charged == null ? need : r.charged)})` : '') : (charge && back ? `, ${skPts(back)} given back (${before} → ${before + back})` : '');
     const base = `${label}: ${nn(n, 'skill', 'skills')} ${kind == 'max' ? 'raised to the highest rank' : 'reset to rank 0'}`;
     const after = {}; rows.forEach((m) => { if (m.known) after[m.id] = kind == 'max' ? m.max : 0; });
-    if (offLadder) { skUndoDrop(); toast(base + pay + '.' + NOT_SAVED + ` Undo is not offered: ${nn(offLadder, 'skill holds', 'skills hold')} points between two ranks, and Undo could not put those back exactly.`); return; }
+    if (offLadder) { skUndoDrop(); toast(base + pay + `. Undo is not offered: ${nn(offLadder, 'skill holds', 'skills hold')} points between two ranks, and Undo could not put those back exactly.` + NOT_SAVED, false, 9000); return; }
     skUndo = { label: base, text: base + '.', ranks: prior, after, charge };
     skUndoFocus = true;
     toast(base + pay + '.' + NOT_SAVED);
