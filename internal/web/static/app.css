@@ -403,15 +403,15 @@ button.rscard:not(.rs-fix):not(.rs-ok):hover{border-color:var(--acc);background:
 /* The row pictures of the Research and Crafting lists (#1393): one picture of the game's own render of the entry, left of the name, 36 px in a 40 px plate. The plate is light where the picture is dark (the renders) and dark where it is pale (the white glyphs of the
    augments: the picture table lists them, rowpic-dark), so each reads in both themes. The whole row is centred (the name cell and the other cells line up). A row with no row picture shows the picture of its item (#1483); a row with none at all keeps the slot as a plain neutral tile (rowpic-none: no text, no picture), so the names stay in line and the missing picture is plain to see. While a table is
    still coming the slot is blank (rowpic-wait), so the tile does not flash. */
-#rsout td,#crout td{vertical-align:middle}
+tr:has(.rowcell)>td{vertical-align:middle}
 .rowcell{display:inline-flex;align-items:center;gap:10px;max-width:100%}
 .rowpic{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--r-2);background:radial-gradient(circle at 50% 38%,#f6f2e6,#c8c2ae 80%)}
 .rowpic.rowpic-dark{background:radial-gradient(circle at 50% 38%,#4a505a,#23272e 80%)}
 .rowpic img{display:block;width:36px;height:36px;object-fit:contain}
-.rowpic.rowpic-none{background:var(--panel);border-color:var(--line)}
+.rowpic.rowpic-none{background:var(--panel);border-style:dashed;border-color:var(--line-strong)}
 .rowpic.rowpic-wait{visibility:hidden}
 .rowname{min-width:0;overflow-wrap:break-word}
-@media (forced-colors:active){.rowpic,.rowpic.rowpic-dark{background:Canvas;border-color:CanvasText}.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
+@media (forced-colors:active){.rowpic{forced-color-adjust:none;border-color:CanvasText}.rowpic.rowpic-none{background:Canvas;border-color:CanvasText}.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
 th{cursor:pointer;user-select:none}
 th.sa::after{content:" \25B2";font-size:9px}
 th.sd::after{content:" \25BC";font-size:9px}
