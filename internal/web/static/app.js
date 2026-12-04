@@ -353,25 +353,25 @@ function itemPicsLoad() {
   fetch('/item-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
     const names = [];
     if (m && m.ids && m.textures) for (const [t, n] of Object.entries(m.textures)) names[n] = t;
-    ITEMPICS = { ids: (m && m.ids) || {}, names, dark: new Set(m && Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []), generic: new Set(m && Array.isArray(m.generic) ? m.generic.filter(Number.isInteger) : []) };
+    ITEMPICS = { ids: (m && m.ids) || {}, names, generic: new Set(m && Array.isArray(m.generic) ? m.generic.filter(Number.isInteger) : []) };
     itemPicsFill(); // the inventory and catalog rows that were drawn before the table came get their pictures in place (nothing is drawn again, so nothing typed in them is lost)
     for (const box of document.querySelectorAll('#main .ibrowser')) ibDraw(box.dataset.ib); // the cards that were drawn before the table came get their pictures
     if (RS && $('#rsout')) researchList(); // the Research and Crafting rows with no picture of their own fall back to an item picture (#1483), so they are drawn again too
     if (CR && $('#crout')) craftingList();
   });
 }
-// The picture of an item id once the table has come: { src, dark, generic } (dark: the picture is pale, a white glyph, and sits on the dark plate of a row slot, the same rule as the row pictures, listed in the table's "dark"; generic: the picture is a shared generic game texture that a row names when the item has no icon of its own, listed in the table's "generic"), or null when the item has none.
+// The picture of an item id once the table has come: { src, generic } (generic: the picture is a shared generic game texture that a row names when the item has no icon of its own, listed in the table's "generic"), or null when the item has none.
 function itemPicOf(id) {
   if (!ITEMPICS || typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return null;
   const n = ITEMPICS.ids[id], t = ITEMPICS.names[n];
-  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? { src: '/item-pictures/' + t + '.png', dark: ITEMPICS.dark.has(n), generic: ITEMPICS.generic.has(n) } : null;
+  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? { src: '/item-pictures/' + t + '.png', generic: ITEMPICS.generic.has(n) } : null;
 }
 function pictureFor(id) {
   itemPicsLoad();
   const p = itemPicOf(id);
   return p ? p.src : '';
 }
-// The picture of an item for a row slot (the inventories, Building sets, Customizations, #1470, #1492): { src, dark }, { wait: true } while the table has not come yet (the slot stays blank, and is filled in place when the table comes), or null when the item has none (the neutral tile).
+// The picture of an item for a row slot (the inventories, Building sets, Customizations, #1470, #1492): { src }, { wait: true } while the table has not come yet (the slot stays blank, and is filled in place when the table comes), or null when the item has none (the neutral tile).
 function itemPic(id) {
   itemPicsLoad(); // asks for the table once, when the first row needs it
   return ITEMPICS ? itemPicOf(id) : { wait: true };
@@ -384,7 +384,6 @@ function itemPicsFill() {
     slot.classList.remove('rowpic-wait');
     slot.removeAttribute('data-picid'); slot.removeAttribute('data-nogeneric');
     if (!p) { slot.classList.add('rowpic-none'); continue; }
-    if (p.dark) slot.classList.add('rowpic-dark');
     const im = document.createElement('img');
     im.className = 'rowimg'; im.setAttribute('src', p.src); im.setAttribute('alt', ''); im.setAttribute('width', '36'); im.setAttribute('height', '36'); im.setAttribute('loading', 'lazy'); im.setAttribute('decoding', 'async');
     slot.appendChild(im);
@@ -1841,7 +1840,7 @@ function rowPicsLoad() {
   if (rowPicsAsked) return;
   rowPicsAsked = true;
   fetch('/row-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
-    ROWPICS = m && Array.isArray(m.textures) && m.keys && typeof m.keys == 'object' ? { names: m.textures, keys: m.keys, dark: new Set(Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []) } : { names: [], keys: {}, dark: new Set() };
+    ROWPICS = m && Array.isArray(m.textures) && m.keys && typeof m.keys == 'object' ? { names: m.textures, keys: m.keys } : { names: [], keys: {} };
     if (RS && $('#rsout')) researchList(); // the rows that were drawn before the table came get their pictures
     if (CR && $('#crout')) craftingList();
   });
@@ -1853,14 +1852,14 @@ function rowItemId(key) {
   const m = typeof key == 'string' ? /^(?:BLD|RCP)_(.+?)(?:_recipe)?$/i.exec(key) : null;
   return m ? m[1] : '';
 }
-// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate); { wait: true } while a table it may need has not come yet (the slot stays blank, so no
+// the picture of a key: { src } (the URL; every picture sits on the same plate, #1533); { wait: true } while a table it may need has not come yet (the slot stays blank, so no
 // neutral tile flashes); or null when it has none. The one place the pictures of these rows are chosen: the row picture of the key first, else the picture of its item (the same URL the item cards use), else none.
 function rowPic(key) {
   rowPicsLoad();
   if (!ROWPICS) return { wait: true };
   if (Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) {
     const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
-    if (src) return { src, dark: ROWPICS.dark.has(i) };
+    if (src) return { src };
   }
   const id = rowItemId(key);
   if (!id) return null;
@@ -1868,9 +1867,9 @@ function rowPic(key) {
 }
 // the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line: a row with no picture
 // at all shows a plain neutral tile (no text, decoration), so the missing picture is plain to see; while a table is still coming the slot is blank.
-// p = the picture ({ src, dark } | { wait: true } | null, from rowPic or itemPic); waitId = the item id a waiting slot is filled for when the item table comes (itemPicsFill), null for a slot that is drawn again instead.
+// p = the picture ({ src } | { wait: true } | null, from rowPic or itemPic); waitId = the item id a waiting slot is filled for when the item table comes (itemPicsFill), null for a slot that is drawn again instead.
 function picCell(p, name, title, extra, waitId, noGeneric) {
-  const cls = p && p.src ? (p.dark ? ' rowpic-dark' : '') : p ? ' rowpic-wait' : ' rowpic-none';
+  const cls = p && p.src ? '' : p ? ' rowpic-wait' : ' rowpic-none';
   const wait = waitId != null && p && p.wait ? html` data-picid="${waitId}"${noGeneric ? html` data-nogeneric="1"` : ''}` : '';
   return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}"${wait} aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
 }

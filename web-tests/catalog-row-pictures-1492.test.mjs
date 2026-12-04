@@ -1,6 +1,6 @@
 // Pictures on the rows of Player > Building sets and Player > Customizations (#1492): a row is a catalog item, so it shows the picture of that item (the one the Give item picker shows) left of its name, in the slot of the
 // Research and Crafting rows (36 px picture in a 40 px slot, empty alt, the id stays the hover text, the experimental tag stays beside the name). A row with no picture (a set whose only game icon is the shared water cistern
-// picture, a learned set the catalog does not list) shows the plain neutral tile; a pale picture sits on the dark plate; a table that comes after the rows were drawn fills the slots in place (the filter text typed meanwhile stays);
+// picture, a learned set the catalog does not list) shows the plain neutral tile; every picture sits on the same plate (#1533); a table that comes after the rows were drawn fills the slots in place (the filter text typed meanwhile stays);
 // the Customizations rows whose only picture is a shared generic one (the table's "generic" list: the Variant and Swatches pictures) draw no slot at all, a row with no picture keeps the neutral tile, and the Building sets rows draw the generic pictures as before;
 // a hostile id or table name never makes a src outside the fixed list. Display only: nothing is sent, and the Give, Unlock and set buttons are as they were. The last test runs the page over the tables the program ships.
 import test, { afterEach } from 'node:test';
@@ -16,7 +16,6 @@ const PIC_SET = 'a1b2c3d4e5f6', PIC_GLYPH = '0f1e2d3c4b5a', PIC_VARIANT = 'ffeed
 const MAP = {
   ids: { Free_Patent: 0, Glyph_Patent: 1, B1C3_Atre_Skin: 2, GenericSet_Patent: 2, Badname_Patent: 3, B1C3_Atre_Own: 4, constructor: 0, [HOSTILE]: 0 },
   textures: { [PIC_SET]: 0, [PIC_GLYPH]: 1, [PIC_VARIANT]: 2, '../../app.js': 3, [PIC_OWN]: 4 },
-  dark: [1],
   generic: [2], // the shared Variant picture: a Customizations row with only this one draws no slot
 };
 const bsRow = (o) => ({ id: 'X_Patent', name: 'X', group: 'Structures & Building Sets', learned: false, inInventory: false, inCatalog: true, ...o });
@@ -50,7 +49,7 @@ const isNeutral = (c) => {
   return slot.classList.contains('rowpic-none') && !slot.classList.contains('rowpic-wait') && slot.getAttribute('aria-hidden') === 'true' && slot.children.length === 0 && slot.textContent === '' && !c.querySelector('img');
 };
 
-test('Building sets: a row shows the picture of its item; no picture is the neutral tile; a pale picture is on the dark plate; the tag and the hover text stay', async () => {
+test('Building sets: a row shows the picture of its item; no picture is the neutral tile; every picture is on the one plate; the tag and the hover text stay', async () => {
   const ui = await open('buildingsets', BS);
   const free = cell(ui, 'Free_Patent');
   assert.equal(src(free), `/item-pictures/${PIC_SET}.png`);
@@ -58,8 +57,8 @@ test('Building sets: a row shows the picture of its item; no picture is the neut
   assert.equal(free.querySelector('img').getAttribute('alt'), '', 'decoration: the name is the text beside it');
   assert.equal(free.querySelector('img').getAttribute('width'), '36');
   assert.equal(free.querySelector('.rowname').textContent, 'Free Set');
-  assert.ok(!free.querySelector('.rowpic').classList.contains('rowpic-dark'));
-  assert.ok(cell(ui, 'Glyph_Patent').querySelector('.rowpic').classList.contains('rowpic-dark'), 'a pale picture sits on the dark plate');
+  assert.equal(free.querySelector('.rowpic').className, 'rowpic', 'a plain picture slot: the one plate, no other class');
+  assert.equal(cell(ui, 'Glyph_Patent').querySelector('.rowpic').className, 'rowpic', 'a pale picture sits on the same plate');
   assert.ok(isNeutral(cell(ui, 'Cistern_Patent')), 'a set with no picture: the plain neutral tile');
   assert.equal(cell(ui, 'Cistern_Patent').querySelector('.rowname').textContent, 'Cistern Set');
   assert.ok(isNeutral(cell(ui, 'Learned_Pack')), 'a learned set the catalog does not list: the neutral tile');
@@ -115,7 +114,7 @@ test('the table comes after the rows: the slots are filled in place and the filt
   assert.equal(q.value, 'typed meanwhile');
   assert.equal(ui.doc.querySelectorAll('#ctout .rowpic-wait, #ctout [data-picid]').length, 0, 'no blank slot is left');
   assert.equal(src(cell(ui, 'Free_Patent')), `/item-pictures/${PIC_SET}.png`);
-  assert.ok(cell(ui, 'Glyph_Patent').querySelector('.rowpic').classList.contains('rowpic-dark'));
+  assert.equal(cell(ui, 'Glyph_Patent').querySelector('.rowpic').className, 'rowpic');
   assert.ok(isNeutral(cell(ui, 'Cistern_Patent')));
   assert.equal(ui.fetched.filter((p) => p === '/item-pictures/map.json').length, 1);
 });
@@ -155,7 +154,7 @@ test('hostile ids, inherited names and table names that are not hashes never mak
   assert.equal(ui.doc.querySelector('img[src="x"]'), null, 'a hostile name is text');
   assert.ok([...ui.doc.querySelectorAll('#ctout img')].every((im) => /^\/item-pictures\/[0-9a-f]{12}\.png$/.test(im.getAttribute('src'))), 'every src is a file of the fixed list');
   assert.ok(ui.doc.querySelector('#ctout').textContent.includes(HOSTILE), 'the hostile name is shown as text');
-  const bad = { ids: { Free_Patent: 'x', Glyph_Patent: -1, Cistern_Patent: null }, textures: { [PIC_SET]: 0 }, dark: 'yes' };
+  const bad = { ids: { Free_Patent: 'x', Glyph_Patent: -1, Cistern_Patent: null }, textures: { [PIC_SET]: 0 } };
   const ui2 = await open('buildingsets', BS, bad);
   for (const id of ['Free_Patent', 'Glyph_Patent', 'Cistern_Patent']) assert.ok(isNeutral(cell(ui2, id)), id);
 });

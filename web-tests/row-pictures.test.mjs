@@ -34,7 +34,6 @@ const crafting = {
 const TEX = 'a1b2c3d4e5f6';
 const map = {
   textures: [TEX, '../../etc/passwd', 'a/b', '0f1e2d3c4b5a'],
-  dark: [3, 'x', 1.5],
   keys: {
     RCP_HarkAr5_Recipe: 0,
     RCP_Limited_Recipe: 0,
@@ -80,14 +79,14 @@ test('Research: a row shows the game picture left of its name; the name is text,
   assert.equal(ui.posted.length, 0, 'nothing is sent');
 });
 
-test('a pale picture sits on the dark plate, a dark render on the light one; a bad entry in the dark list changes nothing', async () => {
+test('a pale picture and a dark render sit on the same plate (#1533): no plate class on any picture slot, whatever a table says', async () => {
   const ui = await open('research', research);
   const pale = cell(ui, 'Pale glyph');
   assert.equal(src(pale), '/row-pictures/0f1e2d3c4b5a.png');
-  assert.ok(pale.querySelector('.rowpic').classList.contains('rowpic-dark'), 'listed in the table as pale: the dark plate');
-  assert.ok(!cell(ui, 'House Karpov 38').querySelector('.rowpic').classList.contains('rowpic-dark'), 'a dark render keeps the light plate');
-  const none = await open('research', research, { textures: map.textures, keys: map.keys });
-  assert.ok(!cell(none, 'Pale glyph').querySelector('.rowpic').classList.contains('rowpic-dark'), 'a table with no dark list: the light plate for all');
+  assert.equal(pale.querySelector('.rowpic').className, 'rowpic', 'a pale picture: the plain slot');
+  assert.equal(cell(ui, 'House Karpov 38').querySelector('.rowpic').className, 'rowpic', 'a dark render: the same plain slot');
+  const old = await open('research', research, { textures: map.textures, keys: map.keys, dark: [3] });
+  assert.equal(old.doc.querySelectorAll('.rowpic-dark').length, 0, 'a table that still lists dark pictures changes nothing');
 });
 
 test('a row with no picture keeps its name in a slot of the same size, with no image and no broken tile', async () => {

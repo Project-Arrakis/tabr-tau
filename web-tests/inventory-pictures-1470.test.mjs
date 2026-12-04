@@ -1,6 +1,6 @@
 // Item pictures in the inventories (#1470): the item rows of Character > Inventory, a base container (Bases > Inventory > Open) and a vehicle's cargo hold show the game's picture of the item left of its name,
-// the same picture the Give item picker shows, in the slot the Research and Crafting rows use (36 px picture in a 40 px slot, empty alt: the name is the text). An item with no picture shows the plain neutral tile; a pale picture sits
-// on the dark plate; a table that comes after the rows were drawn fills the slots in place (nothing is drawn again, so a number typed in a row stays); a hostile id or table name never makes a src outside the fixed list.
+// the same picture the Give item picker shows, in the slot the Research and Crafting rows use (36 px picture in a 40 px slot, empty alt: the name is the text). An item with no picture shows the plain neutral tile; every picture sits
+// on the same plate (#1533); a table that comes after the rows were drawn fills the slots in place (nothing is drawn again, so a number typed in a row stays); a hostile id or table name never makes a src outside the fixed list.
 // Display only: nothing is sent, and the stack, grade, Delete and Add item controls of the rows are as they were.
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,11 +10,10 @@ afterEach(closeAll);
 
 const HOSTILE = '<img src=x onerror=1>';
 const PIC_IRON = 'a1b2c3d4e5f6', PIC_GLYPH = '0f1e2d3c4b5a', PIC_ROCK = 'ffeeddccbbaa';
-// the item table as the page ships it: ids -> index, file names (12 hex digits) -> index, dark = the indexes of the pale pictures
+// the item table as the page ships it: ids -> index, file names (12 hex digits) -> index
 const MAP = {
   ids: { IronBar: 0, Glyph_Mod: 1, DolomiteRock: 2, Badname_1: 3, constructor: 0, [HOSTILE]: 0 },
   textures: { [PIC_IRON]: 0, [PIC_GLYPH]: 1, [PIC_ROCK]: 2, '../../app.js': 3 },
-  dark: [1],
 };
 const CAT = [
   { id: 'IronBar', name: 'Iron Bar', category: 'resources', source: 'Resources', group: 'refined_resource' },
@@ -46,7 +45,7 @@ const isNeutral = (c) => {
   return slot.classList.contains('rowpic-none') && !slot.classList.contains('rowpic-wait') && slot.getAttribute('aria-hidden') === 'true' && slot.children.length === 0 && slot.textContent === '' && !c.querySelector('img');
 };
 
-test('Character > Inventory: each item row shows the picture of its item; no picture is the neutral tile; a pale picture is on the dark plate', async () => {
+test('Character > Inventory: each item row shows the picture of its item; no picture is the neutral tile; every picture is on the one plate', async () => {
   const ui = await openInventory();
   const iron = rowOf(ui, '#main table', 'IronBar');
   assert.equal(srcOf(iron), `/item-pictures/${PIC_IRON}.png`);
@@ -55,8 +54,8 @@ test('Character > Inventory: each item row shows the picture of its item; no pic
   assert.equal(im.getAttribute('width'), '36');
   assert.equal(im.getAttribute('loading'), 'lazy');
   assert.equal(iron.querySelector('.rowname').textContent, 'Iron Bar');
-  assert.ok(!iron.querySelector('.rowpic').classList.contains('rowpic-dark'));
-  assert.ok(rowOf(ui, '#main table', 'Glyph_Mod').querySelector('.rowpic').classList.contains('rowpic-dark'), 'a pale picture sits on the dark plate');
+  assert.equal(iron.querySelector('.rowpic').className, 'rowpic', 'a plain picture slot: the one plate, no other class');
+  assert.equal(rowOf(ui, '#main table', 'Glyph_Mod').querySelector('.rowpic').className, 'rowpic', 'a pale picture sits on the same plate');
   assert.equal(srcOf(rowOf(ui, '#main table', 'Glyph_Mod')), `/item-pictures/${PIC_GLYPH}.png`);
   const plain = rowOf(ui, '#main table', 'NoPicture_1');
   assert.ok(isNeutral(plain), 'an item with no picture: the plain neutral tile');
@@ -98,7 +97,7 @@ test('the table comes after the rows: the slots are filled in place, a number ty
   assert.equal(ui.doc.querySelectorAll('#main table .rowpic-wait').length, 0, 'no blank slot is left');
   assert.equal(ui.doc.querySelectorAll('#main table [data-picid]').length, 0);
   assert.equal(srcOf(rowOf(ui, '#main table', 'IronBar')), `/item-pictures/${PIC_IRON}.png`);
-  assert.ok(rowOf(ui, '#main table', 'Glyph_Mod').querySelector('.rowpic').classList.contains('rowpic-dark'));
+  assert.equal(rowOf(ui, '#main table', 'Glyph_Mod').querySelector('.rowpic').className, 'rowpic');
   assert.ok(isNeutral(rowOf(ui, '#main table', 'NoPicture_1')));
   assert.equal(ui.fetched.filter((p) => p === '/item-pictures/map.json').length, 1);
 });
@@ -125,8 +124,8 @@ test('hostile ids, ids that name inherited properties and table names that are n
   assert.ok(ui.doc.querySelector('#main table').textContent.includes(HOSTILE), 'the hostile name is shown as text');
 });
 
-test('a hostile table (dark list, ids and texture names of the wrong kind) is only ever no picture or the light plate', async () => {
-  const bad = { ids: { IronBar: 'x', Glyph_Mod: -1, DolomiteRock: 99, NoPicture_1: null }, textures: { [PIC_IRON]: 0 }, dark: 'yes' };
+test('a hostile table (ids and texture names of the wrong kind) is only ever no picture', async () => {
+  const bad = { ids: { IronBar: 'x', Glyph_Mod: -1, DolomiteRock: 99, NoPicture_1: null }, textures: { [PIC_IRON]: 0 } };
   const ui = await openInventory(GET({ '/item-pictures/map.json': bad }));
   for (const id of ['IronBar', 'Glyph_Mod', 'NoPicture_1']) assert.ok(isNeutral(rowOf(ui, '#main table', id)), id);
   assert.equal(ui.doc.querySelectorAll('#main table img').length, 0);
@@ -146,7 +145,7 @@ test('a base container (Bases > Inventory > Open) shows the pictures too', async
   await ui.settle();
   assert.ok(ui.doc.querySelector('#inv [data-act="delItem"]'), 'the container is open');
   assert.equal(srcOf(rowOf(ui, '#inv', 'IronBar')), `/item-pictures/${PIC_IRON}.png`);
-  assert.ok(rowOf(ui, '#inv', 'Glyph_Mod').querySelector('.rowpic').classList.contains('rowpic-dark'));
+  assert.equal(rowOf(ui, '#inv', 'Glyph_Mod').querySelector('.rowpic').className, 'rowpic');
   assert.ok(isNeutral(rowOf(ui, '#inv', 'NoPicture_1')));
   assert.equal(ui.posted.length, 0);
 });

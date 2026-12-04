@@ -16,6 +16,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -38,7 +39,6 @@ type itemPictureEntry struct {
 	Size            []int  `json:"size"`
 	ResizedFrom     []int  `json:"resized_from"`
 	Verdict         string `json:"verdict"`
-	Plate           string `json:"plate"`
 	ExportSet       string `json:"export_set"`
 	RowTexture      string `json:"row_texture"`
 	Reason          string `json:"reason"`
@@ -50,12 +50,11 @@ type itemPictureManifest struct {
 	ExcludedNcSa             []string `json:"excludedNcSa"`
 	ExcludedNcSaUnattributed []string `json:"excludedNcSaUnattributed"`
 	Summary                  struct {
-		Items     int            `json:"items"`
-		BySource  map[string]int `json:"by_source"`
-		Textures  int            `json:"textures"`
-		Files     int            `json:"files"`
-		DarkPlate int            `json:"dark_plate"`
-		Bytes     int            `json:"bytes"`
+		Items    int            `json:"items"`
+		BySource map[string]int `json:"by_source"`
+		Textures int            `json:"textures"`
+		Files    int            `json:"files"`
+		Bytes    int            `json:"bytes"`
 	} `json:"summary"`
 	Items map[string]itemPictureEntry `json:"items"`
 }
@@ -381,67 +380,90 @@ func TestItemPictureMapMatchesTheManifest(t *testing.T) {
 	}
 }
 
-// The plate behind a picture in a row slot (#1470, #1492), the same rule as the row pictures (rowPlateL, rowMeanLuminance): the manifest says dark or light for every file, the alpha-weighted mean luminance of
-// the shipped pixels agrees (within the same margin), and map.json lists the dark files by index (ascending), which is what the page reads to put a white glyph on the dark plate.
-func TestItemPicturePlatesMatchThePictures(t *testing.T) {
-	m := readItemPictureManifest(t)
-	plateOf := map[string]string{}
-	for id, e := range m.Items {
-		if e.File == "" {
-			if e.Plate != "" {
-				t.Errorf("%s has no picture but says plate %q", id, e.Plate)
-			}
-			continue
-		}
-		if e.Plate != "dark" && e.Plate != "light" {
-			t.Errorf("%s: plate %q, want dark or light", id, e.Plate)
-		}
-		if prev, ok := plateOf[e.File]; ok && prev != e.Plate {
-			t.Errorf("%s: the file %s is on the %s plate for one item and the %s plate for another", id, e.File, prev, e.Plate)
-		}
-		plateOf[e.File] = e.Plate
-	}
-	dark := 0
-	for file, plate := range plateOf {
-		b, err := static.ReadFile("static/item-pictures/" + file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if l := rowMeanLuminance(t, b); math.Abs(l-rowPlateL) > 0.005 && (l > rowPlateL) != (plate == "dark") {
-			t.Errorf("%s: mean luminance %.3f but plate %q (dark plate above %.2f)", file, l, plate, rowPlateL)
-		}
-		if plate == "dark" {
-			dark++
-		}
-	}
-	if m.Summary.DarkPlate != dark || dark < 300 || dark > len(plateOf)-300 {
-		t.Errorf("summary says %d files on the dark plate, counted %d of %d (both plates are well used: white glyphs on the dark one, renders on the light one)", m.Summary.DarkPlate, dark, len(plateOf))
-	}
-	for _, e := range m.Items {
-		if e.Texture == "T_UI_IconAugmentModDmg_D" && e.Plate != "dark" {
-			t.Errorf("a white augment glyph must sit on the dark plate: %+v", e.Plate)
-		}
-	}
-	b, err := static.ReadFile("static/item-pictures/map.json")
+// One plate behind every picture (#1533, replacing the dark or light plate of #1470 and #1492): the style sheet names one colour, --pic-plate, a muted warm mid-dark tone, and every picture slot (the row slots of the lists and the cards and queue of the Give item
+// picker) takes its background from it. The tone is chosen so that a white glyph and a black glyph both keep at least 3.5:1 against it (WCAG asks 3:1 for graphics). The picture files, the manifests and map.json carry no per-picture plate any more
+// (no manifest `plate`, no `dark` list, no luminance rule), and no light plate or dark plate class is left in the page.
+func TestEveryPictureSitsOnTheSamePlate(t *testing.T) {
+	cssB, err := os.ReadFile("static/app.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var tab struct {
-		Textures map[string]int `json:"textures"`
-		Dark     []int          `json:"dark"`
+	css := string(cssB)
+	decl := regexp.MustCompile(`--pic-plate:\s*#([0-9a-fA-F]{6})\s*;`).FindAllStringSubmatch(css, -1)
+	if len(decl) != 1 {
+		t.Fatalf("app.css declares --pic-plate %d times, want once", len(decl))
 	}
-	if err := json.Unmarshal(b, &tab); err != nil {
-		t.Fatal(err)
+	lum := func(h string) float64 {
+		var rgb [3]float64
+		for i := range rgb {
+			n, err := strconv.ParseUint(h[2*i:2*i+2], 16, 8)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v := float64(n) / 255
+			if v <= 0.04045 {
+				rgb[i] = v / 12.92
+			} else {
+				rgb[i] = math.Pow((v+0.055)/1.055, 2.4)
+			}
+		}
+		return 0.2126*rgb[0] + 0.7152*rgb[1] + 0.0722*rgb[2]
 	}
-	var want []int
-	for name, n := range tab.Textures {
-		if plateOf[name+".png"] == "dark" {
-			want = append(want, n)
+	contrast := func(a, b float64) float64 {
+		if a < b {
+			a, b = b, a
+		}
+		return (a + 0.05) / (b + 0.05)
+	}
+	pl := lum(decl[0][1])
+	if w, k := contrast(1, pl), contrast(0, pl); w < 3.5 || k < 3.5 {
+		t.Errorf("the plate #%s gives a white glyph %.2f:1 and a black glyph %.2f:1, want at least 3.5:1 for both", decl[0][1], w, k)
+	}
+	if pl < 0.05 || pl > 0.25 {
+		t.Errorf("the plate #%s has luminance %.3f: it must be a mid-dark tone, not near black and not light", decl[0][1], pl)
+	}
+	for _, sel := range []string{".rowpic{", ".ib-pic{"} {
+		i := strings.Index(css, "\n"+sel)
+		if i < 0 {
+			t.Fatalf("app.css has no %s rule", sel)
+		}
+		rule := css[i : i+strings.Index(css[i:], "}")]
+		if !strings.Contains(rule, "background:var(--pic-plate)") {
+			t.Errorf("the %s rule does not take its background from the one plate: %s", sel, rule)
 		}
 	}
-	sort.Ints(want)
-	if fmt.Sprint(tab.Dark) != fmt.Sprint(want) {
-		t.Errorf("map.json dark list is %d indexes, the manifest has %d dark files (or the list is not ascending)", len(tab.Dark), len(want))
+	appJS, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, gone := range []string{"rowpic-dark", "radial-gradient(circle at 50% 38%,#f6f2e6"} {
+		if strings.Contains(css, gone) || strings.Contains(string(appJS), gone) {
+			t.Errorf("%q is left in the style sheet or the page: there is one plate", gone)
+		}
+	}
+	for _, p := range []string{"static/item-pictures/map.json", "static/row-pictures/map.json"} {
+		b, err := static.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var tab map[string]json.RawMessage
+		if err := json.Unmarshal(b, &tab); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := tab["dark"]; ok {
+			t.Errorf("%s still has a dark list", p)
+		}
+	}
+	for _, p := range []string{itemPicturesManifestPath, rowPicturesManifestPath} {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, bad := range []string{`"plate"`, `"plate_definition"`, `"dark_plate"`} {
+			if bytes.Contains(b, []byte(bad)) {
+				t.Errorf("%s still has a %s field: the plate is the same for every picture", p, bad)
+			}
+		}
 	}
 }
 
