@@ -1664,18 +1664,19 @@ function skDrawTrees() {
 }
 // Max, Reset and rank changes say what they did, and the points when Pay for changes is on
 function skRankSet(id, r, target, charge = skCharge) { return skRun(() => skRankSetNow(id, r, target, charge)); }
-// after a refused or failed move the keyboard goes back to the pip of the rank the skill has, so the next key goes on from what the page shows
+// after a failed write (or a refusal that only shows when a queued write starts) the keyboard goes back to the pip of the rank the skill has, so the next key goes on from what the page shows
 function skFocusRank(id) {
   const a = document.activeElement, m = SK && SK.modules.find((x) => x.id === id);
   if (!m || !a || !a.classList || !a.classList.contains('sk-pip') || a.dataset.id !== id) return;
   const n = [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === id && x.dataset.r === String(m.rank));
   if (n) n.focus({ preventScroll: true });
 }
+const skRefuse = (m, r, d) => toast(`${m.name}: rank ${r} needs ${skPts(d)} and ${nn(SK.unspent, 'point is', 'points are')} unspent. Nothing changed.`, true);
 async function skRankSetNow(id, r, target, charge) {
   const m = SK.modules.find((x) => x.id === id);
   if (!m || !m.known || r < 0 || r > m.max || r === m.rank) return;
   const d = skDelta(m, r);
-  if (charge && d > SK.unspent) { toast(`${m.name}: rank ${r} needs ${skPts(d)} and ${nn(SK.unspent, 'point is', 'points are')} unspent. Nothing changed.`, true); skFocusRank(id); return; }
+  if (charge && d > SK.unspent) { skRefuse(m, r, d); skFocusRank(id); return; }
   if (target) target.focus({ preventScroll: true }); // the redraw gives the keyboard back to this rank's pip
   const was = m.rank, before = SK.unspent;
   const done = await act(async () => {
@@ -1710,7 +1711,7 @@ async function skBulkNow({ path, args, rowsFn, label, kind }, charge) {
     const pay = kind == 'max' ? (charge ? `, ${skPts(r.charged == null ? need : r.charged)} taken from the unspent points (${before} → ${before - (r.charged == null ? need : r.charged)})` : '') : (charge && back ? `, ${skPts(back)} given back (${before} → ${before + back})` : '');
     const base = `${label}: ${nn(n, 'skill', 'skills')} ${kind == 'max' ? 'raised to the highest rank' : 'reset to rank 0'}`;
     const after = {}; rows.forEach((m) => { if (m.known) after[m.id] = kind == 'max' ? m.max : 0; });
-    if (offLadder) { skUndoDrop(); toast(base + pay + `. Undo is not offered: ${nn(offLadder, 'skill holds', 'skills hold')} points between two ranks, and Undo could not put those back exactly.` + NOT_SAVED, 'part', 9000); return; } // a warning that stays: the page does not show a missing Undo
+    if (offLadder) { skUndoDrop(); toast(base + pay + `. Undo is not offered: ${nn(offLadder, 'skill holds', 'skills hold')} points between two ranks, and Undo could not put those back exactly.` + NOT_SAVED, 'part'); return; } // a warning that stays: the page does not show a missing Undo
     skUndo = { label: base, text: base + '.', ranks: prior, after, charge };
     skUndoFocus = true;
     toast(base + pay + '.' + NOT_SAVED);
@@ -1726,17 +1727,18 @@ document.addEventListener('keydown', (e) => {
   if (t.getAttribute('role') == 'radio' && t.dataset.id !== undefined && t.closest('.sk-pips')) {
     const m = SK.modules.find((x) => x.id === t.dataset.id); if (!m || !m.known) return;
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-    const base = +t.dataset.r; // the keys go on from the pip that has the focus, which is where the last press moved to (and the current rank after a refusal)
+    const base = +t.dataset.r; // the keys go on from the pip that has the focus, which is where the last press moved to (and the current rank after a failed write)
     let r = null;
     if (step) r = Math.max(0, Math.min(m.max, base + step)); else if (e.key == 'Home') r = 0; else if (e.key == 'End') r = m.max;
     if (r === null) return;
     e.preventDefault();
     if (e.repeat) return; // a held key is one press
     const tgt = [...t.parentNode.querySelectorAll('[role="radio"]')].find((x) => x.dataset.r === String(r));
+    if (tgt && tgt.getAttribute('aria-disabled') == 'true') { skRefuse(m, r, skDelta(m, r)); return; } // a pip that cannot be paid for is refused at the key press: the focus and any waiting move stay where they are
     if (tgt) tgt.focus({ preventScroll: true });
     const prev = skKeyPend; skKeyDrop();
     if (prev && prev.id !== m.id) skRankSet(prev.id, prev.r, null, prev.charge); // the keys moved on to another skill: the first one is written now
-    if (r !== m.rank) skKeyArm(m.id, r);
+    skKeyArm(m.id, r); // not compared with the rank on the page: a write of this skill may be on its way, and a move to the rank it had before is a write when that one lands (a move to the rank it has then sends nothing)
   } else if (t.getAttribute('role') == 'tab' && t.dataset.skgrp !== undefined) {
     const tabs = [...t.parentNode.querySelectorAll('[role="tab"]')], i = tabs.indexOf(t);
     const j = e.key == 'ArrowRight' ? (i + 1) % tabs.length : e.key == 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : e.key == 'Home' ? 0 : e.key == 'End' ? tabs.length - 1 : -1;

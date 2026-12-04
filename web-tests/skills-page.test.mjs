@@ -202,24 +202,36 @@ test('the deciding second press of an armed tree Reset during a write is not los
   assert.deepEqual(ui.posted.map((p) => p.path), ['/api/player/skills/module', '/api/player/skills/reset']);
 });
 
-test('after a refused key move the focus is back on the current rank, and the next key goes on from the pip that has the focus', async () => {
+test('a pip that cannot be paid for is refused at the key press: the toast comes at once, the focus stays, and nothing is written from the refusal', async () => {
   const ui = await open({ unspent: 0 });
   await charge(ui);
   const bs = 'Skills.Perk.BodyShots'; // rank 1 holds 2 points; rank 2 costs 5
   keyDown(ui, pip(ui, bs, 1), 'ArrowRight');
-  assert.equal(ui.doc.activeElement.dataset.r, '2');
-  await keyRest(ui);
-  assert.equal(modulePosts(ui).length, 0, 'refused: nothing written');
-  assert.ok(q(ui, '#toast').textContent.includes('Nothing changed'));
-  assert.equal(ui.doc.activeElement.dataset.id, bs);
-  assert.equal(ui.doc.activeElement.dataset.r, '1', 'the keyboard is back on the pip of the rank the skill has');
-  keyDown(ui, ui.doc.activeElement, 'ArrowLeft');
+  assert.ok(q(ui, '#toast').textContent.includes('Nothing changed') && q(ui, '#toast').textContent.includes('needs 3 pts'), 'refused at once: ' + q(ui, '#toast').textContent);
+  assert.equal(ui.doc.activeElement.dataset.r, '1', 'the focus never left the current rank');
+  keyDown(ui, ui.doc.activeElement, 'ArrowLeft'); // 10 ms later: the person's own next move, from the pip that has the focus
+  await ui.wait(10);
   assert.equal(ui.doc.activeElement.dataset.r, '0');
-  keyDown(ui, ui.doc.activeElement, 'ArrowRight'); // and back: where it began
+  assert.equal(modulePosts(ui).length, 0, 'nothing is written by the refusal or at once by the key after it');
+  keyDown(ui, ui.doc.activeElement, 'ArrowRight'); // back to where it began
   await keyRest(ui);
   assert.equal(modulePosts(ui).length, 0, 'keys that go back to the rank the skill has write nothing');
   keyDown(ui, ui.doc.activeElement, 'ArrowLeft'); await keyRest(ui);
-  assert.deepEqual(modulePosts(ui), [{ module: bs, level: 0, charge: true }], 'a move made from the pip that has the focus is written as shown');
+  assert.deepEqual(modulePosts(ui), [{ module: bs, level: 0, charge: true }], 'a move the person makes from the pip that has the focus is written as shown');
+});
+
+test('a key back to the rank a skill had before a write that is being answered is not lost, and the focus ends on the current rank', async () => {
+  const ui = await open({}, { sim: true });
+  const fetch0 = ui.w.fetch; // the answer comes 150 ms late
+  ui.w.fetch = async (p, opt = {}) => { if (opt.method === 'POST' && String(p).endsWith('/skills/module')) await ui.wait(150); return fetch0(p, opt); };
+  const bs = 'Skills.Perk.BodyShots';
+  click(ui, pip(ui, bs, 2));
+  await ui.wait(20); // the click's handler has run: the write is on its way
+  keyDown(ui, ui.doc.activeElement, 'ArrowLeft'); // back to rank 1 while rank 2 is being written
+  await ui.wait(900); await ui.settle();
+  assert.deepEqual(modulePosts(ui).map((b) => b.level), [2, 1], 'both were written, in order');
+  assert.equal(q(ui, `[data-act="skRank"][data-id="${bs}"][aria-checked="true"]`).dataset.r, '1', 'the skill ends at the rank of the last press');
+  assert.equal(ui.doc.activeElement.dataset.r, '1', 'and the focus is on the current rank');
 });
 
 test('after a failed key write the focus is back on the current rank', async () => {
