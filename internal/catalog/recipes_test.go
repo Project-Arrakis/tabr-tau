@@ -9,7 +9,7 @@ import (
 )
 
 // sha256 of recipes.json as tools/recipesgen wrote it from the dumps of the installed client (Steam build 27097626, game 1.6.0.1): the recipe table (1,543 rows), the 20
-// DT_BaseItems_* tables, the six crafting categories of the game's personal crafting menu and the 1,068 recipe nodes of the research tree. A change to the file that is meant is
+// DT_BaseItems_* tables, the six crafting categories of the game's personal crafting menu and the 1,069 recipe nodes of the research tree (they name 1,068 recipes, the number the test below asserts). A change to the file that is meant is
 // made with the tool, and this hash is updated with it.
 const recipesSHA256 = "395f29ec2643146541a221f3986d07a8" +
 	"cfe364799ac15589a9b43e6f3e98193c" // written in two halves
