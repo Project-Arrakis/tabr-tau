@@ -64,6 +64,11 @@ func saveTemplate(ddl string) ([]byte, error) {
 		db.Close()
 		return nil, err
 	}
+	// the toy tables of ddl are tables of the test, not of the game: the guard's check of the save's tables lets a save have them (layoutguard.go)
+	if err := tolerateToyTables(db); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if err := db.Close(); err != nil {
 		return nil, err
 	}
@@ -179,4 +184,32 @@ func TestCommitDetectsExternalChange(t *testing.T) {
 	if _, err := s.CommitForTests(); err == nil {
 		t.Fatal("commit must refuse when the file changed on disk")
 	}
+}
+
+// tolerateToyTables lets the layout guard's check of the save's tables accept the tables of db that no layout the editor knows has, for the rest of the test run.
+func tolerateToyTables(db *sql.DB) error {
+	known, err := knownLayouts()
+	if err != nil {
+		return err
+	}
+	rows, err := db.Query(`select name from sqlite_master where type='table' and name not like 'sqlite\_%' escape '\'`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return err
+		}
+		if n := lowerASCII(name); !known.tables[n] {
+			extraLayouts.Lock()
+			if extraLayouts.t == nil {
+				extraLayouts.t = map[string]int{}
+			}
+			extraLayouts.t[n]++
+			extraLayouts.Unlock()
+		}
+	}
+	return rows.Err()
 }

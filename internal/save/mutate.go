@@ -158,6 +158,12 @@ type Mut struct {
 	s     *Save      // the save, for the notes of the edits already queued (Pending); set by mutateLocked, whose caller holds its lock
 	// layoutOK holds the tables whose layout this edit has checked and the hash of what it read (layoutguard.go)
 	layoutOK map[string]string
+	// the save-wide read of the guard (layoutguard.go): the tables of the save, read once for the edit; the hash of what was read, whether it was read, why the tables are not a
+	// known layout (nil when they are), and the known layouts that have those tables and the columns of every table written so far
+	setRead  bool
+	setHash  string
+	setErr   error
+	setCands []int
 }
 
 // changes is the number of rows the edit has changed so far in its transaction: SQLite's total_changes() less the notes the JSON check has written about the cells the
