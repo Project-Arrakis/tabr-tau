@@ -83,7 +83,7 @@ test('a read that failed and Try again keep the map the person chose; leaving th
   ui.click('[data-tab="livemap"]'); await ui.settle();
   assert.ok(ui.fetchedUrls.includes('/api/livemap?map=HaggaBasin&follow=1'), ui.fetchedUrls.join(' '));
   const sel = ui.doc.querySelector('#lmmapsel');
-  get['/api/livemap'] = MAP(FAR, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } }); // the server answers for the map asked for
+  get['/api/livemap'] = MAP(NOPIC, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } }); // the server answers for the map asked for
   sel.value = 'PolarCap_1'; sel.dispatchEvent(new ui.w.Event('change', { bubbles: true })); await ui.settle();
   // the next read of the open tab fails; the person presses Try again
   get['/api/livemap'] = { __fail: 'the save could not be read' };
