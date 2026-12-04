@@ -32,11 +32,11 @@ func RealOwnSaveCheckForTests() (restore func()) {
 }
 
 // KnownLayoutForTests makes the layout guard (layoutguard.go) accept the tables that ddl defines, as well as the layouts the editor knows, so a test can write into a table it
-// has made differently on purpose (a column without a declared type, say). Test code calls it; production code never does (the guard test fails if it does). It returns a function
-// that takes the tables out again.
+// has made differently on purpose (a column without a declared type, say). The tables it defines are also let through by the guard's check of the save's set of tables. Test code
+// calls it; production code never does (the guard test fails if it does). It returns a function that takes the tables out again.
 func KnownLayoutForTests(ddl string) (restore func()) {
-	add := map[string]map[string]bool{}
-	if err := addKnownLayout(add, ddl); err != nil {
+	l, err := layoutOf(ddl)
+	if err != nil {
 		panic("KnownLayoutForTests: " + err.Error())
 	}
 	extraLayouts.Lock()
@@ -44,16 +44,20 @@ func KnownLayoutForTests(ddl string) (restore func()) {
 	if extraLayouts.m == nil {
 		extraLayouts.m = map[string]map[string]bool{}
 	}
+	if extraLayouts.t == nil {
+		extraLayouts.t = map[string]int{}
+	}
 	var added [][2]string
-	for t, hs := range add {
-		for h := range hs {
-			if extraLayouts.m[t] == nil {
-				extraLayouts.m[t] = map[string]bool{}
-			}
-			if !extraLayouts.m[t][h] {
-				extraLayouts.m[t][h] = true
-				added = append(added, [2]string{t, h})
-			}
+	var tables []string
+	for t, h := range l.cols {
+		tables = append(tables, t)
+		extraLayouts.t[t]++
+		if extraLayouts.m[t] == nil {
+			extraLayouts.m[t] = map[string]bool{}
+		}
+		if !extraLayouts.m[t][h] {
+			extraLayouts.m[t][h] = true
+			added = append(added, [2]string{t, h})
 		}
 	}
 	return func() {
@@ -61,6 +65,9 @@ func KnownLayoutForTests(ddl string) (restore func()) {
 		defer extraLayouts.Unlock()
 		for _, a := range added {
 			delete(extraLayouts.m[a[0]], a[1])
+		}
+		for _, t := range tables {
+			extraLayouts.t[t]--
 		}
 	}
 }

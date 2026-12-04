@@ -18,6 +18,7 @@ func TestQueryVolatileIsCalledOnlyByTheReviewedFiles(t *testing.T) {
 		filepath.Join("internal", "ops", "hydration.go"):                 true, // Fill hydration: the water is set to the maximum
 		filepath.Join("internal", "ops", "heatcold.go"):                  true, // Clear heat and cold: six values set to zero
 		filepath.Join("internal", "ops", "queued_volatile_test.go"):      true, // its tests
+		filepath.Join("internal", "save", "layoutguard_forms_test.go"):   true, // shows the layout guard reads a statement run this way too
 	}
 	checked := 0
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

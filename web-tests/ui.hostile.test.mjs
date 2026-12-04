@@ -1712,7 +1712,7 @@ test('Saved map: the view is kept when the page is drawn again, Hide undiscovere
   assert.equal(ui.w.liveMapState().view, null, '0 on the map does the same');
   // another map starts from the whole picture
   key('+');
-  ui.click('[data-lmmap="HaggaBasin"]'); await ui.settle();
+  { const sel = ui.doc.querySelector('#lmmapsel'); sel.value = 'HaggaBasin'; sel.dispatchEvent(new ui.w.Event('change', { bubbles: true })); } await ui.settle();
   assert.equal(ui.w.liveMapState().view, null, 'switching map starts from the whole map');
   ui.dom.window.close();
 });

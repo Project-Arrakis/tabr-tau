@@ -878,7 +878,9 @@ func (s *Server) routes() {
 	s.get("/api/bases/power", func(r *http.Request) (any, error) { return o.BasePower(int64(qint(r, "base", 0))) })
 	s.get("/api/bases/water", func(r *http.Request) (any, error) { return o.BaseWater(int64(qint(r, "base", 0))) })
 	s.get("/api/bases/inventory", func(r *http.Request) (any, error) { return o.BaseInventory(int64(qint(r, "base", 0))) })
-	s.get("/api/livemap", func(r *http.Request) (any, error) { return o.LiveMap(r.URL.Query().Get("map")) })
+	s.get("/api/livemap", func(r *http.Request) (any, error) {
+		return o.LiveMapFollowing(r.URL.Query().Get("map"), r.URL.Query().Get("follow") == "1")
+	})
 	s.post("/api/bases/claim/expand", o.ExpandLandClaim)
 	s.post("/api/bases/claim/apply", o.ApplyLandClaim)
 	s.post("/api/bases/claim/shrink", o.ShrinkLandClaim)

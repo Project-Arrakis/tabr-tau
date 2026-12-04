@@ -21,8 +21,8 @@ func TestSavedMapsAreTheTwoMapsAndTheTwoHubsAndTravelKeepsItsTwo(t *testing.T) {
 	for _, m := range savedMaps() {
 		keys = append(keys, m.Key)
 	}
-	if strings.Join(keys, ",") != "HaggaBasin,DeepDesert,Arrakeen,HarkoVillage" {
-		t.Fatalf("the Saved map offers %v", keys)
+	if strings.Join(keys, ",") != "HaggaBasin,DeepDesert,Arrakeen,HarkoVillage,PolarCap_1" {
+		t.Fatalf("the Saved map can show %v", keys)
 	}
 	if len(liveMaps) != 2 {
 		t.Fatalf("liveMaps is the travel list, two maps: %v", liveMaps)
@@ -75,7 +75,7 @@ func TestHubFramesAreNotStretchedAndHoldTheirHouses(t *testing.T) {
 	}
 }
 
-func TestLiveMapOfAHubOffersTheFourMapsAndGivesTheHubsConfig(t *testing.T) {
+func TestLiveMapOfAHubOffersTheChooserMapsAndGivesTheHubsConfig(t *testing.T) {
 	eachLayout(t, func(t *testing.T, l testsave.Layout) {
 		o := &Ops{S: testsave.PlayerWithSQLIn(t, l, mineWorld)}
 		for key, want := range map[string]mapConfig{"Arrakeen": hubMaps[0], "HarkoVillage": hubMaps[1]} {
@@ -91,7 +91,7 @@ func TestLiveMapOfAHubOffersTheFourMapsAndGivesTheHubsConfig(t *testing.T) {
 			for _, mp := range m["maps"].([]map[string]any) {
 				got = append(got, mp["key"].(string)+"="+mp["label"].(string))
 			}
-			if strings.Join(got, ",") != "HaggaBasin=Hagga Basin,DeepDesert=The Deep Desert,Arrakeen=Arrakeen,HarkoVillage=Harko Village" {
+			if strings.Join(got, ",") != "HarkoVillage=Harko Village,Arrakeen=Arrakeen,DeepDesert=The Deep Desert,HaggaBasin=Hagga Basin,PolarCap_1=Polar Cap" {
 				t.Fatalf("%s: the selector is %v", key, got)
 			}
 			// the character stands on the Hagga Basin: it is not drawn on a hub
@@ -218,6 +218,9 @@ func TestEveryMapPictureIsInTheManifestAndEveryMapWithoutOneIsSaidSo(t *testing.
 // A picture has the shape of the map space it is shown in: the page scales it to Width x Height of the map's configuration, so a picture of another shape would be stretched and every pin would sit off.
 func TestEveryMapPictureHasTheShapeOfItsMapSpace(t *testing.T) {
 	for _, m := range savedMaps() {
+		if m.Image == "" { // a map with no picture has no shape to keep (#1489)
+			continue
+		}
 		f, err := os.Open("../web/static" + m.Image)
 		if err != nil {
 			t.Errorf("%s: %v", m.Key, err)
