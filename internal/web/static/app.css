@@ -411,6 +411,7 @@ tr:has(.rowcell)>td{vertical-align:middle}
 .rowpic.rowpic-none{background:var(--panel);border-style:dashed;border-color:var(--line-strong)}
 .rowpic.rowpic-wait{visibility:hidden}
 .rowname{min-width:0;overflow-wrap:break-word}
+@media (max-width:480px){#inv .rowpic,.vpane .rowpic{display:none}}
 @media (forced-colors:active){.rowpic{forced-color-adjust:none;border-color:CanvasText}.rowpic.rowpic-none{background:Canvas;border-color:CanvasText}.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
 th{cursor:pointer;user-select:none}
 th.sa::after{content:" \25B2";font-size:9px}

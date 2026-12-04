@@ -63,6 +63,7 @@ test('Character > Inventory: each item row shows the picture of its item; no pic
   assert.equal(plain.querySelector('.rowname').textContent, 'Plain Thing');
   assert.match(plain.title, /^NoPicture_1 - Cold Protection 2\.5/, 'the id and cold tooltip is as it was');
   assert.ok(isNeutral(rowOf(ui, '#main table', 'NotInTheCatalog_9')), 'an item the catalog does not know: the neutral tile, its id as the name');
+  assert.ok(!iron.querySelector('.rowpic').closest('#inv, .vpane'), 'the character inventory is not in the two tables the phone rule hides the slot in (it keeps its pictures)');
   assert.equal(ui.posted.length, 0, 'nothing is sent');
 });
 
@@ -176,4 +177,14 @@ test('the slot of an inventory row is the same size with a picture and without (
   const slot = /\.rowpic\{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(slot, /width:40px/); assert.match(slot, /height:40px/);
   assert.ok(!/visibility\s*:\s*hidden|display\s*:\s*none/.test(/\.rowpic\.rowpic-none\{([^}]*)\}/.exec(css)?.[1] ?? ''), 'the neutral tile is not hidden');
+});
+
+test('on a phone (480 px and narrower) the base container and the vehicle cargo hold drop the row pictures so Delete and Grade stay on screen; the character inventory and the other lists keep them (CSS)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../internal/web/static/app.css', import.meta.url), 'utf8');
+  const m = /@media \(max-width:480px\)\{(#inv \.rowpic,\.vpane \.rowpic)\{([^}]*)\}\}/.exec(css);
+  assert.ok(m, 'a narrow-screen rule for the picture slot of the two tables that fitted before');
+  assert.match(m[2], /^display:none$/);
+  // the rule is only for those two tables: nothing narrower than these two selectors hides the slot in general
+  assert.ok(!/@media \(max-width:480px\)\{\.rowpic[,{]/.test(css), 'the slot is not hidden everywhere');
 });
