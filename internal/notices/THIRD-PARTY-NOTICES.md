@@ -562,9 +562,9 @@ can return what the game's own tables say a base cost. If you hold the rights an
 
 ## Crafting recipes: taken from the game's own recipe, item and research tree tables
 
-- `internal/catalog/recipes.json` (added for #1480, #1481 and #1482, game 1.6.0.1, Steam build 27097626): for each of the 1,543 recipes of the game's recipe table (`DT_ItemsCraftingRecipes`), the item ids it makes,
+- `internal/catalog/recipes.json` (added for #1480, #1481 and #1482; Steam build 27097626 per the Steam app manifest of the installed client, game version 1.6.0.1 per the patch notes and not read from the game's files): for each of the 1,543 recipes of the game's recipe table (`DT_ItemsCraftingRecipes`), the item ids it makes,
   the production types it can be made at, the gameplay tags of the first item it makes (`StaticData.ItemTags` of the item's row in the `DT_BaseItems_*` tables), the crafting categories of the game's personal crafting
-  menu that item falls in (each category asset, `DA_Category_*`, carries a gameplay tag query that is evaluated on those tags), and whether a node of the game's research tree (`TechTreeNodeDataRecipe` assets) unlocks the
+  menu that item falls in (each category asset, `DA_Category_*`, carries a gameplay tag query that is evaluated on those tags), and whether a node of the game's research tree (`TechTreeNodeDataRecipe` assets: 1,069 nodes naming 1,068 recipes) unlocks the
   recipe. It holds ids, production type names and gameplay tag names only: no names, text, images or code of the game, and no ingredient or amount. It was read from the installed client with an offline extraction tool,
   read-only. It is embedded in the executable and used for three things on the Crafting page: the name of a recipe (the name of the item it makes, taken from the item catalog), its category, and which recipes the page
   lists by default. `tools/recipesgen` makes it from the dumps; `internal/catalog/PROVENANCE.md` ("recipes.json") says which tables and rules, and which step of the extraction is repeatable from this repository and which is not.
