@@ -180,7 +180,8 @@ test('a press for another skill while a write is being answered is written too, 
   click(ui, pip(ui, 'Skills.Perk.BodyShots', 3)); click(ui, pip(ui, 'Skills.Attribute.Weaponry1', 3)); await ui.settle();
   assert.deepEqual(modulePosts(ui).map((b) => [b.module, b.level]), [['Skills.Perk.BodyShots', 3], ['Skills.Attribute.Weaponry1', 3]], 'both clicks were written, in order');
   click(ui, pip(ui, 'Skills.Perk.BodyShots', 0));
-  keyDown(ui, pip(ui, 'Skills.Attribute.Weaponry1', 3), 'ArrowLeft'); // pressed while the first write is being answered
+  await Promise.resolve(); // the page's handler of the click has run: its write is being made
+  keyDown(ui, pip(ui, 'Skills.Attribute.Weaponry1', 3), 'ArrowLeft'); // pressed while that write is being answered
   assert.equal(ui.doc.activeElement.dataset.r, '2', 'the focus moves at once');
   await keyRest(ui);
   assert.deepEqual(modulePosts(ui).map((b) => [b.module, b.level]).slice(2), [['Skills.Perk.BodyShots', 0], ['Skills.Attribute.Weaponry1', 2]]);
