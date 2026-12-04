@@ -10,7 +10,7 @@
 // What this script does, from the two manifests and the picture folders (it is the regeneration step the exporter hands over to; the exporter itself is not in this repository):
 //   1. renames every picture file the manifests name to its neutral name (git mv; a second texture with the same bytes is removed, its entries point at the shared file),
 //   2. rewrites the `file` of every manifest entry and the summary counts (files, textures, bytes),
-//   3. writes both map.json tables (item: ids -> index, textures -> index; row: textures list, dark list, keys -> index) with neutral names only,
+//   3. writes both map.json tables (item: ids -> index, textures -> index, dark list; row: textures list, dark list, keys -> index) with neutral names only (the dark list is the files whose entries say plate "dark": the pale pictures that sit on the dark plate of a row slot),
 //   4. writes docs/art/item-row-picture-sources.json.
 // Run it again after a refresh that adds files named <texture>.png: it is idempotent, and a run with nothing new changes nothing.
 //
@@ -113,7 +113,13 @@ function plan(kind, dir) {
     for (const id of Object.keys(m.items).sort(cmp)) if (m.items[id].file) ids[id] = idx.get(m.items[id].file);
     const textures = {};
     for (const f of files) textures[f.slice(0, -4)] = idx.get(f);
-    map = { ids, textures };
+    const dark = [];
+    for (const f of files) {
+      const plates = new Set(holders.filter((e) => e.file === f).map((e) => e.plate));
+      if (plates.size !== 1 || ![...plates].every((p) => p === 'dark' || p === 'light')) problems.push(dir + '/' + f + ': its manifest entries must all say plate dark or plate light, the same one');
+      if (plates.has('dark')) dark.push(idx.get(f));
+    }
+    map = { ids, textures, dark };
   } else {
     const dark = [];
     for (const f of files) {

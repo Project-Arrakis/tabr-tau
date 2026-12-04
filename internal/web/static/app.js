@@ -353,17 +353,41 @@ function itemPicsLoad() {
   fetch('/item-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
     const names = [];
     if (m && m.ids && m.textures) for (const [t, n] of Object.entries(m.textures)) names[n] = t;
-    ITEMPICS = { ids: (m && m.ids) || {}, names };
+    ITEMPICS = { ids: (m && m.ids) || {}, names, dark: new Set(m && Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []) };
+    itemPicsFill(); // the inventory and catalog rows that were drawn before the table came get their pictures in place (nothing is drawn again, so nothing typed in them is lost)
     for (const box of document.querySelectorAll('#main .ibrowser')) ibDraw(box.dataset.ib); // the cards that were drawn before the table came get their pictures
     if (RS && $('#rsout')) researchList(); // the Research and Crafting rows with no picture of their own fall back to an item picture (#1483), so they are drawn again too
     if (CR && $('#crout')) craftingList();
   });
 }
+// The picture of an item id once the table has come: { src, dark } (dark: the picture is pale, a white glyph, and sits on the dark plate of a row slot, the same rule as the row pictures, listed in the table's "dark"), or null when the item has none.
+function itemPicOf(id) {
+  if (!ITEMPICS || typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return null;
+  const n = ITEMPICS.ids[id], t = ITEMPICS.names[n];
+  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? { src: '/item-pictures/' + t + '.png', dark: ITEMPICS.dark.has(n) } : null;
+}
 function pictureFor(id) {
   itemPicsLoad();
-  if (!ITEMPICS || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return '';
-  const t = ITEMPICS.names[ITEMPICS.ids[id]];
-  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? '/item-pictures/' + t + '.png' : '';
+  const p = itemPicOf(id);
+  return p ? p.src : '';
+}
+// The picture of an item for a row slot (the inventories, Building sets, Customizations, #1470, #1492): { src, dark }, { wait: true } while the table has not come yet (the slot stays blank, and is filled in place when the table comes), or null when the item has none (the neutral tile).
+function itemPic(id) {
+  itemPicsLoad(); // asks for the table once, when the first row needs it
+  return ITEMPICS ? itemPicOf(id) : { wait: true };
+}
+// A slot drawn while the table was still coming (rowpic-wait with the id in data-picid) gets its picture, or the neutral tile, in place when the table has come. The id is only looked up in the table (own keys only), the file name comes only from the table.
+function itemPicsFill() {
+  for (const slot of document.querySelectorAll('.rowpic.rowpic-wait[data-picid]')) {
+    const p = itemPicOf(slot.dataset.picid);
+    slot.classList.remove('rowpic-wait');
+    slot.removeAttribute('data-picid');
+    if (!p) { slot.classList.add('rowpic-none'); continue; }
+    if (p.dark) slot.classList.add('rowpic-dark');
+    const im = document.createElement('img');
+    im.className = 'rowimg'; im.setAttribute('src', p.src); im.setAttribute('alt', ''); im.setAttribute('width', '36'); im.setAttribute('height', '36'); im.setAttribute('loading', 'lazy'); im.setAttribute('decoding', 'async');
+    slot.appendChild(im);
+  }
 }
 const ibPicOf = (st, id) => String((st.pic || pictureFor)(id) || '');
 const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
@@ -1787,17 +1811,17 @@ function rowPic(key) {
   }
   const id = rowItemId(key);
   if (!id) return null;
-  const src = pictureFor(id); // asks for the item table once, when the first row needs it
-  if (src) return { src, dark: false };
-  return ITEMPICS ? null : { wait: true };
+  return itemPic(id); // the picture of the item (its plate from the table), { wait: true } while the item table has not come yet, or null
 }
 // the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line: a row with no picture
 // at all shows a plain neutral tile (no text, decoration), so the missing picture is plain to see; while a table is still coming the slot is blank.
-function rowName(picKey, name, title, extra) {
-  const p = rowPic(picKey);
+// p = the picture ({ src, dark } | { wait: true } | null, from rowPic or itemPic); waitId = the item id a waiting slot is filled for when the item table comes (itemPicsFill), null for a slot that is drawn again instead.
+function picCell(p, name, title, extra, waitId) {
   const cls = p && p.src ? (p.dark ? ' rowpic-dark' : '') : p ? ' rowpic-wait' : ' rowpic-none';
-  return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}" aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
+  const wait = waitId != null && p && p.wait ? html` data-picid="${waitId}"` : '';
+  return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}"${wait} aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
 }
+const rowName = (picKey, name, title, extra) => picCell(rowPic(picKey), name, title, extra, null);
 
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
