@@ -16,11 +16,11 @@ import (
 // productionInsertTargets are the tables the editor's write paths INSERT or REPLACE into.
 var productionInsertTargets = []string{
 	"actor_fgl_entities", "actor_inventories", "actors", "backup_vehicles", "base_backup_linked_actors", "base_backups", "building_blueprint_instances",
-	"building_blueprint_pentashields", "building_blueprint_placeables", "building_blueprints", "building_progression_learned_building_sets",
+	"building_blueprint_pentashields", "building_blueprint_placeables", "building_blueprints", "building_instances", "building_progression_learned_building_sets",
 	"building_progression_new_buildable_pieces", "buildings", "fgl_entities", "inventories", "items", "items_id_sequencer", "journey_story_node", "landclaim_segments",
 	"landsraad_house_rewards", "landsraad_player_one_time_house_rewards", "landsraad_task_faction_contributions", "landsraad_task_player_contributions", "permission_actor",
-	"permission_actor_rank", "player_faction", "player_faction_reputation", "player_tags", "player_virtual_currency_balances", "purchased_specialization_keystones",
-	"specialization_tracks", "tutorial_per_player", "vehicle_modules", "vehicles",
+	"permission_actor_rank", "placeables", "player_faction", "player_faction_reputation", "player_tags", "player_virtual_currency_balances", "purchased_specialization_keystones",
+	"specialization_tracks", "totems", "tutorial_per_player", "vehicle_modules", "vehicles",
 }
 
 // makeSaveFromDDL writes a container of exactly ddl (makeSave always starts from KnownSchema, which is the wrong base for another layout).

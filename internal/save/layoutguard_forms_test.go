@@ -327,9 +327,9 @@ func TestTheTablesOfTheSaveAreReadOncePerEdit(t *testing.T) {
 		if sets != 1 || layouts != 2 {
 			t.Fatalf("want 1 read of the tables and 2 layout reads, got %d and %d", sets, layouts)
 		}
-		return nil
+		return errors.New("rolled back: the rows would be dangling, and what is looked at is the reads")
 	})
-	if err != nil {
+	if err == nil || !strings.Contains(err.Error(), "rolled back") {
 		t.Fatal(err)
 	}
 }
