@@ -1570,11 +1570,11 @@ function skDrawBal() {
 function skDrawPoints() {
   const typed = $('#skPts') && $('#skPts').value !== String(SK.unspent) ? $('#skPts').value : null;
   const k = skSchool, rows = skRows(k), all = skRowsAll(), needS = skToMax(rows), needA = skToMax(all);
-  const mb = (label, need, school) => html`<button type="button" class="b d-btn primary" data-act="skMax" data-school="${school}" data-fk="skMax-${school}" ${skShort(need) ? html`aria-disabled="true" aria-label="${label}, costs ${skPts(need)}, needs ${skPts(need - SK.unspent)} more" title="Needs ${skPts(need - SK.unspent)} more"` : ''}>${label}${skCharge ? ` (${skPts(need)})` : ''}</button>`;
+  const mb = (label, need, school) => html`<button type="button" class="b d-btn" data-act="skMax" data-school="${school}" data-fk="skMax-${school}" ${skShort(need) ? html`aria-disabled="true" aria-label="${label}, costs ${skPts(need)}, needs ${skPts(need - SK.unspent)} more" title="Needs ${skPts(need - SK.unspent)} more"` : ''}>${label}${skCharge ? ` (${skPts(need)})` : ''}</button>`;
   const phone = skPhone();
   setHTML($('#skpts'), html`<h3 class="d-head">Skill points</h3>
     <div class="row sk-stats"><span class="sk-stat"><b>${SK.total}</b><span>Earned in total</span></span><span class="sk-stat"><b>${SK.spent}</b><span>Spent in skills</span></span><span class="sk-stat sk-hot"><b>${SK.unspent}</b><span>Unspent</span></span></div>
-    <div class="row"><label for="skPts">Unspent points</label><input id="skPts" aria-label="Unspent skill points" type="number" min="0" max="100000" value="${typed === null ? SK.unspent : typed}" class="w90" data-fk="skPts"><button class="b d-btn primary" data-act="skPoints" data-fk="skPoints">Set unspent points</button></div>
+    <div class="row"><label for="skPts">Unspent points</label><input id="skPts" aria-label="Unspent skill points" type="number" min="0" max="100000" value="${typed === null ? SK.unspent : typed}" class="w90" data-fk="skPts"><button class="b d-btn" data-act="skPoints" data-fk="skPoints">Set unspent points</button></div>
     <details class="sk-more" id="skmore" ${!phone || skMore ? 'open' : ''}><summary class="b sec d-btn" data-fk="skmore">More actions</summary><div class="sk-tools row">
       ${k != 'Other' ? html`<button type="button" class="b sec d-btn" data-act="skStarter" data-fk="skStarter">Restore starter skills</button>${mb('Max all ' + skLabel(k) + ' skills', needS, k)}` : ''}${mb('Max all skills of all schools', needA, 'all')}
       <span class="sk-sp"></span>
