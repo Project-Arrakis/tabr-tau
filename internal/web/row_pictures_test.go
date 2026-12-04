@@ -418,7 +418,7 @@ func TestRowPicturesAreInTheNoticesAndThePageUsesTheTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, must := range []string{"#rsout td,#crout td{vertical-align:middle}", ".rowpic.rowpic-dark{", ".rowcell{", ".rowpic.rowpic-none{", ".rowpic.rowpic-wait{visibility:hidden}"} {
+	for _, must := range []string{"tr:has(.rowcell)>td{vertical-align:middle}", ".rowpic.rowpic-dark{", ".rowcell{", ".rowpic.rowpic-none{", ".rowpic.rowpic-wait{visibility:hidden}"} {
 		if !strings.Contains(string(css), must) {
 			t.Errorf("app.css has no %s rule for the row pictures", must)
 		}
