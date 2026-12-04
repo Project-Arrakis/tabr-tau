@@ -91,7 +91,7 @@ func TestLiveMapOfAHubOffersTheChooserMapsAndGivesTheHubsConfig(t *testing.T) {
 			for _, mp := range m["maps"].([]map[string]any) {
 				got = append(got, mp["key"].(string)+"="+mp["label"].(string))
 			}
-			if strings.Join(got, ",") != "HarkoVillage=Harko Village,Arrakeen=Arrakeen,DeepDesert=Deep Desert,HaggaBasin=Hagga Basin,PolarCap_1=Polar Cap" {
+			if strings.Join(got, ",") != "HarkoVillage=Harko Village,Arrakeen=Arrakeen,DeepDesert=The Deep Desert,HaggaBasin=Hagga Basin,PolarCap_1=Polar Cap" {
 				t.Fatalf("%s: the selector is %v", key, got)
 			}
 			// the character stands on the Hagga Basin: it is not drawn on a hub

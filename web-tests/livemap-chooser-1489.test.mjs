@@ -9,7 +9,7 @@ afterEach(closeAll);
 const HAGGA = { key: 'HaggaBasin', label: 'Hagga Basin', image: '/maps/hagga-basin.png', width: 4096, height: 4096, minX: -456752.21, maxX: 354547.46, minY: -450630.14, maxY: 353821.95 };
 // the server's frame for a map with no picture: a square around what the save holds there (internal/ops/livemap.go, frameOfPoints)
 const NOPIC = { key: 'PolarCap_1', label: 'Polar Cap', image: '', width: 4096, height: 4096, minX: -400000, maxX: 400000, minY: -400000, maxY: 400000 };
-const MAPS = [{ key: 'HarkoVillage', label: 'Harko Village' }, { key: 'Arrakeen', label: 'Arrakeen' }, { key: 'DeepDesert', label: 'Deep Desert' }, { key: 'HaggaBasin', label: 'Hagga Basin' }, { key: 'PolarCap_1', label: 'Polar Cap' }];
+const MAPS = [{ key: 'HarkoVillage', label: 'Harko Village' }, { key: 'Arrakeen', label: 'Arrakeen' }, { key: 'DeepDesert', label: 'The Deep Desert' }, { key: 'HaggaBasin', label: 'Hagga Basin' }, { key: 'PolarCap_1', label: 'Polar Cap' }];
 const MAP = (config, extra) => ({ config, maps: MAPS, character: null, vehicles: [], bases: [], storage: [], resourceFields: [], markers: [], ...extra });
 const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
 const open = async (payload) => { const ui = await boot({ get: { '/api/livemap': payload } }); ui.click('[data-tab="livemap"]'); await ui.settle(); return ui; };
@@ -68,4 +68,57 @@ test('the select is keyboard reachable and carries no tabindex that takes it out
   const sel = ui.doc.querySelector('#lmmapsel');
   assert.equal(sel.disabled, false);
   assert.ok(sel.tabIndex >= 0);
+});
+
+test('a frame no wider than a square says nothing of squares; a wider one names them', async () => {
+  const small = await open(MAP({ ...NOPIC, minX: -29850, maxX: 29850, minY: -29850, maxY: 29850 })); // 597 m across
+  assert.equal(text(small.doc.querySelector('#lmnopic')), 'The editor has no picture of Polar Cap yet, so its markers are drawn on a plain grid.');
+  const wide = await open(MAP({ ...NOPIC, minX: -100000, maxX: 100000, minY: -100000, maxY: 100000 })); // 2 km across
+  assert.match(text(wide.doc.querySelector('#lmnopic')), /plain grid (squares of 1 km).$/);
+});
+
+test('a read that failed and Try again keep the map the person chose; leaving the tab and coming back follows the character again', async () => {
+  const get = { '/api/livemap': MAP(HAGGA, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } }) };
+  const ui = await boot({ get });
+  ui.click('[data-tab="livemap"]'); await ui.settle();
+  assert.ok(ui.fetchedUrls.includes('/api/livemap?map=HaggaBasin&follow=1'), ui.fetchedUrls.join(' '));
+  const sel = ui.doc.querySelector('#lmmapsel');
+  sel.value = 'PolarCap_1'; sel.dispatchEvent(new ui.w.Event('change', { bubbles: true })); await ui.settle();
+  // the next read of the open tab fails; the person presses Try again
+  get['/api/livemap'] = { __fail: 'the save could not be read' };
+  ui.w.document.querySelector('#lmmapsel').dispatchEvent(new ui.w.Event('change', { bubbles: true })); await ui.settle();
+  assert.ok(ui.doc.querySelector('[data-act="retry"]'), 'the error card with Try again');
+  get['/api/livemap'] = MAP(NOPIC, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } });
+  ui.fetchedUrls.length = 0;
+  ui.click('[data-act="retry"]'); await ui.settle();
+  const reads = ui.fetchedUrls.filter((u) => u.startsWith('/api/livemap'));
+  assert.deepEqual(reads, ['/api/livemap?map=PolarCap_1'], 'Try again asks for the chosen map and does not follow the character');
+  assert.equal(ui.doc.querySelector('#lmmapsel').value, 'PolarCap_1');
+  // another tab and back: the character's map again
+  get['/api/livemap'] = MAP(HAGGA, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } });
+  ui.click('[data-tab="config"]'); await ui.settle();
+  ui.fetchedUrls.length = 0;
+  ui.click('[data-tab="livemap"]'); await ui.settle();
+  assert.deepEqual(ui.fetchedUrls.filter((u) => u.startsWith('/api/livemap')), ['/api/livemap?map=PolarCap_1&follow=1']);
+  assert.equal(ui.doc.querySelector('#lmmapsel').value, 'HaggaBasin');
+});
+
+test('a read that failed on the first visit asks to follow the character again on Try again', async () => {
+  const get = { '/api/livemap': { __fail: 'the save could not be read' } };
+  const ui = await boot({ get });
+  ui.click('[data-tab="livemap"]'); await ui.settle();
+  get['/api/livemap'] = MAP(HAGGA, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } });
+  ui.fetchedUrls.length = 0;
+  ui.click('[data-act="retry"]'); await ui.settle();
+  assert.deepEqual(ui.fetchedUrls.filter((u) => u.startsWith('/api/livemap')), ['/api/livemap?map=HaggaBasin&follow=1']);
+});
+
+test('a map name from the save is text: the line about it creates no element and keeps the name whole', async () => {
+  const evil = '<img src=x onerror=alert(1)>"&';
+  const ui = await open(MAP(HAGGA, { here: { map: evil, label: evil, listed: false } }));
+  const line = ui.doc.querySelector('#lmhere');
+  assert.ok(line);
+  assert.equal(line.querySelector('img'), null);
+  assert.equal(ui.doc.querySelectorAll('#main img[src="x"]').length, 0);
+  assert.equal(text(line), 'The character is on ' + evil + ', which the Saved map has no map of. This shows Hagga Basin.');
 });
