@@ -84,7 +84,7 @@ test('the select is keyboard reachable and carries no tabindex that takes it out
 
 test('a frame no wider than a square says nothing of squares; a wider one names them', async () => {
   const small = await open(MAP({ ...NOPIC, minX: -29850, maxX: 29850, minY: -29850, maxY: 29850 })); // 597 m across
-  assert.equal(text(small.doc.querySelector('#lmnopic')), 'The editor has no picture of Polar Cap yet, so its markers are drawn on a plain grid.');
+  assert.equal(text(small.doc.querySelector('#lmnopic')), 'The editor has no picture of No Picture yet, so its markers are drawn on a plain grid.');
   const wide = await open(MAP({ ...NOPIC, minX: -100000, maxX: 100000, minY: -100000, maxY: 100000 })); // 2 km across
   assert.match(text(wide.doc.querySelector('#lmnopic')), /plain grid \(squares of 1 km\)\.$/);
 });
@@ -101,7 +101,7 @@ test('a read that failed and Try again keep the map the person chose; leaving th
   get['/api/livemap'] = { __fail: 'the save could not be read' };
   ui.w.document.querySelector('#lmmapsel').dispatchEvent(new ui.w.Event('change', { bubbles: true })); await ui.settle();
   assert.ok(ui.doc.querySelector('[data-act="retry"]'), 'the error card with Try again');
-  get['/api/livemap'] = MAP(NOPIC, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } });
+  get['/api/livemap'] = MAP(FAR, { here: { map: 'HaggaBasin', label: 'Hagga Basin', listed: true } });
   ui.fetchedUrls.length = 0;
   ui.click('[data-act="retry"]'); await ui.settle();
   const reads = ui.fetchedUrls.filter((u) => u.startsWith('/api/livemap'));
