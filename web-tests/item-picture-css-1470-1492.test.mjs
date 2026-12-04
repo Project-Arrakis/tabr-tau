@@ -15,10 +15,22 @@ const forced = () => {
   }
   return out.filter((b) => /\.rowpic/.test(b)).join('\n');
 };
+// The body of the rule whose selector is exactly `sel`: the text after `sel{` up to the next `}`, where `sel` starts the sheet or follows a `}` or a comment's `/` (plain string search, no
+// regular expression built from the selector).
 const ruleBody = (src, sel) => {
-  const esc = sel.replace(/[.*+?^${}()|[\]\\>]/g, '\\$&');
-  const m = new RegExp('(?:^|[}/]\\s*)' + esc + '\\{([^}]*)\\}').exec(src);
-  return m ? m[1] : null;
+  const needle = sel + '{';
+  let from = 0;
+  for (;;) {
+    const at = src.indexOf(needle, from);
+    if (at < 0) return null;
+    let j = at - 1;
+    while (j >= 0 && /\s/.test(src[j])) j--;
+    if (j < 0 || src[j] === '}' || src[j] === '/') {
+      const end = src.indexOf('}', at + needle.length);
+      return end < 0 ? null : src.slice(at + needle.length, end);
+    }
+    from = at + 1;
+  }
 };
 
 test('forced-colors: the row picture keeps its plate (no Canvas background on the plate), the border is a system colour, only the neutral tile is plain Canvas', () => {
