@@ -357,4 +357,5 @@ var knownFileWriters = map[string]bool{
 	"tools/emoteabilitygen.main":        true, // the developer tool that makes internal/catalog/emote_no_ability.json from the emote item table and the client's package list; it never opens a save
 	"tools/keystonesgen.main":           true, // the developer tool that makes internal/catalog/keystones.json from dumps of the game's specialization assets; it never opens a save
 	"tools/augmentfitgen.main":          true, // the developer tool that makes internal/augments/augment-fit-client.json from dumps of the game's augment tables; it never opens a save
+	"tools/recipesgen.main":             true, // the developer tool that makes internal/catalog/recipes.json from dumps of the game's recipe, item, category and research tree files; it never opens a save
 }
