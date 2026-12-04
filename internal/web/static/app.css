@@ -1,7 +1,7 @@
 /* The look comes from the shared design module: /design/tokens-LOOK.css, components-LOOK.css, components.css and motion.css are linked before this file (#570). This file adds LAYOUT and the page's own parts;
    every colour, radius, shadow, type size and time below is a module token. The names in the next block are this page's own and stay (its scripts and tests use them); each one is an alias of a module
    token, so a look, or Dayside, changes the whole page at once. --acc is the accent as text and border, --acc2 the sand of headings and links, --fill and --on-fill an accent fill and its label. */
-:root{--pic-plate:#7a6a58;--warn-h:76px;--bg:var(--c-ground);--panel:var(--c-panel);--panel2:var(--c-raised);--in:var(--c-sunken);--line:var(--c-hair);--line-strong:var(--c-rule);--fg:var(--c-text);--mut:var(--c-dim);--mut-tint:var(--c-dim);--acc:var(--c-spice);--acc2:var(--c-gold);--fill:var(--c-switch);--on-fill:var(--c-on-switch);--ok:var(--c-ok);--bad:var(--c-bad);--warn:var(--c-warn);--focus:var(--c-focus);--hdr-h:56px;--r:var(--r-3);--sh:var(--e-2)}
+:root{--warn-h:76px;--bg:var(--c-ground);--panel:var(--c-panel);--panel2:var(--c-raised);--in:var(--c-sunken);--line:var(--c-hair);--line-strong:var(--c-rule);--fg:var(--c-text);--mut:var(--c-dim);--mut-tint:var(--c-dim);--acc:var(--c-spice);--acc2:var(--c-gold);--fill:var(--c-switch);--on-fill:var(--c-on-switch);--ok:var(--c-ok);--bad:var(--c-bad);--warn:var(--c-warn);--focus:var(--c-focus);--hdr-h:56px;--r:var(--r-3);--sh:var(--e-2);--pic-plate:#7a6a58;}
 *{box-sizing:border-box}
 html,body{height:auto;min-height:100%}
 body{margin:0;background-color:var(--bg);color:var(--fg);font:var(--t-base)/1.5 var(--t-body);-webkit-font-smoothing:antialiased}
