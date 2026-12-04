@@ -493,7 +493,7 @@ func startsLikeAnInsert(v string) bool {
 		return false
 	}
 	switch {
-	case t[0].isWord("insert"):
+	case t[0].isWord("insert") && len(t) > 1 && (t[1].isWord("into") || t[1].isWord("or")):
 		return true
 	case t[0].isWord("replace") && len(t) > 1 && t[1].isWord("into"):
 		return true

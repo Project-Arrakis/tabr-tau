@@ -49,7 +49,7 @@ func TestSQLErrorHookSeesFailures(t *testing.T) {
 	s.Query(`select no_such_column from items`) // swallowed by the caller on purpose
 	s.One(`select 1 from no_such_table`)        // One -> Query -> Table
 	s.Mutate("x", func(m *save.Mut) error { _, err := m.Exec(`update items set no_such_column = 1`); return err })
-	s.Mutate("x", func(m *save.Mut) error { _, err := m.Exec(`insert into no_such_table values (1)`); return err })
+	s.Mutate("x", func(m *save.Mut) error { _, err := m.Exec(`insert into items(no_such_column) values (1)`); return err }) // a table the save has: one the save does not have is refused by the layout guard before SQLite sees it
 	if len(seen) != 4 {
 		t.Fatalf("hook saw %d errors, want 4: %v", len(seen), seen)
 	}

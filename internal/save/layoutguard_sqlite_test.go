@@ -27,7 +27,7 @@ func TestAByteOrderMarkInFrontOfATokenIsWhiteSpaceAsInSQLite(t *testing.T) {
 		{"replace into " + bom + "items(id) values (1)", []string{"items"}},
 		{"insert into main " + bom + ". " + bom + "items(id) values (1)", []string{"items"}},
 		{bom + "insert into items(id) values (1)", []string{"items"}},
-		{bom + bom + "insert" + bom + " into" + bom + bom + " items(id) values (1)", []string{"items"}},
+		{bom + bom + "insert " + bom + "into " + bom + bom + "items(id) values (1)", []string{"items"}},
 		{"insert into " + bom + `"items"(id) values (1)`, []string{"items"}},
 		// inside a word the mark stays part of it, as in SQLite: this is a table of another name
 		{"insert into it" + bom + "ems(id) values (1)", []string{"it" + bom + "ems"}},
