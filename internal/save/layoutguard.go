@@ -23,10 +23,11 @@ import (
 // updated and migrated the save, the editor reopened) finds the hash changed or the layout unknown and does not apply it. A flag set when the save was loaded would not protect
 // that put-back.
 //
-// A statement the guard cannot read (a verb it does not know, an unfinished quote, a table name it cannot find) is refused, not passed: it might write a table that is guarded.
+// A statement the guard cannot read (a verb it does not know, an unfinished quote, a table name it cannot find) is refused, not passed: it might write a table that is guarded. So is
+// a statement whose table the save has no columns for: SQLite would fail on a table that is not there, so a name without columns is either that or a name the guard read differently.
 // What is not guarded, on purpose: the statement a person types in the database console is not read when it is typed (that person names the columns themselves), though a kept
 // statement is run again through Mut.Exec when the edit is put back and is read then. UPDATE and DELETE are not read for tables (they name the columns they need and fail on a
-// missing one). A table that none of the known layouts has is not refused (the editor writes only tables of the game's schema; a hand-made table of a test is not one), and the
+// missing one). A table the save has that none of the known layouts has is not refused (the editor writes only tables of the game's schema; a hand-made table of a test is not one), and the
 // save-wide check is made only for a table that has the columns of a known layout. Rows made by triggers are not seen here; a save with other triggers is read-only (fingerprint).
 
 // layoutQuery reads the columns of one table, in order, with their type, whether they are NOT NULL, their default and their place in the key. The rows are what is hashed and
@@ -147,19 +148,10 @@ func namesOf(rows []Row) []string {
 	return out
 }
 
-// addKnownLayout adds the column hashes of the tables of ddl to out, which maps a table to the hashes of the column lists it has.
-func addKnownLayout(out map[string]map[string]bool, ddl string) error {
-	l, err := layoutOf(ddl)
-	if err != nil {
-		return err
-	}
-	for t, h := range l.cols {
-		if out[t] == nil {
-			out[t] = map[string]bool{}
-		}
-		out[t][h] = true
-	}
-	return nil
+// refuseMissing is the refusal for a table the save has no columns for: an INSERT that SQLite goes on to run names a table that exists, so a name without columns is a table the
+// save does not have (the statement would fail) or a name the guard read differently from SQLite, and either way the edit does not go on.
+func refuseMissing(table string) error {
+	return apierr.Newf(apierr.ErrReadOnly, "This editor could not find the table %s in this save, so it did not write to it. Nothing was changed. Reading the save still works.", table)
 }
 
 func refuseLayout(table string) error {
@@ -177,18 +169,19 @@ func (m *Mut) checkLayout(table string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(rows) > 0 {
-		known, err := knownLayouts()
-		if err != nil {
+	if len(rows) == 0 {
+		return "", refuseMissing(table)
+	}
+	known, err := knownLayouts()
+	if err != nil {
+		return "", err
+	}
+	if len(known.union[table]) > 0 && !known.union[table][h] && !extraKnown(table, h) {
+		return "", refuseLayout(table)
+	}
+	if known.union[table][h] {
+		if err := m.checkTableSet(known, table, h); err != nil {
 			return "", err
-		}
-		if len(known.union[table]) > 0 && !known.union[table][h] && !extraKnown(table, h) {
-			return "", refuseLayout(table)
-		}
-		if known.union[table][h] {
-			if err := m.checkTableSet(known, table, h); err != nil {
-				return "", err
-			}
 		}
 	}
 	if m.layoutOK == nil {

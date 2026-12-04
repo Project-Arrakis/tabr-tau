@@ -73,7 +73,10 @@ func TestTheGuardAcceptsEveryProductionInsertTargetOfEveryKnownLayout(t *testing
 						return err
 					}
 					if r["n"].(int64) == 0 {
-						// legitimately absent in this layout (landsraad_player_one_time_house_rewards is not in the oldest layout, KnownSchema): the guard does not refuse a table the save does not have, but there is nothing to prove for it
+						// legitimately absent in this layout (landsraad_player_one_time_house_rewards is not in the oldest layout, KnownSchema): the guard refuses a table the save does not have, and there is nothing to prove for it
+						if name == "KnownSchema1600" {
+							t.Errorf("%s is a target of the editor and the newest layout does not have it", table)
+						}
 						absent = append(absent, table)
 						continue
 					}

@@ -481,6 +481,32 @@ func TestTablesFromTwoLayoutsAreNotOneKnownLayout(t *testing.T) {
 
 // Every statement in the editor's own code that creates rows is read by the guard and names a table the guard is tested on in every layout (productionInsertTargets). A new
 // INSERT of the editor into a table that is not in that list fails here, so the list does not have to be kept by hand.
+// startsLikeAnInsert says whether the Go string v is the text of a row-creating statement, read as tokens (so a comment or a line break in front does not hide it). The front of
+// a statement that is built from a name (the importer's, which is checked through its tables) ends in INTO and is left out.
+func startsLikeAnInsert(v string) bool {
+	stmts, ok := scanSQL(v)
+	if !ok || len(stmts) == 0 {
+		return false
+	}
+	t := stmts[0]
+	if len(t) == 0 || t[len(t)-1].isWord("into") {
+		return false
+	}
+	switch {
+	case t[0].isWord("insert"):
+		return true
+	case t[0].isWord("replace") && len(t) > 1 && t[1].isWord("into"):
+		return true
+	case t[0].isWord("with"):
+		for i := 1; i+1 < len(t); i++ {
+			if (t[i].isWord("insert") || t[i].isWord("replace")) && (t[i+1].isWord("into") || t[i+1].isWord("or")) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func TestEveryInsertInTheEditorsCodeIsReadAndItsTableIsInTheList(t *testing.T) {
 	listed := map[string]bool{}
 	for _, tb := range productionInsertTargets {
@@ -490,7 +516,7 @@ func TestEveryInsertInTheEditorsCodeIsReadAndItsTableIsInTheList(t *testing.T) {
 	check := func(where, q string) {
 		tables, err := insertedTables(q)
 		if err != nil {
-			t.Errorf("%s: the guard cannot read the statement %.60q: %v", where, q, err)
+			t.Errorf("%s: the guard cannot read the statement %.60q: %v (a message that is not SQL must not start the way an INSERT does)", where, q, err)
 			return
 		}
 		for _, tb := range tables {
@@ -505,7 +531,7 @@ func TestEveryInsertInTheEditorsCodeIsReadAndItsTableIsInTheList(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case ".git", ".claude", "node_modules", "web-tests", "kit", "testsave", "wt":
+			case ".git", ".claude", "node_modules", "web-tests", "testsave":
 				return filepath.SkipDir
 			}
 			return nil
@@ -527,11 +553,7 @@ func TestEveryInsertInTheEditorsCodeIsReadAndItsTableIsInTheList(t *testing.T) {
 			if err != nil {
 				return true
 			}
-			w := strings.ToLower(strings.TrimSpace(v))
-			if !(strings.HasPrefix(w, "insert ") || strings.HasPrefix(w, "replace into ") || strings.HasPrefix(w, "with ") && strings.Contains(w, " insert ")) {
-				return true
-			}
-			if strings.HasSuffix(w, " into") { // the front of a statement built from a name (the importer's, below)
+			if !startsLikeAnInsert(v) {
 				return true
 			}
 			rel, _ := filepath.Rel(root, path)

@@ -58,6 +58,12 @@ func scanSQL(q string) (stmts [][]sqlTok, ok bool) {
 			return nil, false
 		case isSQLSpace(c):
 			i++
+		case c == 0xEF && i+2 < n && q[i+1] == 0xBB && q[i+2] == 0xBF:
+			// a UTF-8 byte order mark at the start of a token is white space to SQLite (inside a word it stays part of the word, below)
+			i += 3
+		case (c == ':' || c == '@' || c == '#' || c == '$') && variableHasParen(q, i):
+			// SQLite reads a variable that is followed by a parenthesis as one token up to the closing one, quotes and semicolons included; the guard does not follow that
+			return nil, false
 		case c == '-' && i+1 < n && q[i+1] == '-':
 			// a comment to the end of the line (the line feed itself is not part of it)
 			j := strings.IndexByte(q[i:], '\n')
@@ -109,6 +115,25 @@ func scanSQL(q string) (stmts [][]sqlTok, ok bool) {
 	}
 	flush()
 	return stmts, true
+}
+
+// variableHasParen says whether the variable that starts at q[i] (a colon, at sign, hash or dollar sign, then word characters, with :: allowed inside) is followed by a
+// parenthesis, which SQLite reads as part of the one token.
+func variableHasParen(q string, i int) bool {
+	n := 0
+	for j := i + 1; j < len(q); j++ {
+		switch c := q[j]; {
+		case isSQLWordByte(c):
+			n++
+		case c == '(' && n > 0:
+			return true
+		case c == ':' && j+1 < len(q) && q[j+1] == ':':
+			j++
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 // scanQuoted reads the quoted text that starts at q[i] (the quote is q[i]); a doubled quote inside stands for one quote. It returns the text, where the next token starts, and
@@ -238,8 +263,9 @@ func insertedTable(t []sqlTok) (string, error) {
 		return "", errUnclassified
 	}
 	// INSERT is a word SQLite does not take as a name, so one that turns up in a statement read as a SELECT, VALUES, UPDATE or DELETE is not a statement the guard has classified:
-	// it is refused rather than left to pass. (A statement of DDL names INSERT as the event of a trigger, and the statements in a trigger's body are read one at a time, each as
-	// the statement it is, because the text is split at every semicolon.)
+	// it is refused rather than left to pass. (A statement of DDL names INSERT as the event of a trigger. The text is split at every semicolon, so the statements of a
+	// trigger's body after the first are each read as the statement they are; the first one is part of the CREATE TRIGGER statement and is not read. That is harmless: a trigger makes no
+	// rows when it is created, and the rows it makes later are what the schema fingerprint at load is for.)
 	if withVerbs[verb] {
 		for _, tk := range t[i+1:] {
 			if tk.isWord("insert") {
