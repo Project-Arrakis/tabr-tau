@@ -1461,29 +1461,28 @@ const SK_HIDE_KEYS_AND_OTHER = true;
 // The Undo offer belongs to the state its action produced: it is dropped when the character's skills are read again and no longer hold the ranks the action set (the queue was discarded, the file was reloaded or restored,
 // the game saved something else), and by every action that replaces the state. Undo would otherwise write old ranks over what is there now.
 function skUndoDrop() { skUndo = null; skUndoFocus = false; }
-// One skill write at a time (#1514): a second press (a double click, a held key, Max twice) while a request is being answered is ignored, because the page still holds the ranks from before it and would build the same request again.
-let skBusy = false;
-async function skRun(fn) {
-  if (skBusy) return;
-  skBusy = true;
-  try { return await fn(); } finally { skBusy = false; }
+// Skill writes go out one after the other, in the order they were asked for (#1514): each starts when the one before has been answered and the page has been drawn again from the file, so it reads the ranks that are there then. A press for another skill while a request is being answered is not lost, and a second press for the rank a skill already has (a double click) finds it set and sends nothing.
+let skQueue = Promise.resolve();
+function skRun(fn) {
+  const p = skQueue.then(fn);
+  skQueue = p.catch(() => {}); // a failed write does not stop the ones behind it (act() has already said what failed)
+  return p;
 }
 // The arrow keys, Home and End of a rank group move the focus at once and write once, after the key has been at rest for SK_KEY_SETTLE_MS (#1514): several presses in a row are one change to the rank they end on, a rank the keys went back to is no write at all, and a held key (auto-repeat) is ignored.
 const SK_KEY_SETTLE_MS = 400;
-let skKeyPend = null; // { id, r, timer }: the rank the keys have moved to and not yet written
+let skKeyPend = null; // { id, r, charge, timer }: the rank the keys have moved to and not yet written, and the Pay for changes choice of the moment the key was pressed
 function skKeyDrop() { if (skKeyPend) { clearTimeout(skKeyPend.timer); skKeyPend = null; } }
 function skKeyArm(id, r) {
   skKeyDrop();
-  const p = { id, r, timer: 0 };
-  const fire = () => {
-    if (skKeyPend !== p) return;
-    if (skBusy) { p.timer = setTimeout(fire, 100); return; } // another write is being answered: wait for it
-    skKeyPend = null;
-    skRankSet(id, r, null);
-  };
-  p.timer = setTimeout(fire, SK_KEY_SETTLE_MS);
+  const p = { id, r, charge: skCharge, timer: 0 };
+  p.timer = setTimeout(() => { if (skKeyPend !== p) return; skKeyPend = null; skRankSet(id, r, null, p.charge); }, SK_KEY_SETTLE_MS);
   skKeyPend = p;
 }
+// writes a waiting key move now; the promise it returns is done when everything asked for so far has been answered
+function skKeyFlush() { const p = skKeyPend; if (p) { skKeyDrop(); skRankSet(p.id, p.r, null, p.charge); } return skQueue; }
+// Undo puts back ranks only: a skill that holds points between two steps of its ladder would come back at the step below, so it is counted before a question and no Undo is offered for it
+const skOffLadder = (rows) => rows.filter((m) => m.known && skCost(m, m.rank) !== m.spent).length;
+const skUndoSentence = (off) => (off ? `Undo will not be offered: ${nn(off, 'skill holds', 'skills hold')} points between two ranks, so Undo could not put ${off === 1 ? 'it' : 'them'} back exactly. The backup is the way back.` : 'Undo is offered afterwards.');
 function skUndoCheck() {
   if (!skUndo) return;
   const now = {}; (SK && SK.modules || []).forEach((m) => { now[m.id] = m.rank; });
@@ -1579,7 +1578,7 @@ function skDrawPoints() {
     <details class="sk-more" id="skmore" ${!phone || skMore ? 'open' : ''}><summary class="b sec d-btn" data-fk="skmore">More actions</summary><div class="sk-tools row">
       ${k != 'Other' ? html`<button type="button" class="b sec d-btn" data-act="skStarter" data-fk="skStarter">Restore starter skills</button>${mb('Max all ' + skLabel(k) + ' skills', needS, k)}` : ''}${mb('Max all skills of all schools', needA, 'all')}
       <span class="sk-sp"></span>
-      ${SK.resetCount ? tip('skresetnote', 'Every skill of the five schools that has points goes back to rank 0, in one edit, after you confirm. Hidden skills and skills the catalog does not know are left alone. Undo is offered afterwards.', html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote">Reset all skills to rank 0 (${SK.resetCount})</button>`) : html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote" disabled>Reset all skills to rank 0 (0)</button><span class="mut" id="skresetnote">Nothing to reset: every skill of the five schools is already at rank 0.</span>`}</div></details>
+      ${SK.resetCount ? tip('skresetnote', 'Every skill of the five schools that has points goes back to rank 0, in one edit, after you confirm. Hidden skills and skills the catalog does not know are left alone. Undo is offered afterwards, unless a skill holds points between two ranks (the question says so).', html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote">Reset all skills to rank 0 (${SK.resetCount})</button>`) : html`<button type="button" class="b bad d-btn danger" data-act="skReset" data-fk="skReset" aria-describedby="skresetnote" disabled>Reset all skills to rank 0 (0)</button><span class="mut" id="skresetnote">Nothing to reset: every skill of the five schools is already at rank 0.</span>`}</div></details>
     ${about('skills.points', 'Skill points', html`<p class="mut">The save does not keep spent plus unspent equal to the total (some skills are granted free), so these three numbers are shown as stored and not worked out from each other.</p>`)}`);
 }
 function skDrawHead() {
@@ -1664,27 +1663,45 @@ function skDrawTrees() {
   setHTML($('#skout'), html`<div class="sk-trees${groups.length == 1 ? ' one' : ''}">${cards}</div>`);
 }
 // Max, Reset and rank changes say what they did, and the points when Pay for changes is on
-function skRankSet(id, r, target) { return skRun(() => skRankSetNow(id, r, target)); }
-async function skRankSetNow(id, r, target) {
+function skRankSet(id, r, target, charge = skCharge) { return skRun(() => skRankSetNow(id, r, target, charge)); }
+// after a refused or failed move the keyboard goes back to the pip of the rank the skill has, so the next key goes on from what the page shows
+function skFocusRank(id) {
+  const a = document.activeElement, m = SK && SK.modules.find((x) => x.id === id);
+  if (!m || !a || !a.classList || !a.classList.contains('sk-pip') || a.dataset.id !== id) return;
+  const n = [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === id && x.dataset.r === String(m.rank));
+  if (n) n.focus({ preventScroll: true });
+}
+async function skRankSetNow(id, r, target, charge) {
   const m = SK.modules.find((x) => x.id === id);
   if (!m || !m.known || r < 0 || r > m.max || r === m.rank) return;
   const d = skDelta(m, r);
-  if (skShort(d)) { toast(`${m.name}: rank ${r} needs ${skPts(d)} and ${nn(SK.unspent, 'point is', 'points are')} unspent. Nothing changed.`, true); return; }
+  if (charge && d > SK.unspent) { toast(`${m.name}: rank ${r} needs ${skPts(d)} and ${nn(SK.unspent, 'point is', 'points are')} unspent. Nothing changed.`, true); skFocusRank(id); return; }
   if (target) target.focus({ preventScroll: true }); // the redraw gives the keyboard back to this rank's pip
   const was = m.rank, before = SK.unspent;
-  await act(async () => {
-    const res = await api('/api/player/skills/module', { module: id, level: r, charge: skCharge });
+  const done = await act(async () => {
+    const res = await api('/api/player/skills/module', { module: id, level: r, charge });
     skUndo = null;
-    toast(`${m.name}: rank ${was} → ${r}.` + (skCharge ? ` Unspent skill points ${before} → ${before - (res.pointsAfter - res.pointsBefore)}.` : '') + NOT_SAVED);
+    toast(`${m.name}: rank ${was} → ${r}.` + (charge ? ` Unspent skill points ${before} → ${before - (res.pointsAfter - res.pointsBefore)}.` : '') + NOT_SAVED);
+    return true;
   }, null);
+  if (!done) skFocusRank(id);
 }
-// one Max or Reset of rows (a tree, a school, all): rows are what the request will change, label names the place; the ranks they held are kept for Undo
-function skBulk(o) { skKeyDrop(); return skRun(() => skBulkNow(o)); }
-async function skBulkNow({ path, args, rows, label, kind }) {
+// one Max or Reset of rows (a tree, a school, all): rowsFn gives the rows the request will change, read when the request starts; label names the place; the ranks they held are kept for Undo
+function skBulk(o) {
+  const charge = skCharge, pend = skKeyPend;
+  if (pend) { // a waiting key move is ended by an action that covers its skill, and written first by any other
+    const covered = o.rowsFn().some((x) => x.id === pend.id);
+    skKeyDrop();
+    if (!covered) skRankSet(pend.id, pend.r, null, pend.charge);
+  }
+  return skRun(() => skBulkNow(o, charge));
+}
+async function skBulkNow({ path, args, rowsFn, label, kind }, charge) {
+  const rows = rowsFn();
+  if (kind == 'reset' && !rows.length) { toast(`${label}: nothing to reset.`, 'note'); return; }
   const prior = {}; rows.forEach((m) => { prior[m.id] = m.rank; });
-  // Undo can put back ranks only, and a rank is the points of one step of the ladder: a skill that holds points between two steps would come back at the step below (and Undo would charge or refund the difference), so no Undo is offered for it (#1514)
-  const offLadder = rows.filter((m) => m.known && skCost(m, m.rank) !== m.spent).length;
-  const back = skBack(rows), need = skToMax(rows), before = SK.unspent, charge = skCharge;
+  const offLadder = skOffLadder(rows);
+  const back = skBack(rows), need = skToMax(rows), before = SK.unspent;
   await act(async () => {
     let r;
     try { r = await api(path, { ...args, charge }); } catch (e) { if (e.code === 'conflict') setTimeout(() => render('scroll'), 0); throw e; }
@@ -1693,7 +1710,7 @@ async function skBulkNow({ path, args, rows, label, kind }) {
     const pay = kind == 'max' ? (charge ? `, ${skPts(r.charged == null ? need : r.charged)} taken from the unspent points (${before} → ${before - (r.charged == null ? need : r.charged)})` : '') : (charge && back ? `, ${skPts(back)} given back (${before} → ${before + back})` : '');
     const base = `${label}: ${nn(n, 'skill', 'skills')} ${kind == 'max' ? 'raised to the highest rank' : 'reset to rank 0'}`;
     const after = {}; rows.forEach((m) => { if (m.known) after[m.id] = kind == 'max' ? m.max : 0; });
-    if (offLadder) { skUndoDrop(); toast(base + pay + `. Undo is not offered: ${nn(offLadder, 'skill holds', 'skills hold')} points between two ranks, and Undo could not put those back exactly.` + NOT_SAVED, false, 9000); return; }
+    if (offLadder) { skUndoDrop(); toast(base + pay + `. Undo is not offered: ${nn(offLadder, 'skill holds', 'skills hold')} points between two ranks, and Undo could not put those back exactly.` + NOT_SAVED, 'part', 9000); return; } // a warning that stays: the page does not show a missing Undo
     skUndo = { label: base, text: base + '.', ranks: prior, after, charge };
     skUndoFocus = true;
     toast(base + pay + '.' + NOT_SAVED);
@@ -1709,16 +1726,16 @@ document.addEventListener('keydown', (e) => {
   if (t.getAttribute('role') == 'radio' && t.dataset.id !== undefined && t.closest('.sk-pips')) {
     const m = SK.modules.find((x) => x.id === t.dataset.id); if (!m || !m.known) return;
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-    const base = skKeyPend && skKeyPend.id === m.id ? skKeyPend.r : m.rank; // a second press goes on from where the first one moved to
+    const base = +t.dataset.r; // the keys go on from the pip that has the focus, which is where the last press moved to (and the current rank after a refusal)
     let r = null;
     if (step) r = Math.max(0, Math.min(m.max, base + step)); else if (e.key == 'Home') r = 0; else if (e.key == 'End') r = m.max;
     if (r === null) return;
     e.preventDefault();
-    if (e.repeat || skBusy) return; // a held key is one press, and while a write is answered the ranks on the page are the old ones
+    if (e.repeat) return; // a held key is one press
     const tgt = [...t.parentNode.querySelectorAll('[role="radio"]')].find((x) => x.dataset.r === String(r));
     if (tgt) tgt.focus({ preventScroll: true });
     const prev = skKeyPend; skKeyDrop();
-    if (prev && prev.id !== m.id) skRankSet(prev.id, prev.r, null); // the keys moved on to another skill: the first one is written now
+    if (prev && prev.id !== m.id) skRankSet(prev.id, prev.r, null, prev.charge); // the keys moved on to another skill: the first one is written now
     if (r !== m.rank) skKeyArm(m.id, r);
   } else if (t.getAttribute('role') == 'tab' && t.dataset.skgrp !== undefined) {
     const tabs = [...t.parentNode.querySelectorAll('[role="tab"]')], i = tabs.indexOf(t);
@@ -4493,42 +4510,48 @@ const A = {
       body: `Every bought research entry except the four a new character starts with goes back to not bought. The ${nn(rc, 'recipe', 'recipes')} those entries gave are taken out of your known recipes (unique schematics you found are among them, and you would have to find them again or unlock them in the tree) and the ${nn(bs, 'building set', 'building sets')} they gave out of your learned sets. Recipes you know from a schematic whose entry is not bought, recipes and sets the research tree does not list, your Intel, your items, the buildings you placed and your skills are not touched, and no Intel is given back. One edit.`,
       path: '/api/player/research/reset', done: (r) => `Research reset: ${nn(r.changed, 'entry', 'entries')} back to not bought, ${nn(r.recipes, 'recipe', 'recipes')} and ${nn(r.sets, 'building set', 'building sets')} taken out`, none: 'No research beyond the four entries a new character starts with is bought, so there was nothing to reset.' });
   },
-  // The Skills tab (#1418). Reset all asks once in the plain question (what changes, what the backup does), then offers Undo; a tree's Max and Reset apply at once and offer Undo; a school's Max and Max all ask first.
+  // The Skills tab (#1418). Reset all asks once in the plain question (what changes, what the backup does), then offers Undo; a tree's Max applies at once and its Reset asks twice (the button, data-confirm), and both offer Undo; a school's Max and Max all ask first. Where Undo could not put the skills back exactly (points between two ranks) the questions say so and a tree's Max asks too.
   skReset: async () => {
+    await skKeyFlush(); // a rank the keys moved to is written before the question counts the skills
     const n = (SK && SK.resetCount) || 0;
     if (!n) { toast('Every skill of the five schools is already at rank 0, so there is nothing to reset.'); return; }
     const rows = skChangeable(skRowsAll(), 'reset'), back = skCharge; // Pay for changes: the same choice as for a single skill
     if (!(await ask({ title: `Reset ${nn(n, 'skill', 'skills')} to rank 0?`, ok: 'Reset skills', danger: true, gap: true,
-      body: `Every skill of the five schools that has points goes back to rank 0. ${back ? `The points they cost (${skPts(skBack(rows))}) are given back to your unspent skill points (Pay for changes is on).` : 'Your unspent skill points do not change (Pay for changes is off).'} Your level and XP, the hidden skills and the skills the catalog does not know are not touched. One edit; Undo is offered afterwards. ${undoNote()}` }))) return;
-    return skBulk({ path: '/api/player/skills/reset', args: { expected: n }, rows, label: 'All schools', kind: 'reset' });
+      body: `Every skill of the five schools that has points goes back to rank 0. ${back ? `The points they cost (${skPts(skBack(rows))}) are given back to your unspent skill points (Pay for changes is on).` : 'Your unspent skill points do not change (Pay for changes is off).'} Your level and XP, the hidden skills and the skills the catalog does not know are not touched. One edit; ${skUndoSentence(skOffLadder(rows))} ${undoNote()}` }))) return;
+    return skBulk({ path: '/api/player/skills/reset', args: { expected: n }, rowsFn: () => skChangeable(skRowsAll(), 'reset'), label: 'All schools', kind: 'reset' });
   },
   skMax: async (d) => {
+    await skKeyFlush();
     const all = d.school == 'all', rows = skRowsOf(d.school), need = skToMax(rows), label = all ? 'All schools' : skLabel(d.school);
     if (skShort(need)) { skShortMsg(label, need); return; }
-    if (!(await ask({ title: 'Max skills?', ok: 'Max skills', body: `${all ? 'Every skill of the five schools is set to its highest rank.' : 'Every skill of this school is set to its highest rank.'} ${skCharge ? `${skPts(need)} are taken from your unspent skill points (Pay for changes is on, ${SK.unspent} unspent).` : 'The unspent points are not changed (Pay for changes is off).'} One edit; Undo is offered afterwards.` }))) return;
-    return skBulk({ path: '/api/player/skills/max', args: { school: d.school }, rows: skChangeable(rows, 'max'), label, kind: 'max' });
+    if (!(await ask({ title: 'Max skills?', ok: 'Max skills', body: `${all ? 'Every skill of the five schools is set to its highest rank.' : 'Every skill of this school is set to its highest rank.'} ${skCharge ? `${skPts(need)} are taken from your unspent skill points (Pay for changes is on, ${SK.unspent} unspent).` : 'The unspent points are not changed (Pay for changes is off).'} One edit; ${skUndoSentence(skOffLadder(skChangeable(rows, 'max')))}` }))) return;
+    return skBulk({ path: '/api/player/skills/max', args: { school: d.school }, rowsFn: () => skChangeable(skRowsOf(d.school), 'max'), label, kind: 'max' });
   },
-  skTMax: (d) => {
+  skTMax: async (d) => {
     const g = skGroups(skSchool).find((x) => x.idx === +d.t); if (!g || g.idx < 0) return;
-    const need = skToMax(g.rows);
+    const need = skToMax(g.rows), school = skSchool, off = skOffLadder(skChangeable(g.rows, 'max'));
     if (skShort(need)) { skShortMsg(g.name, need); return; }
-    return skBulk({ path: '/api/player/skills/max', args: { school: skSchool, tree: g.idx }, rows: skChangeable(g.rows, 'max'), label: g.name, kind: 'max' });
+    // a tree's Max applies at once, unless Undo could not put the skills back exactly: then it asks first
+    if (off && !(await ask({ title: `Max ${g.name}?`, ok: 'Max skills', body: `Every skill of this tree is set to its highest rank. ${skCharge ? `${skPts(need)} are taken from your unspent skill points (Pay for changes is on, ${SK.unspent} unspent).` : 'The unspent points are not changed (Pay for changes is off).'} One edit; ${skUndoSentence(off)}` }))) return;
+    return skBulk({ path: '/api/player/skills/max', args: { school, tree: g.idx }, rowsFn: () => skChangeable(skRowsOf(school, g.idx), 'max'), label: g.name, kind: 'max' });
   },
   skTReset: (d) => {
     const g = skGroups(skSchool).find((x) => x.idx === +d.t); if (!g || g.idx < 0) return;
-    const rows = skChangeable(g.rows, 'reset');
+    const rows = skChangeable(g.rows, 'reset'), school = skSchool;
     if (!rows.length) { toast(`${g.name}: nothing to reset.`, 'note'); return; }
-    return skBulk({ path: '/api/player/skills/reset', args: { expected: rows.length, school: skSchool, tree: g.idx }, rows, label: g.name, kind: 'reset' });
+    return skBulk({ path: '/api/player/skills/reset', args: { expected: rows.length, school, tree: g.idx }, rowsFn: () => skChangeable(skRowsOf(school, g.idx), 'reset'), label: g.name, kind: 'reset' });
   },
-  skRank: (d) => { skKeyDrop(); return skRankSet(d.id, +d.r, [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === d.id && x.dataset.r === d.r && x.getAttribute('aria-disabled') != 'true')); },
+  skRank: (d) => { const p = skKeyPend; if (p && p.id === d.id) skKeyDrop(); else if (p) skKeyFlush(); /* a waiting move of this skill is replaced by the click, one of another skill is written first */ return skRankSet(d.id, +d.r, [...document.querySelectorAll('.sk-pip')].find((x) => x.dataset.id === d.id && x.dataset.r === d.r && x.getAttribute('aria-disabled') != 'true')); },
   skUndo: () => {
     const u = skUndo; if (!u) return;
+    const lost = skKeyPend ? ' The rank change that was waiting for the key to rest was not written.' : ''; // Undo puts ranks back over the page's state, so a waiting move is dropped, and the answer says so
     skKeyDrop();
     return skRun(() => act(async () => {
+      if (skUndo !== u) return; // an Undo pressed twice: the first one has been answered
       // read the skills again first: when the editor's copy is newer than this page (another window, a refresh in the background) the offer may belong to a state that is gone, and the old ranks must not be written over what is there now
       SK = await api('/api/player/skills'); skUndoCheck();
-      if (skUndo !== u) { toast('The skills changed since this offer was made, so Undo is no longer offered. Nothing was changed.', 'note'); return; }
-      await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + NOT_SAVED);
+      if (skUndo !== u) { toast('The skills changed since this offer was made, so Undo is no longer offered. Nothing was changed.' + lost, 'note'); return; }
+      await api('/api/player/skills/module', { ranks: u.ranks, charge: u.charge }); skUndo = null; toast(`Undone: ${u.label}.` + lost + NOT_SAVED);
     }, null)).then(() => { const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); });
   },
   skUndoX: () => { skUndo = null; skillsList(); const c = $('#skCharge'); if (c) c.focus({ preventScroll: true }); },
