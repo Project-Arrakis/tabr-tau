@@ -28,3 +28,5 @@ internal/catalog/cold.json text eol=lf
 internal/catalog/emote_no_ability.json text eol=lf
 # keystones.json is hashed byte for byte by a test (and made again byte for byte by tools/keystonesgen), so it is LF in every checkout.
 internal/catalog/keystones.json text eol=lf
+# recipes.json is hashed byte for byte by a test (and made again byte for byte by tools/recipesgen), so it is LF in every checkout.
+internal/catalog/recipes.json text eol=lf

@@ -33,6 +33,7 @@ func TestEveryEmbeddedGameDataFileHasANotice(t *testing.T) {
 		"internal/catalog/cold.json",
 		"internal/catalog/emote_no_ability.json",
 		"internal/catalog/keystones.json",
+		"internal/catalog/recipes.json",
 		"internal/skills/skill-trees.json",
 		"internal/ops/decree-names.json",
 		"internal/layoutroll/worldlayouts-line.txt",
