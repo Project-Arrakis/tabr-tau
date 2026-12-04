@@ -1,7 +1,7 @@
 /* The look comes from the shared design module: /design/tokens-LOOK.css, components-LOOK.css, components.css and motion.css are linked before this file (#570). This file adds LAYOUT and the page's own parts;
    every colour, radius, shadow, type size and time below is a module token. The names in the next block are this page's own and stay (its scripts and tests use them); each one is an alias of a module
    token, so a look, or Dayside, changes the whole page at once. --acc is the accent as text and border, --acc2 the sand of headings and links, --fill and --on-fill an accent fill and its label. */
-:root{--warn-h:76px;--bg:var(--c-ground);--panel:var(--c-panel);--panel2:var(--c-raised);--in:var(--c-sunken);--line:var(--c-hair);--line-strong:var(--c-rule);--fg:var(--c-text);--mut:var(--c-dim);--mut-tint:var(--c-dim);--acc:var(--c-spice);--acc2:var(--c-gold);--fill:var(--c-switch);--on-fill:var(--c-on-switch);--ok:var(--c-ok);--bad:var(--c-bad);--warn:var(--c-warn);--focus:var(--c-focus);--hdr-h:56px;--r:var(--r-3);--sh:var(--e-2)}
+:root{--warn-h:76px;--bg:var(--c-ground);--panel:var(--c-panel);--panel2:var(--c-raised);--in:var(--c-sunken);--line:var(--c-hair);--line-strong:var(--c-rule);--fg:var(--c-text);--mut:var(--c-dim);--mut-tint:var(--c-dim);--acc:var(--c-spice);--acc2:var(--c-gold);--fill:var(--c-switch);--on-fill:var(--c-on-switch);--ok:var(--c-ok);--bad:var(--c-bad);--warn:var(--c-warn);--focus:var(--c-focus);--hdr-h:56px;--r:var(--r-3);--sh:var(--e-2);--pic-plate:#7a6a58;}
 *{box-sizing:border-box}
 html,body{height:auto;min-height:100%}
 body{margin:0;background-color:var(--bg);color:var(--fg);font:var(--t-base)/1.5 var(--t-body);-webkit-font-smoothing:antialiased}
@@ -111,7 +111,7 @@ button.ib-v[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 -2px
 .ib-card[aria-pressed="true"] .ib-sub,.ib-card[aria-pressed="true"] .ib-src,.ib-card[aria-pressed="true"] .ib-dlc{color:var(--mut-tint)}
 .ib-card[aria-pressed="true"] .ib-name::before{content:"\2713\00a0";color:var(--acc2)}
 .ib-card:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.ib-pic{flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;overflow:hidden;border-radius:var(--r-2)}
+.ib-pic{flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;overflow:hidden;border-radius:var(--r-2);background:var(--pic-plate)}
 .ib-pic img{display:block;width:52px;height:52px;object-fit:contain}
 .ib-nopic{background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:var(--t-xs);line-height:1.15;text-align:center}
 .ib-nopic::after{content:"No picture"}
@@ -166,7 +166,7 @@ button.ib-v[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 -2px
   .ib-list .ib-card[aria-pressed="true"] .ib-id,.ib-list .ib-card[aria-pressed="true"] .ib-cat,.ib-list .ib-card[aria-pressed="true"] .ib-src{color:var(--mut-tint)}
   .ib-list .ib-dlc{grid-column:1/-1}
 }
-@media (forced-colors:active){.ib-card[aria-pressed="true"]{border-color:Highlight;outline:2px solid Highlight}.ib-nopic{border-color:CanvasText}button.ib-v[aria-pressed="true"]{outline:2px solid Highlight}}
+@media (forced-colors:active){.ib-card[aria-pressed="true"]{border-color:Highlight;outline:2px solid Highlight}.ib-nopic{border-color:CanvasText}.ib-pic{forced-color-adjust:none}.ib-pic.ib-nopic{forced-color-adjust:auto}button.ib-v[aria-pressed="true"]{outline:2px solid Highlight}}
 .row.mt12{margin-top:12px}.mut.mb8{margin-bottom:8px}
 ul.tight{margin:6px 0}
 .locked{max-width:560px;margin:15vh auto;padding:0 16px}
@@ -400,18 +400,18 @@ button.rscard:not(.rs-fix):not(.rs-ok):hover{border-color:var(--acc);background:
 @container (min-width:2260px){.catrail[data-n="20"] .catrail-items{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}.catrail[data-n="20"] .catrail-icons{grid-column:2;grid-row:1;flex-wrap:nowrap}.catrail[data-n="20"] .catrail-label{grid-column:3;grid-row:1;justify-self:start;margin-left:12px;max-width:calc(100% - 12px);white-space:normal;overflow-wrap:anywhere}}
 @media (max-width:720px){.catrail::before{display:none}.catrail-items{gap:8px}.catrail-label{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}}
 @media (forced-colors:active){.catrail::before{background:CanvasText;forced-color-adjust:none}.catbtn:focus-visible{outline-color:Highlight}.catbtn.on img{filter:none;outline:2px solid Highlight}.catbtn .catcube{forced-color-adjust:none;background:CanvasText}.catbtn .catdia{border-color:CanvasText;background:Canvas}.catbtn.cattext{border-color:CanvasText}.catbtn.cattext.on{border-color:Highlight}.catrail-label{border-color:CanvasText;color:CanvasText}}
-/* The row pictures of the Research and Crafting lists (#1393): one picture of the game's own render of the entry, left of the name, 36 px in a 40 px plate. The plate is light where the picture is dark (the renders) and dark where it is pale (the white glyphs of the
-   augments: the picture table lists them, rowpic-dark), so each reads in both themes. The whole row is centred (the name cell and the other cells line up). A row with no row picture shows the picture of its item (#1483); a row with none at all keeps the slot as a plain neutral tile (rowpic-none: no text, no picture), so the names stay in line and the missing picture is plain to see. While a table is
+/* The item and row pictures (#1393, #1470, #1492, #1533): every picture of the game sits on the same plate, --pic-plate, one muted warm mid-dark tone that is not part of any theme (so the plate is the same in every theme): a white glyph has 5.2:1 against it and a black one 4.0:1, so the pale and the dark pictures both read, and no picture sits on a white tile. The picture files are never changed; the plate is only the background behind them (the Give item cards, the queue and the rows below).
+   The row pictures of the Research and Crafting lists and the item pictures of the inventories, Building sets and Customizations: one picture left of the name, 36 px in a 40 px plate. The whole row is centred (the name cell and the other cells line up). A row with no row picture shows the picture of its item (#1483); a row with none at all keeps the slot as a plain neutral tile (rowpic-none: no text, no picture, dashed outline), so the names stay in line and the missing picture is plain to see. While a table is
    still coming the slot is blank (rowpic-wait), so the tile does not flash. */
-#rsout td,#crout td{vertical-align:middle}
+tr:has(.rowcell)>td{vertical-align:middle}
 .rowcell{display:inline-flex;align-items:center;gap:10px;max-width:100%}
-.rowpic{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--r-2);background:radial-gradient(circle at 50% 38%,#f6f2e6,#c8c2ae 80%)}
-.rowpic.rowpic-dark{background:radial-gradient(circle at 50% 38%,#4a505a,#23272e 80%)}
+.rowpic{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--r-2);background:var(--pic-plate)}
 .rowpic img{display:block;width:36px;height:36px;object-fit:contain}
-.rowpic.rowpic-none{background:var(--panel);border-color:var(--line)}
+.rowpic.rowpic-none{background:var(--panel);border-style:dashed;border-color:var(--line-strong)}
 .rowpic.rowpic-wait{visibility:hidden}
 .rowname{min-width:0;overflow-wrap:break-word}
-@media (forced-colors:active){.rowpic,.rowpic.rowpic-dark{background:Canvas;border-color:CanvasText}.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
+@media (max-width:480px){#inv .rowpic,.vpane .rowpic{display:none}}
+@media (forced-colors:active){.rowpic{forced-color-adjust:none;border-color:CanvasText}.rowpic.rowpic-none{background:Canvas;border-color:CanvasText}.rscard .rsic{background:Canvas;border-color:CanvasText}.rscard .rsic img,.rscard .rsic-lock img{filter:none}.rscard .rsic-lock::after,.rscard .rsic-solo::before{forced-color-adjust:none;background:CanvasText}.rscard .rsic-lock:not(.rsic-solo)::before{forced-color-adjust:none;background:Canvas}}
 th{cursor:pointer;user-select:none}
 th.sa::after{content:" \25B2";font-size:9px}
 th.sd::after{content:" \25BC";font-size:9px}

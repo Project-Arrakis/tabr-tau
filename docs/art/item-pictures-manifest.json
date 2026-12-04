@@ -2,6 +2,7 @@
  "note": "Pictures of the Give item browser (#1389): one picture per game texture, taken from the game's own item textures (Dune: Awakening artwork that belongs to Funcom, outside the repository licence, docs/art-notice.md), scaled down so the longest side is at most 64 px; a texture that is already that small is unchanged. Every catalog item has an entry: a picture, the shared generic game texture its row names (generic-fallback), or no picture with a reason. The tests compare this file with the embedded pictures (internal/web/item_pictures_test.go).",
  "version": 2,
  "hash_definition": "pixel_sha256 = sha256(width as 4 bytes big-endian, height as 4 bytes big-endian, raw 8-bit RGBA); file_sha256 = sha256 of the file bytes; game_pixel_sha256 = pixel_sha256 of the game texture at its own size",
+ "generic_definition": "generic = the files whose manifest entries all say source generic-fallback (the shared Variant and Swatches pictures, and a few shared contract and NPC item pictures): the picture is not the item's own icon, so the Customizations list draws no picture slot for it (#1492); they are the indexes in the \"generic\" list of map.json",
  "runtimeRoot": "internal/web/static/item-pictures/",
  "mapFile": "internal/web/static/item-pictures/map.json",
  "sources": {

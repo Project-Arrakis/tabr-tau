@@ -353,17 +353,41 @@ function itemPicsLoad() {
   fetch('/item-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
     const names = [];
     if (m && m.ids && m.textures) for (const [t, n] of Object.entries(m.textures)) names[n] = t;
-    ITEMPICS = { ids: (m && m.ids) || {}, names };
+    ITEMPICS = { ids: (m && m.ids) || {}, names, generic: new Set(m && Array.isArray(m.generic) ? m.generic.filter(Number.isInteger) : []) };
+    itemPicsFill(); // the inventory and catalog rows that were drawn before the table came get their pictures in place (nothing is drawn again, so nothing typed in them is lost)
     for (const box of document.querySelectorAll('#main .ibrowser')) ibDraw(box.dataset.ib); // the cards that were drawn before the table came get their pictures
     if (RS && $('#rsout')) researchList(); // the Research and Crafting rows with no picture of their own fall back to an item picture (#1483), so they are drawn again too
     if (CR && $('#crout')) craftingList();
   });
 }
+// The picture of an item id once the table has come: { src, generic } (generic: the picture is a shared generic game texture that a row names when the item has no icon of its own, listed in the table's "generic"), or null when the item has none.
+function itemPicOf(id) {
+  if (!ITEMPICS || typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return null;
+  const n = ITEMPICS.ids[id], t = ITEMPICS.names[n];
+  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? { src: '/item-pictures/' + t + '.png', generic: ITEMPICS.generic.has(n) } : null;
+}
 function pictureFor(id) {
   itemPicsLoad();
-  if (!ITEMPICS || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return '';
-  const t = ITEMPICS.names[ITEMPICS.ids[id]];
-  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? '/item-pictures/' + t + '.png' : '';
+  const p = itemPicOf(id);
+  return p ? p.src : '';
+}
+// The picture of an item for a row slot (the inventories, Building sets, Customizations, #1470, #1492): { src }, { wait: true } while the table has not come yet (the slot stays blank, and is filled in place when the table comes), or null when the item has none (the neutral tile).
+function itemPic(id) {
+  itemPicsLoad(); // asks for the table once, when the first row needs it
+  return ITEMPICS ? itemPicOf(id) : { wait: true };
+}
+// A slot drawn while the table was still coming (rowpic-wait with the id in data-picid) gets its picture, or the neutral tile, in place when the table has come. The id is only looked up in the table (own keys only), the file name comes only from the table.
+function itemPicsFill() {
+  for (const slot of document.querySelectorAll('.rowpic.rowpic-wait[data-picid]')) {
+    const p = itemPicOf(slot.dataset.picid);
+    if (p && p.generic && slot.hasAttribute('data-nogeneric')) { slot.remove(); continue; } // a Customizations row whose picture is only the shared generic one draws no slot (#1492)
+    slot.classList.remove('rowpic-wait');
+    slot.removeAttribute('data-picid'); slot.removeAttribute('data-nogeneric');
+    if (!p) { slot.classList.add('rowpic-none'); continue; }
+    const im = document.createElement('img');
+    im.className = 'rowimg'; im.setAttribute('src', p.src); im.setAttribute('alt', ''); im.setAttribute('width', '36'); im.setAttribute('height', '36'); im.setAttribute('loading', 'lazy'); im.setAttribute('decoding', 'async');
+    slot.appendChild(im);
+  }
 }
 const ibPicOf = (st, id) => String((st.pic || pictureFor)(id) || '');
 const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
@@ -1314,7 +1338,7 @@ async function playerSection(s) {
       <div class="sub">${G.map(([k, v]) => html`<button data-invg="${k}" class="${grp == k ? 'on' : ''}">${v} (${counts[k]})</button>`)}</div>
       <div class="row"><input id="invq" aria-label="Filter the inventory" placeholder="Filter by name, item ID, or template" size="34" value="${invQ}"><button class="b sec d-btn" data-act="invfilter">Filter</button><button class="b sec d-btn" data-act="invclear">Clear</button><span class="mut">${countText(rows.length, counts[grp], 'item', 'items', terms.length > 0)}${slots}</span>${fillTotals(d.items.filter((r) => groupOf(r) == grp)) ? html`<span class="mut" id="invfill">${fillTotals(d.items.filter((r) => groupOf(r) == grp))}</span>` : ''}</div>
       ${cap && grp != 'schematics' ? clearRow(cap.id, G.find(([k]) => k == grp)[1], d.items.filter((r) => r.inventory_id == cap.id)) : ''}
-      ${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id, r.cold) },
+      ${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemRowCell(r.template_id, r.cold) },
         { k: 'stack_size', label: 'Stack', f: (r) => html`<input type="number" value="${r.stack_size}" min="1" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Stack of ${itemName(r.template_id)}">` },
         { k: 'quality_level', label: 'Grade', f: (r) => html`<select data-item="${r.id}" data-field="quality" data-name="${itemName(r.template_id)}" aria-label="Grade of ${itemName(r.template_id)}">${[0, 1, 2, 3, 4, 5].map((n) => html`<option ${n == r.quality_level ? 'selected' : ''}>${n}</option>`)}</select>` },
         { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) },
@@ -1816,7 +1840,7 @@ function rowPicsLoad() {
   if (rowPicsAsked) return;
   rowPicsAsked = true;
   fetch('/row-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
-    ROWPICS = m && Array.isArray(m.textures) && m.keys && typeof m.keys == 'object' ? { names: m.textures, keys: m.keys, dark: new Set(Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []) } : { names: [], keys: {}, dark: new Set() };
+    ROWPICS = m && Array.isArray(m.textures) && m.keys && typeof m.keys == 'object' ? { names: m.textures, keys: m.keys } : { names: [], keys: {} };
     if (RS && $('#rsout')) researchList(); // the rows that were drawn before the table came get their pictures
     if (CR && $('#crout')) craftingList();
   });
@@ -1828,28 +1852,31 @@ function rowItemId(key) {
   const m = typeof key == 'string' ? /^(?:BLD|RCP)_(.+?)(?:_recipe)?$/i.exec(key) : null;
   return m ? m[1] : '';
 }
-// the picture of a key: { src, dark } (the URL, and whether it sits on the dark plate: the table lists the pale pictures, white glyphs that would vanish on the light plate); { wait: true } while a table it may need has not come yet (the slot stays blank, so no
+// the picture of a key: { src } (the URL; every picture sits on the same plate, #1533); { wait: true } while a table it may need has not come yet (the slot stays blank, so no
 // neutral tile flashes); or null when it has none. The one place the pictures of these rows are chosen: the row picture of the key first, else the picture of its item (the same URL the item cards use), else none.
 function rowPic(key) {
   rowPicsLoad();
   if (!ROWPICS) return { wait: true };
   if (Object.prototype.hasOwnProperty.call(ROWPICS.keys, key)) {
     const i = ROWPICS.keys[key], src = rowPicFile(ROWPICS.names, i);
-    if (src) return { src, dark: ROWPICS.dark.has(i) };
+    if (src) return { src };
   }
   const id = rowItemId(key);
   if (!id) return null;
-  const src = pictureFor(id); // asks for the item table once, when the first row needs it
-  if (src) return { src, dark: false };
-  return ITEMPICS ? null : { wait: true };
+  return itemPic(id); // the picture of the item (its plate from the table), { wait: true } while the item table has not come yet, or null
 }
 // the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line: a row with no picture
 // at all shows a plain neutral tile (no text, decoration), so the missing picture is plain to see; while a table is still coming the slot is blank.
-function rowName(picKey, name, title, extra) {
-  const p = rowPic(picKey);
-  const cls = p && p.src ? (p.dark ? ' rowpic-dark' : '') : p ? ' rowpic-wait' : ' rowpic-none';
-  return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}" aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
+// p = the picture ({ src } | { wait: true } | null, from rowPic or itemPic); waitId = the item id a waiting slot is filled for when the item table comes (itemPicsFill), null for a slot that is drawn again instead.
+function picCell(p, name, title, extra, waitId, noGeneric) {
+  const cls = p && p.src ? '' : p ? ' rowpic-wait' : ' rowpic-none';
+  const wait = waitId != null && p && p.wait ? html` data-picid="${waitId}"${noGeneric ? html` data-nogeneric="1"` : ''}` : '';
+  return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}"${wait} aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
 }
+const rowName = (picKey, name, title, extra) => picCell(rowPic(picKey), name, title, extra, null);
+// An item cell with the item's picture left of its name (the Player, Bases and Vehicles inventories, #1470): the same slot as the Research and Crafting rows, the picture of the item id from the item picture table (the one the Give item picker shows, so the same
+// game picture for the same item), the neutral tile for an item with none; the name and the id and cold tooltip are as in itemCell. The picture is decoration (empty alt), the name is the text.
+const itemRowCell = (id, cold) => picCell(itemPic(id), itemName(id), `${id}${coldTip(cold)}`, '', id);
 
 // Research and crafting recipes, as in Dune Docker's Research and Crafting tabs: a category, a filter, and an Unlock on each entry that is not
 // there yet. Unlocking research marks it purchased and adds the recipe or building set it unlocks; a purchased entry whose recipe or set is
@@ -2063,6 +2090,15 @@ function craftingList() {
 // item in the backpack (the game teaches the set or unlocks the cosmetic when it is used). The save keeps no list of owned customizations
 // that tabr-tau can read, so those show only whether the item is in an inventory.
 let CT = null, ctFilter = 'all', ctQ = '', ctGroup = '', ctExp = true;
+// The name cell of a Building sets or Customizations row (#1492): the row is a catalog item (its id is the item's template id), so it shows the picture of that item, the one the Give item picker shows (the game's own icon where the game has one: a building set's
+// item icon, a cosmetic's own icon), left of the name in the slot of the Research and Crafting rows; a row with no picture at all (a set whose only game icon is
+// the shared water cistern picture, or a learned set the catalog does not list) shows the plain neutral tile. Display only: the picture is decoration (empty alt), the id stays the hover text, the tag goes beside the name.
+// noGeneric (the Customizations list): a cosmetic whose only picture is a shared generic one (the Variant or Swatches picture, the same for 327 of the 379 cosmetics) draws no slot at all, and the name starts at the left edge; a row that merely has no picture keeps the neutral tile.
+function catalogNameCell(r, extra, noGeneric) {
+  const p = itemPic(r.id);
+  if (noGeneric && p && p.generic) return html`<span class="rowcell" title="${r.id}"><span class="rowname">${r.name}${extra || ''}</span></span>`;
+  return picCell(p, r.name, r.id, extra, r.id, noGeneric);
+}
 // What the Not owned view of Customizations lists and Unlock all listed would unlock (#1303): the ids of the rows drawn that have unlock data and are not unlocked, and how many of them need an account entitlement. Set when the list is drawn, so the question and the request say what is on the page.
 let ctListed = [], ctListedEnt = 0;
 function catalogList() {
@@ -2089,7 +2125,7 @@ function catalogList() {
     <div class="row"><input id="ctq" aria-label="Filter the list" placeholder="Filter by name, item id or group" size="34" value="${ctQ}"><button class="b sec d-btn" data-act="ctfilter">Filter</button><button class="b sec d-btn" data-act="ctclear">Clear</button>
     ${bs ? html`<select id="ctgrp" aria-label="Show one group"><option value="">All groups</option>${groupNames.map((g) => html`<option ${g == ctGroup ? 'selected' : ''}>${g}</option>`)}</select><label><input type="checkbox" id="ctexp" ${ctExp ? 'checked' : ''}> Show experimental</label>` : (ctGroup ? html`<button class="b sec d-btn" data-ctg="">All sets</button>` : '')}
     <span class="mut">${countText(rows.length, visible.length, 'item', 'items', !!(ctQ.trim() || ctGroup || ctFilter != 'all'))}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${bs ? `${nLearned.toLocaleString()} of ${visible.length.toLocaleString()} learned${nOnlyInv ? ` (${nOnlyInv.toLocaleString()} more only in an inventory)` : ''}` : `${nHave.toLocaleString()} of ${visible.length.toLocaleString()} ${CT.libraryAvailable ? 'unlocked or in inventory' : 'in inventory'}`}.</span></div>`);
-  setHTML($('#ctout'), tbl([{ k: 'name', label: bs ? 'Building set' : 'Customization', f: (r) => html`<span title="${r.id}">${r.name}</span>${r.experimental ? html` <span class="tag">experimental</span>` : ''}` }, { k: 'id', label: 'Item id', cls: 'mut' },
+  setHTML($('#ctout'), tbl([{ k: 'name', label: bs ? 'Building set' : 'Customization', f: (r) => catalogNameCell(r, r.experimental ? html` <span class="tag">experimental</span>` : '', !bs) }, { k: 'id', label: 'Item id', cls: 'mut' },
     { k: 'group', label: bs ? 'Group' : 'Set' }, { k: 'requiredDlc', label: 'Requires', f: (r) => r.requiredDlc || (r.entitlement ? 'Account entitlement' : '') },
     { k: 'learned', label: 'State', f: (r) => (r.learned ? html`<span class="ok">Learned</span>` : r.unlocked ? html`<span class="ok">Unlocked</span>` : r.inInventory ? html`<span class="warn">In inventory</span>` : html`<span class="mut">Not owned</span>`) }], rows.slice(0, LISTMAX),
     { empty: bs ? 'No building set matches the filter.' : 'No customization matches the filter.', actions: (r) => html`${!bs && CT.libraryAvailable && r.unlockable && !r.unlocked ? html`<button class="b sm d-btn primary sm" data-act="ctUnlock" data-id="${r.id}" data-name="${r.name}" data-ent="${r.entitlement ? '1' : ''}" title="${r.entitlement ? 'Needs an account entitlement: the game removes it if your account does not own it' : ''}">Unlock</button> ` : ''}${r.inCatalog ? html`<button class="b ${!bs && CT.libraryAvailable && r.unlockable ? 'sec ' : ''}sm d-btn sm ${!bs && CT.libraryAvailable && r.unlockable ? '' : 'primary'}" data-act="ctGive" data-id="${r.id}">Give</button>` : ''}` }));
@@ -2746,7 +2782,7 @@ function vehicleDetail(open, cat) {
       { k: 'percent', label: 'Durability %', f: (r) => pctCell(r.percent) }, { k: 'current', label: 'Durability', f: (r) => (r.current == null ? '-' : Number(r.current).toFixed(0) + (r.max ? ' / ' + Number(r.max).toFixed(0) : '')) }], open.components || [], { empty: 'This vehicle has no components in the save.' })}
       ${about('vehicles.components', 'Components', html`<p class="mut">Durability % is each module's current durability against its full durability, the value Repair raises it to, so a maximum worn down by workbench repairs shows as wear. A module whose full durability is not known shows only its value. The tank size is not stored in the save; the Fuel column takes it from the vehicle's chassis in the game's module table.</p>`)}</div>
     <div class="vpane"><h4>Cargo hold</h4>${cargo ? html`<p class="vcargo" id="cargoroom">${cargoRoom(cargo)}</p>${n ? tbl([{ k: 'position_index', label: 'Slot' },
-      { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Quantity', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Quantity of ${itemName(r.template_id)}">` },
+      { k: 'template_id', label: 'Item', f: (r) => itemRowCell(r.template_id) }, { k: 'stack_size', label: 'Quantity', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Quantity of ${itemName(r.template_id)}">` },
       { k: 'quality_level', label: 'Grade' }], cargo.items, { actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}">Delete</button>` }) : noHold ? '' : html`<p class="mut">The cargo hold is empty.</p>`}
       ${noHold ? '' : givePicker('bt', cat, html`<label class="ib-u">Quantity <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="giveCargo" data-id="${cargo.inventory_id}">Add item</button>`, { label: 'Add item to cargo hold', target: 'cargo:' + cargo.inventory_id })}${noHold && !n ? '' : clearRow(cargo.inventory_id, hold, cargo.items)}${!noHold && Number(cargo.volume) > 0 && cargo.volumeUnknown > 0 ? about('vehicles.cargo', 'Cargo hold', html`<p class="mut">"At least": the editor has no volume for some items here, so they count as none.</p>`) : ''}` : html`<p class="mut">This vehicle has no cargo hold.</p>`}</div>`;
 }
@@ -4215,7 +4251,7 @@ function sqlFailed(e) { const out = $('#sqlout'); if (out) setHTML(out, html`<p 
 async function baseInvCard(d) {
   const it = await api('/api/bases/storage/items?inventory=' + encodeURIComponent(d.id));
   const cat = await loadCatalog(it.map((r) => r.template_id));
-  return html`<div class="card d-panel"><h3 title="Inventory number ${d.id}">${d.name ? 'Inventory: ' + d.name : 'Inventory'}</h3>${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemCell(r.template_id) }, { k: 'stack_size', label: 'Stack', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Stack of ${itemName(r.template_id)}">` }, { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) }], it, { empty: 'This container is empty.', actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}" aria-label="Delete ${itemName(r.template_id)}">Delete</button>` })}
+  return html`<div class="card d-panel"><h3 title="Inventory number ${d.id}">${d.name ? 'Inventory: ' + d.name : 'Inventory'}</h3>${tbl([{ k: 'position_index', label: 'Slot' }, { k: 'template_id', label: 'Item', f: (r) => itemRowCell(r.template_id) }, { k: 'stack_size', label: 'Stack', f: (r) => html`<input type="number" min="1" value="${r.stack_size}" data-item="${r.id}" data-field="stack_size" data-name="${itemName(r.template_id)}" class="w90" aria-label="Stack of ${itemName(r.template_id)}">` }, { k: 'fill', label: 'Liquid', f: (r) => fillCell(r) }], it, { empty: 'This container is empty.', actions: (r) => html`<button class="b bad sm d-btn danger sm" data-act="delItem" data-id="${r.id}" data-name="${itemName(r.template_id)}" aria-label="Delete ${itemName(r.template_id)}">Delete</button>` })}
     ${givePicker('bt', cat, html`<label class="ib-u">Quantity <input id="bq" aria-label="Quantity to add" type="number" value="1" min="1" class="w90"></label><button class="b d-btn primary" data-act="giveInv" data-id="${d.id}" data-name="${d.name || ''}">Add item</button>`, { label: 'Add item to container', target: 'container:' + d.id })}${clearRow(d.id, d.name || 'this container', it)}</div>`;
 }
 

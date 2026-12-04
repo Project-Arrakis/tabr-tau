@@ -6,14 +6,17 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -374,6 +377,148 @@ func TestItemPictureMapMatchesTheManifest(t *testing.T) {
 	}
 	if len(b) > 400<<10 {
 		t.Errorf("map.json is %d bytes: it is read by every page load, keep it small", len(b))
+	}
+}
+
+// One plate behind every picture (#1533, replacing the dark or light plate of #1470 and #1492): the style sheet names one colour, --pic-plate, a muted warm mid-dark tone, and every picture slot (the row slots of the lists and the cards and queue of the Give item
+// picker) takes its background from it. The tone is chosen so that a white glyph and a black glyph both keep at least 3.5:1 against it (WCAG asks 3:1 for graphics). The picture files, the manifests and map.json carry no per-picture plate any more
+// (no manifest `plate`, no `dark` list, no luminance rule), and no light plate or dark plate class is left in the page.
+func TestEveryPictureSitsOnTheSamePlate(t *testing.T) {
+	cssB, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(cssB)
+	decl := regexp.MustCompile(`--pic-plate:\s*#([0-9a-fA-F]{6})\s*;`).FindAllStringSubmatch(css, -1)
+	if len(decl) != 1 {
+		t.Fatalf("app.css declares --pic-plate %d times, want once", len(decl))
+	}
+	lum := func(h string) float64 {
+		var rgb [3]float64
+		for i := range rgb {
+			n, err := strconv.ParseUint(h[2*i:2*i+2], 16, 8)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v := float64(n) / 255
+			if v <= 0.04045 {
+				rgb[i] = v / 12.92
+			} else {
+				rgb[i] = math.Pow((v+0.055)/1.055, 2.4)
+			}
+		}
+		return 0.2126*rgb[0] + 0.7152*rgb[1] + 0.0722*rgb[2]
+	}
+	contrast := func(a, b float64) float64 {
+		if a < b {
+			a, b = b, a
+		}
+		return (a + 0.05) / (b + 0.05)
+	}
+	pl := lum(decl[0][1])
+	if w, k := contrast(1, pl), contrast(0, pl); w < 3.5 || k < 3.5 {
+		t.Errorf("the plate #%s gives a white glyph %.2f:1 and a black glyph %.2f:1, want at least 3.5:1 for both", decl[0][1], w, k)
+	}
+	if pl < 0.05 || pl > 0.25 {
+		t.Errorf("the plate #%s has luminance %.3f: it must be a mid-dark tone, not near black and not light", decl[0][1], pl)
+	}
+	for _, sel := range []string{".rowpic{", ".ib-pic{"} {
+		i := strings.Index(css, "\n"+sel)
+		if i < 0 {
+			t.Fatalf("app.css has no %s rule", sel)
+		}
+		rule := css[i : i+strings.Index(css[i:], "}")]
+		if !strings.Contains(rule, "background:var(--pic-plate)") {
+			t.Errorf("the %s rule does not take its background from the one plate: %s", sel, rule)
+		}
+	}
+	appJS, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, gone := range []string{"rowpic-dark", "radial-gradient(circle at 50% 38%,#f6f2e6"} {
+		if strings.Contains(css, gone) || strings.Contains(string(appJS), gone) {
+			t.Errorf("%q is left in the style sheet or the page: there is one plate", gone)
+		}
+	}
+	for _, p := range []string{"static/item-pictures/map.json", "static/row-pictures/map.json"} {
+		b, err := static.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var tab map[string]json.RawMessage
+		if err := json.Unmarshal(b, &tab); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := tab["dark"]; ok {
+			t.Errorf("%s still has a dark list", p)
+		}
+	}
+	for _, p := range []string{itemPicturesManifestPath, rowPicturesManifestPath} {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, bad := range []string{`"plate"`, `"plate_definition"`, `"dark_plate"`} {
+			if bytes.Contains(b, []byte(bad)) {
+				t.Errorf("%s still has a %s field: the plate is the same for every picture", p, bad)
+			}
+		}
+	}
+}
+
+// The generic list of map.json (#1492): the indexes of the files whose manifest entries ALL say source generic-fallback, ascending (the shared Variant and Swatches pictures and a few shared contract and NPC
+// pictures). The Customizations list draws no picture slot for them. A file that any item shows as its own picture (extracted) is never in the list, and the list is not the empty list.
+func TestItemPictureGenericListMatchesTheManifest(t *testing.T) {
+	m := readItemPictureManifest(t)
+	own, generic := map[string]bool{}, map[string]bool{}
+	for _, e := range m.Items {
+		if e.File == "" {
+			continue
+		}
+		if e.Source == "generic-fallback" {
+			generic[e.File] = true
+		} else {
+			own[e.File] = true
+		}
+	}
+	b, err := static.ReadFile("static/item-pictures/map.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tab struct {
+		Textures map[string]int `json:"textures"`
+		Generic  []int          `json:"generic"`
+	}
+	if err := json.Unmarshal(b, &tab); err != nil {
+		t.Fatal(err)
+	}
+	var want []int
+	for name, n := range tab.Textures {
+		if generic[name+".png"] && !own[name+".png"] {
+			want = append(want, n)
+		}
+	}
+	sort.Ints(want)
+	if len(want) < 2 || fmt.Sprint(tab.Generic) != fmt.Sprint(want) {
+		t.Errorf("map.json generic list is %d indexes, the manifest has %d files that only generic-fallback entries show (or the list is not ascending)", len(tab.Generic), len(want))
+	}
+	for _, mustBe := range []string{"T_UI_IconTmogItemVariant_D", "T_UI_IconTmogItemSwatches_D"} {
+		found := false
+		for _, e := range m.Items {
+			if e.Texture != mustBe {
+				continue
+			}
+			found = true
+			n, ok := tab.Textures[strings.TrimSuffix(e.File, ".png")]
+			if !ok || sort.SearchInts(tab.Generic, n) == len(tab.Generic) || tab.Generic[sort.SearchInts(tab.Generic, n)] != n {
+				t.Errorf("%s: the shared %s picture is not in the generic list", e.ID, mustBe)
+			}
+			break
+		}
+		if !found {
+			t.Errorf("no manifest entry shows %s", mustBe)
+		}
 	}
 }
 

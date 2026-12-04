@@ -1550,8 +1550,12 @@ test('Building Sets (groups, experimental toggle) and Customizations (sets, gran
     groups: [{ id: 'atreides', name: 'Atreides', count: 1, requirement: '' }, { id: 'dune-man', name: 'Dune Man', count: 1, requirement: 'Requires Lost Harvest' }] };
   const ui = await boot({ get: { '/api/player/building-sets': sets, '/api/player/customizations': cust }, post: { '/api/player/give-items': { ok: true, count: 1, itemIds: [5] }, '/api/player/building-sets/unlock-all': { ok: true, added: 4 }, '/api/player/customizations/grant': { ok: true, granted: 1 } } });
   ui.click('[data-tab="player"]'); await ui.settle();
-  ui.click('[data-sub="player:buildingsets"]'); await ui.settle();
-  assert.equal(ui.doc.querySelector('img:not(.catic)'), null, 'hostile names are text, not markup');
+  ui.click('[data-sub="player:buildingsets"]'); await ui.settle(); await ui.settle();
+  // the rows show the picture of their item (#1492) from the picture table this file serves, so an img is expected there: a row picture only, and only a file of the item picture folder; a hostile name is still text
+  const imgs = [...ui.doc.querySelectorAll('img:not(.catic)')];
+  assert.ok(imgs.length > 0, 'the rows do show pictures (the check below is not about an empty list)');
+  assert.ok(imgs.every((im) => im.parentElement.classList.contains('rowpic') && im.classList.contains('rowimg') && /^\/item-pictures\/[0-9a-f]{12}\.png$/.test(im.getAttribute('src')) && [...im.attributes].every((a) => ['class', 'src', 'alt', 'width', 'height', 'loading', 'decoding'].includes(a.name))), 'only picture-slot images with a picture src, no event attributes: a hostile name is text, not markup');
+  assert.equal(ui.doc.defaultView.__pwned, undefined, 'nothing the hostile names carry ran');
   assert.equal(ui.doc.querySelector('[data-ctf="have"]').textContent, 'Learned or in inventory (3)');
   assert.ok([...ui.doc.querySelectorAll('#ctgrp option')].some((o) => o.textContent == 'Experimental'), 'the Experimental group is listed');
   ui.doc.querySelector('#ctexp').checked = false; ui.doc.querySelector('#ctexp').dispatchEvent(new ui.dom.window.Event('change', { bubbles: true })); await ui.settle();
