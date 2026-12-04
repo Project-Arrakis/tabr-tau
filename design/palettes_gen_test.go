@@ -45,7 +45,7 @@ var paletteSources = []paletteSource{
 	{id: "steel-night", name: "Spacing Guild", group: "Guild & commerce", theme: "dark", ground: "#0a0b0d", panel: "#12141a", raised: "#24272e", hair: "#484e58", rule: "#68707c", text: "#e8ecf4", dim: "#909aa8", accent: "#4a90e2", ok: "#6bc46d", warn: "#ffaa40", bad: "#e85855", info: "#5ca7ff", secondary: "#ff9940"},
 	{id: "deep-ocean", name: "Water of Life", group: "Mystical & mental", theme: "dark", ground: "#0a0e14", panel: "#111621", raised: "#202938", hair: "#3f4e66", rule: "#5a6b88", text: "#e8f0ff", dim: "#8a9bb8", accent: "#5eb3ff", ok: "#48dbfb", warn: "#feca57", bad: "#ff6b9d", info: "#54a0ff", secondary: "#ffd700"},
 	{id: "paper-grey", name: "Mentat", group: "Mystical & mental", theme: "light", ground: "#fafafa", panel: "#f4f4f4", raised: "#e8e8e8", hair: "#c0c0c0", rule: "#909090", text: "#1a1a1a", dim: "#606060", accent: "#0550ae", ok: "#1a7f37", warn: "#9a6700", bad: "#a40e26", info: "#0969da", secondary: "#cf222e"},
-	{id: "copper-cyan", name: "Spice Vision", group: "Mystical & mental", theme: "dark", ground: "#140f0a", panel: "#1c1611", raised: "#2e251f", hair: "#524438", rule: "#6e5a48", text: "#ffedc6", dim: "#a08968", accent: "#00bfff", ok: "#26de81", warn: "#ffa502", bad: "#ff4757", info: "#00bfff", secondary: "#ffd700"},
+	{id: "copper-cyan", name: "Spice Vision", group: "Mystical & mental", theme: "dark", ground: "#140f0a", panel: "#1c1611", raised: "#2e251f", hair: "#524438", rule: "#6e5a48", text: "#dccba6", dim: "#a08968", accent: "#4aa9d8", ok: "#26de81", warn: "#ffa502", bad: "#ff4757", info: "#4aa9d8", secondary: "#d9b95e"},
 }
 
 // ---- colour arithmetic on whole-number channels, as a browser holds a hex colour ----
