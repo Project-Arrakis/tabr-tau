@@ -34,11 +34,11 @@ var liveMaps = []mapConfig{
 // hubMaps are the social hubs the Saved map can open besides the two maps of liveMaps (#758): they are for looking at the save (the markers of the hub, the house representatives that stand there), never a
 // place the editor moves the character to, so travel (teleport.go) keeps reading liveMaps and its two maps only.
 //
-// The frames are the verified ones of the two hub pictures (Arrakeen: x -27190 to 17043.26, y -12790 to 12501.58, a picture of 4096 x 2342 map units at 10.8 centimetres to the pixel in both directions,
-// not turned; Harko Village: x -24900 to 34800, y -22360 to 37340, a square of 4096 pixels, not turned; the same formula as the other maps, no flip). The pictures are the map tiles of the gaming.tools
-// companion app, shipped on the project owner's decision (docs/art-notice.md says so, and the art manifest lists each with its source, size and hash; the tests of internal/web keep the three in step).
-// Each file is scaled down from the 4096-pixel original, and the page scales it to the map space of Width x Height. The Harko Village frame was fitted by eye on the lit rooms of its picture, so a
-// position on it is right to about a room, not to the centimetre.
+// The frames are those of the two hub pictures (Arrakeen: x -27190 to 17043.26, y -12790 to 12501.58, a picture of 4096 x 2342 map units at 10.8 centimetres to the pixel in both directions,
+// not turned; Harko Village: x -24900 to 34800, y -22360 to 37340, a square of 4096 pixels, not turned; the same formula as the other maps, no flip). The pictures are this project's own renders of the
+// game's hub geometry (the 3D map meshes that the game uses for its in-game hub maps, read from the installed game's files and drawn from above in exactly these frames, so a position is right to a pixel of the picture;
+// docs/art-notice.md says so, and the art manifest lists each with its source, size and hash; the tests of internal/web keep the three in step). Each file is scaled down from the render, and the page
+// scales it to the map space of Width x Height.
 var hubMaps = []mapConfig{
 	{Key: "Arrakeen", Label: "Arrakeen", Image: "/maps/arrakeen.png", Width: 4096, Height: 2342,
 		MinX: -27190, MaxX: 17043.26, MinY: -12790, MaxY: 12501.58},

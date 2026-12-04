@@ -256,6 +256,10 @@ const pickerLabel = (name, kind, id, ambiguous) => (kind === 'schematic' ? (ambi
 // and the apostrophe look-alikes (U+2018, U+2019, U+201B, U+02BC, U+2032, the acute accent and the grave accent) as the straight one. It is applied to BOTH sides of a match and only to compare:
 // shown names, ids and what is sent are never changed.
 function foldName(s) { return String(s == null ? '' : s).replace(/[\u2018\u2019\u201B\u02BC\u2032\u00B4\u0060]/g, "'").toLowerCase(); }
+// Search matching (#1486): the ONE normaliser behind every box that filters item or recipe names (Give item browser, inventory, Crafting, Research, Skills, Customizations, Journey). searchKey is foldName and then every character that is not a letter, a digit or a space dropped (apostrophes of any kind, hyphens, dots, underscores), spaces collapsed; applied to BOTH the query and the text, so menols, menol's and menol’s all find Menol's and dartgrooved, dart grooved and Dart-grooved all find Dart-grooved. Compare only: a shown name, an id and what is sent are never changed. searchWords splits a query into terms; searchHit says whether an already-keyed text holds them all (or, when a name keeps a space the player left out, the terms run together).
+function searchKey(s) { return foldName(s).replace(/[^\p{L}\p{N}\s]+/gu, '').replace(/\s+/g, ' ').trim(); }
+function searchWords(q) { return searchKey(q).split(' ').filter(Boolean); }
+function searchHit(key, words) { return words.every((w) => key.includes(w)) || key.replace(/ /g, '').includes(words.join('').replace(/ /g, '')); }
 // A Map whose keys are compared folded (#1412): has, get and set fold the key, so the label map of the catalog finds a name typed with a straight apostrophe whichever way the game spells it.
 class FoldedMap extends Map {
   constructor(entries) { super(); for (const [k, v] of entries || []) this.set(k, v); }
@@ -366,12 +370,12 @@ const ibCatOf = (e) => (e.extra ? IB_SAVE : itemCatKey(e.category));
 const ibCatLabel = (e) => (e.extra ? 'In your save' : itemCatLabel(itemCatKey(e.category)));
 // What a filter looks at: the name, the template id, the category and the source (lower case, made once per entry).
 function ibHay(e) {
-  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).map(foldName).join('\n');
+  if (e.hay === undefined) e.hay = [e.label, e.name, e.id, ibCatLabel(e), e.source, e.requiredDlc].filter(Boolean).map(searchKey).join('\n');
   return e.hay;
 }
 function ibList(st) {
-  const q = foldName(st.q.trim());
-  return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && (!q || ibHay(e).includes(q)));
+  const q = searchKey(st.q), words = q ? [q] : []; // the browser keeps its phrase match: the whole typed phrase, in order
+  return st.src.list.filter((e) => (!st.cat || ibCatOf(e) === st.cat) && searchHit(ibHay(e), words));
 }
 const ibPic = (url) => (url ? html`<span class="ib-pic"><img class="ib-img" src="${url}" alt="" width="52" height="52" loading="lazy" decoding="async"></span>` : html`<span class="ib-pic ib-nopic" aria-hidden="true"></span>`);
 function ibCard(st, e, id) {
@@ -1302,8 +1306,8 @@ async function playerSection(s) {
     const groupOf = (r) => (r.inventory_type == 1 ? 'character' : r.inventory_type == 15 ? 'loadout' : r.inventory_type == 30 ? 'schematics' : 'backpack');
     const counts = Object.fromEntries(G.map(([k]) => [k, d.items.filter((r) => groupOf(r) == k).length]));
     const grp = invG || (G.find(([k]) => counts[k]) || G[0])[0];
-    const terms = foldName(invQ).split(' ').filter(Boolean);
-    const rows = d.items.filter((r) => groupOf(r) == grp && terms.every((t) => foldName(`${itemName(r.template_id)} ${r.template_id} ${r.id} ${r.position_index}`).includes(t)));
+    const terms = searchWords(invQ);
+    const rows = d.items.filter((r) => groupOf(r) == grp && searchHit(searchKey(`${itemName(r.template_id)} ${r.template_id} ${r.id} ${r.position_index}`), terms));
     const cap = (d.inventories || []).find((i) => groupOf(i) == grp);
     const slots = cap && cap.max_item_count > 0 ? `, ${counts[grp]} of ${cap.max_item_count} slots used` : '';
     const invCard = html`<div class="card d-panel"><h3>Inventory: ${nn(d.items.length, 'item', 'items')} carried</h3>
@@ -1422,9 +1426,9 @@ const JGROUPS = [['story', 'Story'], ['contract', 'Contract'], ['codex', 'Codex'
 const JMAX = 400;
 function journeyList() {
   if (!JB || !$('#jout')) return;
-  const q = foldName(journeyQ.trim());
+  const q = searchWords(journeyQ);
   const all = JB[jgrp] || [];
-  const rows = q ? all.filter((r) => foldName(r.name).includes(q) || r.id.toLowerCase().includes(q)) : all;
+  const rows = q.length ? all.filter((r) => searchHit(searchKey(r.name + ' ' + r.id), q)) : all;
   const jn = JB.resetNodes || 0, jt = JB.resetTutorials || 0;
   setHTML($('#jhead'), html`<div class="sub">${JGROUPS.map(([k, v]) => html`<button data-jgrp="${k}" class="${jgrp == k ? 'on' : ''}">${v} (${(JB[k] || []).length})</button>`)}</div>
     <div class="row">${(() => {
@@ -1432,7 +1436,7 @@ function journeyList() {
         return JB.resetCount ? tip('jresetnote', 'Every finished Story and Codex step goes back to not finished and every started or finished tutorial back to not started, in one edit, after you type a confirmation. Waiting rewards, tags and contracts are not touched, and the 95 steps and 4 tutorials a new character already has finished are left alone.', b(false)) : html`${b(true)}<span class="mut" id="jresetnote">Nothing to reset: no Story or Codex step is finished and no tutorial is started.</span>`;
       })()}</div>
     <div class="row"><input id="jq" aria-label="Filter the journey" placeholder="Filter by name or node id" size="34" value="${journeyQ}"><button class="b sec d-btn" data-act="jfilter">Filter</button><button class="b sec d-btn" data-act="jclear">Clear</button>
-    <span class="mut">${countText(rows.length, all.length, 'node', 'nodes', !!q)}${rows.length > JMAX ? `, the first ${JMAX} shown: narrow the filter to see others` : ''}.${jgrp == 'contract' ? ' Contracts are shown read-only; a contract is complete when all its tags are on the character.' : ''}</span></div>`);
+    <span class="mut">${countText(rows.length, all.length, 'node', 'nodes', q.length > 0)}${rows.length > JMAX ? `, the first ${JMAX} shown: narrow the filter to see others` : ''}.${jgrp == 'contract' ? ' Contracts are shown read-only; a contract is complete when all its tags are on the character.' : ''}</span></div>`);
   const stat = (r) => (r.status == 'Complete' ? html`<span class="ok">Complete</span>` : r.status == 'Revealed' || r.status == 'Started' ? html`<span class="warn">${r.status}</span>` : html`<span class="mut">${r.status}</span>`);
   const act = (r) => {
     if (!r.actionable) return '';
@@ -1440,7 +1444,7 @@ function journeyList() {
     return r.complete ? html`<button class="b sec sm d-btn sm" data-act="${kind}" data-id="${r.id}" data-c="0">Reset</button>` : html`<button class="b sm d-btn primary sm" data-act="${kind}" data-id="${r.id}" data-c="1">Complete</button>`;
   };
   setHTML($('#jout'), tbl([{ k: 'name', label: 'Name', f: (r) => html`<span class="ind${Math.min(r.depth || 0, 8)}" title="${r.id}">${r.name}</span>${r.pendingReward ? html` <span class="tag">reward pending</span>` : ''}` },
-    { k: 'status', label: 'Status', f: stat }, { k: 'tags', label: 'Tags', f: (r) => (r.tags ? r.tags : '') }], rows.slice(0, JMAX), { actions: act, empty: q ? 'No node matches the filter.' : 'This list is empty.' }));
+    { k: 'status', label: 'Status', f: stat }, { k: 'tags', label: 'Tags', f: (r) => (r.tags ? r.tags : '') }], rows.slice(0, JMAX), { actions: act, empty: q.length ? 'No node matches the filter.' : 'This list is empty.' }));
 }
 
 // ---------- The Skills tab (#1418)
@@ -1515,8 +1519,8 @@ const skStats = (rows) => {
   return { n: rows.length, learned: rows.filter(skLearned).length, spent: rows.reduce((a, m) => a + m.spent, 0), pct: top ? Math.round(100 * rs.reduce((a, m) => a + m.rank, 0) / top) : 0, toMax: skToMax(rows), back: skBack(rows) };
 };
 const skMatch = (m) => {
-  const q = skQ.trim().toLowerCase();
-  if (q && !(String(m.name).toLowerCase().includes(q) || skType(m).toLowerCase().includes(q))) return false;
+  const q = searchWords(skQ);
+  if (q.length && !searchHit(searchKey(String(m.name) + ' ' + skType(m)), q)) return false;
   return skMode == 'learned' ? skLearned(m) : skMode == 'not' ? !skLearned(m) : true;
 };
 const skFilterOn = () => !!(skQ.trim() || skMode != 'all');
@@ -1944,7 +1948,7 @@ function rsTabSections(cards, words, q) {
   };
   const secs = cats.map((cat, i) => {
     const all = cards.filter((c) => c.category == cat);
-    const shown = all.filter((c) => words.every((w) => foldName(c.words.join(' ')).includes(w))).sort((a, b) => a.name.localeCompare(b.name));
+    const shown = all.filter((c) => searchHit(searchKey(c.words.join(' ')), words)).sort((a, b) => a.name.localeCompare(b.name));
     if (!all.length || (words.length && !shown.length)) return '';
     const learned = all.filter((c) => c.learned).length;
     return html`<section class="rssec" aria-labelledby="rssec${i}"><h4 class="rssech" id="rssec${i}"><span class="rssecn">${cat}</span><span class="rssecc" title="${learned} of ${all.length} learned">${learned} / ${all.length}</span></h4><ul class="rsgrid" role="list">${shown.map(card)}</ul></section>`;
@@ -1956,10 +1960,10 @@ function researchList() {
   const tabView = rsCat == RSTAB;
   const inCat = RS.filter((r) => !rsCat || rsIn(r, rsCat));
   const groups = [...new Set(inCat.map((r) => r.productGroup))].sort();
-  const words = foldName(rsQ).split(/\s+/).filter(Boolean);
-  const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && words.every((w) => foldName([r.name, r.itemKey, r.type, r.productGroup].join(' ')).includes(w)));
+  const words = searchWords(rsQ);
+  const rows = inCat.filter((r) => (!rsGroup || r.productGroup == rsGroup) && searchHit(searchKey([r.name, r.itemKey, r.type, r.productGroup].join(' ')), words));
   const cards = tabView ? rsCards() : [];
-  const cardsShown = tabView ? cards.filter((c) => words.every((w) => foldName(c.words.join(' ')).includes(w))) : [];
+  const cardsShown = tabView ? cards.filter((c) => searchHit(searchKey(c.words.join(' ')), words)) : [];
   const hiddenSections = tabView && words.length ? [...new Set(cards.map((c) => c.category))].filter((g) => !cardsShown.some((c) => c.category == g)).length : 0;
   const done = RS.filter((r) => r.unlocked).length;
   const rsFiltered = !!(rsQ.trim() || (!tabView && rsGroup));
@@ -1984,8 +1988,8 @@ function researchList() {
 function craftingList() {
   if (!CR || !$('#crout')) return;
   const inCat = CR.filter((r) => !crCat || r.category == crCat);
-  const words = foldName(crQ).split(/\s+/).filter(Boolean);
-  const rows = inCat.filter((r) => words.every((w) => foldName([r.name, r.recipeId, r.category, r.source].join(' ')).includes(w)));
+  const words = searchWords(crQ);
+  const rows = inCat.filter((r) => searchHit(searchKey([r.name, r.recipeId, r.category, r.source].join(' ')), words));
   const known = CR.filter((r) => r.known).length;
   setHTML($('#crhead'), html`${catRail('data-crcat', [{ value: '', key: 'All Categories', label: `All categories (${nn(CR.length, 'recipe', 'recipes')})` }, ...RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => ({ value: c, key: c, label: `${c} (${nn(CR.filter((r) => r.category == c).length, 'recipe', 'recipes')})` }))], crCat)}
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
@@ -2008,7 +2012,7 @@ function catalogList() {
   const visible = CT.rows.filter((r) => bs ? (ctExp || !r.experimental) : true);
   const groupNames = bs ? [...new Set(visible.map((r) => r.group))].sort() : [];
   const rows = visible.filter((r) => (ctFilter == 'all' || (ctFilter == 'have' ? have(r) : !have(r))) && (!ctGroup || (bs ? r.group == ctGroup : r.groupId == ctGroup))
-    && foldName(ctQ).split(/\s+/).filter(Boolean).every((w) => foldName(r.name + ' ' + r.id + ' ' + r.group).includes(w)));
+    && searchHit(searchKey(r.name + ' ' + r.id + ' ' + r.group), searchWords(ctQ)));
   const nHave = visible.filter(have).length;
   const listable = !bs && CT.libraryAvailable && ctFilter == 'missing' ? rows.slice(0, LISTMAX).filter((r) => r.unlockable && !r.unlocked) : [];
   ctListed = listable.map((r) => r.id); ctListedEnt = listable.filter((r) => r.entitlement).length;
@@ -3852,13 +3856,17 @@ async function landsraadView() {
 
 // ---------- CONFIG (.ini)
 let cfgFile = null;
+// A name drawn with a place to break after a dot or slash (a section path) or before a capital that follows a small letter or a digit (a key), so a narrow column breaks between its words (issue 1493). The pieces are escaped text; only the <wbr> is markup.
+const wbrJoin = (parts) => parts.map((p, i) => (i ? [raw('<wbr>'), p] : p));
+const secBreak = (s) => wbrJoin(String(s).split(/(?<=[./])/));
+const keyBreak = (s) => wbrJoin(String(s).split(/(?<=[a-z0-9])(?=[A-Z])/));
 // The Default and Reset cells of one setting (a file with a table of defaults). A setting with no verified default says so and has no working Reset.
 function defaultCells(e, d) {
-  if (!d || !d.known) return html`<td class="mut" id="cfgdef${e.line}">default unknown</td><td><button class="b sec sm d-btn sm" disabled aria-describedby="cfgdef${e.line}" title="No verified default for ${e.key}: it is never reset" aria-label="Reset ${e.key} (default unknown)">Reset</button></td>`;
+  if (!d || !d.known) return html`<td class="mut c-def" id="cfgdef${e.line}">default unknown</td><td class="c-rst"><button class="b sec sm d-btn sm cfg-rst" disabled aria-describedby="cfgdef${e.line}" title="No verified default for ${e.key}: it is never reset" aria-label="Reset ${e.key} (default unknown)">Reset</button></td>`;
   const range = d.options ? 'one of ' + d.options.join(', ') : d.min != null || d.max != null ? `range ${d.min == null ? '' : d.min} to ${d.max == null ? 'no upper limit' : d.max}` : '';
-  return html`<td class="mono" title="${range}">${d.default}${range ? html` <span class="mut">(${range})</span>` : ''}</td><td>${d.atDefault
-    ? html`<button class="b sec sm d-btn sm" disabled aria-describedby="cfgat${e.line}" title="Already the default" aria-label="Reset ${e.key} (already the default)">Reset</button> <span class="mut" id="cfgat${e.line}">Already the default.</span>`
-    : html`<button class="b sec sm d-btn sm" data-act="cfgReset" data-confirm="Yes, reset" data-line="${e.line}" data-key="${e.key}" data-was="${e.value}" data-to="${d.default}" aria-label="Reset ${e.key} to ${d.default}">Reset</button>`}</td>`;
+  return html`<td class="mono c-def" title="${range}">${d.default}${range ? html` <span class="mut">(${range})</span>` : ''}${d.atDefault ? html` <span class="mut" aria-hidden="true">· current</span>` : ''}</td><td class="c-rst">${d.atDefault
+    ? html`<button class="b sec sm d-btn sm cfg-rst" disabled title="Already the default" aria-label="Reset ${e.key} (already the default)">Reset</button>`
+    : html`<button class="b sec sm d-btn sm cfg-rst" data-act="cfgReset" data-confirm="Yes, reset" data-line="${e.line}" data-key="${e.key}" data-was="${e.value}" data-to="${d.default}" aria-label="Reset ${e.key} to ${d.default}">Reset</button>`}</td>`;
 }
 // The row above the table: Reset all, with what it changes and what it leaves alone.
 function resetAllRow(rc) {
@@ -3916,9 +3924,9 @@ async function configView() {
     const entryRows = c.entries.map((e) => {
       const sec = e.section !== last ? e.section : '';
       last = e.section;
-      return html`<tr><td class="mut mono">${sec}</td><td class="mono">${e.key}</td><td><input class="cfgv" aria-label="Value of ${e.key}" value="${e.value}" data-line="${e.line}" data-key="${e.key}" data-section="${e.section}"></td>${c.defaults ? defaultCells(e, dmap[e.line]) : ''}<td><a href="#" data-act="cfgdel" data-line="${e.line}" data-key="${e.key}" class="bad">delete</a></td></tr>`;
+      return html`<tr><td class="mut mono c-sec" title="${e.section}">${secBreak(sec)}</td><td class="mono c-key">${keyBreak(e.key)}</td><td class="c-val"><input class="cfgv" aria-label="Value of ${e.key}" value="${e.value}" data-line="${e.line}" data-key="${e.key}" data-section="${e.section}"></td>${c.defaults ? defaultCells(e, dmap[e.line]) : ''}<td class="c-del"><a href="#" data-act="cfgdel" data-line="${e.line}" data-key="${e.key}" class="bad">delete</a></td></tr>`;
     });
-    h.push(html`<div class="card d-panel"><h3>${cfgFile}</h3>${c.defaults ? resetAllRow(rc) : ''}${c.entries.length ? html`<div class="scroll"><table><thead><tr><th>Section</th><th>Key</th><th>Value</th>${c.defaults ? html`<th>Default</th><th>Reset</th>` : ''}<th></th></tr></thead><tbody>${entryRows}</tbody></table></div>` : html`<p class="mut">This file is empty.</p>`}
+    h.push(html`<div class="card d-panel"><h3>${cfgFile}</h3>${c.defaults ? resetAllRow(rc) : ''}${c.entries.length ? html`<div class="cfgtbl"><table class="cfgt"><thead><tr><th class="c-sec">Section</th><th class="c-key">Key</th><th class="c-val">Value</th>${c.defaults ? html`<th class="c-def">Default</th><th class="c-rst">Reset</th>` : ''}<th class="c-del"><span class="sr">Delete</span></th></tr></thead><tbody>${entryRows}</tbody></table></div>` : html`<p class="mut">This file is empty.</p>`}
     <div class="row mt12"><b>Add key</b><input id="cs" aria-label="Section of the new key" placeholder="[Section]" list="secs"><datalist id="secs">${[...new Set(c.entries.map((e) => e.section))].map((s) => html`<option value="${s}">`)}</datalist><input id="ck" aria-label="Name of the new key" placeholder="Key"><input id="cv" aria-label="Value of the new key" placeholder="Value"><button class="b d-btn primary" data-act="cfgadd">Add</button></div>${c.defaults ? about('config.defaults', cfgFile, html`<p class="mut">The defaults are the Dune Docker console's table for the game's settings (MIT, RedBlink); a setting without a verified default is never reset.</p>`) : ''}</div>
     <div class="card d-panel"><details><summary>Edit raw text</summary><textarea id="raw" aria-label="Raw text of the config file" rows="18" spellcheck="false">${c.text}</textarea><div class="row"><button class="b d-btn primary" data-act="cfgraw">Save raw text</button></div></details></div>
     <div class="card d-panel"><details><summary>Backups (${bk.length})</summary>${tbl([{ k: 'name', label: 'Backup' }, { k: 'size', label: 'Size', f: (r) => fmtBytes(r.size) }], bk, { empty: 'No backups of this file yet. One is made before a change is written.', actions: (r) => html`<button class="b sec sm d-btn sm" data-act="cfgrestore" data-b="${r.name}">Restore</button>` })}</details></div>`);
