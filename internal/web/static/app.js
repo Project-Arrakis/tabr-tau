@@ -4177,6 +4177,7 @@ async function render(keepPlace, auto, from, reset) {
   reloaded = null;
   if (keepPlace !== true && keepPlace !== 'scroll' && keepPlace !== 'rows') bsInvOpen = null; // a move to another page: no base container is open there (#731)
   if (!place && shownTab !== null && shownTab !== tab) window.scrollTo(0, 0); // a move to another page starts at the top (the browser would keep the offset of the page just left, and a shorter page would end up scrolled to its bottom, #1025); done before the page draws, so a page that scrolls to its own part (the board to a chosen House) still does
+  if (shownTab === 'livemap' && tab !== 'livemap' && window.liveMapLeft) window.liveMapLeft(); // the Saved map is left: its next visit opens on the map the character is on (#1489)
   shownTab = tab;
   document.title = pageTitle();
   drawNav();

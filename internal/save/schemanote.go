@@ -10,7 +10,8 @@ import (
 
 // DBA-16 of the 2026-10-22 audit: the schema fingerprint compares triggers, views and virtual tables (code that could run behind an edit), but the definitions of the tables
 // themselves were never compared. They differ legitimately when the game has been updated (a migration that adds a column rewrites the stored text of its table), so a
-// difference does not make the save read-only: the person is told at open, and editing continues. The editor's queries and writes name the columns they use, so an added
+// difference does not make the save read-only: the person is told at open, and editing continues (an edit that adds rows is refused by the layout guard, layoutguard.go, when the
+// tables it writes, or the save's set of tables, are not a layout the editor knows). The editor's queries and writes name the columns they use, so an added
 // column does not hurt them; a column that was renamed or removed shows as an error on the screen that uses it.
 
 // tableDefinitions returns the stored definition of every ordinary table, keyed by name. Runs of white space and the kind of line ending are not part of a definition.
@@ -118,7 +119,7 @@ func schemaDifferences(want, got map[string]string) (string, int) {
 	list("defined differently:", differ)
 	list("not known to this editor:", extra)
 	list("missing:", missing)
-	return fmt.Sprintf("This save's tables are not all defined as in the game this editor was built against (%s). The game may have been updated since. You can keep editing; if a screen reports an error about a column, restore the newest backup from the Backups list and tell the maintainers which game version you have.", strings.Join(parts, "; ")), n
+	return fmt.Sprintf("This save's tables are not all defined as in the game this editor was built against (%s). The game may have been updated since. You can keep editing changes that do not add rows; changes that add rows (give an item, create a vehicle, import a base) are refused until the editor knows this layout. If a screen reports an error about a column, restore the newest backup from the Backups list and tell the maintainers which game version you have.", strings.Join(parts, "; ")), n
 }
 
 // SchemaNote is the sentence schemaNote made when the save was loaded, or "". It is a warning only: it never makes the save read-only.
