@@ -72,6 +72,9 @@ func TestTheGuardReadsTheTablesAStatementCreatesRowsIn(t *testing.T) {
 		{`with a as (select 1) delete from items where id in (select * from a)`, nil},
 		{`insert into temp.scratch values (1)`, nil},
 		{`create table t(a integer on conflict replace)`, nil},
+		// a trigger is created, not run: the text is split at every semicolon, and a statement of its body is read as the statement it is
+		{`create trigger boom before insert on items begin select raise(abort, 'no'); end;`, nil},
+		{`create temp trigger tr after update on actors begin insert into items(id) values (1); end`, nil}, // it creates no rows when it is made; rows a trigger makes later are what the schema fingerprint is for
 		{``, nil},
 		{`  -- nothing but a comment`, nil},
 		{`;;`, nil},
@@ -114,7 +117,6 @@ func TestTheGuardRefusesWhatItCannotRead(t *testing.T) {
 		`insert into "items(id) values (1)`,
 		`insert into [items(id) values (1)`,
 		"select 1\x00; insert into items(id) values (1)", // a NUL ends the text for SQLite's C interface
-		`create trigger tr after insert on items begin delete from actors; end`,
 		`select 1 where exists (insert into items(id) values (1))`,
 	} {
 		if got, err := insertedTables(q); !errors.Is(err, errUnclassified) {

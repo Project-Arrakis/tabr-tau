@@ -237,11 +237,14 @@ func insertedTable(t []sqlTok) (string, error) {
 	if !allowed {
 		return "", errUnclassified
 	}
-	// An INSERT is a word SQLite does not take as a name, so one that turns up in a statement read as another verb (a trigger that inserts, say) is not a statement the guard has
-	// classified: it is refused rather than left to pass.
-	for _, tk := range t[i+1:] {
-		if tk.isWord("insert") {
-			return "", errUnclassified
+	// INSERT is a word SQLite does not take as a name, so one that turns up in a statement read as a SELECT, VALUES, UPDATE or DELETE is not a statement the guard has classified:
+	// it is refused rather than left to pass. (A statement of DDL names INSERT as the event of a trigger, and the statements in a trigger's body are read one at a time, each as
+	// the statement it is, because the text is split at every semicolon.)
+	if withVerbs[verb] {
+		for _, tk := range t[i+1:] {
+			if tk.isWord("insert") {
+				return "", errUnclassified
+			}
 		}
 	}
 	return "", nil

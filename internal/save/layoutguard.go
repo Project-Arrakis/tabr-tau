@@ -298,7 +298,7 @@ func (m *Mut) replayTableSet(want string) error {
 		}
 	}
 	if m.setHash != want {
-		return fmt.Errorf("the game changed the tables of the save: %w", errConflict)
+		return fmt.Errorf("the game changed the tables of the save, which the edit was worked out from: %w", errConflict)
 	}
 	return nil
 }
