@@ -92,9 +92,22 @@ func researchName(key string) string {
 	return key
 }
 
+// unnamedRecipe is what the Crafting page shows for a recipe of the game's table whose item has no name to show (the item is retired, or the game's text for it is a placeholder); the
+// recipe id is in the id column. The game stores no name for a recipe: the name is the name of the item it makes (#1481).
+const unnamedRecipe = "Unnamed recipe"
+
+// recipeName is the name of a crafting recipe: the name of the item it makes, from the recipe table (internal/catalog/recipes.json) and the item catalog, never a name built
+// from the recipe id (a tier token or a "B1 C4" code is not a name). A recipe the table has whose item has no name shows unnamedRecipe. An id the table does not have (a recipe added
+// by a game update after the file was made) is not guessed at either way: it shows its id in words, as before.
 func recipeName(id string) string {
 	if a, ok := recipeAliases[id]; ok {
 		return a
+	}
+	if n, ok := catalog.RecipeName(id); ok {
+		return n
+	}
+	if _, ok := catalog.RecipeByID(id); ok {
+		return unnamedRecipe
 	}
 	if t := tidyWords(recipeSuffix.ReplaceAllString(id, "")); t != "" {
 		return t
@@ -176,7 +189,16 @@ func researchProductGroup(key, category string) string {
 // researchTab is the Research screen's tab an entry sits on when it is not one of the main ones: "Water Discipline" for the entries of the Water Discipline tab (game 1.6.0.0), else "".
 func researchTab(key string) string { return gameResearch[key].tab }
 
+// recipeCategory is the Crafting category of a recipe: the game's own (the category of the item it makes in the game's crafting menu, #1482), and for a recipe the game puts in no
+// category (augments, materials, refinery products) or the table does not have, the keyword rule on the id as before.
 func recipeCategory(id string) string {
+	if c, ok := catalog.RecipeCategory(id); ok {
+		return c
+	}
+	return recipeCategoryByWords(id)
+}
+
+func recipeCategoryByWords(id string) string {
 	v := strings.ToLower(id)
 	switch {
 	case anyOf(v, "buggy", "sandbike", "vehicle", "treadwheel", "ornithopter", "sandcrawler"):
@@ -399,6 +421,21 @@ type CraftingRow struct {
 	Limited    bool   `json:"limited"` // a limited-use recipe
 	Uses       int64  `json:"uses"`
 	ResearchOf string `json:"researchKey,omitempty"`
+	// Listed says whether the page shows the recipe by default: the recipe is a node of the research tree (the game's tree in recipes.json, or this save's research list), the list the
+	// operator asked the page to match the console's with (#1480). The recipes it is not (Landsraad contracts, refinery and fabricator production recipes, retired recipes) are still returned, with
+	// Listed false, and the page shows them behind "Show all recipes" (#1480). An old page that does not read the field shows every row.
+	Listed bool `json:"listed"`
+	// Outcome is the item id the recipe makes (the first one), from the game's recipe table; empty for a recipe the file does not have or one with no outcome.
+	Outcome string `json:"outcome,omitempty"`
+}
+
+// craftingExtras is what recipes.json adds to a row: its outcome and, with the save's own research list, whether it is a node of the tree.
+func craftingExtras(id string, inSaveTree map[string]bool) (listed bool, outcome string) {
+	r, ok := catalog.RecipeByID(id)
+	if len(r.Outcome) > 0 {
+		outcome = r.Outcome[0]
+	}
+	return (ok && r.Tree) || inSaveTree[strings.ToLower(id)], outcome
 }
 
 // Crafting lists the recipes the character knows and the ones its research tree can still give. The recipe universe is the research
@@ -415,6 +452,15 @@ func (o *Ops) Crafting() (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// every research entry of the save, in any state, names a recipe of the game's research tree (a state the editor does not act on still means the recipe is in the tree)
+	tree := map[string]bool{}
+	rs, _ := o.S.Query(`select json_extract(i.value,'$.ItemKey') k, json_extract(i.value,'$.UnlockedState') st from actors a, json_each(a.properties,'`+researchArr+`') i
+		where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\'`, p.Pawn)
+	for _, r := range rs {
+		if key, _ := r["k"].(string); strings.HasPrefix(key, "RCP_") && len(key) > 4 {
+			tree[strings.ToLower(strings.TrimPrefix(key, "RCP_"))] = true
+		}
+	}
 	out := []CraftingRow{}
 	seen := map[string]bool{}
 	for _, r := range rows {
@@ -428,19 +474,22 @@ func (o *Ops) Crafting() (any, error) {
 			src = "Known"
 		}
 		uses, _ := toInt(r["uses"])
-		out = append(out, CraftingRow{RecipeID: id, Name: recipeName(id), Category: recipeCategory(id), Source: src, Known: true, Limited: truthy(r["lim"]), Uses: uses})
+		listed, outcome := craftingExtras(id, tree)
+		out = append(out, CraftingRow{RecipeID: id, Name: recipeName(id), Category: recipeCategory(id), Source: src, Known: true, Limited: truthy(r["lim"]), Uses: uses, Listed: listed, Outcome: outcome})
 	}
 	// An entry the editor does not act on (researchBuyable) is not offered: the recipe it would give stays out of the list until the game opens it.
-	rs, _ := o.S.Query(`select json_extract(i.value,'$.ItemKey') k from actors a, json_each(a.properties,'`+researchArr+`') i
-		where a.id=? and json_extract(i.value,'$.ItemKey') like 'RCP\_%' escape '\' and `+researchBuyableSQL, p.Pawn)
 	for _, r := range rs {
+		if st, _ := r["st"].(string); !researchBuyable(st) {
+			continue
+		}
 		key, _ := r["k"].(string)
 		id := strings.TrimPrefix(key, "RCP_")
 		if id == "" || seen[id] {
 			continue
 		}
 		seen[id] = true
-		out = append(out, CraftingRow{RecipeID: id, Name: recipeName(id), Category: recipeCategory(id), Source: "Research", ResearchOf: key})
+		_, outcome := craftingExtras(id, tree)
+		out = append(out, CraftingRow{RecipeID: id, Name: recipeName(id), Category: recipeCategory(id), Source: "Research", ResearchOf: key, Listed: true, Outcome: outcome})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Name != out[j].Name {

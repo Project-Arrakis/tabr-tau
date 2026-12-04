@@ -10,6 +10,7 @@
 | `emote_no_ability.json` | The template ids of the emote items whose ability the client no longer has (`{"ids": ["<id>"]}`; one id, `Emote_Chestpump`) | The game's own emote table of game 1.6.0.0 (Steam build 26983797), read from the installed client with an offline extraction tool: `DT_ItemTableEmotes` (`Dune/Systems/Items`, 43 rows), `EmoteStats.EmoteAbilityRef`, each looked up in the client's file list (the `GA_` package paths, 595 ability packages). 42 rows have their ability package, 1 does not (`GA_Emote_Chestpump`; its icon textures remain), 0 are unresolved. `go run ./tools/emoteabilitygen -table <dump> -paths <list> -out internal/catalog/emote_no_ability.json` makes it again byte for byte | #1378, 2026-12-02 |
 | `keystones.json` | For each of the five specializations, the 47 keystones its track lists (235 in all): the id (`{"lines": {"<Line>": [{"id", "level", "name"}]}}`, ordered by level, then id), the level the track lists it at and the name the game shows | The game's own assets of game 1.6.0.0 (Steam build 26983797), read from the installed client with an offline extraction tool: the five track assets `Dune/Systems/Specialization/DA_<Line>Track` (`m_Keystones`: `m_UniqueIdentifier`, `m_Level`, `m_Keystone`), each keystone's asset in `Dune/Systems/Specialization/Keystones` (`m_GUIData`) and that GUI asset in `Dune/Systems/Specialization/GUI` (`m_Name`, the English source text). `go run ./tools/keystonesgen -dumps <folder of the dumps> -out internal/catalog/keystones.json` makes it again byte for byte. The ids are the names of the save's keystone list (`specialization_keystones_map`; a database made before the update held 205 rows, 41 per specialization, and one after it 235, 47 per specialization, the same count as this file) | specialization keystone list, #1379 |
 | `buildcosts.json` | For 752 building piece types and 527 placeable types, what one unit costs to place (`{"pieces": {"<building type>": {"<item template id>": n}}, "placeables": {...}}`), and for the one map that has its own, the share of that cost a piece costs there (`"placementCostPercent": {"DeepDesert": 50}`) | The game's own building data tables: the type's row (`DT_BuildingData_*`, `DT_PlaceableData_*`) names a group and a tier, and the group table (`DT_BuildableGroupData_Building`, `DT_BuildableGroupData_Placeable`) gives `m_PlacementCosts` for that tier; the map's row in `DT_BuildableMapRegion` gives `m_PlacementCostMultiplier`. Game build `26592269`, read on 2026-11-23 | #1176, 2026-11-23 |
+| `recipes.json` | For each of the 1,543 recipes of the game's recipe table, by recipe id: the item ids it makes, the production types it can be made at, the gameplay tags of the first item, the crafting categories of the game's personal crafting menu that item falls in, and whether the research tree unlocks the recipe (`{"build", "read", "categories", "recipes": {"<recipe id>": {"outcome", "stations", "tags", "categories", "tree"}}}`) | The game's own files of game 1.6.0.1 (Steam build 27097626): the recipe table `DT_ItemsCraftingRecipes`, the 20 `DT_BaseItems_*` tables (`StaticData.ItemTags`), the six category assets of `DA_PersonalCraftingCategoryTree` and the 1,068 `TechTreeNodeDataRecipe` research nodes. `go run ./tools/recipesgen ...` makes it again byte for byte; see the section "recipes.json" below | #1480, #1481, #1482, 2026-12-04 |
 
 `stacks.json`, `volumes.json`, `customization_unlocks.json`, `cold.json` and `emote_no_ability.json` contain only the game's identifiers and integers: no names, text, images or code. They are
 read by `catalog.go` (`MaxStack`, `Volume`, `Unlocks`) and nothing else. `keystones.json` is the exception to "no names": it holds the game's own short names of 235 keystones (73 distinct), read by `keystones.go` (`Keystone`, `LineKeystones`) for the Specializations view.
@@ -60,6 +61,46 @@ and how the game rounds half of an odd cost in the Deep Desert (the refund no lo
 
 **Licence position.** As for the other files of this folder that come from the game's tables: identifiers and whole numbers only; the game and its data belong to Funcom and
 this project is unofficial. The notice is in `internal/notices/THIRD-PARTY-NOTICES.md` ("Building costs").
+
+## recipes.json (#1480, #1481, #1482)
+
+**What it is.** Every crafting recipe of the game's recipe table (1,543 rows), by recipe id (the row name; the game compares ids without regard to case and so does the lookup), with: `outcome` (the item ids the recipe makes,
+in the table's order; none for 2 recipes), `stations` (the production types it can be made at, for example `Personal`, `Fabricator`, `WeaponsFabricator`, `MediumOreRefinery`), `tags` (the gameplay tags of the first
+outcome item, `StaticData.ItemTags` of its base item row; none for the 318 recipes whose item no base item table lists, and for items that have none), `categories` (the crafting categories of the game's personal crafting menu
+the item falls in, in the menu's order: `Essentials`, `WaterDiscipline`, `Combat`, `Construction`, `Exploration`, `Vehicles`) and `tree` (a research tree node unlocks the recipe: 1,068 recipes). It holds ids, production
+type names and tag names only: no names, text, images or code of the game, no ingredients and no amounts. `catalog/recipes.go` reads it; the editor uses it for the name of a Crafting row (the name of the item the recipe makes,
+from `items.json`; the game stores no name for a recipe), its category and which rows the page lists by default. Nothing is left out of it on purpose: a later feature will use the recipes.
+
+**Source.** The game's own files, game 1.6.0.1, Steam build 27097626 (the build of the installed client when they were read, 2026-12-03), read-only with an offline extraction tool:
+
+| Input | What is taken |
+|---|---|
+| `Dune/Systems/Crafting/DT_ItemsCraftingRecipes` | the 1,543 rows: the row name, `stations` and the `Outcome` map (item ids). The table's `Ingredients` and `Outcome` are map properties that the plain table dump returns empty, so the extraction tool reads them from the table's raw bytes; the file it writes is the first input of the generator |
+| `Dune/Systems/Items/BaseItems/DT_BaseItems_*` (20 tables) and `CDT_BaseItems` | `StaticData.ItemTags` of the outcome item. An id two tables list takes the row of the later table in the composite's `ParentTables` order, as the game's composite table does (8 ids differ in their tags: three Halloween 2026 cosmetics and five deployables) |
+| `Dune/GUI/Data/ItemCategories/DA_PersonalCraftingCategoryTree` and its six `DA_Category_*` assets | each category's `ItemFilter`: a gameplay tag query stored as a tag dictionary and a token stream. The generator reads the stream (version 0, a root expression, tag and expression nodes) and refuses a stream it cannot read to the end. A tag also satisfies its parent tags, as the engine's tag container does |
+| `Dune/Systems/TechKnowledge/Data/TechTreeNodes/**` | the `m_RecipeID` of every `TechTreeNodeDataRecipe` asset (1,068; building set nodes are not read) |
+
+`go run ./tools/recipesgen -recipes <the recipe table file> -items <folder of the item table dumps> -categories <folder of the category dumps> -tree <folder of the tech tree dumps> -build "Steam build 27097626 (game 1.6.0.1)" -read 2026-12-03 -out internal/catalog/recipes.json`.
+The same inputs give the same bytes. The generator refuses a recipe table the reader warned about, a table whose row count differs from its records, two rows that differ only in case, an item table dump the composite does not list
+(and the reverse), a category it cannot find or whose query it cannot read, and a research tree folder with no recipe node.
+
+**What the run found.** 1,543 recipes; 1,068 in the research tree; 2 with no outcome (`T6TankChoamBody_Recipe`, `WaterRecipe`); 318 whose first outcome item no base item table lists (retired items); 591 in no category (these 318 and
+2, and 271 that make raw and refined materials, refinery products and augments); 45 in two categories (Essentials is a broad one: ammunition, consumables, utility tools and the contract items among others; the
+rest are Combat, Water Discipline, Construction and Exploration). A recipe with two categories shows in the first that is not Essentials, else Essentials. 170 of the 1,068 tree recipes are in no category (augments and a few others):
+the editor keeps the keyword rule it had for those. Every research node names a recipe the table has (0 missing).
+
+**Names.** The item catalog (`items.json`) names 1,200 of the 1,543 recipes' first outcome item with a real name. The other 343 show "Unnamed recipe" with the recipe id in the id column: the item is retired (not in the catalog), or the
+game's text for it is a placeholder (`PH_...`, `XX_...`, `EMPTY_TEXT`). 9 of them are tree recipes: the six Regis Tank parts (`TankBodyRecipe`, `TankChassisRecipe`, `TankCockpitRecipe`, `TankEngine_Recipe`,
+`TankPSURecipe`, `TankTreadsRecipe`: retired items), `B1C6_Unique_Kindjal1_Recipe` (a placeholder name), `DewReaper1Recipe` and `HealthPackRecipe` (items no table lists).
+
+**How the default list is made.** The page lists the recipes of the research tree by default (the file's `tree`, and any recipe the save's own research list holds as a `RCP_<id>` entry); the other 475 recipes (Landsraad
+contract recipes, refinery and fabricator production recipes, retired recipes) are returned by the server and shown behind "Show all recipes".
+
+**Not checked.** That the list the page shows by default is exactly the list of the console's Crafting tab (the console builds its list from its own item catalog, the schematic and building patent items, not from the research tree; the
+two are the same kind of list, not the same list); that the categories match what the game shows in its menu for an item in two of them; the file was not compared with a second read of the game.
+
+**Licence position.** As for the other files of this folder that come from the game's tables: identifiers only; the game and its data belong to Funcom and this project is unofficial. The notice is in
+`internal/notices/THIRD-PARTY-NOTICES.md` ("Crafting recipes").
 
 **How `items.json` was refreshed (#405, 2026-10-25).** Copied from the console fork at commit `82548d72` (`runtime/data/admin-items.json`, git blob `ecffc834`; the fork had merged the upstream release v1.4.52 by then). The one item the earlier copy (fork commit `ca3f4cd7`, blob `2746a605`) lacked is `MTX_IxianTotem_Patent`, "Ixian Icon", a building set. Its id is also in the game's own item tables (it has a row in `volumes.json`), so it is an
 item of the game and not only of the console. The ids and names, categories, sources and DLC names of the other 2,558 items were already the same as in the fork's file. What the refresh added
