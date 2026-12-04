@@ -421,9 +421,10 @@ type CraftingRow struct {
 	Limited    bool   `json:"limited"` // a limited-use recipe
 	Uses       int64  `json:"uses"`
 	ResearchOf string `json:"researchKey,omitempty"`
-	// Listed says whether the page shows the recipe by default: the recipe is a node of the research tree (the game's tree in recipes.json, or this save's research list), the list the
-	// operator asked the page to match the console's with (#1480). The recipes it is not (Landsraad contracts, refinery and fabricator production recipes, retired recipes) are still returned, with
-	// Listed false, and the page shows them behind "Show all recipes" (#1480). An old page that does not read the field shows every row.
+	// Listed says whether the page shows the recipe by default: the recipe is a node of the research tree (the game's tree in recipes.json, or this save's research list). That is the
+	// research tree's recipes, not the console's Crafting list (the console builds its list from its item catalog's schematic and building patent items; see internal/catalog/PROVENANCE.md).
+	// The known recipes the tree does not list (Landsraad contracts, refinery and fabricator production recipes, retired recipes, a few schematic recipes) are still returned, with Listed
+	// false, and the page shows them behind "Show all recipes" (#1480). An old page that does not read the field shows every row.
 	Listed bool `json:"listed"`
 	// Outcome is the item id the recipe makes (the first one), from the game's recipe table; empty for a recipe the file does not have or one with no outcome.
 	Outcome string `json:"outcome,omitempty"`

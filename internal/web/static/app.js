@@ -1985,25 +1985,26 @@ function researchList() {
   setHTML($('#rsout'), tbl([{ k: 'name', label: 'Research', f: (r) => rowName(r.itemKey, r.name, r.itemKey) }, { k: 'itemKey', label: 'Key', cls: 'mut' }, { k: 'type', label: 'Type' },
     { k: 'productGroup', label: 'Product group' }, { k: 'state', label: 'State', f: state }], rows.slice(0, LISTMAX), { actions: act, empty: 'No research entry matches.' }));
 }
-// "Show all recipes" (#1480): the page lists the recipes of the research tree, the list the console's Crafting tab is matched to (#1480); the rest of the game's recipes the save knows (Landsraad contracts,
-// refinery and fabricator production recipes, retired recipes) are kept and shown when this is on. A row the server does not say is unlisted counts as listed.
-let crAll = false;
+// "Show all recipes" (#1480): the page lists the research tree's recipes (see internal/catalog/PROVENANCE.md: this is not the same list as the console's Crafting tab); the other recipes the
+// save knows (Landsraad contracts, refinery and fabricator production recipes, retired recipes, a few schematic recipes) are kept and shown when this is on. A row the server does not say
+// is unlisted counts as listed.
+let crShowAll = false;
 function craftingList() {
   if (!CR || !$('#crout')) return;
   const hidden = CR.filter((r) => r.listed === false).length;
-  const list = crAll ? CR : CR.filter((r) => r.listed !== false);
+  const list = crShowAll ? CR : CR.filter((r) => r.listed !== false);
   const inCat = list.filter((r) => !crCat || r.category == crCat);
   const words = searchWords(crQ);
   const rows = inCat.filter((r) => searchHit(searchKey([r.name, r.recipeId, r.category, r.source].join(' ')), words));
   const known = list.filter((r) => r.known).length;
-  const more = hidden && !crAll ? ` ${nn(hidden, 'more recipe is', 'more recipes are')} hidden: contract, refinery, fabricator and retired recipes. Tick Show all recipes to list them.` : '';
+  const more = hidden && !crShowAll ? ` ${nn(hidden, 'more recipe is', 'more recipes are')} hidden: recipes the research tree does not list.` : '';
   setHTML($('#crhead'), html`${catRail('data-crcat', [{ value: '', key: 'All Categories', label: `All categories (${nn(list.length, 'recipe', 'recipes')})` }, ...RCATS.filter((c) => c != 'Augmentations' && c != 'Uniques' && c != RSTAB).map((c) => ({ value: c, key: c, label: `${c} (${nn(list.filter((r) => r.category == c).length, 'recipe', 'recipes')})` }))], crCat)}
     <div class="row"><input id="crq" aria-label="Filter the recipes" placeholder="Filter by name, recipe id or source" size="34" value="${crQ}"><button class="b sec d-btn" data-act="crfilter">Filter</button><button class="b sec d-btn" data-act="crclear">Clear</button>
-    ${hidden ? html`<label><input type="checkbox" id="crall" ${crAll ? 'checked' : ''}> Show all recipes (${hidden.toLocaleString()} more)</label>` : ''}
-    <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known} of ${list.length} known.${more}</span></div>`);
+    ${hidden ? html`<label><input type="checkbox" id="crshowall" ${crShowAll ? 'checked' : ''}> Show all recipes</label>` : ''}
+    <span class="mut">${countText(rows.length, inCat.length, 'recipe', 'recipes', !!crQ.trim())}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${known.toLocaleString()} of ${list.length.toLocaleString()} known.${more}</span></div>`);
   setHTML($('#crout'), tbl([{ k: 'name', label: 'Recipe', f: (r) => rowName('RCP_' + r.recipeId, r.name, r.recipeId, r.limited ? html` <span class="tag">limited use (${r.uses})</span>` : '') }, { k: 'recipeId', label: 'Recipe id', cls: 'mut' },
     { k: 'category', label: 'Category' }, { k: 'source', label: 'Source' }, { k: 'known', label: 'State', f: (r) => (r.known ? html`<span class="ok">Known</span>` : html`<span class="mut">Not known</span>`) }], rows.slice(0, LISTMAX),
-    { actions: (r) => (r.known ? '' : html`<button class="b sm d-btn primary sm" data-act="crUnlock" data-id="${r.recipeId}">Unlock</button>`), empty: hidden && !crAll ? 'No listed recipe matches. Tick Show all recipes to search the others too.' : 'No recipe matches.' }));
+    { actions: (r) => (r.known ? '' : html`<button class="b sm d-btn primary sm" data-act="crUnlock" data-id="${r.recipeId}">Unlock</button>`), empty: hidden && !crShowAll ? 'No listed recipe matches. Tick Show all recipes to search the others too.' : 'No recipe matches.' }));
 }
 
 // Building Sets and Customizations, as in Dune Docker's tabs: the catalog's items with what the save says you have, and a Give that puts the
@@ -4797,7 +4798,7 @@ document.addEventListener('change', (e) => {
   if (t.id == 'tmap') { tmapSync(); goPlaces(true); return; }
   if (t.id == 'tdsel') { const d = t.value === '' ? null : TD[+t.value]; GO.pick = d ? +t.value : null; if (d) { goSet('tx', Math.round(d.x)); goSet('ty', Math.round(d.y)); goSet('tz', Math.round(d.z)); } goNote(); return; }
   if (t.id == 'lcLvl' && LC) { LC.level = +t.value; claimEditorDraw(); return; }
-  if (t.id == 'crall') { crAll = t.checked; craftingList(); const b = $('#crall'); if (b) b.focus(); return; } // the switch is drawn again with the list: the keyboard keeps its place
+  if (t.id == 'crshowall') { crShowAll = t.checked; craftingList(); const b = $('#crshowall'); if (b) b.focus(); return; } // the switch is drawn again with the list: the keyboard keeps its place
   if (t.id == 'ctgrp') { ctGroup = t.value; catalogList(); return; }
   if (t.id == 'ctexp') { ctExp = t.checked; if (!ctExp && CT.rows.some((r) => r.experimental && r.group == ctGroup)) ctGroup = ''; catalogList(); return; }
   if (t.dataset.item) editInput(t, () => api('/api/items/update', { id: +t.dataset.item, [t.dataset.field]: +t.value }), changedMsg(t, (t.dataset.name || 'Item') + ': ' + (t.dataset.field == 'quality' ? 'grade' : 'stack')));
