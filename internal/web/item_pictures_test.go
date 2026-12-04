@@ -445,6 +445,61 @@ func TestItemPicturePlatesMatchThePictures(t *testing.T) {
 	}
 }
 
+// The generic list of map.json (#1492): the indexes of the files whose manifest entries ALL say source generic-fallback, ascending (the shared Variant and Swatches pictures and a few shared contract and NPC
+// pictures). The Customizations list draws no picture slot for them. A file that any item shows as its own picture (extracted) is never in the list, and the list is not the empty list.
+func TestItemPictureGenericListMatchesTheManifest(t *testing.T) {
+	m := readItemPictureManifest(t)
+	own, generic := map[string]bool{}, map[string]bool{}
+	for _, e := range m.Items {
+		if e.File == "" {
+			continue
+		}
+		if e.Source == "generic-fallback" {
+			generic[e.File] = true
+		} else {
+			own[e.File] = true
+		}
+	}
+	b, err := static.ReadFile("static/item-pictures/map.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tab struct {
+		Textures map[string]int `json:"textures"`
+		Generic  []int          `json:"generic"`
+	}
+	if err := json.Unmarshal(b, &tab); err != nil {
+		t.Fatal(err)
+	}
+	var want []int
+	for name, n := range tab.Textures {
+		if generic[name+".png"] && !own[name+".png"] {
+			want = append(want, n)
+		}
+	}
+	sort.Ints(want)
+	if len(want) < 2 || fmt.Sprint(tab.Generic) != fmt.Sprint(want) {
+		t.Errorf("map.json generic list is %d indexes, the manifest has %d files that only generic-fallback entries show (or the list is not ascending)", len(tab.Generic), len(want))
+	}
+	for _, mustBe := range []string{"T_UI_IconTmogItemVariant_D", "T_UI_IconTmogItemSwatches_D"} {
+		found := false
+		for _, e := range m.Items {
+			if e.Texture != mustBe {
+				continue
+			}
+			found = true
+			n, ok := tab.Textures[strings.TrimSuffix(e.File, ".png")]
+			if !ok || sort.SearchInts(tab.Generic, n) == len(tab.Generic) || tab.Generic[sort.SearchInts(tab.Generic, n)] != n {
+				t.Errorf("%s: the shared %s picture is not in the generic list", e.ID, mustBe)
+			}
+			break
+		}
+		if !found {
+			t.Errorf("no manifest entry shows %s", mustBe)
+		}
+	}
+}
+
 func TestItemPicturesAreNamedInTheNotices(t *testing.T) {
 	notice, err := os.ReadFile("../../docs/art-notice.md")
 	if err != nil {

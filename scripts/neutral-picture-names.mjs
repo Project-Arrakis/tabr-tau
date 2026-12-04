@@ -10,7 +10,7 @@
 // What this script does, from the two manifests and the picture folders (it is the regeneration step the exporter hands over to; the exporter itself is not in this repository):
 //   1. renames every picture file the manifests name to its neutral name (git mv; a second texture with the same bytes is removed, its entries point at the shared file),
 //   2. rewrites the `file` of every manifest entry and the summary counts (files, textures, bytes),
-//   3. writes both map.json tables (item: ids -> index, textures -> index, dark list; row: textures list, dark list, keys -> index) with neutral names only (the dark list is the files whose entries say plate "dark": the pale pictures that sit on the dark plate of a row slot),
+//   3. writes both map.json tables (item: ids -> index, textures -> index, dark list, generic list; row: textures list, dark list, keys -> index) with neutral names only (the dark list is the files whose entries say plate "dark": the pale pictures that sit on the dark plate of a row slot; the generic list is the files whose entries all say source "generic-fallback": the shared generic game textures a row names for an item with no icon of its own, which the Customizations list draws no slot for),
 //   4. writes docs/art/item-row-picture-sources.json.
 // Run it again after a refresh that adds files named <texture>.png: it is idempotent, and a run with nothing new changes nothing.
 //
@@ -113,13 +113,15 @@ function plan(kind, dir) {
     for (const id of Object.keys(m.items).sort(cmp)) if (m.items[id].file) ids[id] = idx.get(m.items[id].file);
     const textures = {};
     for (const f of files) textures[f.slice(0, -4)] = idx.get(f);
-    const dark = [];
+    const dark = [], generic = [];
     for (const f of files) {
-      const plates = new Set(holders.filter((e) => e.file === f).map((e) => e.plate));
+      const mine = holders.filter((e) => e.file === f);
+      if (mine.every((e) => e.source === 'generic-fallback')) generic.push(idx.get(f));
+      const plates = new Set(mine.map((e) => e.plate));
       if (plates.size !== 1 || ![...plates].every((p) => p === 'dark' || p === 'light')) problems.push(dir + '/' + f + ': its manifest entries must all say plate dark or plate light, the same one');
       if (plates.has('dark')) dark.push(idx.get(f));
     }
-    map = { ids, textures, dark };
+    map = { ids, textures, dark, generic };
   } else {
     const dark = [];
     for (const f of files) {

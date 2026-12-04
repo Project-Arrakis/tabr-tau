@@ -3,6 +3,7 @@
  "version": 2,
  "hash_definition": "pixel_sha256 = sha256(width as 4 bytes big-endian, height as 4 bytes big-endian, raw 8-bit RGBA); file_sha256 = sha256 of the file bytes; game_pixel_sha256 = pixel_sha256 of the game texture at its own size",
  "plate_definition": "plate = dark|light, the plate behind the picture in a row slot (#1470, #1492): the alpha-weighted mean relative luminance L of the shipped pixels (linear sRGB, 0.2126 R + 0.7152 G + 0.0722 B) decides; a pale plate (about 0.67) and a dark plate (about 0.03) give equal contrast at L = 0.19, so a picture with L above 0.19 (a white glyph) gets the dark plate and any other the light one; the files that sit on the dark plate are the indexes in the \"dark\" list of map.json",
+ "generic_definition": "generic = the files whose manifest entries all say source generic-fallback (the shared Variant and Swatches pictures, and a few shared contract and NPC item pictures): the picture is not the item's own icon, so the Customizations list draws no picture slot for it (#1492); they are the indexes in the \"generic\" list of map.json",
  "runtimeRoot": "internal/web/static/item-pictures/",
  "mapFile": "internal/web/static/item-pictures/map.json",
  "sources": {

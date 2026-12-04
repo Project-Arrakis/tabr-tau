@@ -353,18 +353,18 @@ function itemPicsLoad() {
   fetch('/item-pictures/map.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
     const names = [];
     if (m && m.ids && m.textures) for (const [t, n] of Object.entries(m.textures)) names[n] = t;
-    ITEMPICS = { ids: (m && m.ids) || {}, names, dark: new Set(m && Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []) };
+    ITEMPICS = { ids: (m && m.ids) || {}, names, dark: new Set(m && Array.isArray(m.dark) ? m.dark.filter(Number.isInteger) : []), generic: new Set(m && Array.isArray(m.generic) ? m.generic.filter(Number.isInteger) : []) };
     itemPicsFill(); // the inventory and catalog rows that were drawn before the table came get their pictures in place (nothing is drawn again, so nothing typed in them is lost)
     for (const box of document.querySelectorAll('#main .ibrowser')) ibDraw(box.dataset.ib); // the cards that were drawn before the table came get their pictures
     if (RS && $('#rsout')) researchList(); // the Research and Crafting rows with no picture of their own fall back to an item picture (#1483), so they are drawn again too
     if (CR && $('#crout')) craftingList();
   });
 }
-// The picture of an item id once the table has come: { src, dark } (dark: the picture is pale, a white glyph, and sits on the dark plate of a row slot, the same rule as the row pictures, listed in the table's "dark"), or null when the item has none.
+// The picture of an item id once the table has come: { src, dark, generic } (dark: the picture is pale, a white glyph, and sits on the dark plate of a row slot, the same rule as the row pictures, listed in the table's "dark"; generic: the picture is a shared generic game texture that a row names when the item has no icon of its own, listed in the table's "generic"), or null when the item has none.
 function itemPicOf(id) {
   if (!ITEMPICS || typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(ITEMPICS.ids, id)) return null;
   const n = ITEMPICS.ids[id], t = ITEMPICS.names[n];
-  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? { src: '/item-pictures/' + t + '.png', dark: ITEMPICS.dark.has(n) } : null;
+  return typeof t === 'string' && /^[0-9a-f]{12}$/.test(t) ? { src: '/item-pictures/' + t + '.png', dark: ITEMPICS.dark.has(n), generic: ITEMPICS.generic.has(n) } : null;
 }
 function pictureFor(id) {
   itemPicsLoad();
@@ -380,8 +380,9 @@ function itemPic(id) {
 function itemPicsFill() {
   for (const slot of document.querySelectorAll('.rowpic.rowpic-wait[data-picid]')) {
     const p = itemPicOf(slot.dataset.picid);
+    if (p && p.generic && slot.hasAttribute('data-nogeneric')) { slot.remove(); continue; } // a Customizations row whose picture is only the shared generic one draws no slot (#1492)
     slot.classList.remove('rowpic-wait');
-    slot.removeAttribute('data-picid');
+    slot.removeAttribute('data-picid'); slot.removeAttribute('data-nogeneric');
     if (!p) { slot.classList.add('rowpic-none'); continue; }
     if (p.dark) slot.classList.add('rowpic-dark');
     const im = document.createElement('img');
@@ -1868,9 +1869,9 @@ function rowPic(key) {
 // the name cell of a row (picKey = the key the picture is looked up by; extra = a tag that goes beside the name, inside the same wrapping text). The slot is the same size with or without a picture, so the names stay in line: a row with no picture
 // at all shows a plain neutral tile (no text, decoration), so the missing picture is plain to see; while a table is still coming the slot is blank.
 // p = the picture ({ src, dark } | { wait: true } | null, from rowPic or itemPic); waitId = the item id a waiting slot is filled for when the item table comes (itemPicsFill), null for a slot that is drawn again instead.
-function picCell(p, name, title, extra, waitId) {
+function picCell(p, name, title, extra, waitId, noGeneric) {
   const cls = p && p.src ? (p.dark ? ' rowpic-dark' : '') : p ? ' rowpic-wait' : ' rowpic-none';
-  const wait = waitId != null && p && p.wait ? html` data-picid="${waitId}"` : '';
+  const wait = waitId != null && p && p.wait ? html` data-picid="${waitId}"${noGeneric ? html` data-nogeneric="1"` : ''}` : '';
   return html`<span class="rowcell" title="${title}"><span class="rowpic${cls}"${wait} aria-hidden="true">${p && p.src ? html`<img class="rowimg" src="${p.src}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}</span><span class="rowname">${name}${extra || ''}</span></span>`;
 }
 const rowName = (picKey, name, title, extra) => picCell(rowPic(picKey), name, title, extra, null);
@@ -2091,9 +2092,14 @@ function craftingList() {
 // that tabr-tau can read, so those show only whether the item is in an inventory.
 let CT = null, ctFilter = 'all', ctQ = '', ctGroup = '', ctExp = true;
 // The name cell of a Building sets or Customizations row (#1492): the row is a catalog item (its id is the item's template id), so it shows the picture of that item, the one the Give item picker shows (the game's own icon where the game has one: a building set's
-// item icon, a cosmetic's own icon, else the shared game picture its row names, the Variant or Swatches picture of a cosmetic that has no icon of its own), left of the name in the slot of the Research and Crafting rows; a row with no picture at all (a set whose only game icon is
+// item icon, a cosmetic's own icon), left of the name in the slot of the Research and Crafting rows; a row with no picture at all (a set whose only game icon is
 // the shared water cistern picture, or a learned set the catalog does not list) shows the plain neutral tile. Display only: the picture is decoration (empty alt), the id stays the hover text, the tag goes beside the name.
-const catalogNameCell = (r, extra) => picCell(itemPic(r.id), r.name, r.id, extra, r.id);
+// noGeneric (the Customizations list): a cosmetic whose only picture is a shared generic one (the Variant or Swatches picture, the same for 327 of the 379 cosmetics) draws no slot at all, and the name starts at the left edge; a row that merely has no picture keeps the neutral tile.
+function catalogNameCell(r, extra, noGeneric) {
+  const p = itemPic(r.id);
+  if (noGeneric && p && p.generic) return html`<span class="rowcell" title="${r.id}"><span class="rowname">${r.name}${extra || ''}</span></span>`;
+  return picCell(p, r.name, r.id, extra, r.id, noGeneric);
+}
 // What the Not owned view of Customizations lists and Unlock all listed would unlock (#1303): the ids of the rows drawn that have unlock data and are not unlocked, and how many of them need an account entitlement. Set when the list is drawn, so the question and the request say what is on the page.
 let ctListed = [], ctListedEnt = 0;
 function catalogList() {
@@ -2120,7 +2126,7 @@ function catalogList() {
     <div class="row"><input id="ctq" aria-label="Filter the list" placeholder="Filter by name, item id or group" size="34" value="${ctQ}"><button class="b sec d-btn" data-act="ctfilter">Filter</button><button class="b sec d-btn" data-act="ctclear">Clear</button>
     ${bs ? html`<select id="ctgrp" aria-label="Show one group"><option value="">All groups</option>${groupNames.map((g) => html`<option ${g == ctGroup ? 'selected' : ''}>${g}</option>`)}</select><label><input type="checkbox" id="ctexp" ${ctExp ? 'checked' : ''}> Show experimental</label>` : (ctGroup ? html`<button class="b sec d-btn" data-ctg="">All sets</button>` : '')}
     <span class="mut">${countText(rows.length, visible.length, 'item', 'items', !!(ctQ.trim() || ctGroup || ctFilter != 'all'))}${rows.length > LISTMAX ? `, the first ${LISTMAX} shown` : ''}; ${bs ? `${nLearned.toLocaleString()} of ${visible.length.toLocaleString()} learned${nOnlyInv ? ` (${nOnlyInv.toLocaleString()} more only in an inventory)` : ''}` : `${nHave.toLocaleString()} of ${visible.length.toLocaleString()} ${CT.libraryAvailable ? 'unlocked or in inventory' : 'in inventory'}`}.</span></div>`);
-  setHTML($('#ctout'), tbl([{ k: 'name', label: bs ? 'Building set' : 'Customization', f: (r) => catalogNameCell(r, r.experimental ? html` <span class="tag">experimental</span>` : '') }, { k: 'id', label: 'Item id', cls: 'mut' },
+  setHTML($('#ctout'), tbl([{ k: 'name', label: bs ? 'Building set' : 'Customization', f: (r) => catalogNameCell(r, r.experimental ? html` <span class="tag">experimental</span>` : '', !bs) }, { k: 'id', label: 'Item id', cls: 'mut' },
     { k: 'group', label: bs ? 'Group' : 'Set' }, { k: 'requiredDlc', label: 'Requires', f: (r) => r.requiredDlc || (r.entitlement ? 'Account entitlement' : '') },
     { k: 'learned', label: 'State', f: (r) => (r.learned ? html`<span class="ok">Learned</span>` : r.unlocked ? html`<span class="ok">Unlocked</span>` : r.inInventory ? html`<span class="warn">In inventory</span>` : html`<span class="mut">Not owned</span>`) }], rows.slice(0, LISTMAX),
     { empty: bs ? 'No building set matches the filter.' : 'No customization matches the filter.', actions: (r) => html`${!bs && CT.libraryAvailable && r.unlockable && !r.unlocked ? html`<button class="b sm d-btn primary sm" data-act="ctUnlock" data-id="${r.id}" data-name="${r.name}" data-ent="${r.entitlement ? '1' : ''}" title="${r.entitlement ? 'Needs an account entitlement: the game removes it if your account does not own it' : ''}">Unlock</button> ` : ''}${r.inCatalog ? html`<button class="b ${!bs && CT.libraryAvailable && r.unlockable ? 'sec ' : ''}sm d-btn sm ${!bs && CT.libraryAvailable && r.unlockable ? '' : 'primary'}" data-act="ctGive" data-id="${r.id}">Give</button>` : ''}` }));
