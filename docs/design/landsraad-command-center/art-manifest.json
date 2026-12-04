@@ -2005,7 +2005,7 @@
     ]
   },
   "mapArt": {
-    "note": "The map pictures of the Saved map (internal/web/static/maps/, served from this program's own address, listed in docs/art-notice.md). Every picture there is listed here with its size and hash, and the tests compare this list with the embedded files byte for byte (internal/web/livemap_maps_test.go). A map that has no picture (Image empty in internal/ops/livemap.go) is listed under withoutPicture: the Saved map draws its frame as a plain outline; the one without a picture is the map of the far north (PolarCap_1), drawn on a plain grid (#1489). The two console pictures are Dune: Awakening game artwork; the two hub pictures are this project's own renders of the game's hub geometry (docs/art-notice.md says which is which); none is from the gaming.tools companion app. A picture is added only with its source, size and hash here and its terms in the notice.",
+    "note": "The map pictures of the Saved map (internal/web/static/maps/, served from this program's own address, listed in docs/art-notice.md). Every picture there is listed here with its size and hash, and the tests compare this list with the embedded files byte for byte (internal/web/livemap_maps_test.go). A map that has no picture (Image empty in internal/ops/livemap.go) is listed under withoutPicture: the Saved map draws its frame as a plain outline; none is listed now (the map of the far north, PolarCap_1, had none until it was given its own picture, #1489; a map added without one is drawn on a plain grid). The two console pictures are Dune: Awakening game artwork; the two hub pictures and the far-north picture are this project's own renders of the game's data (docs/art-notice.md says which is which); none is from the gaming.tools companion app. A picture is added only with its source, size and hash here and its terms in the notice.",
     "runtimeRoot": "internal/web/static/maps/",
     "files": [
       {
@@ -2047,9 +2047,19 @@
         "width": 2048,
         "height": 2048,
         "source": "this project's own render of Dune: Awakening game data (not from the gaming.tools companion app and not from the Dune Docker console): a top-down picture of the hub drawn from the game's own 3D map mesh of the hub (the cartography map-layer mesh with its material tints, ambient-occlusion texture and light-glow mesh), lit and shadowed from above and rendered in the exact frame at 6.86 pixels to the metre (4095 x 4095), scaled down to this file and reduced to a 256-colour palette without dithering; Funcom game artwork (docs/art-notice.md); shown in the map space of 4096 x 4096 of the game's own frame x -24900 to 34800, y -22360 to 37340 (row 0 at the lowest y), not turned, no flip"
+      },
+      {
+        "role": "map",
+        "map": "PolarCap_1",
+        "file": "sink-basin.png",
+        "bytes": 1906444,
+        "sha256": "1034b230c5e4afbab274f28de3a60bc37c9d414d36bc0edcc8f5f3a4e49d5562",
+        "width": 1792,
+        "height": 1792,
+        "source": "this project's own render of Dune: Awakening game data (not from the gaming.tools companion app and not from the Dune Docker console): a top-down picture of the landscape drawn from the game's heightmap tiles and layer weights with the structure meshes of its sublevels, rendered at 2 metres to the pixel (2032 x 2032), scaled down to this file and reduced to a 256-colour palette without dithering; Funcom game artwork; shown in the map space of 4096 x 4096 of the game's own frame x -203200 to 203200, y -203200 to 203200 (row 0 at the lowest y), not turned, no flip"
       }
     ],
-    "withoutPicture": ["PolarCap_1"]
+    "withoutPicture": []
   },
   "markerIcons": {
     "note": "Marker pictures added for the Saved map after the console icons (#1307); the console icons already in internal/web/static/maps/icons/ are described in docs/art-notice.md only. Every picture here is Dune: Awakening game artwork (a glyph of the game's own interface) that belongs to Funcom, outside the repository licence (docs/art-notice.md). The tests compare this list with the embedded files byte for byte (internal/web/livemap_icons_test.go).",

@@ -99,9 +99,24 @@ func TestMapPicturesMatchTheArtManifestAndTheNotice(t *testing.T) {
 			t.Errorf("docs/art-notice.md does not name %s", file)
 		}
 	}
-	// every map of the Saved map has a picture except the one the manifest says has none (#1489, drawn on a plain grid); the tie to the map configurations is in internal/ops/livemap_hub_test.go
-	if strings.Join(without, ",") != "PolarCap_1" {
-		t.Errorf("withoutPicture is %v: only PolarCap_1 is drawn without a picture; a map added without one is listed there and drawn on a plain grid", without)
+	// every map of the Saved map has a picture now (#1489 gave the map of the far north its own); a map added without one is listed in withoutPicture and drawn on a plain grid. The tie to the map
+	// configurations is in internal/ops/livemap_hub_test.go
+	if len(without) != 0 {
+		t.Errorf("withoutPicture is %v: every map of the Saved map has a picture", without)
+	}
+	// the far-north picture is this project's own render of game data, not the companion's, and the notice says so; its file name carries no name of the map (the hygiene rule for public text)
+	if f, ok := want["sink-basin.png"]; !ok || f.Map != "PolarCap_1" || !strings.Contains(f.Source, "own render") || !strings.Contains(f.Source, "not from the gaming.tools companion app") {
+		t.Errorf("sink-basin.png: the manifest entry must say it is this project's own render, got %+v", f)
+	}
+	for _, f := range files {
+		if strings.Contains(strings.ToLower(f.File), "polar") {
+			t.Errorf("%s: a picture's file name must not carry the name of the map", f.File)
+		}
+	}
+	for _, must := range []string{"`sink-basin.png`", "this project's own render of Dune: Awakening game data", "No data or picture of the gaming.tools companion app"} {
+		if !strings.Contains(string(notice), must) {
+			t.Errorf("docs/art-notice.md does not say %q about the far-north picture", must)
+		}
 	}
 	// the notice says where the two hub pictures come from, plainly: this project's own render of game data, nothing of the companion app, Funcom's artwork, not affiliated, removable on request
 	for _, must := range []string{"this project's own render of Dune: Awakening game data", "No data or picture of the gaming.tools companion app", "not** from the same source", "not affiliated with or endorsed by Funcom", "open an issue on this repository and they will be taken out"} {
