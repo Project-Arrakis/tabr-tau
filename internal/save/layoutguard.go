@@ -272,6 +272,15 @@ func (m *Mut) guardInsert(q string) error {
 	return nil
 }
 
+// guardQuery is guardInsert for a statement run as a query (Query, One, QueryVolatile): an INSERT ... RETURNING returns rows and writes them, and goes through the same layout
+// check as one run with Exec. The guard's own two reads are not read again.
+func (m *Mut) guardQuery(q string) error {
+	if isGuardRead(q) {
+		return nil
+	}
+	return m.guardInsert(q)
+}
+
 // replayLayout is the put-back of a kept layout read: the layout is checked again, as for a new edit, and what it shows must be what it showed when the edit was made.
 func (m *Mut) replayLayout(table, want string) error {
 	h, err := m.checkLayout(table)

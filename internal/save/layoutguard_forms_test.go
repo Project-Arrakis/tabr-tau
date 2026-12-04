@@ -198,6 +198,46 @@ func TestAnUnreadableStatementIsRefusedAndAReadableOneRuns(t *testing.T) {
 	}
 }
 
+// A statement run as a query is read too: INSERT ... RETURNING writes rows and returns them.
+func TestAnInsertRunAsAQueryIsGuardedToo(t *testing.T) {
+	const q = `with v(n) as (select 5) insert into items_id_sequencer(next_id) select n from v returning next_id`
+	bad, err := Open(makeSave(t, migrateSequencer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bad.Close()
+	for name, run := range map[string]func(m *Mut) error{
+		"Query":         func(m *Mut) error { _, err := m.Query(q); return err },
+		"One":           func(m *Mut) error { _, err := m.One(q); return err },
+		"QueryVolatile": func(m *Mut) error { _, err := m.QueryVolatile(q); return err },
+	} {
+		_, err := bad.Mutate("give", run)
+		if err == nil || !strings.Contains(err.Error(), "does not know") {
+			t.Errorf("%s: refused: %v", name, err)
+		}
+	}
+	if sequencerRows(t, bad) != 0 {
+		t.Fatal("nothing may be written")
+	}
+	good, err := Open(makeSave(t, ``))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer good.Close()
+	if _, err := good.Mutate("give", func(m *Mut) error {
+		r, err := m.One(q)
+		if err != nil || r == nil || r["next_id"].(int64) != 5 {
+			t.Fatalf("the statement is run as it was: %v %v", r, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if sequencerRows(t, good) != 1 {
+		t.Fatal("the row should be there")
+	}
+}
+
 // A statement of several, where a later one writes a table whose layout is unknown, is refused as a whole.
 func TestASecondStatementOfAScriptIsGuardedToo(t *testing.T) {
 	s, err := Open(makeSave(t, migrateSequencer))

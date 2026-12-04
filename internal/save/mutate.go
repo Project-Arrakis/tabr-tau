@@ -219,6 +219,9 @@ func (m *Mut) Query(q string, args ...any) ([]Row, error) {
 
 // queryHashed is Query that also returns the hash of the rows it got (blobs hashed whole, see hashRowsDigest), which putting an edit back compares with the one it kept.
 func (m *Mut) queryHashed(q string, args ...any) ([]Row, string, error) {
+	if err := m.guardQuery(q); err != nil {
+		return nil, "", err
+	}
 	rows, digs, err := txQueryDigest(m.tx, q, args...)
 	if err != nil {
 		return rows, "", err
@@ -243,6 +246,9 @@ func (m *Mut) queryHashed(q string, args ...any) ([]Row, string, error) {
 // writes the same absolute value as before. Use it only for a value the edit does not compute anything from that it writes; whatever decides what the edit writes (a row, a type, a slot)
 // still goes through Query, and is compared as always.
 func (m *Mut) QueryVolatile(q string, args ...any) ([]Row, error) {
+	if err := m.guardQuery(q); err != nil {
+		return nil, err
+	}
 	rows, _, err := txQueryDigest(m.tx, q, args...)
 	return rows, err
 }
