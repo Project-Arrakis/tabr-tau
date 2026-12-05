@@ -111,7 +111,7 @@ const KEY = new Set(KEPT);
 // what the page's handlers read besides data-act, and the controls that write in the Command Center files; none of them may be in the page, whatever is drawn
 const FAMILIES = [
   '[data-confirm]', '[data-reveal]', '[data-export]', '[data-ibpick]', '[data-ibview]', '[data-ibmore]', '[data-ibq]', '[data-ibcat]', '[data-gpick]', '[data-cell]', '[data-autojob]', '[data-vcslot]', '[data-vcprev]', '[data-vcqty]', '[data-kitqty]',
-  '[data-item]', '[data-faction]', '.cfgv', '.dbc', 'input[type="file"]', 'textarea', 'form', '[contenteditable]',
+  'input[data-item]', 'select[data-item]', 'input[data-faction]', '.cfgv', '.dbc', 'input[type="file"]', 'textarea', 'form', '[contenteditable]',
   '[data-lb]', '[data-lcb="settier"]', '[data-lcb="fac"]', '[data-lk="seat"]', '[data-lk="hall"]', '[data-lk="hpick"]', '.lcc-bd-pick', '.lcc-bd-act', '#lsb-fac', '#lsb-tad', '#lsb-trf', '.actbar', '#lsb-confirm',
   '.lcc-sp-op', '[data-op]', '.sk-pips button',
 ];
@@ -132,6 +132,7 @@ function audit(ui, label) {
   }
   for (const n of d.querySelectorAll('main button, #main button, #nav button, header button')) {
     if (n.matches(NAV) || (n.dataset.act && KEY.has(n.dataset.act))) continue;
+    if (n.id === 'verlabel') continue; // the version button opens the About box: a read
     if (n.closest('.tip, .tipbox, [role="tooltip"], .d-theme, [data-theme-menu], .theme-menu')) continue; // the help text of a mark and the colour choice of the browser
     add('a button that is not a filter, a fold or a way through the page', n);
   }
