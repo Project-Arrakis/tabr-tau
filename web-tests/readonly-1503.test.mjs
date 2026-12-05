@@ -118,7 +118,7 @@ const FAMILIES = [
 // a drop-down or a text box that stays: the filters and the group lists
 const OK_FIELDS = new Set(['rsGrp', 'ctgrp', 'ctexp', 'crshowall', 'invq', 'jq', 'rsq', 'crq', 'ctq', 'skCharge', 'lcc-search']);
 // the buttons that only move through what is shown
-const NAV = '[data-tab], [data-sub], [data-bstab], [data-bsopen], [data-bsgrp], [data-invg], [data-ctf], [data-ctg], [data-rscat], [data-crcat], [data-skgrp], [data-jgrp], [data-goto], [data-vhopen], [data-vhtap], [data-lcs-lane], [data-lcs-go]';
+const NAV = '[data-tab], [data-sub], [data-bstab], [data-bsopen], [data-bsgrp], [data-invg], [data-ctf], [data-ctg], [data-rscat], [data-crcat], [data-skgrp], [data-jgrp], [data-goto], [data-vhopen], [data-vhtap], [data-lcs-lane], [data-lcs-go], .hn, .hcl';
 // the keys of the Command Center board that only show or move: its filters, sort, layout, view and the pieces of its Filter menu. The keys that choose or set (settier, fac, seat, hall, hpick) are in FAMILIES and are in neither list.
 const LCB_OK = new Set(['back', 'filter', 'gopath', 'layout', 'sel', 'sort']);
 const LK_OK = new Set(['back', 'cat', 'cc', 'chip', 'chips', 'chipx', 'clearf', 'fbtn', 'fclose', 'fcnt', 'findbtn', 'fn', 'fpick', 'fpop', 'fsearch', 'gpick', 'hid', 'hn', 'hsearch', 'nums', 'pcnt', 'pop', 'popclose', 'ptitle', 'scrim', 'shown', 'shownsr', 'spick', 'total']);
