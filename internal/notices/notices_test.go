@@ -379,17 +379,23 @@ func TestEveryPictureFolderHasAHostedUseEntry(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || p == root || filepath.Dir(p) == root {
-			return nil // the files of the page itself (its icon) are not a picture folder
-		}
-		if !pictures[strings.ToLower(path.Ext(p))] {
+		if d.IsDir() || !pictures[strings.ToLower(filepath.Ext(p))] {
 			return nil
 		}
+		// filepath.Rel cleans both paths, so this is the same on every platform; ToSlash then makes the separators the ones the notice uses.
 		rel, err := filepath.Rel(root, filepath.Dir(p))
 		if err != nil {
 			return err
 		}
 		dir := filepath.ToSlash(rel)
+		if dir == "." {
+			// A picture directly in the static folder is not in a picture folder. The one there is the page's own icon, a plain shape drawn for this
+			// project, which is not game art; any other loose picture there needs a folder and an entry.
+			if d.Name() != "favicon.svg" {
+				t.Errorf("internal/web/static/%s is a picture outside any picture folder: put it in a folder with an entry in the notice", d.Name())
+			}
+			return nil
+		}
 		for q := dir; q != "." && q != "/"; q = path.Dir(q) {
 			if _, ok := entries["internal/web/static/"+q+"/"]; ok {
 				seen++
