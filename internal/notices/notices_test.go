@@ -344,6 +344,34 @@ func TestEveryPictureFolderHasAHostedUseEntry(t *testing.T) {
 			t.Errorf("the notice has an entry for %s, which is not a folder of this repository: %v", m[1], err)
 		}
 	}
+	// The map pictures sit directly in maps/, so the entry for maps/ must name each of them, and each one the Landsraad quick peek draws (LB_PIC in app.js)
+	// must be named in it, so a picture that is added or drawn without being named fails here.
+	maps := entries["internal/web/static/maps/"]
+	files, err := os.ReadDir("../web/static/maps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if !f.IsDir() && !strings.Contains(maps, "`"+f.Name()+"`") {
+			t.Errorf("the entry for internal/web/static/maps/ does not name %s", f.Name())
+		}
+	}
+	app, err := os.ReadFile("../web/static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	peek := regexp.MustCompile(`src: '/maps/([a-z-]+\.png)'`).FindAllStringSubmatch(string(app), -1)
+	if len(peek) != 4 {
+		t.Fatalf("found %d pictures in LB_PIC of app.js, want 4; the pattern is wrong", len(peek))
+	}
+	for _, m := range peek {
+		if !strings.Contains(maps, "**Offered for four pictures only:**") || !strings.Contains(maps, "`"+m[1]+"`") {
+			t.Errorf("the quick peek draws maps/%s but the entry for internal/web/static/maps/ does not offer it by name", m[1])
+		}
+	}
+	if !strings.Contains(maps, "**Not offered:** `sink-basin.png`") || !strings.Contains(maps, "`maps/icons/`") {
+		t.Error("the entry for internal/web/static/maps/ no longer says that sink-basin.png and the marker icons are not offered")
+	}
 	root := "../web/static"
 	pictures := map[string]bool{".png": true, ".webp": true, ".jpg": true, ".jpeg": true, ".gif": true, ".svg": true, ".avif": true}
 	seen := 0
