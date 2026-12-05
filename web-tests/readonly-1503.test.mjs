@@ -74,7 +74,7 @@ test('every key of the table A is named: kept (a filter or a fold) or removed (a
 });
 
 // app.js is a classic script whose names are not on window: the test adds one line to its text that hands the few it needs to the test (the page itself is not changed)
-const EXPOSE = ['', 'window.__t = { A, RO, api, autoRefresh, get endAsk() { return endAsk; }, get tab() { return tab; }, get subPlayer() { return sub.player; }, get subChar() { return sub.char; }, get bsTab() { return bsTab; }, get askState() { return askState; }, get giveQueue() { return giveQueue; }, get LP() { return LP; }, dropAutoAt() { autoAt = 0; } };', ''].join(String.fromCharCode(10));
+const EXPOSE = ['', 'window.__t = { A, RO, RO_ACT, api, autoRefresh, get endAsk() { return endAsk; }, get tab() { return tab; }, get subPlayer() { return sub.player; }, get subChar() { return sub.char; }, get bsTab() { return bsTab; }, get askState() { return askState; }, get giveQueue() { return giveQueue; }, get LP() { return LP; }, dropAutoAt() { autoAt = 0; } };', ''].join(String.fromCharCode(10));
 const expose = (src) => src + EXPOSE;
 
 // ---- helpers --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -164,6 +164,13 @@ async function crawlNav(ui, label) {
     }
   }
 }
+
+test('the allow-list of the page is exactly the kept keys, and the change events that stay are the filters', async () => {
+  const ui = await ro();
+  assert.deepEqual([...ui.w.__t.RO_ACT].sort(), [...KEPT].sort());
+  const keys = [...Object.keys(ui.w.__t.A)];
+  assert.deepEqual(keys.filter((k) => ui.w.__t.RO_ACT.has(k)).sort(), [...KEPT].sort(), 'every kept key has a handler');
+});
 
 test('the tabs: Player, Landsraad and Help only; the Player sub-tabs without Care package, Admin and the Overview', async () => {
   const ui = await ro();
