@@ -207,3 +207,15 @@ func TestTheBoardGivesTheQuickPeekTheDeepDesertPictureOfTheLayout(t *testing.T) 
 		t.Fatalf("with no layout the picture is %q, want none", got)
 	}
 }
+
+// ddGrid is the sector grid's rectangle of the Deep Desert (liveMaps), which the taxi table and the travel range check go by; the Saved map's picture has its own frame.
+func ddGrid(t *testing.T) mapConfig {
+	t.Helper()
+	for _, m := range liveMaps {
+		if m.Key == "DeepDesert" {
+			return m
+		}
+	}
+	t.Fatal("liveMaps has no Deep Desert")
+	return mapConfig{}
+}

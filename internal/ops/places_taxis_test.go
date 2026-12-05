@@ -265,7 +265,7 @@ func TestDeepDesertTaxisFileIsWellFormed(t *testing.T) {
 	if len(taxiKeys) != 3 || len(deepDesertTaxis) != 3 {
 		t.Fatalf("%d taxi keys in place-names.json, %d points", len(taxiKeys), len(deepDesertTaxis))
 	}
-	dd := findMap("DeepDesert")
+	dd := ddGrid(t)
 	cells := map[string]bool{}
 	for _, k := range taxiKeys {
 		tx, ok := deepDesertTaxis[k]
@@ -303,7 +303,7 @@ func TestDeepDesertTaxisFileIsWellFormed(t *testing.T) {
 		}
 		cells[tx.Cell] = true
 	}
-	// the grid in the file is the rectangle of the Deep Desert picture (livemap.go)
+	// the grid in the file is the rectangle of the console's sector grid (liveMaps in livemap.go), not the frame of the Saved map's picture
 	var f struct {
 		Grid struct {
 			MinX, MaxX, MinY, MaxY float64
