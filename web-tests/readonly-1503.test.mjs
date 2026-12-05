@@ -118,20 +118,26 @@ const FAMILIES = [
 // a drop-down or a text box that stays: the filters and the group lists
 const OK_FIELDS = new Set(['rsGrp', 'ctgrp', 'ctexp', 'crshowall', 'invq', 'jq', 'rsq', 'crq', 'ctq', 'skCharge', 'lcc-search']);
 // the buttons that only move through what is shown
-const NAV = '[data-tab], [data-sub], [data-bstab], [data-bsopen], [data-bsgrp], [data-invg], [data-ctf], [data-ctg], [data-rscat], [data-crcat], [data-skgrp], [data-jgrp], [data-goto], [data-vhopen], [data-vhtap]';
+const NAV = '[data-tab], [data-sub], [data-bstab], [data-bsopen], [data-bsgrp], [data-invg], [data-ctf], [data-ctg], [data-rscat], [data-crcat], [data-skgrp], [data-jgrp], [data-goto], [data-vhopen], [data-vhtap], [data-lcs-lane], [data-lcs-go]';
+// the keys of the Command Center board that only show or move: its filters, sort, layout, view and the pieces of its Filter menu. The keys that choose or set (settier, fac, seat, hall, hpick) are in FAMILIES and are in neither list.
+const LCB_OK = new Set(['back', 'filter', 'gopath', 'layout', 'sel', 'sort']);
+const LK_OK = new Set(['back', 'cat', 'cc', 'chip', 'chips', 'chipx', 'clearf', 'fbtn', 'fclose', 'fcnt', 'findbtn', 'fn', 'fpick', 'fpop', 'fsearch', 'gpick', 'hid', 'hn', 'hsearch', 'nums', 'pcnt', 'pop', 'popclose', 'ptitle', 'scrim', 'shown', 'shownsr', 'spick', 'total']);
+const describe = (n) => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ').join('.') : '') + [...n.attributes].filter((a) => a.name.startsWith('data-')).map((a) => '[' + a.name + (a.name === 'data-act' || a.name === 'data-lb' || a.name === 'data-lcb' || a.name === 'data-lk' ? '=' + a.value : '') + ']').join('');
 const WRITE_WORDS = /^(Fill|Complete|Reopen|Apply|Make active|Set flag|Choose|Unfill|Give|Repair|Delete|Remove|Clear queue|Write now|Discard|Create|Refuel|Bring|Duplicate|Unlock|Learn|Reset|Max|Save|Add )/i;
 
 function audit(ui, label) {
   const d = ui.doc, found = [];
-  const add = (why, n) => found.push(why + ': ' + n.outerHTML.slice(0, 160));
+  const add = (why, n) => { const m = why + ': ' + describe(n).slice(0, 150); if (!found.includes(m)) found.push(m); };
   for (const n of d.querySelectorAll('[data-act]')) if (!KEY.has(n.dataset.act)) add('a button that writes (data-act ' + n.dataset.act + ')', n);
   for (const sel of FAMILIES) for (const n of d.querySelectorAll(sel)) add('a control of the family ' + sel, n);
+  for (const n of d.querySelectorAll('[data-lcb]')) if (!LCB_OK.has(n.dataset.lcb)) add('a board key that is not a filter or a way through (data-lcb ' + n.dataset.lcb + ')', n);
+  for (const n of d.querySelectorAll('[data-lk]')) if (!LK_OK.has(n.dataset.lk)) add('a board key that is not a filter or a way through (data-lk ' + n.dataset.lk + ')', n);
   for (const n of d.querySelectorAll('select, input')) {
     const t = (n.getAttribute('type') || 'text').toLowerCase();
     if (!OK_FIELDS.has(n.id) && !['search'].includes(t)) add('a field that is not a filter', n);
   }
   for (const n of d.querySelectorAll('main button, #main button, #nav button, header button')) {
-    if (n.matches(NAV) || (n.dataset.act && KEY.has(n.dataset.act))) continue;
+    if (n.matches(NAV) || (n.dataset.lcb && LCB_OK.has(n.dataset.lcb)) || (n.dataset.lk && LK_OK.has(n.dataset.lk)) || (n.dataset.act && KEY.has(n.dataset.act))) continue;
     if (n.id === 'verlabel') continue; // the version button opens the About box: a read
     if (n.closest('.tip, .tipbox, [role="tooltip"], .d-theme, [data-theme-menu], .theme-menu')) continue; // the help text of a mark and the colour choice of the browser
     add('a button that is not a filter, a fold or a way through the page', n);
@@ -252,7 +258,7 @@ test('Landsraad: the keys that choose, fill, complete, reopen and set a tier do 
 test('the identity block is not drawn: no id, no heading, in any Player page', async () => {
   const s = fixtures['/api/player/summary'];
   assert.ok(s, 'the summary fixture');
-  const ids = ['platformId', 'funcomId', 'flsId'].map((k) => s.body[k]).filter((v) => typeof v === 'string' && v.length > 3);
+  const ids = [...Object.values(s.body.identity || {}), ...Object.values(s.body.ids || {})].map(String).filter((v) => v.length > 3 && !/^(steam|epic|xbox|psn|true|false|null)$/i.test(v));
   assert.ok(ids.length, 'the fixture holds ids to look for');
   const ui = await ro();
   for (const k of PLAYER) {
