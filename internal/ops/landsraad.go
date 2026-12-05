@@ -226,6 +226,9 @@ func (o *Ops) Landsraad() (any, error) {
 		}
 		t["rewards"] = tiers
 		boardTask(t, tiers, delivered, one, termID, termStart, places, here)
+		if loc, ok := t["location"].(map[string]any); ok && loc["map_key"] == "DeepDesert" {
+			loc["pic"] = o.deepDesertPicture() // the quick peek draws the Deep Desert picture of the layout the game is set to load; "" when that is not known (#1551)
+		}
 		// what removing a reached tier would do to its reward, by the rule of the write (landsraad_takeback.go): the page says it before the click
 		boardTakeBack(tiers, house, delivered, one, termID, termStart, my, math.Max(events[id], elsewhere), pg)
 		// what Unfill chosen would do to the rewards of every reached tier of this house at once (the same rule, to 0): the page words its question from it and sends the number of rewards taken back as was_taken (#932)
