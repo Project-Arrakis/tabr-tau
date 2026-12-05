@@ -30,3 +30,5 @@ internal/catalog/emote_no_ability.json text eol=lf
 internal/catalog/keystones.json text eol=lf
 # recipes.json is hashed byte for byte by a test (and made again byte for byte by tools/recipesgen), so it is LF in every checkout.
 internal/catalog/recipes.json text eol=lf
+# The viewer's Notices text is served as it is and a test compares the licence texts in it word for word, so it is LF in every checkout (#1546).
+internal/notices/HOSTED-NOTICES.txt text eol=lf
