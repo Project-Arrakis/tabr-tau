@@ -33,10 +33,12 @@ const roText = (n) => { const s = document.createElement('span'); s.className = 
 const RO_EMPTYABLE = '.row, .tip, .card, .sk-tact, .vacts, .sk-tools, .sk-undo, .sub';
 const roHeading = (c) => /^H[1-6]$/.test(c.tagName) || c.classList.contains('d-head');
 const roHasContent = (c) => !!c.textContent.trim() || !!c.querySelector('img, svg, input, select, textarea, button, a, table, progress, canvas');
+// An empty element with an id inside the card (the Research card's #rshead and #rsout) is a place that a later draw fills, so the card that holds it stays (#1556).
+const roHasPlace = (el) => [...el.querySelectorAll('[id]')].some((n) => !n.firstChild);
 function roEmpty(el) {
   if (el.id || !el.matches(RO_EMPTYABLE)) return false;
   if (el.classList.contains('tip')) return ![...el.children].some((c) => !c.classList.contains('tipbox'));
-  if (el.classList.contains('card')) return [...el.children].every((c) => roHeading(c) || !roHasContent(c));
+  if (el.classList.contains('card')) return !roHasPlace(el) && [...el.children].every((c) => roHeading(c) || !roHasContent(c));
   return ![...el.childNodes].some((c) => (c.nodeType === 3 ? !!c.textContent.trim() : roHasContent(c)));
 }
 function roPrune(el) {
