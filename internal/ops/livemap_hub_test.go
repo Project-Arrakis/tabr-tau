@@ -189,6 +189,9 @@ func TestEveryMapPictureIsInTheManifestAndEveryMapWithoutOneIsSaidSo(t *testing.
 	}
 	var missing []string
 	for _, m := range savedMaps() {
+		if m.Key == "DeepDesert" { // its picture is chosen per read, by the weekly layout; TestEveryDeepDesertReliefPictureIsThereAndSquare holds it
+			continue
+		}
 		switch {
 		case m.Image == "" && !without[m.Key]:
 			t.Errorf("%s has no picture but the manifest does not say so (mapArt.withoutPicture)", m.Key)

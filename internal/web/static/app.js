@@ -3051,9 +3051,9 @@ function lbTierTitle(h, t, i, tip, off) {
 // The quick peek draws the real picture of the House's map (#1069): a window of that picture around the pin and, in a corner, the whole map with the same pin and the window marked. The pictures are the ones the Saved map draws, one fixed
 // list by the map key of the read (a key is never turned into a path), with the map space of internal/ops/livemap.go (Width x Height): the read gives the pin as a fraction of the picture (x * Width, y * Height on the Saved map),
 // so the pin is the same fraction here, and a test keeps this list in step with livemap.go. The files are the program's own and lazy (a picture inside a hidden peek is not asked for until it is shown).
+// The Deep Desert has no entry: its picture is the terrain of the weekly layout the game is set to load, so the server sends the path of that one picture with the place (loc.pic, #1551) and none when the layout is not known.
 const LB_PIC = {
   HaggaBasin: { src: '/maps/hagga-basin.png', w: 4096, h: 4096 },
-  DeepDesert: { src: '/maps/deep-desert.png', w: 4096, h: 4096 },
   Arrakeen: { src: '/maps/arrakeen.png', w: 4096, h: 2342 },
   HarkoVillage: { src: '/maps/harko-village.png', w: 4096, h: 4096 },
 };
@@ -3066,8 +3066,11 @@ function lbPeekWindow(pic, x, y) {
   return { fw, fh, left, top, px: (x - left) / fw, py: (y - top) / fh };
 }
 const lbPct = (n) => (n * 100).toFixed(2);
+// the picture the peek draws for a place: the fixed one of its map, or for the Deep Desert the path the server sent (a square picture; the page scales it to the map space of 4096 x 4096)
+const lbPicOf = (h) => (h.loc.map_key === 'DeepDesert' ? (h.loc.pic ? { src: String(h.loc.pic), w: 4096, h: 4096 } : null) : LB_PIC[h.loc.map_key]);
 // why the peek is the schematic and not the picture: a map with no picture, or a place outside the frame of its picture (the read gives no map_key and no pin then)
 function lbSchemWhy(h) {
+  if (h.loc.map_key === 'DeepDesert') return 'Schematic only, not to scale: the Deep Desert picture is the terrain of one weekly layout, and the editor cannot tell which layout the game is set to load.';
   if (!h.loc.map_key) return 'Schematic only, not to scale: ' + (LB_PIC_LABELS.includes(h.loc.map) ? 'this place is outside the frame of the picture, so there is no pin.' : 'the editor has no picture of ' + h.loc.map + ' yet.');
   return 'Schematic only, not to scale: the editor has no picture of ' + h.loc.map + ' that this place can be pinned on.';
 }
@@ -3076,7 +3079,7 @@ const lbHubNote = (h) => (LB_PIC_LABELS.includes(h.loc.map) ? 'This place is out
 const lbSchematic = (h) => html`<span class="minimap"><svg viewBox="0 0 120 90" role="img" aria-label="Schematic of ${h.loc.map}, not to scale" focusable="false"><path class="m-fill" d="M8 34 L28 12 L66 6 L102 20 L114 50 L98 80 L56 86 L22 78 L6 56 Z"/></svg><span class="mwhy">${lbSchemWhy(h)}</span></span>`;
 function lbMiniMap(h) {
   if (!h.loc.known) return '';
-  const pic = LB_PIC[h.loc.map_key], x = Number(h.loc.x), y = Number(h.loc.y);
+  const pic = lbPicOf(h), x = Number(h.loc.x), y = Number(h.loc.y);
   if (!h.loc.map_key || !pic || !(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return lbSchematic(h);
   const g = lbPeekWindow(pic, x, y), corner = (g.px > 0.62 ? 'l' : 'r') + (g.py > 0.62 ? 't' : 'b'); // the small whole map sits in the corner away from the pin
   const ar = pic.w + '/' + pic.h;

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -220,4 +221,22 @@ func randomIntn(n int) int {
 		return -1
 	}
 	return int(v.Int64())
+}
+
+// CurrentLayout is the layout the game is set to load, read from the Game.ini in dir, for the Saved map's Deep Desert picture (#1551). It is a read only: it takes no lock and writes nothing. known is
+// false when the layout cannot be told: no folder, no Game.ini, a Game.ini that is not plain 8-bit text, no layout line in it (the game then uses its own default, which the Saved map does not assume), a
+// line that cannot be read, or a number that is not one of the layouts 0 to 11. The Saved map then shows no picture of the Deep Desert, never one of another week's terrain.
+func CurrentLayout(dir string) (idx int, known bool) {
+	if dir == "" {
+		return 0, false
+	}
+	text, existed, _, err := readIni(filepath.Join(dir, FileName))
+	if err != nil || !existed {
+		return 0, false
+	}
+	idx, present, err := CurrentIndex(text)
+	if err != nil || !present || idx < MinIndex || idx > MaxIndex {
+		return 0, false
+	}
+	return idx, true
 }
