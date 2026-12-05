@@ -364,9 +364,26 @@ func TestEveryPictureFolderHasAHostedUseEntry(t *testing.T) {
 	if len(peek) != 4 {
 		t.Fatalf("found %d pictures in LB_PIC of app.js, want 4; the pattern is wrong", len(peek))
 	}
+	// Two of the pictures the peek draws are offered (the game renders of the two hubs); the two console copies are held back until replaced (#1548).
+	offeredPart, heldPart, _ := strings.Cut(maps, "**Not offered until replaced by game renders (refs #1548):**")
+	if !strings.Contains(offeredPart, "**Offered for two pictures only:**") || heldPart == "" {
+		t.Error("the entry for internal/web/static/maps/ no longer has its offered part and its held-back part (refs #1548)")
+	}
+	offered := map[string]bool{"arrakeen.png": true, "harko-village.png": true}
+	held := map[string]bool{"hagga-basin.png": true, "deep-desert.png": true}
 	for _, m := range peek {
-		if !strings.Contains(maps, "**Offered for four pictures only:**") || !strings.Contains(maps, "`"+m[1]+"`") {
-			t.Errorf("the quick peek draws maps/%s but the entry for internal/web/static/maps/ does not offer it by name", m[1])
+		name := m[1]
+		switch {
+		case offered[name]:
+			if !strings.Contains(offeredPart, "`"+name+"`") {
+				t.Errorf("the quick peek draws maps/%s but the entry for internal/web/static/maps/ does not offer it by name", name)
+			}
+		case held[name]:
+			if strings.Contains(offeredPart, "`"+name+"`") || !strings.Contains(heldPart, "`"+name+"`") {
+				t.Errorf("maps/%s is a copy of a console picture: the entry for internal/web/static/maps/ must hold it back, not offer it (refs #1548)", name)
+			}
+		default:
+			t.Errorf("the quick peek draws maps/%s but the test and the entry for internal/web/static/maps/ do not know it", name)
 		}
 	}
 	if !strings.Contains(maps, "**Not offered:** `sink-basin.png`") || !strings.Contains(maps, "`maps/icons/`") {
