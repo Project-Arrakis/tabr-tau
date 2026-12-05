@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/Project-Arrakis/tabr-tau/internal/config"
+	"github.com/Project-Arrakis/tabr-tau/internal/layoutroll"
 	"github.com/Project-Arrakis/tabr-tau/internal/ops"
 	"github.com/Project-Arrakis/tabr-tau/internal/save"
 	"github.com/Project-Arrakis/tabr-tau/kit/webguard"
@@ -86,7 +87,7 @@ func New(s *save.Save, cfg config.Dir) *Server {
 	if _, err := rand.Read(b); err != nil {
 		panic("crypto/rand failed; refusing to start without an unpredictable token: " + err.Error())
 	}
-	srv := &Server{Save: s, Ops: &ops.Ops{S: s}, Cfg: cfg, token: hex.EncodeToString(b), mux: http.NewServeMux(), now: time.Now, boots: map[string]time.Time{}, SettingsPath: settings.Path()}
+	srv := &Server{Save: s, Ops: &ops.Ops{S: s, Layout: func() (int, bool) { return layoutroll.CurrentLayout(cfg.Path) }}, Cfg: cfg, token: hex.EncodeToString(b), mux: http.NewServeMux(), now: time.Now, boots: map[string]time.Time{}, SettingsPath: settings.Path()}
 	srv.routes()
 	return srv
 }
@@ -590,7 +591,7 @@ func (s *Server) routes() {
 	for path, ct := range map[string]string{
 		"/app.css": "text/css; charset=utf-8", "/app.js": "text/javascript; charset=utf-8", "/html.js": "text/javascript; charset=utf-8", "/motion-boot.js": "text/javascript; charset=utf-8", "/look-boot.js": "text/javascript; charset=utf-8", "/theme-menu.js": "text/javascript; charset=utf-8",
 		"/skin-boot.js": "text/javascript; charset=utf-8", "/skin-studio.js": "text/javascript; charset=utf-8", "/skin-studio.css": "text/css; charset=utf-8",
-		"/livemap.js": "text/javascript; charset=utf-8", "/help.js": "text/javascript; charset=utf-8", "/favicon.svg": "image/svg+xml", "/maps/hagga-basin.png": "image/png", "/maps/deep-desert.png": "image/png", "/maps/arrakeen.png": "image/png", "/maps/harko-village.png": "image/png", "/maps/sink-basin.png": "image/png",
+		"/livemap.js": "text/javascript; charset=utf-8", "/help.js": "text/javascript; charset=utf-8", "/favicon.svg": "image/svg+xml", "/maps/hagga-basin.png": "image/png", "/maps/arrakeen.png": "image/png", "/maps/harko-village.png": "image/png", "/maps/sink-basin.png": "image/png",
 		// the Command Center's styles and scripts: the Landsraad tab's board view (and its Term and Decrees section) uses them and the Specialization tab's Command Center view
 		"/lcc/lcc.css": "text/css; charset=utf-8", "/lcc/lcc.js": "text/javascript; charset=utf-8", "/lcc/lcc-model.js": "text/javascript; charset=utf-8",
 		"/lcc/lcc-board.css": "text/css; charset=utf-8", "/lcc/lcc-board.js": "text/javascript; charset=utf-8",
@@ -614,7 +615,7 @@ func (s *Server) routes() {
 
 	// The Live Map's marker icons, the Landsraad tab's house symbols and the Command Center's art (house symbols, lane icons, path banners and emblems, decree pictures, faction crests, the cloth standards' feet, and the Water Discipline research cards' pictures in research/ with their padlock, #1359, the category icons of the Research and Crafting rails in categories/, #1388 (its ten school icons are unused since #1418), and the item pictures of the Give item browser in item-pictures/ with their map.json, #1389, and the skill and school pictures of the Skills tab in skill-pictures/ with their map.json, #1418): the files of the embedded folders, listed once
 	// here. The list comes from the build, never from the request, so a request can only name a file that was embedded (anything else is a 404).
-	for _, folder := range []string{"maps/icons", "houses", "lcc/art/houses", "lcc/art/lanes", "lcc/art/banners", "lcc/art/emblems", "lcc/art/decrees", "lcc/art/factions", "lcc/art/standards", "lcc/art/items", "research", "categories", "item-pictures", "row-pictures", "category-glyphs", "skill-pictures"} {
+	for _, folder := range []string{"maps/icons", "maps/relief", "houses", "lcc/art/houses", "lcc/art/lanes", "lcc/art/banners", "lcc/art/emblems", "lcc/art/decrees", "lcc/art/factions", "lcc/art/standards", "lcc/art/items", "research", "categories", "item-pictures", "row-pictures", "category-glyphs", "skill-pictures"} {
 		icons, err := static.ReadDir("static/" + folder)
 		if err != nil {
 			continue

@@ -42,6 +42,8 @@ type Ops struct {
 	S *save.Save
 	// Paid is the editor's own record of the Landsraad ground it paid (landsraad_paid.go); nil keeps none, as in a test that does not look at it.
 	Paid *PaidLedger
+	// Layout says which Deep Desert layout the game is set to load, and whether that is known (#1551); nil, as in a test that does not look at it, is not known. The Saved map picks its Deep Desert picture by it.
+	Layout func() (int, bool)
 }
 
 // Args is a decoded JSON request body.

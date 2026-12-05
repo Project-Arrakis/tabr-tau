@@ -18,7 +18,10 @@ const click = (ui, el) => { if (typeof el === 'string') el = ui.doc.querySelecto
 const read = (...p) => fs.readFileSync(path.join(repoRoot, ...p), 'utf8').replace(/\r\n/g, '\n');
 
 // the maps of the Saved map, read from the Go file that holds them: key, picture, map space
-const FRAMES = Object.fromEntries([...read('internal', 'ops', 'livemap.go').matchAll(/\{Key: "(\w+)", Label: "[^"]*", Image: "([^"]+)", Width: (\d+), Height: (\d+)/g)].map((m) => [m[1], { image: m[2], w: Number(m[3]), h: Number(m[4]) }]));
+const FRAMES = Object.fromEntries([...read('internal', 'ops', 'livemap.go').matchAll(/\{Key: "(\w+)", Label: "[^"]*", Image: "([^"]*)", Width: (\d+), Height: (\d+)/g)].map((m) => [m[1], { image: m[2], w: Number(m[3]), h: Number(m[4]) }]));
+// The Deep Desert has no fixed picture: the server sends the path of the picture of the weekly layout with the place (loc.pic, #1551). It is a square picture in the map space of 4096.
+const DD_PIC = '/maps/relief/0123456789ab.webp';
+FRAMES.DeepDesert = { ...FRAMES.DeepDesert, image: DD_PIC };
 const LABEL = { HaggaBasin: 'Hagga Basin', DeepDesert: 'Deep Desert', Arrakeen: 'Arrakeen', HarkoVillage: 'Harko Village' };
 // a House on each map, and two near the corner of a picture: [house, map key, x, y]
 const PLACES = [['Kenola', 'HaggaBasin', 0.25, 0.5], ['Vernius', 'DeepDesert', 0.6, 0.4], ['Alexin', 'Arrakeen', 0.6965799039003683, 0.37830772138395463], ['Richese', 'HarkoVillage', 0.5842211055276382, 0.567219430485],
@@ -26,7 +29,7 @@ const PLACES = [['Kenola', 'HaggaBasin', 0.25, 0.5], ['Vernius', 'DeepDesert', 0
 function answer() {
   const a = synthetic();
   for (const t of a.tasks) t.location = { known: false };
-  for (const [name, key, x, y] of PLACES) a.tasks.find((t) => t.house_name === 'DA_House' + name).location = { known: true, map: LABEL[key], map_key: key, area: LABEL[key], place: '', cell: '', unconfirmed: false, x, y, from_you_cm: 150000 };
+  for (const [name, key, x, y] of PLACES) a.tasks.find((t) => t.house_name === 'DA_House' + name).location = { known: true, map: LABEL[key], map_key: key, area: LABEL[key], place: '', cell: '', unconfirmed: false, x, y, from_you_cm: 150000, ...(key === 'DeepDesert' ? { pic: DD_PIC } : {}) };
   // outside the frame of the picture of a map the editor has (no map_key, no pin); a map the editor has no picture of; a key the page has no picture for
   a.tasks.find((t) => t.house_name === 'DA_HouseThorvald').location = { known: true, map: 'Hagga Basin', map_key: '', area: 'Hagga Basin', place: '', cell: '', unconfirmed: false };
   a.tasks.find((t) => t.house_name === 'DA_HouseSor').location = { known: true, map: 'Caladan', map_key: '', area: 'Caladan', place: '', cell: '', unconfirmed: false };
@@ -105,7 +108,7 @@ test('#1069: the Place line of the House card and the Inspector draw the same pi
   const ui = await open('list');
   const card = ui.doc.querySelector(`.lcc-bd-row[data-id="${id}"] .hcard .loc > .pop .minimap.mpic`), cell = ui.doc.querySelector(`.lcc-bd-row[data-id="${id}"] td.lcc-bd-loc .loc > .pop .minimap.mpic`);
   assert.ok(card && cell, 'the card peek and the list place both have the picture');
-  assert.equal(card.querySelector('.mimg').getAttribute('src'), '/maps/deep-desert.png');
+  assert.equal(card.querySelector('.mimg').getAttribute('src'), DD_PIC);
   click(ui, `[data-fk="ht:${id}"]`); await ui.settle();
   const insp = ui.doc.querySelector('.lcc-bd-insp .loc > .pop .minimap.mpic');
   assert.ok(insp, 'the Inspector place peek is the picture');
@@ -140,6 +143,17 @@ test('#1069: the schematic octagon is only for a place outside its picture and f
   assert.equal(insp.querySelector('.lcc-bd-cap'), null, '#1144: no LOCATION section, so no reason line under it; the place button keeps the reason');
 });
 
+// ---- the Deep Desert picture is the terrain of one layout: with no layout known there is none, and the peek says why (#1551) ----
+test('#1551: a Deep Desert place with no picture path (the layout is not known) gets the schematic and says why, never a picture of another week', async () => {
+  const a = answer(), id = idOf(a, 'Vernius');
+  delete a.tasks.find((t) => t.id === id).location.pic;
+  const ui = await boot({ get: { '/api/landsraad': a }, post: {}, local: { tab: 'landsraad', 'lsb.layout': 'list' } });
+  await ui.settle();
+  const m = ui.doc.querySelector(`.lcc-bd-row[data-id="${id}"] td.lcc-bd-loc .loc > .pop .minimap`);
+  assert.ok(m && m.querySelector('svg') && !m.querySelector('img') && !m.querySelector('.pin'), 'the schematic, no picture, no pin');
+  assert.match(text(m.querySelector('.mwhy')), /^Schematic only, not to scale: the Deep Desert picture is the terrain of one weekly layout, and the editor cannot tell which layout/);
+});
+
 // ---- nothing is fetched until the peek is shown, and nothing leaves the program ----
 test('#1069: every picture of a peek is lazy and from this program; the page holds no inlined picture and no other address', async () => {
   const ui = await open('list');
@@ -147,7 +161,7 @@ test('#1069: every picture of a peek is lazy and from this program; the page hol
   assert.ok(imgs.length > 10, 'the pictures are on the page');
   for (const i of imgs) {
     assert.equal(i.getAttribute('loading'), 'lazy', i.outerHTML.slice(0, 80));
-    assert.match(i.getAttribute('src'), /^\/(maps|lcc\/art\/houses)\/[a-z-]+\.(png|webp)$/, 'a file of this program, by a path in its fixed list');
+    assert.match(i.getAttribute('src'), /^\/(maps|lcc\/art\/houses)\/([a-z-]+|relief\/[0-9a-f]{12})\.(png|webp)$/, 'a file of this program, by a path in its fixed list');
   }
   assert.ok(!/data:image/.test(ui.doc.querySelector('#lsb').innerHTML), 'no inlined picture');
   const css = read('internal', 'web', 'static', 'app.css');

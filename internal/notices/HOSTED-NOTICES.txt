@@ -17,6 +17,10 @@ player can tell which item, skill, house, category or place a row of their own d
 means. This site is unofficial and is not affiliated with or endorsed by Funcom.
 Dune: Awakening and its names belong to their owners.
 
+Some of the pictures are this project's own renders of Dune: Awakening game data
+(landscape and map data read from the installed game's files). They are Funcom
+artwork all the same, on the same terms as every other picture here.
+
 If you hold the rights to a picture and want it removed, open an issue at
 https://github.com/Project-Arrakis/tabr-tau/issues and it will be taken out.
 

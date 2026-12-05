@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "note": "Deep Desert terrain relief pictures, one per weekly layout: this project's own renders of Dune: Awakening landscape data read from the installed game's files (see docs/art-notice.md). Made by tools/ddreliefgen/encode.py.",
+  "frame": {
+    "minX": -1270000.0,
+    "maxX": 1168400.0,
+    "minY": -1270000.0,
+    "maxY": 1168400.0
+  },
+  "width": 3072,
+  "height": 3072,
+  "contentType": "image/webp",
+  "folder": "/maps/relief/",
+  "pictures": [
+    {
+      "layout": 0,
+      "file": "2e0b3890d18d.webp",
+      "bytes": 1272752,
+      "sha256": "2e0b3890d18d17ecc46a51179fa7fd86536aadfc7f46b6bbee1be649b6ea1f42",
+      "source_sha256": "7cb849294a892ce046a75f8789db20c2341fb81f34b0e96db36c9ee33968d75c"
+    },
+    {
+      "layout": 1,
+      "file": "60f93084f11b.webp",
+      "bytes": 1336474,
+      "sha256": "60f93084f11b049a8a0d576b94a813085e93b2b8677ec22a5312d4710c9ed09a",
+      "source_sha256": "ce2a5626a7afdf45485dfd3762713b566fe5d5e0ebddc7d6cb1ce4166f185c38"
+    },
+    {
+      "layout": 2,
+      "file": "6c752342f4d9.webp",
+      "bytes": 1285890,
+      "sha256": "6c752342f4d9d20bad240e5225a4f24d21cd75832b614f870a3c9bc903ee38a4",
+      "source_sha256": "121cb7f98d046afb6084314f2ebf01ab8c2b11cac9593b03a5a127941b47a587"
+    },
+    {
+      "layout": 3,
+      "file": "d6eb6a310503.webp",
+      "bytes": 1291994,
+      "sha256": "d6eb6a31050385d1a11c2e50d2b654d9d13dd50979cb3b041f3241afb4a15d72",
+      "source_sha256": "3e554dec89fcb0d6f938e05e3951af31104103c8c8eb57957489242b7956ecda"
+    },
+    {
+      "layout": 4,
+      "file": "6f18de111fc4.webp",
+      "bytes": 1289032,
+      "sha256": "6f18de111fc47cf5a515a697237147c4cad351dda9b3b3a369a2eaf269d948d3",
+      "source_sha256": "8e0ebe68f577eea677268082c335cdc9ae2d7d0982bffd91bd3e57c6ea5d1b40"
+    },
+    {
+      "layout": 5,
+      "file": "84ffcfdd00c9.webp",
+      "bytes": 1361222,
+      "sha256": "84ffcfdd00c9e8271b6d60d2129ee98edc2434082e4c84a09dd151f00524d53e",
+      "source_sha256": "3ebfa111b81553e53b8857a0789fbe9cb87b832ebde37b9a020bedabc67b9ad0"
+    },
+    {
+      "layout": 6,
+      "file": "77f0b963a926.webp",
+      "bytes": 1291894,
+      "sha256": "77f0b963a9264b573d376b2783c132a756b7c99f61d490bbc9c9afbbc3d2657a",
+      "source_sha256": "a445b21656a04b80631736a922e3494f3123c4ac6dce80d944873332beef820c"
+    },
+    {
+      "layout": 7,
+      "file": "a4d48fb94a01.webp",
+      "bytes": 1336144,
+      "sha256": "a4d48fb94a019bb5cf62a16698cb3c3594633e604d2aa7a04637c58b8584f423",
+      "source_sha256": "28454642057e6b9bedb268637966e1e2a888f78faa16b3b789bcf3df1bc21392"
+    },
+    {
+      "layout": 8,
+      "file": "3821e07c924a.webp",
+      "bytes": 1338508,
+      "sha256": "3821e07c924a8667e451217ba01794c06b2e7d06617e5d29a968b0bd8aa1e4ed",
+      "source_sha256": "99095436c697a10720e1c6f457a9949da5e731fc40fd1ae2dbba09fc5eeeb4ee"
+    },
+    {
+      "layout": 9,
+      "file": "e70af5b84232.webp",
+      "bytes": 1342942,
+      "sha256": "e70af5b84232b586ea3263d9e842d15865106ce0a576a72060e5e80caa2d2c78",
+      "source_sha256": "93643a9acacd7b6d48b695633ff0161b2ee1fda48dddd0c1494d60e4d0f6a038"
+    },
+    {
+      "layout": 10,
+      "file": "dbf37b0cbc13.webp",
+      "bytes": 1343540,
+      "sha256": "dbf37b0cbc13c2668d37f56775779894680051bd5cf5b1611cd7e5004472068f",
+      "source_sha256": "b13a9ac2ff78620cd770088685106cd23fbdc8d59ada5de947b3897792b50955"
+    },
+    {
+      "layout": 11,
+      "file": "998710f6830f.webp",
+      "bytes": 1347026,
+      "sha256": "998710f6830f18efa799b04544cf59611cc401133c23985697569aabb59a1b63",
+      "source_sha256": "1505856e9839a549c3f8cdaeb4e8eeb25fb86f0f6b13e171f0eef00364b22daf"
+    }
+  ]
+}
