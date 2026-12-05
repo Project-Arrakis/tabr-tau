@@ -300,3 +300,152 @@ func TestResearchPictureCountsMatchTheFolder(t *testing.T) {
 		t.Errorf("README.md does not say %q", want)
 	}
 }
+
+// The art notice says, for every picture folder under internal/web/static, whether a read-only viewer may serve it (#1546). A folder that holds pictures and
+// has no entry in the section "Read-only hosted use" (itself or the folder it is inside) fails here, and so does an entry for a folder that is not there,
+// so adding a picture folder without saying what the hosted use may do with it needs an entry in the notice first.
+func TestEveryPictureFolderHasAHostedUseEntry(t *testing.T) {
+	raw, err := os.ReadFile("../../docs/art-notice.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	const head = "\n## Read-only hosted use"
+	i := strings.Index(text, head)
+	if i < 0 {
+		t.Fatalf("docs/art-notice.md has no section %q", strings.TrimSpace(head))
+	}
+	sec := text[i+len(head):]
+	if j := strings.Index(sec, "\n## "); j >= 0 {
+		sec = sec[:j]
+	}
+	// One entry is a list item that opens with the folder in backticks. A nested list item is indented, so it stays inside its entry.
+	entries := map[string]string{}
+	for _, item := range strings.Split(sec, "\n- ")[1:] {
+		m := regexp.MustCompile("^`(internal/web/static/[^`]+/)`").FindStringSubmatch(item)
+		if m == nil {
+			continue
+		}
+		entries[m[1]] = item
+		offered, notOffered := strings.Contains(item, "**Offered"), strings.Contains(item, "**Not offered")
+		switch {
+		case notOffered:
+			// the statement that the folder is not offered (until confirmed, or as whole pictures) is the entry
+		case offered:
+			for _, must := range []string{"signed-in", "unchanged", "removed on request"} {
+				if !strings.Contains(item, must) {
+					t.Errorf("the entry for %s says it is offered but does not say %q", m[1], must)
+				}
+			}
+		default:
+			t.Errorf("the entry for %s says neither **Offered nor **Not offered", m[1])
+		}
+		if _, err := os.Stat("../../" + m[1]); err != nil {
+			t.Errorf("the notice has an entry for %s, which is not a folder of this repository: %v", m[1], err)
+		}
+	}
+	root := "../web/static"
+	pictures := map[string]bool{".png": true, ".webp": true, ".jpg": true, ".jpeg": true, ".gif": true, ".svg": true, ".avif": true}
+	seen := 0
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || p == root || filepath.Dir(p) == root {
+			return nil // the files of the page itself (its icon) are not a picture folder
+		}
+		if !pictures[strings.ToLower(path.Ext(p))] {
+			return nil
+		}
+		rel, err := filepath.Rel(root, filepath.Dir(p))
+		if err != nil {
+			return err
+		}
+		dir := filepath.ToSlash(rel)
+		for q := dir; q != "." && q != "/"; q = path.Dir(q) {
+			if _, ok := entries["internal/web/static/"+q+"/"]; ok {
+				seen++
+				return nil
+			}
+		}
+		t.Errorf("%s holds a picture (%s) but the section \"Read-only hosted use\" of docs/art-notice.md has no entry for internal/web/static/%s/ or a folder around it", dir, d.Name(), dir)
+		return filepath.SkipDir
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seen < 100 || len(entries) < 11 {
+		t.Fatalf("matched only %d pictures and found %d entries; the walk or the pattern is wrong", seen, len(entries))
+	}
+}
+
+// The text of the viewer's own Notices page is a file of this repository (#1546). It carries the licence texts in full, as they stand in the files they come
+// from, the one paragraph about the game art, and the contact for a removal, so a change to a licence file or a dropped paragraph fails here.
+func TestHostedNoticesCarryEveryLicenceInFull(t *testing.T) {
+	read := func(p string) string {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.ReplaceAll(string(b), "\r\n", "\n")
+	}
+	hosted := read("HOSTED-NOTICES.txt")
+	all := read("THIRD-PARTY-NOTICES.md")
+	mitFrom := func(holder string) string {
+		start := strings.Index(all, "MIT License\n\n"+holder+"\n")
+		if start < 0 {
+			t.Fatalf("THIRD-PARTY-NOTICES.md has no MIT licence text for %q", holder)
+		}
+		rest := all[start:]
+		end := strings.Index(rest, "SOFTWARE.\n")
+		if end < 0 {
+			t.Fatalf("the MIT licence text for %q does not end", holder)
+		}
+		return rest[:end+len("SOFTWARE.")]
+	}
+	// The five texts are of one kind (four MIT licences that differ in one line), so each one is looked for in its own numbered section:
+	// a copy in another section does not stand in for it.
+	sections := map[string]string{}
+	heads := regexp.MustCompile(`(?m)^=+\n([1-6])\. .*\n=+\n`).FindAllStringSubmatchIndex(hosted, -1)
+	for k, m := range heads {
+		end := len(hosted)
+		if k+1 < len(heads) {
+			end = heads[k+1][0]
+		}
+		sections[hosted[m[2]:m[3]]] = hosted[m[1]:end]
+	}
+	if len(sections) != 6 {
+		t.Fatalf("HOSTED-NOTICES.txt has %d numbered sections, want 6", len(sections))
+	}
+	for _, c := range []struct{ section, name, want string }{
+		{"2", "the MIT licence of this project (LICENSE)", read("../../LICENSE")},
+		{"3", "the MIT licence of the design module (design/LICENSE)", read("../../design/LICENSE")},
+		{"4", "the MIT licence of the Dune Docker console", mitFrom("Copyright (c) 2026 RedBlink")},
+		{"5", "the MIT licence of the Fremen palette values (FedaykinDev)", mitFrom("Copyright (c) 2025 FedaykinDev")},
+		{"6", "the OFL text of Dune Rise (design/assets/fonts/DuneRise-OFL.txt)", read("../../design/assets/fonts/DuneRise-OFL.txt")},
+	} {
+		if !strings.Contains(sections[c.section], strings.TrimRight(c.want, "\n")) {
+			t.Errorf("section %s of HOSTED-NOTICES.txt does not carry %s in full, word for word", c.section, c.name)
+		}
+	}
+	flat := strings.Join(strings.Fields(hosted), " ")
+	for _, must := range []string{
+		"with Reserved Font Name Dune Rise.",
+		"not subset, converted or changed",
+		"The artwork belongs to Funcom.",
+		"It is not licensed by this project and is not covered by the MIT licence",
+		"shown only so that a signed-in player can tell which item, skill, house, category or place a row of their own data means",
+		"unofficial and is not affiliated with or endorsed by Funcom",
+		"open an issue at https://github.com/Project-Arrakis/tabr-tau/issues and it will be taken out",
+		"No picture from a companion app or from any other third party is used.",
+	} {
+		if !strings.Contains(flat, must) {
+			t.Errorf("HOSTED-NOTICES.txt does not say %q", must)
+		}
+	}
+	// The contact for a removal is the one line the art notice already gives: an issue on this repository.
+	art := strings.Join(strings.Fields(read("../../docs/art-notice.md")), " ")
+	if !strings.Contains(art, "open an issue on this repository and they will be taken out") {
+		t.Error("docs/art-notice.md no longer says where to ask for a removal; HOSTED-NOTICES.txt names the same place")
+	}
+}
