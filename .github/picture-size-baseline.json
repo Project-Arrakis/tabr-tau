@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "path": "docs/art/landsraad/decrees/choam.png",
+      "sha256": "469172a7cd6b64ca4876b2c4c8124a07d88a4b8cf277c19b5b2e33d7660a564c",
+      "bytes": 112940,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/dagger.png",
+      "sha256": "a8c73281d60cec1dc017c74cf656dfaff7eea708e343f2addcaebba1271c4b1e",
+      "bytes": 120743,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/loot.png",
+      "sha256": "b4c669d66a580a0f337b17cf8bf005273fa8634e0b52ff51f0a25efea284bdcf",
+      "bytes": 115213,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/repair.png",
+      "sha256": "924578c5607da85ae93f79392dd7904afc3869bce0de45d0705794566dd27f97",
+      "bytes": 124002,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/vendor-armor.png",
+      "sha256": "97104c5731ff4d6fdf8120b1ce128e5f61f93f4cf92251c1afa23e43388dfc21",
+      "bytes": 136360,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/vendor-utilities.png",
+      "sha256": "6376e88c09c8ca8ce3e4cbda5fa50874bc98d19ee563ff4d7feff36b12755c0e",
+      "bytes": 142676,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/vendor-vehicles.png",
+      "sha256": "1e3be3854ad8b096f0496640fb12c31a330da82f22e867346e1e7e80a156841e",
+      "bytes": 149029,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/vendor-weapons.png",
+      "sha256": "d76bde31e0bdfdde113dea5559b3a3effe545811fb0226f4402a5c9152a3d09a",
+      "bytes": 140738,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/weapon-rifle.png",
+      "sha256": "5bb29195cd2082b49023562659c7cd18f3147fc5a397a23eae0099217057b23b",
+      "bytes": 128978,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/decrees/xp.png",
+      "sha256": "94f4d3b61bbc08743a9fe0d2ce5878b2d10f0492c1211c71e6502de4e7514def",
+      "bytes": 116111,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/lanes/combat.png",
+      "sha256": "093b2905e3742a622412441eec4d763e240bc807584a74738ce8213bc68ab950",
+      "bytes": 84807,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/lanes/crafting.png",
+      "sha256": "84436a3b3c2934e826059bf88abb282603627583a622fee128647411e85cd44e",
+      "bytes": 84691,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/lanes/exploration.png",
+      "sha256": "abbb430074ab13b9e0d63048a10ae9251db1e60a9cdf051103a725995d70bb96",
+      "bytes": 84380,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/lanes/gathering.png",
+      "sha256": "ef3c3087d3cc83d639608175cd94169d3016f38db348f31677b4b3b6b98833b3",
+      "bytes": 83738,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/art/landsraad/lanes/sabotage.png",
+      "sha256": "9eb2ed9850ca302c7f7bb36a674abd2ef0bbba72eef072ec14f60933748d7e39",
+      "bytes": 84009,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/d-flyout-jump-dark.png",
+      "sha256": "18f2d942b26a40ec55d45335aad88f09d088264ad423f533f8eba5db9bf0d223",
+      "bytes": 280121,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/e-drawer-list-layout-dark.png",
+      "sha256": "c08d971c580ebdb9b1ffdfa00e2c2a2e8040c6d75af7beb99dc372ebb860dc6a",
+      "bytes": 211448,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/sheet-1280-dark.png",
+      "sha256": "07218c4702d2810101f1d4763087dcc705214ab42db9f870cc4eee887d2419cd",
+      "bytes": 2533714,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/sheet-1280-light.png",
+      "sha256": "14e842eb6dd3c04cc4b7979debcbe6e359d471de1d1e13de0af2b4f22a7ab774",
+      "bytes": 2847872,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/sheet-390-dark.png",
+      "sha256": "7bf5d38d714fb270e9b146c3d8f1be8cdbece920bdc0b02b46c5e0dbef9c74e9",
+      "bytes": 1478942,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/sheet-390-light.png",
+      "sha256": "9eeb96a2c6d4ba82088c6b3666929e816c7ed8bcddcd216edf2b4d2976425e52",
+      "bytes": 1374703,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/state-language-dark.png",
+      "sha256": "b8dc80644e7b379ef171a4613806e6f1f8597642da3c151e3fd36bc17ea0b55a",
+      "bytes": 235423,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area-2/state-language-light.png",
+      "sha256": "c999188e36dd5ef40b4b24e2c6ca3f2367e0b879760c8fc4b5c5512bcf5b9dc8",
+      "bytes": 252183,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area/sheet-1280-dark.png",
+      "sha256": "2b9b7290db7097193a696c549cd4b80ee5104876cfd8a42106e1906856263de1",
+      "bytes": 987547,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area/sheet-1280-light.png",
+      "sha256": "ed8c6ae5e98ad428686f9a674d35889e945c6c141b56a75da553cbf1ad3d9f73",
+      "bytes": 1077097,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area/sheet-390-dark.png",
+      "sha256": "2a7fdf707b37b96d461c19414a0d7139a37e1fccc2c30d0189cbbdca116c8272",
+      "bytes": 814446,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "docs/design/mock-pictures/landsraad-control-area/sheet-390-light.png",
+      "sha256": "f56ab2a8051ce7adf5b1ab13c561caf0d83042b9462820661236e6c752c792f8",
+      "bytes": 704417,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "internal/web/static/maps/arrakeen.png",
+      "sha256": "82e6718416780fb97c85277c8a737d6b2d37f5753b07aacaa991c53a7a8650bb",
+      "bytes": 737158,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "internal/web/static/maps/deep-desert.png",
+      "sha256": "48d4f34892fbcd8027dc44c07c1e65b975063d108529d5e97acfd997a0530708",
+      "bytes": 1494203,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "internal/web/static/maps/hagga-basin.png",
+      "sha256": "b349c900013213df6cceea75f6f20329b57646ff778134eb69c9f75d315b86a1",
+      "bytes": 2153285,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "internal/web/static/maps/harko-village.png",
+      "sha256": "346e5e4260a0876975ac90000b51749ea9b434329f44f76ef0cb48954514e208",
+      "bytes": 953428,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    },
+    {
+      "path": "internal/web/static/maps/sink-basin.png",
+      "sha256": "1034b230c5e4afbab274f28de3a60bc37c9d414d36bc0edcc8f5f3a4e49d5562",
+      "bytes": 1906444,
+      "reason": "present when the picture-size guard was added; shrink it or record the decision"
+    }
+  ]
+}
