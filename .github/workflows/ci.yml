@@ -291,9 +291,11 @@ jobs:
           python-version: '3.12'
       - name: Syntax check and --help smoke test (Python >= 3.11 required by the tools)
         run: |
-          python -m py_compile tools/snapdiff.py tools/snapsummary.py tools/featureinv.py
+          python -m py_compile tools/snapdiff.py tools/snapsummary.py tools/featureinv.py tools/release_check.py
           python tools/snapdiff.py --help > /dev/null
           python tools/snapsummary.py --help > /dev/null
+      - name: The release checks (Requirement 34) and their tests
+        run: python -I -m unittest discover -s tools -p 'test_release_check.py'
 
   commit-messages:
     name: commit-messages
