@@ -258,7 +258,7 @@ func TestMarkerPictureCountsMatchTheFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := fmt.Sprintf("two map pictures and %d marker icons", total); !strings.Contains(string(readme), want) {
+	if want := fmt.Sprintf("Hagga Basin map picture and %d marker icons", total); !strings.Contains(string(readme), want) {
 		t.Errorf("the icon folder holds %d pictures but README.md does not say %q", total, want)
 	}
 	if want := fmt.Sprintf("%d of the icons", total-fromGame); !strings.Contains(string(readme), want) {
@@ -361,16 +361,17 @@ func TestEveryPictureFolderHasAHostedUseEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	peek := regexp.MustCompile(`src: '/maps/([a-z-]+\.png)'`).FindAllStringSubmatch(string(app), -1)
-	if len(peek) != 4 {
-		t.Fatalf("found %d pictures in LB_PIC of app.js, want 4; the pattern is wrong", len(peek))
+	if len(peek) != 3 {
+		t.Fatalf("found %d pictures in LB_PIC of app.js, want 3; the pattern is wrong", len(peek))
 	}
-	// Two of the pictures the peek draws are offered (the game renders of the two hubs); the two console copies are held back until replaced (#1548).
+	// Two of the pictures the peek draws are offered (the game renders of the two hubs); the console copy is held back until replaced (#1548). The Deep Desert's picture is not in LB_PIC: the server names the picture of
+	// the weekly layout (#1551), and the notice holds those twelve back until the project owner confirms (checked below).
 	offeredPart, heldPart, _ := strings.Cut(maps, "**Not offered until replaced by game renders (refs #1548):**")
 	if !strings.Contains(offeredPart, "**Offered for two pictures only:**") || heldPart == "" {
 		t.Error("the entry for internal/web/static/maps/ no longer has its offered part and its held-back part (refs #1548)")
 	}
 	offered := map[string]bool{"arrakeen.png": true, "harko-village.png": true}
-	held := map[string]bool{"hagga-basin.png": true, "deep-desert.png": true}
+	held := map[string]bool{"hagga-basin.png": true}
 	for _, m := range peek {
 		name := m[1]
 		switch {
@@ -385,6 +386,9 @@ func TestEveryPictureFolderHasAHostedUseEntry(t *testing.T) {
 		default:
 			t.Errorf("the quick peek draws maps/%s but the test and the entry for internal/web/static/maps/ do not know it", name)
 		}
+	}
+	if relief := strings.Index(maps, "**Not offered until confirmed (#1551):** the twelve Deep Desert pictures in `relief/`"); relief < 0 || strings.Index(maps, "**Offered for two pictures only:**") > relief || strings.Contains(offeredPart, "relief/") {
+		t.Error("the entry for internal/web/static/maps/ must hold the twelve Deep Desert pictures in relief/ back as not offered until confirmed (#1551), and must not offer them")
 	}
 	if !strings.Contains(maps, "**Not offered:** `sink-basin.png`") || !strings.Contains(maps, "`maps/icons/`") {
 		t.Error("the entry for internal/web/static/maps/ no longer says that sink-basin.png and the marker icons are not offered")
@@ -484,6 +488,7 @@ func TestHostedNoticesCarryEveryLicenceInFull(t *testing.T) {
 		"with Reserved Font Name Dune Rise.",
 		"not subset, converted or changed",
 		"The artwork belongs to Funcom.",
+		"this project's own renders of Dune: Awakening game data (landscape and map data read from the installed game's files)",
 		"It is not licensed by this project and is not covered by the MIT licence",
 		"shown only so that a signed-in player can tell which item, skill, house, category or place a row of their own data means",
 		"unofficial and is not affiliated with or endorsed by Funcom",

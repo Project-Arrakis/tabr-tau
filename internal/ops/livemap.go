@@ -25,9 +25,9 @@ type mapConfig struct {
 var liveMaps = []mapConfig{
 	{Key: "HaggaBasin", Label: "Hagga Basin", Image: "/maps/hagga-basin.png", Width: 4096, Height: 4096,
 		MinX: -456752.21, MaxX: 354547.46, MinY: -450630.14, MaxY: 353821.95},
-	// The Deep Desert rectangle is the in-game sector grid, squared up (console liveMapSector.js). It maps a position to a pixel of the picture; the game's lettered grid itself, whose
-	// rows are not the equal parts of this rectangle, is kit/ddgrid.
-	{Key: "DeepDesert", Label: "The Deep Desert", Image: "/maps/deep-desert.png", Width: 4096, Height: 4096,
+	// The Deep Desert rectangle is the in-game sector grid, squared up (console liveMapSector.js). Travel reads it for its range check; the game's lettered grid itself, whose rows are not the equal parts of
+	// this rectangle, is kit/ddgrid. It has no picture of its own: the Saved map draws the terrain relief of the weekly layout in the frame read from the game (savedMaps, ddrelief.go, #1551).
+	{Key: "DeepDesert", Label: "The Deep Desert", Image: "", Width: 4096, Height: 4096,
 		MinX: -1268450, MaxX: 1158400, MinY: -1261434, MaxY: 1165416},
 }
 
@@ -63,7 +63,12 @@ var unpicturedMaps = []mapConfig{}
 // savedMaps are the maps the Saved map can show: the two of liveMaps, the hubs, the other maps with a picture, then the maps with no picture.
 func savedMaps() []mapConfig {
 	all := make([]mapConfig, 0, len(liveMaps)+len(hubMaps)+len(displayMaps)+len(unpicturedMaps))
-	all = append(all, liveMaps...)
+	for _, m := range liveMaps {
+		if m.Key == "DeepDesert" {
+			m = ddReliefFrame(m) // the Saved map draws the relief picture in its own frame, read from the game; liveMaps keeps the sector grid's rectangle (travel and the lettered cells read that, #1551)
+		}
+		all = append(all, m)
+	}
 	all = append(all, hubMaps...)
 	all = append(all, displayMaps...)
 	return append(all, unpicturedMaps...)
@@ -234,7 +239,11 @@ func (o *Ops) LiveMapFollowing(key string, follow bool) (any, error) {
 		l, _ := chooserLabel(k)
 		maps = append(maps, map[string]any{"key": k, "label": l})
 	}
+	cfg, noPicture := o.withDeepDesertPicture(cfg) // the Deep Desert's picture is the one of the layout the game is set to load; none when that is not known (#1551)
 	out := map[string]any{"config": cfg, "maps": maps}
+	if noPicture != "" {
+		out["pictureNote"] = noPicture
+	}
 	if hereOK {
 		_, listed := chooserLabel(here.Map)
 		out["here"] = map[string]any{"map": here.Map, "label": hereLabel(here.Map), "listed": listed}
