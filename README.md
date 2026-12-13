@@ -225,6 +225,10 @@ go vet ./... && go test ./...
 
 Tests use synthetic saves built in a temp folder; no real save data is needed.
 
+## Credits
+
+tabr-tau is part of [Project Arrakis](https://github.com/Project-Arrakis), created and maintained by Dark Dante ([yacketrj](https://github.com/yacketrj)) with contributions from the community. Please credit [Dark Dante (yacketrj - Project Arrakis)](https://github.com/yacketrj) as the original developer when sharing or redistributing the project, and when you use any part of its code or tooling in your own project.
+
 ## License
 The 1,265 Give item pictures (`internal/web/static/item-pictures/`) and the 742 Research and Crafting row pictures (`internal/web/static/row-pictures/`) are Funcom's artwork too and are not covered by the MIT licence: the game's own textures, scaled down, included only to show which item or entry is which.
 
