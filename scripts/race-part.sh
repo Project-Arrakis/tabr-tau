@@ -3,11 +3,12 @@
 #
 # Usage: bash scripts/race-part.sh ops 1/3    every third test of internal/ops, starting at the first
 #        bash scripts/race-part.sh rest       every other package
+#        bash scripts/race-part.sh check .github/workflows/ci.yml    fail unless the workflow runs every part: ops 1/N to N/N, and rest
 # The tests of internal/ops are asked from the test binary itself and dealt out in turn, so each one is in exactly one part and a new test needs no entry
 # anywhere. `rest` is the package list without internal/ops, so a new package is in it by itself.
 set -euo pipefail
 
-usage() { echo "usage: race-part.sh ops PART/PARTS | rest" >&2; exit 2; }
+usage() { echo "usage: race-part.sh ops PART/PARTS | rest | check WORKFLOW" >&2; exit 2; }
 ops=./internal/ops
 flags=(-race -count=1 -timeout 40m)
 
@@ -29,7 +30,21 @@ case "${1:-}" in
     mine="$(awk -v p="$part" -v n="$parts" 'NR % n == p % n' <<<"$names")"
     [ -n "$mine" ] || { echo "race-part: no tests in part $2" >&2; exit 1; }
     echo "race-part: $(wc -l <<<"$mine") of $(wc -l <<<"$names") tests of $ops"
-    go test "${flags[@]}" -run "^($(paste -sd'|' <<<"$mine"))\$" "$ops"
+    pattern="$(paste -sd'|' <<<"$mine")" # on a line of its own, so a failure here stops the script
+    go test "${flags[@]}" -run "^($pattern)\$" "$ops"
+    ;;
+  check)
+    [ $# -eq 2 ] || usage
+    listed="$(sed -nE 's/^ +part: \[(.*)\]\r?$/\1/p' "$2")"
+    count="$(grep -o 'ops ' <<<"$listed" | wc -l)"
+    want=""
+    for ((i = 1; i <= count; i++)); do want+="ops $i/$count, "; done
+    want+="rest"
+    if [ "$count" -eq 0 ] || [ "$listed" != "$want" ]; then
+      echo "race-part: $2 runs the parts [$listed], but every test needs [$want]" >&2
+      exit 1
+    fi
+    echo "race-part: the workflow runs every part: $listed"
     ;;
   *) usage ;;
 esac

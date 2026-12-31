@@ -45,6 +45,9 @@ jobs:
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o /dev/null ./cmd/tabr-tau
           GOOS=windows GOARCH=386 CGO_ENABLED=0 go vet ./internal/gui/ ./cmd/...
 
+      - name: the race job runs every part
+        run: bash scripts/race-part.sh check .github/workflows/ci.yml
+
   go-race:
     name: go-race (${{ matrix.part }})
     runs-on: ubuntu-24.04
