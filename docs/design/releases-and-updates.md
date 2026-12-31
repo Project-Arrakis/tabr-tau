@@ -70,7 +70,7 @@ readers (the `usage` text and `ws.EditorVersion`) read `buildinfo.Version`. `tab
 ### 1.4 Where the stamp goes
 
 Today the flags exist in two places: the local build script (`GOOS=windows CGO_ENABLED=0`, `go build -trimpath -ldflags "-H=windowsgui -s -w"`
-of `./cmd/tabr-tau`, built from a clean worktree at `origin/main`) and the cross-compile step of the `go` job in `ci.yml` (the same flags,
+of `./cmd/tabr-tau`, built from a clean worktree at `origin/main`) and the cross-compile step of the `go-static` job in `ci.yml` (the same flags,
 output discarded). Neither has an `-X`.
 
 Plan: one script in this repository, `scripts/buildinfo.ps1` (PowerShell, because the maintainer's builds run on Windows; the release

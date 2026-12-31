@@ -16,10 +16,12 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  go:
-    name: go
+  # What was one long job `go` runs side by side: the static checks, every test under the race detector in four parts, and the tests without it
+  # (coverage, and the two other save layouts). The required check is the job `go` below, which waits for all of them.
+  go-static:
+    name: go-static
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,32 +44,88 @@ jobs:
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o /dev/null ./cmd/tabr-tau
           GOOS=windows GOARCH=386 CGO_ENABLED=0 go vet ./internal/gui/ ./cmd/...
-      - name: go test (race, coverage)
-        # The limit is per test binary. internal/ops alone took 412 to 592 s here under -race with coverage (31 s without), so go's default of 10 minutes failed the job on a slow runner (#756), and one run reached 1200 s, past the 20 minute limit that followed (#1225).
-        # 40 minutes is about twice the slowest run seen (1200 s). Binaries run side by side, and one that starts late on a slow runner still has its whole 40 minutes, so the job's timeout-minutes
-        # above is 80: a hang then ends with go's stacks (the limit reports first), not with a job cancelled without a word. If a runner ever needs more, raise this number first, then that
-        # one, and keep the job limit at least twice this one.
+
+  go-race:
+    name: go-race (${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        # internal/ops holds most of the time and its tests run one after another, so its tests are dealt out over three runners; `rest` is every other package
+        part: [ops 1/3, ops 2/3, ops 3/3, rest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: go test (race)
+        # The limit is per test binary. internal/ops alone took up to 1200 s here under -race when it shared one runner with every other package (#756, #1225), so 40 minutes is a
+        # generous multiple. If a runner ever needs more, raise this number first (scripts/race-part.sh), then the job's timeout-minutes above, and keep the job limit at least twice this
+        # one: a hang then ends with go's stacks (the limit reports first), not with a job cancelled without a word.
         # The output goes to race.log as well (the step still fails with go's exit code: pipefail) for the next step, which lists the slowest packages (#767).
         shell: bash
+        env:
+          PART: ${{ matrix.part }}
         run: |
           set -o pipefail
-          go test -race -count=1 -timeout 40m -covermode=atomic -coverprofile=coverage.out ./... 2>&1 | tee race.log
+          bash scripts/race-part.sh $PART 2>&1 | tee race.log
       - name: slowest packages
         # Only reports: a package that took more than half of the 40 minute limit above gets a warning annotation, long before it fails a job. Keep the 40 here in step with the limit above.
         if: always()
         run: bash scripts/slowest-packages.sh race.log 40 10
-      - name: coverage summary
-        run: go tool cover -func=coverage.out | tail -1
+
+  go-plain:
+    name: go-plain (${{ matrix.run }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [coverage, layout map_names, layout 1.6.0.0]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: go test (coverage)
+        if: matrix.run == 'coverage'
+        run: |
+          go test -count=1 -timeout 20m -covermode=atomic -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out | tail -1
       - name: go test (the game's newer save layout, #588)
+        if: matrix.run == 'layout map_names'
         # every test that builds a save runs again with the layout the game has written since its update of early November 2026 (markers.map_name_id, map_names)
         run: go test -count=1 ./internal/save/... ./internal/ops/... ./internal/diff/... ./internal/web/... ./internal/testsave/... ./internal/layoutroll/... ./cmd/tabr-tau/...
         env:
           TABR_TEST_LAYOUT: map_names
       - name: go test (the save layout of game 1.6.0.0, #1335)
+        if: matrix.run == 'layout 1.6.0.0'
         # and again with the layout of game 1.6.0.0 (2026-12-01): vehicle_modules.quality_level, vendor_stock_state.quality_level in its primary key, recovered_vehicles.recovery_durability_cost, travel_return_info.dimension, the foreign keys of player_faction_reputation, three new tables, one new index
         run: go test -count=1 ./internal/save/... ./internal/ops/... ./internal/diff/... ./internal/web/... ./internal/testsave/... ./internal/layoutroll/... ./cmd/tabr-tau/...
         env:
           TABR_TEST_LAYOUT: "1.6.0.0"
+
+  # The required check: green only when every job above ran and passed (a failed, cancelled or skipped one is red).
+  go:
+    name: go
+    if: always()
+    needs: [go-static, go-race, go-plain]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: every part passed
+        env:
+          STATIC: ${{ needs.go-static.result }}
+          RACE: ${{ needs.go-race.result }}
+          PLAIN: ${{ needs.go-plain.result }}
+        run: |
+          echo "go-static: $STATIC, go-race: $RACE, go-plain: $PLAIN"
+          [ "$STATIC" = success ] && [ "$RACE" = success ] && [ "$PLAIN" = success ]
 
   windows:
     name: windows
