@@ -5,6 +5,9 @@ Versioning: [Semantic Versioning](https://semver.org/), tags `v0.x` until the fi
 
 ## [Unreleased]
 
+### Security
+- **Built with Go 1.26.12: standard library security fixes in net/http (GO-2026-7052)** (#1579; `go.mod`). No code change.
+
 ## [0.1.0] - 2026-12-09
 
 The first tagged release of the editor (candidate `v0.1.0-rc.1`, then `v0.1.0` on the same commit). Releases follow the organization's release requirement (Requirement 34); see [docs/RELEASING.md](docs/RELEASING.md). The editor's version is its tag; there is no version file.
