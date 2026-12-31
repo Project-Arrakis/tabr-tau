@@ -5,6 +5,9 @@ Versioning: [Semantic Versioning](https://semver.org/), tags `v0.x` until the fi
 
 ## [Unreleased]
 
+### Changed
+- **CI: the `go` job's work runs side by side** (#1577; `.github/workflows/ci.yml`, `scripts/race-part.sh`). Every test still runs under the race detector on every pull request, each exactly once: the tests of `internal/ops` are dealt out over three runners and every other package has a fourth. The static checks, the coverage run (now without the race detector) and the two other save layouts have runners of their own. The required check is still `go`, and it is red when any part failed, was cancelled or was skipped. No user-visible change.
+
 ### Security
 - **Built with Go 1.26.12: standard library security fixes in net/http (GO-2026-7052)** (#1579; `go.mod`). No code change.
 

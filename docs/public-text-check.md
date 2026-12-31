@@ -15,7 +15,7 @@ The rule engine is the package `internal/hygiene`; the program that reads event 
 
 | What is read | Workflow | Check name | Required |
 |---|---|---|---|
-| The tracked files | `ci.yml` (the `go` job runs the package test) | the CI jobs | yes, with CI |
+| The tracked files | `ci.yml` (its `go-race` and `go-plain` jobs run the package test) | the CI jobs | yes, with CI |
 | A pull request's title, body, branch name and commit messages (opened, edited, synchronize, reopened) | `public-text.yml` | `public-text` | the operator adds it by hand (below) |
 | An issue's title and body (opened, edited, reopened), comments on issues and pull requests, reviews and review comments, releases, created branches and tags | `public-text-discussion.yml` | `public-text-discussion` | no |
 | The commit messages of a push to `main` | `public-text-push.yml` | `public-text-push` | no |
@@ -57,7 +57,7 @@ what the repository says about the list (a name with a part added, a branch or f
   list and compare. It does not stop online guesses: anyone can post text that a check reads, and the public log then shows
   `line N: reserved word` for a hit, so guesses are visible and rate-limited by the platform, not impossible. A keyed entry is not checked in a fork or
   offline (no key there). The text checks above apply it (the workflows pass both secrets); the tracked-file test applies it only on a machine where
-  both variables are set, because the `go` job is not given the secrets.
+  both variables are set, because those jobs are not given the secrets.
 - Who can read the two secrets: `public-text.yml` runs the checker built from the pull request's own merge commit, with both secrets in its
   environment. So anyone who can push a branch to this repository can change the checker and read the list and the key (a fork's and Dependabot's
   pull requests get no secrets). This was already so for the list; the key adds one more secret to it. Building the checker from the base commit is a
